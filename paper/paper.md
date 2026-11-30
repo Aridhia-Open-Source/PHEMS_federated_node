@@ -44,7 +44,7 @@ affiliations:
   
 date: 22 January 2026
 
-bibliography: [paper.bib]
+bibliography: paper.bib
 ---
 
 # Summary
