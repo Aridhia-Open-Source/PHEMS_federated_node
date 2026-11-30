@@ -33,7 +33,7 @@ from app.helpers.exceptions import (
 from app.rules.ownership import does_user_own_task
 from app.rules.project_state import require_accepts_tasks
 from app.rules.state_rules import transition
-from app.clients.run_resources import RunResources
+from app.helpers.run_resources import RunResources
 from app.dtos.task_spec import TaskSpecRequest
 from app.helpers.wrappers import Caller, get_caller, system_only
 from app.dtos.dataset import DatasetDTO

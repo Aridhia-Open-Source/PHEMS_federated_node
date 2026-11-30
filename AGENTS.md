@@ -15,10 +15,10 @@ A short guide for coding agents and new developers. Deeper detail is in the docs
   - `app/__init__.py` builds the app. Routers (endpoints only), grouped by URL scope: `app/routers/globals/*_api.py` (`/global/...`),
     `app/routers/projects/*_api.py` (`/projects/...`); `app/routers/auth_api.py` (login, token refresh, password reset),
     `app/routers/healthcheck_api.py` (probes and the health roll-ups), `app/routers/dagster_api.py`.
-  - `app/health/` - the health checks the healthcheck routes call; `app/clients/secret_store.py` - picks the secret store (the Kubernetes one is in `fednode/clients/kubernetes/secret_store.py`).
+  - `app/health/` - the health checks the healthcheck routes call; `app/helpers/secret_store.py` - picks the secret store (the Kubernetes one is in `fednode/clients/kubernetes/secret_store.py`).
   - `app/dtos/` - Pydantic response DTOs (ADR 0016); `app/models/` - SQLAlchemy models.
   - `app/clients/` - the Keycloak config, Kubernetes and outbound clients, and token checks; the Dagster client and the Keycloak rules, login and admin calls are `fednode.clients.dagster` and `fednode.clients.keycloak` (`fednode`, ADR 0039).
-  - Pull request storage and fan-out (`PullRequest.store`, `TriggerRepository.ingest`, `ProjectTriggerRepository.create_triggers`), the results directory check (`Project.check_results_dir_not_watched`) and the token checks (`GitRepositoryMixin.require_token_allowed`) are methods of `app/models/`. A task's pinned configuration and launch rules are methods of `app/models/task.py`; a run's Secret and ConfigMap are `app/clients/run_resources.py`; the task compute checks are `TaskCompute` in `fednode`.
+  - Pull request storage and fan-out (`PullRequest.store`, `TriggerRepository.ingest`, `ProjectTriggerRepository.create_triggers`), the results directory check (`Project.check_results_dir_not_watched`) and the token checks (`GitRepositoryMixin.require_token_allowed`) are methods of `app/models/`. A task's pinned configuration and launch rules are methods of `app/models/task.py`; a run's Secret and ConfigMap are `app/helpers/run_resources.py`; the task compute checks are `TaskCompute` in `fednode`.
   - `app/rules/` - state rules, ownership, authorization. `app/database/` - the model base, queries, soft delete.
   - `app/helpers/` - errors, request wrappers, git tokens and directory paths (`git.py`) and the env-derived constants and task spec limits in `const.py`.
   - `migrations/versions/` - a single baseline migration (`001_baseline.py`, see ADR 0023).

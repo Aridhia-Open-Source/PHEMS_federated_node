@@ -29,7 +29,7 @@ from app.models.git_provider import GitProvider
 from app.models.project_results_repository import ProjectResultsRepository
 from app.models.project_trigger_repository import ProjectTriggerRepository
 from app.models.trigger_repository import TriggerRepository
-from app.clients.secret_store import SecretProvider
+from app.helpers.secret_store import SecretProvider
 from app.models.secret_provider_type import SecretProviderType
 
 PRIVATE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)

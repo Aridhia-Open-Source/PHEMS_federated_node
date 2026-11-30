@@ -14,7 +14,7 @@ from kubernetes.client.exceptions import ApiException
 from app.settings import settings
 from app.database.base_model import db
 from app.models.secret import Secret
-from app.clients.secret_store import SecretProvider
+from app.helpers.secret_store import SecretProvider
 from app.models.secret_provider_type import SecretProviderType
 from tests.helpers.k8s import api_exception
 
