@@ -21,7 +21,7 @@ from fednode.clients.git import factory
 from fednode.clients.git.provider import Permission
 from fednode.clients.kubernetes.client import KubernetesClient
 
-from app.helpers.const import IN_CLUSTER
+from app.settings import settings
 from app.helpers.exceptions import InvalidRequest
 
 # The models import this module (GitRepositoryMixin.get_token), so they are only named in annotations
@@ -43,7 +43,7 @@ def mint_token(
     to the secret in the same write. A secret with no credential for the repository's provider is a 409: the
     request is fine, the secret is not set up.
     """
-    k8s = KubernetesClient(in_cluster=IN_CLUSTER)
+    k8s = KubernetesClient(in_cluster=settings.in_cluster)
     data = k8s.read_secret(secret.key, secret.namespace).data or {}
     values = {key: KubernetesClient.decode_secret_value(value) for key, value in data.items()}
     provider = repository.provider

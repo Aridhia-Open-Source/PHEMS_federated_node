@@ -7,6 +7,7 @@ from fednode.clients.git.factory import build_client
 from fednode.clients.git.provider import GitProvider
 from fednode.clients.nexus.client import BackendAPI
 from app.definitions.sensors.base import BaseSensor
+from app.settings import settings
 from fednode.clients.nexus.models import ResultsRepository, TriggerRepository
 
 
@@ -24,7 +25,8 @@ class GitAPIFactory:
         """The client for a repository. project_id names the project the work is for, None for the repository as a whole."""
         kind = "trigger" if isinstance(repo, TriggerRepository) else "results"
         token = self.backend_api.get_repository_token(kind, repo.id, project_id).token
-        return build_client(repo.provider.type, repo.provider.api_uri, token)
+        timeout = (settings.http.connect_timeout, settings.http.read_timeout)
+        return build_client(repo.provider.type, repo.provider.api_uri, token, timeout=timeout)
 
 
 class GitSensor(BaseSensor):

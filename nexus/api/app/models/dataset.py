@@ -15,7 +15,7 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.pool import NullPool
 
 from app.database.base_model import BaseModel, db
-from app.helpers.const import IN_CLUSTER, PUBLIC_URL
+from app.settings import settings
 from app.database.uri import build_sql_uri
 from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
 from app.clients.keycloak import Keycloak
@@ -82,7 +82,7 @@ class Dataset(SoftDeleteMixin, OwnedMixin, db.Model, BaseModel):
     ):
         self.name = urllib.parse.unquote(name).lower()
         self.slug = self.slugify_name()
-        self.url = f"https://{PUBLIC_URL}/datasets/{self.slug}"
+        self.url = f"https://{settings.node.hostname}/datasets/{self.slug}"
         self.host = host
         self.port = port
         self.read_schema = read_schema
@@ -301,5 +301,5 @@ class Dataset(SoftDeleteMixin, OwnedMixin, db.Model, BaseModel):
         return dataset
 
     def _get_secret(self, name) -> V1Secret:
-        v1 = KubernetesClient(in_cluster=IN_CLUSTER)
+        v1 = KubernetesClient(in_cluster=settings.in_cluster)
         return typing.cast(V1Secret, v1.read_secret(name, self.secret.namespace))
