@@ -67,7 +67,7 @@
           "auth"
         ],
         "summary": "Login",
-        "description": "POST /login endpoint.\n    Given a form, logs the user in, returning a refresh_token from Keycloak",
+        "description": "POST /login endpoint.\n    Given a form, logs the user in: {\"token\": <access token>, \"refresh_token\": ...}.\n    Send the token as the Bearer; when it expires, swap the refresh token at /refresh_token.",
         "operationId": "login_login_post",
         "requestBody": {
           "content": {
@@ -110,7 +110,7 @@
           "auth"
         ],
         "summary": "Refresh Token",
-        "description": "POST /refresh_token endpoint.\n    Given a token, exchanges it for a new one. Returns the same\n    response as /login",
+        "description": "POST /refresh_token endpoint.\n    Given the refresh token as the Bearer, returns a new pair, the same response as /login",
         "operationId": "refresh_token_refresh_token_post",
         "responses": {
           "200": {
@@ -140,12 +140,11 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
-                "type": "object",
-                "title": "Body"
+                "$ref": "#/components/schemas/PasswordResetRequest"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "204": {
@@ -312,7 +311,7 @@
           "projects"
         ],
         "summary": "Patch Project",
-        "description": "PATCH /projects/<project_id> endpoint. Enables or disables the project. Turning the project\non again skips the gap: what was merged while it was off gets no trigger. With\n`\"backfill\": true` it creates those triggers instead. `backfill` is only for enabling a\ndisabled project (`\"enabled\": true`), otherwise a 400, and is not stored.\n`revoked` (a boolean, admin only) withdraws the project, or restores it, and does not change `enabled`:\nwhile it is revoked its tasks fail, nothing is delivered and no pull request gets a trigger\n(see helpers/task_config.revoked_resources). Restoring it skips the gap like enabling does.",
+        "description": "PATCH /projects/<project_id> endpoint. Enables or disables the project. Turning the project\non again skips the gap: what was merged while it was off gets no trigger. With\n`\"backfill\": true` it creates those triggers instead. `backfill` is only for enabling a\ndisabled project (`\"enabled\": true`), otherwise a 400, and is not stored.\n`revoked` (a boolean, admin only) withdraws the project, or restores it, and does not change `enabled`:\nwhile it is revoked its tasks fail, nothing is delivered and no pull request gets a trigger\n(see Task.revoked_resources). Restoring it skips the gap like enabling does.",
         "operationId": "patch_project_projects__project_id__patch",
         "parameters": [
           {
@@ -326,12 +325,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/ProjectPatchRequest"
               }
             }
           }
@@ -364,7 +362,7 @@
           "projects"
         ],
         "summary": "Delete Project",
-        "description": "DELETE /projects/<project_id> endpoint. Soft deletes the project and revokes and deletes\nevery project resource under it: datasets, secrets, results repository and trigger repositories. A 409 names\nthe project resources owned by a group the caller is not in, and nothing is deleted. Its tasks\nand triggers stay. Secrets, datasets and results repositories belong to no project: they, and\ntheir stored values, are left alone.",
+        "description": "DELETE /projects/<project_id> endpoint. Soft deletes the project and revokes and deletes\nevery project resource under it: datasets, secrets, results repository and trigger repositories. Its tasks\nand triggers stay. Secrets, datasets and results repositories belong to no project: they, and\ntheir stored values, are left alone.",
         "operationId": "delete_project_projects__project_id__delete",
         "parameters": [
           {
@@ -523,9 +521,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/ProjectResourceRequest"
               }
             }
           }
@@ -581,12 +577,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/ProjectResourcePatchRequest"
               }
             }
           }
@@ -787,9 +782,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/ProjectResourceRequest"
               }
             }
           }
@@ -845,12 +838,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/ProjectResourcePatchRequest"
               }
             }
           }
@@ -1408,12 +1400,11 @@
         "description": "POST /global/datasets/ endpoint. Creates a new global dataset. Admin only. A name\nalready taken (case-insensitive) is a 409. A disabled secret_label is a 400",
         "operationId": "post_datasets_global_datasets_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/DatasetRequest"
               }
             }
           }
@@ -1547,12 +1538,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/DatasetPatchRequest"
               }
             }
           }
@@ -1818,7 +1808,7 @@
           "tasks"
         ],
         "summary": "Patch Task",
-        "description": "PATCH /projects/<project_id>/tasks/id endpoint. Records the progress of a task's run.\nA move not in TASK_MOVES is a 409, e.g. out of SUCCESS, FAILED or CANCELED; setting the same\nstatus again is allowed. Only POST /projects/<project_id>/tasks/id/retry moves it back to PENDING.\nA task that reaches SUCCESS, FAILED or CANCELED has the Secret and ConfigMap of its run deleted (see\nhelpers/task_resources): before the status is saved, so that a failed delete leaves the task as it was and\nthe next PATCH retries it.",
+        "description": "PATCH /projects/<project_id>/tasks/id endpoint. Records the progress of a task's run.\nA move not in TASK_MOVES is a 409, e.g. out of SUCCESS, FAILED or CANCELED; setting the same\nstatus again is allowed. Only POST /projects/<project_id>/tasks/id/retry moves it back to PENDING.\nA task that reaches SUCCESS, FAILED or CANCELED has the Secret and ConfigMap of its run deleted (see\nRunResources.delete): before the status is saved, so that a failed delete leaves the task as it was and\nthe next PATCH retries it.",
         "operationId": "patch_task_projects__project_id__tasks__task_id__patch",
         "parameters": [
           {
@@ -1841,12 +1831,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/TaskPatchRequest"
               }
             }
           }
@@ -2089,7 +2078,7 @@
           "tasks"
         ],
         "summary": "Get Task Config",
-        "description": "GET /projects/<project_id>/tasks/id/config endpoint. Whether the configuration the task was created\nunder (its results repository and target_dir, its dataset) is still the current one. If not, the task\nmust not launch or publish, and changes lists what differs. A task without a stored snapshot is current.\nconfig_snapshot is the pinned configuration itself: delivery takes its target_dir from it, as the project resource may be deleted by then.\nrevoked names what the task uses that is revoked or deleted (its project, trigger, dataset or results repository): such a\ntask must not launch either, and its results are never delivered.\noutcome is the decision for a PENDING task, \"launch\" or \"fail\", and cause says why when it fails: see\nhelpers/task_config.decide_launch for the rules and their order. Read-only, safe to call every tick.",
+        "description": "GET /projects/<project_id>/tasks/id/config endpoint. Whether the configuration the task was created\nunder (its results repository and target_dir, its dataset) is still the current one. If not, the task\nmust not launch or publish, and changes lists what differs. A task without a stored snapshot is current.\nconfig_snapshot is the pinned configuration itself: delivery takes its target_dir from it, as the project resource may be deleted by then.\nrevoked names what the task uses that is revoked or deleted (its project, trigger, dataset or results repository): such a\ntask must not launch either, and its results are never delivered.\noutcome is the decision for a PENDING task, \"launch\" or \"fail\", and cause says why when it fails: see\nTask.decide_launch for the rules and their order. Read-only, safe to call every tick.",
         "operationId": "get_task_config_projects__project_id__tasks__task_id__config_get",
         "parameters": [
           {
@@ -2141,7 +2130,7 @@
           "tasks"
         ],
         "summary": "Launch Task",
-        "description": "POST /projects/<project_id>/tasks/id/launch endpoint. The launcher's one call per PENDING task. It decides\nwith helpers/task_config.decide_launch, the same rules GET .../config reports, and answers:\n- \"fail\": the task is moved to FAILED here, its state_cause the cause cut to TASK_CAUSE_MAX_LENGTH. Returns\n  outcome, cause (as stored) and the failed task.\n- \"launch\": nothing is written. Returns outcome, the task (spec included) and its dataset, with the secret\n  reference, exactly what the run request needs; dataset is null for a task without one.\nA task that is no longer PENDING is a 409 and nothing changes, so a repeated call is safe.",
+        "description": "POST /projects/<project_id>/tasks/id/launch endpoint. The launcher's one call per PENDING task. It decides\nwith Task.decide_launch, the same rules GET .../config reports, and answers:\n- \"fail\": the task is moved to FAILED here, its state_cause the cause cut to TASK_CAUSE_MAX_LENGTH. Returns\n  outcome, cause (as stored) and the failed task.\n- \"launch\": nothing is written. Returns outcome, the task (spec included) and its dataset, with the secret\n  reference, exactly what the run request needs; dataset is null for a task without one.\nA task that is no longer PENDING is a 409 and nothing changes, so a repeated call is safe.",
         "operationId": "launch_task_projects__project_id__tasks__task_id__launch_post",
         "parameters": [
           {
@@ -2549,7 +2538,7 @@
           "results"
         ],
         "summary": "Post Result",
-        "description": "POST /projects/<project_id>/results endpoint. Creates the delivery of a task's results to a results\nrepository, by pull request. The repository is the global one's id, which has to\nbe assigned to the project (a deleted project resource counts, as a revoked one), and the task has to be the project's. If it exists already, that one is returned,\nafter the revoked check below if it is not final yet (step UNKNOWN or PUSHED): when something the task uses is\nrevoked by now, it is moved to step REVOKED and state FAILED, with the same error.\nOtherwise 409 unless the task is SUCCESS. When anything the task uses is revoked or deleted (its project, trigger, dataset\nor results repository, see helpers/task_config.revoked_resources) the result is created as final,\nstep REVOKED and state FAILED, with the revoked resources as its error, and nothing is ever delivered for it. When the project resource is inactive for another\nreason (disabled by the project, or the global repository disabled) the result is created at step UNKNOWN and\nstate FAILED, with the error \"results resource switched off\": the delivery retry sensor delivers it once the project resource\nis active. A task whose configuration changed since it was created (see helpers/task_config) is not delivered:\nits result is created as final, step STALE and state FAILED, with the changes as its error. The checks run in\nthat order: revoked, STALE, switched off.",
+        "description": "POST /projects/<project_id>/results endpoint. Creates the delivery of a task's results to a results\nrepository, by pull request. The repository is the global one's id, which has to\nbe assigned to the project (a deleted project resource counts, as a revoked one), and the task has to be the project's. If it exists already, that one is returned,\nafter the revoked check below if it is not final yet (step UNKNOWN or PUSHED): when something the task uses is\nrevoked by now, it is moved to step REVOKED and state FAILED, with the same error.\nOtherwise 409 unless the task is SUCCESS. When anything the task uses is revoked or deleted (its project, trigger, dataset\nor results repository, see Task.revoked_resources) the result is created as final,\nstep REVOKED and state FAILED, with the revoked resources as its error, and nothing is ever delivered for it. When the project resource is inactive for another\nreason (disabled by the project, or the global repository disabled) the result is created at step UNKNOWN and\nstate FAILED, with the error \"results resource switched off\": the delivery retry sensor delivers it once the project resource\nis active. A task whose configuration changed since it was created (see Task.config_changes) is not delivered:\nits result is created as final, step STALE and state FAILED, with the changes as its error. The checks run in\nthat order: revoked, STALE, switched off.",
         "operationId": "post_result_projects__project_id__results_post",
         "parameters": [
           {
@@ -2563,12 +2552,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/ResultRequest"
               }
             }
           }
@@ -2676,12 +2664,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/ResultPatchRequest"
               }
             }
           }
@@ -2740,18 +2727,17 @@
           "users"
         ],
         "summary": "Create User",
-        "description": "POST /global/users endpoint. Creates a KC user, and sets a temp\n    password for them.",
+        "description": "POST /global/users endpoint. Creates a KC user, and sets a temp\n    password for them. The role is Users (default) or Administrator, which only the SuperUser may give.",
         "operationId": "create_user_global_users_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
-                "type": "object",
-                "title": "Data"
+                "$ref": "#/components/schemas/NewUserRequest"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "201": {
@@ -2832,12 +2818,11 @@
         "description": "POST /global/repositories/triggers/ \u2014 create a new repository, assigned to no project yet.",
         "operationId": "post_repository_global_repositories_triggers_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/TriggerRepositoryRequest"
               }
             }
           }
@@ -2957,7 +2942,7 @@
           "trigger_repositories"
         ],
         "summary": "Patch Repository",
-        "description": "PATCH /global/repositories/triggers/<id> \u2014 update repository. The tasks created\nbefore are pinned to the old setup and fail instead of running against the new one. A disabled secret cannot be\nnamed (400), unless it is the one already in use. Enabling the repository is a 409 while its secret (the new one,\nif secret_label is also sent) is disabled or deleted. `revoked` (a boolean) withdraws the repository from every\nproject at once, or restores it, and does not change `enabled`: see helpers/task_config.revoked_resources.",
+        "description": "PATCH /global/repositories/triggers/<id> \u2014 update repository. The tasks created\nbefore are pinned to the old setup and fail instead of running against the new one. A disabled secret cannot be\nnamed (400), unless it is the one already in use. Enabling the repository is a 409 while its secret (the new one,\nif secret_label is also sent) is disabled or deleted. `revoked` (a boolean) withdraws the repository from every\nproject at once, or restores it, and does not change `enabled`: see Task.revoked_resources.",
         "operationId": "patch_repository_global_repositories_triggers__repo_id__patch",
         "parameters": [
           {
@@ -2971,12 +2956,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/RepositoryPatchRequest"
               }
             }
           }
@@ -3079,7 +3063,7 @@
           "trigger_repositories"
         ],
         "summary": "Post Pull Requests Batch",
-        "description": "POST /global/repositories/triggers/<id>/pull_requests \u2014 store up to 100 pull requests of the\nrepository and create their triggers for every active assignment. Idempotent: a number\nalready stored is left as it is. Refused for a disabled or revoked repository (or one on such a provider), which stores nothing.\nResponds with the numbers stored and those already there.\nBody: {\"pull_requests\": [pull requests, see PullRequestRequest]}",
+        "description": "POST /global/repositories/triggers/<id>/pull_requests \u2014 store up to 100 pull requests of the\nrepository and create their triggers for every active assignment. Idempotent: a number\nalready stored is left as it is. Refused for a disabled or revoked repository (or one on such a provider), which stores nothing.\nResponds with the numbers stored and those already there.\nBody: {\"pull_requests\": [pull requests, see PullRequestRequest]}, an invalid one refuses the whole batch.\nThe Dagster ingest sensor must chunk its posts.",
         "operationId": "post_pull_requests_batch_global_repositories_triggers__repo_id__pull_requests_post",
         "parameters": [
           {
@@ -3093,12 +3077,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/PullRequestBatchRequest"
               }
             }
           }
@@ -3133,7 +3116,7 @@
           "trigger_repositories"
         ],
         "summary": "Post Token",
-        "description": "POST /global/repositories/triggers/<id>/token \u2014 a short-lived read token for the repository, minted from the\ncredential in its secret or taken from the secret's cache (repos/git_tokens.py). Refused with 403 when the\nrepository, its provider or its secret is disabled or revoked and, when a project_id is sent, the project or\nits resource for the repository is revoked (deleted counts as revoked) or the project has none; a disabled\nproject or resource still gets a token. Dagster asks at the moment of use.\nBody: {\"project_id\": int | null}\nResponds with token and expires_at (UTC).",
+        "description": "POST /global/repositories/triggers/<id>/token \u2014 a short-lived read token for the repository, minted from the\ncredential in its secret or taken from the secret's cache (helpers/git.py). Refused with 403 when the\nrepository, its provider or its secret is disabled or revoked and, when a project_id is sent, the project or\nits resource for the repository is revoked (deleted counts as revoked) or the project has none; a disabled\nproject or resource still gets a token. Dagster asks at the moment of use.\nBody: {\"project_id\": int | null}\nResponds with token and expires_at (UTC).",
         "operationId": "post_token_global_repositories_triggers__repo_id__token_post",
         "parameters": [
           {
@@ -3686,12 +3669,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/PullRequestTriggerPatchRequest"
               }
             }
           }
@@ -3758,12 +3740,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/PullRequestTaskRequest"
               }
             }
           }
@@ -3880,12 +3861,11 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
-                "type": "object",
-                "title": "Body"
+                "$ref": "#/components/schemas/SecretRequest"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "201": {
@@ -3972,12 +3952,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/SecretPatchRequest"
               }
             }
           }
@@ -4206,7 +4185,7 @@
           "git_providers"
         ],
         "summary": "Patch Provider",
-        "description": "PATCH /global/providers/<id> \u2014 update a provider. The tasks created before\nare pinned to the old setup and fail instead of running against the new one. `revoked` (a boolean) withdraws\nthe provider, and so every repository on it, from every project at once, or restores it, and does not\nchange `enabled`: see helpers/task_config.revoked_resources.",
+        "description": "PATCH /global/providers/<id> \u2014 update a provider. The tasks created before\nare pinned to the old setup and fail instead of running against the new one. `revoked` (a boolean) withdraws\nthe provider, and so every repository on it, from every project at once, or restores it, and does not\nchange `enabled`: see Task.revoked_resources.",
         "operationId": "patch_provider_global_providers__provider_id__patch",
         "parameters": [
           {
@@ -4487,7 +4466,7 @@
           "results_repositories"
         ],
         "summary": "Patch Repository",
-        "description": "PATCH /global/repositories/results/<id> \u2014 update repository. The tasks created\nbefore are pinned to the old setup and fail instead of running against the new one. A disabled secret cannot be\nnamed (400), unless it is the one already in use. Enabling the repository is a 409 while its secret (the new one,\nif secret_label is also sent) is disabled or deleted. `revoked` (a boolean) withdraws the repository from every\nproject at once, or restores it, and does not change `enabled`: see helpers/task_config.revoked_resources.",
+        "description": "PATCH /global/repositories/results/<id> \u2014 update repository. The tasks created\nbefore are pinned to the old setup and fail instead of running against the new one. A disabled secret cannot be\nnamed (400), unless it is the one already in use. Enabling the repository is a 409 while its secret (the new one,\nif secret_label is also sent) is disabled or deleted. `revoked` (a boolean) withdraws the repository from every\nproject at once, or restores it, and does not change `enabled`: see Task.revoked_resources.",
         "operationId": "patch_repository_global_repositories_results__repo_id__patch",
         "parameters": [
           {
@@ -4540,7 +4519,7 @@
           "results_repositories"
         ],
         "summary": "Post Token",
-        "description": "POST /global/repositories/results/<id>/token \u2014 a short-lived write token for the repository, minted from the\ncredential in its secret or taken from the secret's cache (repos/git_tokens.py). Refused with 403 when the\nrepository, its provider or its secret is disabled or revoked and, when a project_id is sent, the project or\nits resource for the repository is revoked (deleted counts as revoked) or the project has none; a disabled\nproject or resource still gets a token. Dagster asks at the moment of use.\nBody: {\"project_id\": int | null}\nResponds with token and expires_at (UTC).",
+        "description": "POST /global/repositories/results/<id>/token \u2014 a short-lived write token for the repository, minted from the\ncredential in its secret or taken from the secret's cache (helpers/git.py). Refused with 403 when the\nrepository, its provider or its secret is disabled or revoked and, when a project_id is sent, the project or\nits resource for the repository is revoked (deleted counts as revoked) or the project has none; a disabled\nproject or resource still gets a token. Dagster asks at the moment of use.\nBody: {\"project_id\": int | null}\nResponds with token and expires_at (UTC).",
         "operationId": "post_token_global_repositories_results__repo_id__token_post",
         "parameters": [
           {
@@ -4665,12 +4644,11 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
-                "type": "object",
-                "title": "Body"
+                "$ref": "#/components/schemas/SensorsStatusRequest"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -4761,12 +4739,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/SensorStatusRequest"
               }
             }
           }
@@ -4984,6 +4961,30 @@
         "type": "object",
         "title": "Body_login_login_post"
       },
+      "ChangedFileRequest": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Path"
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "status"
+        ],
+        "title": "ChangedFileRequest",
+        "description": "A file a pull request changed: its path and how it changed, never its content."
+      },
       "DatasetDTO": {
         "properties": {
           "id": {
@@ -5075,17 +5076,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owner_group": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Group"
           }
         },
         "type": "object",
@@ -5105,8 +5095,7 @@
           "updated_at",
           "slug",
           "url",
-          "owner",
-          "owner_group"
+          "owner"
         ],
         "title": "DatasetDTO"
       },
@@ -5158,6 +5147,227 @@
         "title": "DatasetHealthDTO",
         "description": "A global dataset, and whether the node can connect to its database with its secret."
       },
+      "DatasetPatchRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 65535.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "read_schema": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read Schema"
+          },
+          "write_schema": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Write Schema"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "extra_connection_args": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Connection Args"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "revoked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked"
+          },
+          "secret_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secret Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DatasetPatchRequest",
+        "description": "The fields a dataset PATCH may change, all optional. Anything else is refused."
+      },
+      "DatasetRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "host": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Host"
+          },
+          "port": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Port"
+          },
+          "read_schema": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read Schema"
+          },
+          "write_schema": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Write Schema"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "default": "postgres"
+          },
+          "extra_connection_args": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Connection Args"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "revoked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked"
+          },
+          "secret_label": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Secret Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "host",
+          "port",
+          "secret_label"
+        ],
+        "title": "DatasetRequest",
+        "description": "A dataset to create: name, host, port and secret_label are required."
+      },
       "GitProviderDTO": {
         "properties": {
           "id": {
@@ -5204,17 +5414,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owner_group": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Group"
           }
         },
         "type": "object",
@@ -5228,8 +5427,7 @@
           "revoked",
           "created_at",
           "updated_at",
-          "owner",
-          "owner_group"
+          "owner"
         ],
         "title": "GitProviderDTO"
       },
@@ -5299,14 +5497,12 @@
           "type": {
             "anyOf": [
               {
-                "type": "string",
-                "minLength": 1
+                "$ref": "#/components/schemas/GitProviderType"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Type"
+            ]
           },
           "uri": {
             "anyOf": [
@@ -5414,9 +5610,7 @@
             "title": "Name"
           },
           "type": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Type"
+            "$ref": "#/components/schemas/GitProviderType"
           },
           "uri": {
             "type": "string",
@@ -5617,6 +5811,65 @@
         ],
         "title": "NewUserDTO",
         "description": "The response of creating a user: the temporary password is shown once."
+      },
+      "NewUserRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Email"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "firstName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firstname"
+          },
+          "lastName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastname"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "Users",
+              "Administrator"
+            ],
+            "title": "Role",
+            "default": "Users"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "NewUserRequest",
+        "description": "POST /global/users. The username defaults to the email; the role is Users or Administrator."
       },
       "NodeHealthDTO": {
         "properties": {
@@ -5837,6 +6090,34 @@
         ],
         "title": "Page[TaskDTO]"
       },
+      "PasswordResetRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Email"
+          },
+          "tempPassword": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Temppassword"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Newpassword"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "tempPassword",
+          "newPassword"
+        ],
+        "title": "PasswordResetRequest",
+        "description": "A new user swapping the temporary password they were given for their own."
+      },
       "ProjectCreatedDTO": {
         "properties": {
           "id": {
@@ -5908,17 +6189,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owner_group": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Group"
           }
         },
         "type": "object",
@@ -5931,8 +6201,7 @@
           "default_dataset_id",
           "created_at",
           "updated_at",
-          "owner",
-          "owner_group"
+          "owner"
         ],
         "title": "ProjectDTO"
       },
@@ -5966,17 +6235,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owner_group": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Group"
           }
         },
         "type": "object",
@@ -5986,8 +6244,7 @@
           "enabled",
           "revoked",
           "active",
-          "owner",
-          "owner_group"
+          "owner"
         ],
         "title": "ProjectDatasetDTO",
         "description": "A project's resource for a global dataset, the dataset nested. Addressed by the dataset's id."
@@ -6071,6 +6328,47 @@
         ],
         "title": "ProjectHealthDTO"
       },
+      "ProjectPatchRequest": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "backfill": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backfill"
+          },
+          "revoked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProjectPatchRequest",
+        "description": "The fields of a project that can be updated, all optional but never null. backfill is not stored."
+      },
       "ProjectRequest": {
         "properties": {
           "name": {
@@ -6103,6 +6401,49 @@
         ],
         "title": "ProjectRequest",
         "description": "A project as created. Fields it does not name are ignored."
+      },
+      "ProjectResourcePatchRequest": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "revoked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProjectResourcePatchRequest",
+        "description": "The fields of a project's dataset or secret resource that can be updated, all optional but never null."
+      },
+      "ProjectResourceRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProjectResourceRequest",
+        "description": "A project's resource for a global dataset or secret as assigned: whether it is on."
       },
       "ProjectResultsRepositoryDTO": {
         "properties": {
@@ -6146,17 +6487,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owner_group": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Group"
           }
         },
         "type": "object",
@@ -6169,8 +6499,7 @@
           "enabled",
           "revoked",
           "active",
-          "owner",
-          "owner_group"
+          "owner"
         ],
         "title": "ProjectResultsRepositoryDTO",
         "description": "A project's resource for a global results repository, the repository nested. Addressed by the repository's id."
@@ -6348,17 +6677,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owner_group": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Group"
           }
         },
         "type": "object",
@@ -6368,8 +6686,7 @@
           "enabled",
           "revoked",
           "active",
-          "owner",
-          "owner_group"
+          "owner"
         ],
         "title": "ProjectSecretDTO",
         "description": "A project's resource for a global secret, the reference nested. Addressed by the secret's label. Never carries values."
@@ -6463,17 +6780,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owner_group": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Group"
           }
         },
         "type": "object",
@@ -6488,8 +6794,7 @@
           "enabled",
           "revoked",
           "active",
-          "owner",
-          "owner_group"
+          "owner"
         ],
         "title": "ProjectTriggerRepositoryDTO",
         "description": "A project's resource for a global trigger repository, the repository nested. Addressed by the repository's id."
@@ -6635,6 +6940,25 @@
         "title": "PullRequestBatchDTO",
         "description": "The response of storing a batch of pull requests: the numbers stored, and those already there."
       },
+      "PullRequestBatchRequest": {
+        "properties": {
+          "pull_requests": {
+            "items": {
+              "$ref": "#/components/schemas/PullRequestRequest"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Pull Requests"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pull_requests"
+        ],
+        "title": "PullRequestBatchRequest",
+        "description": "Up to 100 pull requests to store for a repository. One invalid one refuses the whole batch."
+      },
       "PullRequestDTO": {
         "properties": {
           "id": {
@@ -6689,6 +7013,67 @@
         ],
         "title": "PullRequestDTO",
         "description": "The provider's facts of a pull request, stored once per repository."
+      },
+      "PullRequestRequest": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Number"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 256,
+            "title": "Title"
+          },
+          "raised_by": {
+            "type": "string",
+            "maxLength": 256,
+            "title": "Raised By"
+          },
+          "merged_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Merged At"
+          },
+          "merge_commit_sha": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Merge Commit Sha"
+          },
+          "base_branch": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Base Branch"
+          },
+          "files_truncated": {
+            "type": "boolean",
+            "title": "Files Truncated"
+          },
+          "changed_files": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedFileRequest"
+            },
+            "type": "array",
+            "title": "Changed Files"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "number",
+          "title",
+          "raised_by",
+          "merged_at",
+          "merge_commit_sha",
+          "base_branch",
+          "files_truncated",
+          "changed_files"
+        ],
+        "title": "PullRequestRequest",
+        "description": "A merged pull request as ingested: the provider's facts and the paths it changed."
       },
       "PullRequestResultDTO": {
         "properties": {
@@ -6833,6 +7218,35 @@
         ],
         "title": "PullRequestResultDTO"
       },
+      "PullRequestResultStep": {
+        "type": "string",
+        "enum": [
+          "UNKNOWN",
+          "PUSHED",
+          "OPENED",
+          "MERGED",
+          "CLOSED",
+          "REVOKED",
+          "STALE"
+        ],
+        "title": "PullRequestResultStep",
+        "description": "The furthest step the delivery of a task's results by pull request has reached. It only\nmoves forward: UNKNOWN < PUSHED < OPENED < MERGED, CLOSED, REVOKED or STALE, the last four\nterminal and of equal rank.\n\n- UNKNOWN: the result is recorded, nothing is delivered yet.\n- PUSHED: the results are pushed to their branch on the results repository.\n- OPENED: the pull request from that branch is opened.\n- MERGED: the pull request is merged, as the sync sensor finds on the provider.\n- CLOSED: the pull request is closed without merging, as the sync sensor finds on the provider.\n- REVOKED: the project's resource for the results repository was revoked, so the results are never delivered. Final:\n  un-revoking the project resource does not deliver them.\n- STALE: the task's configuration changed after it was created, so nothing is delivered. Final."
+      },
+      "PullRequestTaskRequest": {
+        "properties": {
+          "spec_raw": {
+            "type": "string",
+            "title": "Spec Raw"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "spec_raw"
+        ],
+        "title": "PullRequestTaskRequest",
+        "description": "The spec file of a pull request, as read, for the backend to validate and make the task from."
+      },
       "PullRequestTriggerDTO": {
         "properties": {
           "project_id": {
@@ -6920,6 +7334,35 @@
           "spec_files"
         ],
         "title": "PullRequestTriggerDTO"
+      },
+      "PullRequestTriggerPatchRequest": {
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TriggerState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state_cause": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Cause"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PullRequestTriggerPatchRequest",
+        "description": "The fields of a pull request's trigger that can be updated: its state, and the cause of a REJECTED."
       },
       "RepositoryConnectionDTO": {
         "properties": {
@@ -7082,6 +7525,160 @@
         "title": "RepositoryRequest",
         "description": "A trigger or results repository in a create request."
       },
+      "ResultPatchRequest": {
+        "properties": {
+          "attempts": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempts"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PullRequestResultStep"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch"
+          },
+          "commit_sha": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit Sha"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "merged_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merged At"
+          },
+          "merge_commit_sha": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merge Commit Sha"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ResultPatchRequest",
+        "description": "The progress of a result's delivery. The fields of a pull request result, from step on, are refused\nfor any other type of result. Null clears a field that can be empty, the others cannot be null."
+      },
+      "ResultRequest": {
+        "properties": {
+          "task_id": {
+            "type": "integer",
+            "title": "Task Id"
+          },
+          "results_repository_id": {
+            "type": "integer",
+            "title": "Results Repository Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task_id",
+          "results_repository_id"
+        ],
+        "title": "ResultRequest",
+        "description": "A result in a create request: the delivery of a task's results to a results repository, the global one's id."
+      },
+      "ResultState": {
+        "type": "string",
+        "enum": [
+          "IN_PROGRESS",
+          "DELIVERED",
+          "FAILED"
+        ],
+        "title": "ResultState",
+        "description": "How the delivery of a task's results is going, apart from the step it has reached.\n\n- IN_PROGRESS: the delivery is under way, or not started. A new result, and a failed one\n  that is re-launched, are IN_PROGRESS.\n- DELIVERED: the branch is pushed. The results pull request, opened and then merged or closed,\n  is tracked in the step.\n- FAILED: the delivery failed, and nothing retries it."
+      },
       "ResultsRepositoryDTO": {
         "properties": {
           "id": {
@@ -7119,17 +7716,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owner_group": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Group"
           }
         },
         "type": "object",
@@ -7141,8 +7727,7 @@
           "secret",
           "enabled",
           "revoked",
-          "owner",
-          "owner_group"
+          "owner"
         ],
         "title": "ResultsRepositoryDTO"
       },
@@ -7248,17 +7833,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owner_group": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Group"
           }
         },
         "type": "object",
@@ -7272,8 +7846,7 @@
           "enabled",
           "created_at",
           "updated_at",
-          "owner",
-          "owner_group"
+          "owner"
         ],
         "title": "SecretDTO"
       },
@@ -7325,6 +7898,41 @@
         "title": "SecretHealthDTO",
         "description": "A global secret, and whether it is in its store with the keys its datasets and\nrepositories need. Key names only, never values."
       },
+      "SecretPatchRequest": {
+        "properties": {
+          "values": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": "object",
+                "minProperties": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SecretPatchRequest",
+        "description": "The fields of a secret that can be updated, all optional but never null."
+      },
       "SecretProviderType": {
         "type": "string",
         "enum": [
@@ -7332,6 +7940,52 @@
         ],
         "title": "SecretProviderType",
         "description": "Which secret store holds the value of a secret."
+      },
+      "SecretRequest": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Label"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/SecretProviderType"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "object",
+            "minProperties": 1,
+            "title": "Values"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "provider",
+          "values"
+        ],
+        "title": "SecretRequest",
+        "description": "A secret in a create request: the values go to the secret store, never to the database."
       },
       "SensorDTO": {
         "properties": {
@@ -7371,6 +8025,58 @@
           "error"
         ],
         "title": "SensorDTO"
+      },
+      "SensorStatusRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "RUNNING",
+              "STOPPED"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "SensorStatusRequest",
+        "description": "The status to set on a sensor."
+      },
+      "SensorsStatusRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "RUNNING",
+              "STOPPED"
+            ],
+            "title": "Status"
+          },
+          "names": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Names"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "SensorsStatusRequest",
+        "description": "The status to set on every sensor, or only on those in names."
       },
       "TaskConfigDTO": {
         "properties": {
@@ -7442,7 +8148,7 @@
           "revoked"
         ],
         "title": "TaskConfigDTO",
-        "description": "Whether the configuration a task was created under still holds, see helpers/task_config.decide_launch."
+        "description": "Whether the configuration a task was created under still holds, see Task.decide_launch."
       },
       "TaskCreatedDTO": {
         "properties": {
@@ -7681,6 +8387,81 @@
         "title": "TaskLaunchDTO",
         "description": "What the launcher is told for a PENDING task: outcome \"launch\" with the task and its dataset (null for a\ntask without one), or \"fail\" with the cause, the failed task and no dataset. See tasks_api.launch_task."
       },
+      "TaskPatchRequest": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "executor_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executor Run Id"
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Code"
+          },
+          "state_cause": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Cause"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TaskPatchRequest",
+        "description": "The progress of a task's run, all fields optional but never null."
+      },
       "TaskResourcesDTO": {
         "properties": {
           "secret": {
@@ -7712,7 +8493,7 @@
           "config_map"
         ],
         "title": "TaskResourcesDTO",
-        "description": "The names of the Secret and the ConfigMap made for a run, null for the one it does not need: the Secret\nonly for a task with a dataset, the ConfigMap only for a task with a config. See tasks_api.create_run_resources."
+        "description": "The names of the Secret and the ConfigMap made for a run, null for the one it does not need: the Secret\nonly for a task with a dataset, the ConfigMap only for a task with a config. See RunResources.create."
       },
       "TaskSpecDTO": {
         "properties": {
@@ -7773,6 +8554,19 @@
           "metadata"
         ],
         "title": "TaskSpecDTO"
+      },
+      "TaskStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "QUEUED",
+          "RUNNING",
+          "SUCCESS",
+          "FAILED",
+          "CANCELED"
+        ],
+        "title": "TaskStatus",
+        "description": "The canonical status of a task run and of a delivery attempt. Dagster's own vocabulary\nis mapped into this and never stored."
       },
       "TaskTriggerDTO": {
         "properties": {
@@ -7913,17 +8707,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owner_group": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Group"
           }
         },
         "type": "object",
@@ -7936,8 +8719,7 @@
           "enabled",
           "revoked",
           "pr_cursor",
-          "owner",
-          "owner_group"
+          "owner"
         ],
         "title": "TriggerRepositoryDTO"
       },
@@ -7964,6 +8746,49 @@
         ],
         "title": "TriggerRepositoryRefDTO",
         "description": "A trigger repository named by where it is, without its secret or cursor."
+      },
+      "TriggerRepositoryRequest": {
+        "properties": {
+          "provider_id": {
+            "type": "integer",
+            "title": "Provider Id"
+          },
+          "repo_path": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Repo Path"
+          },
+          "secret_label": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Secret Label"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "provider_id",
+          "repo_path",
+          "secret_label"
+        ],
+        "title": "TriggerRepositoryRequest",
+        "description": "A trigger repository in a create request."
+      },
+      "TriggerState": {
+        "type": "string",
+        "enum": [
+          "UNKNOWN",
+          "REJECTED",
+          "YIELDED"
+        ],
+        "title": "TriggerState",
+        "description": "The verdict on a trigger, the request to run a task (a pull request or an API request).\nA trigger is recorded first, then evaluated, and a Task is only created when evaluation\nsucceeds.\n\n- UNKNOWN: recorded, not evaluated yet.\n- REJECTED: for us, but invalid, e.g. a bad spec. Needs a state_cause. Final. A pull request\n  that is not for a project gets no trigger at all.\n- YIELDED: valid, and a Task was created from it."
       },
       "UserDTO": {
         "properties": {

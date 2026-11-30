@@ -1171,6 +1171,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Authentication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1245,6 +1273,34 @@
     
   
     Using fncli
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FedNode/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FedNode tooling
   
 
     
@@ -1594,7 +1650,7 @@
 <li><strong>Health checks.</strong> A failing check is reported in the response body with a status of 200, never a 500, and never contains a secret value.</li>
 <li><strong>Secrets are write-only.</strong> No call returns a secret's values or even its key names.</li>
 <li><strong>Unknown fields.</strong> Some create bodies (a dataset, for example) ignore fields they do not know, so read a record back after creating it.</li>
-<li><strong>Bad input.</strong> An invalid request body is a <code>400</code>. A move a record's state does not allow is a <code>409</code>.</li>
+<li><strong>Bad input.</strong> A body or parameter that does not fit the endpoint, or a name Kubernetes would refuse, is a <code>422</code>. A body that is not JSON, or a rule of the record that a request breaks, is a <code>400</code>. A move a record's state does not allow is a <code>409</code>.</li>
 </ul>
 <h2 id="users">Users<a class="headerlink" href="#users" title="Permanent link">&para;</a></h2>
 <p>Logins are Keycloak users. An admin creates and lists them through the API:</p>
