@@ -65,6 +65,7 @@ Testing and open items:
 
 Wiki ([docs/versions/2.x/docs](versions/2.x/docs/)):
 
+- [Authentication](versions/2.x/docs/Authentication.md): Keycloak, OIDC tokens, roles and system accounts.
 - [FedNode tooling](versions/2.x/docs/FedNode.md): fncli, shared settings and component databases.
 
 - The GitHub wiki pages live here, file names the same as on the wiki. Edit them in a pull request. The `Wiki sync` workflow copies this folder to the wiki when a change to it reaches `main`, so an edit made in the wiki itself is overwritten by the next sync.
