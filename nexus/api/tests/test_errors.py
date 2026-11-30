@@ -9,7 +9,7 @@ from fednode.clients.kubernetes.names import InvalidName
 
 @pytest.fixture
 def dagster(mocker):
-    return mocker.patch("app.dagster_api.dagster").return_value
+    return mocker.patch("app.routers.dagster_api.dagster").return_value
 
 
 def test_a_keycloak_error_keeps_its_code_and_message(client, admin_headers, dagster):

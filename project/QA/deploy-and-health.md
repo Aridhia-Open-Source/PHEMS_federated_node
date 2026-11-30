@@ -65,7 +65,7 @@ Needs: `kubectl` access to the node's cluster, the Dagster UI, an admin login, a
 2. For one dataset, Secret, GitProvider, TriggerRepository and ResultsRepository: `GET /global/datasets/<id>/healthcheck`, `/global/secrets/<label>/healthcheck`, `/global/providers/<id>/healthcheck`, `/global/repositories/triggers/<id>/healthcheck`, `/global/repositories/results/<id>/healthcheck`.
 
 - **Expected:** `ok` when everything is reachable. A failure (a wrong token, an unreachable database or git host) shows in the body with a 200, never a 500, and the global check reports an error when any one fails. No response contains a Secret value.
-- **Rule:** the probes and the health roll-ups are in `nexus/api/app/healthcheck_api.py`, each resource's healthcheck route in its router, and the checks in `nexus/api/app/health/`.
+- **Rule:** the probes and the health roll-ups are in `nexus/api/app/routers/healthcheck_api.py`, each resource's healthcheck route in its router, and the checks in `nexus/api/app/health/`.
 - **Automated by:** Partly automated: `nexus/api/tests/test_healthchecks_all.py` mocks the connections; it misses real reachability, real tokens and the real datasets database.
 - [ ] Pass
 - [ ] Fail — notes:
@@ -76,7 +76,7 @@ Needs: `kubectl` access to the node's cluster, the Dagster UI, an admin login, a
 2. `fncli verify-project`.
 
 - **Expected:** both exit 0. On a node that is not set up with fncli, use `GET /projects/<pid>/healthcheck` and the project's resource healthchecks (`/projects/<pid>/repositories/triggers/<id>/healthcheck`, `.../results/<id>/healthcheck`, `/projects/<pid>/datasets/<id>/healthcheck`, `/projects/<pid>/secrets/<label>/healthcheck`).
-- **Rule:** a project reports its project resources' health (`project_healthcheck` in `nexus/api/app/healthcheck_api.py`).
+- **Rule:** a project reports its project resources' health (`project_healthcheck` in `nexus/api/app/routers/healthcheck_api.py`).
 - **Automated by:** Partly automated: both fncli commands run in the setup steps of every end-to-end suite (dev cluster, Gitea only); `nexus/api/tests/test_healthchecks_all.py` covers the shapes. Neither covers a deployed node with GitHub.
 - [ ] Pass
 - [ ] Fail — notes:

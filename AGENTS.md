@@ -12,9 +12,9 @@ A short guide for coding agents and new developers. Deeper detail is in the docs
 ## Repo map
 
 - `nexus/api/` - the backend (FastAPI, SQLAlchemy, Alembic).
-  - `app/__init__.py` builds the app. Routers (endpoints only), grouped by URL scope: `app/globals/*_api.py` (`/global/...`),
-    `app/projects/*_api.py` (`/projects/...`); `app/auth_api.py` (login, token refresh, password reset),
-    `app/healthcheck_api.py` (probes and the health roll-ups), `app/dagster_api.py`.
+  - `app/__init__.py` builds the app. Routers (endpoints only), grouped by URL scope: `app/routers/globals/*_api.py` (`/global/...`),
+    `app/routers/projects/*_api.py` (`/projects/...`); `app/routers/auth_api.py` (login, token refresh, password reset),
+    `app/routers/healthcheck_api.py` (probes and the health roll-ups), `app/routers/dagster_api.py`.
   - `app/health/` - the health checks the healthcheck routes call; `app/clients/secret_store.py` - picks the secret store (the Kubernetes one is in `fednode/clients/kubernetes/secret_store.py`).
   - `app/dtos/` - Pydantic response DTOs (ADR 0016); `app/models/` - SQLAlchemy models.
   - `app/clients/` - the Keycloak config, Kubernetes and outbound clients, and token checks; the Dagster client and the Keycloak rules, login and admin calls are `fednode.clients.dagster` and `fednode.clients.keycloak` (`fednode`, ADR 0039).
@@ -107,7 +107,7 @@ Tests and lint:
 ## Working tips for agents
 
 - Find code with `git grep -n <symbol>` and read the lines around the hits; avoid reading whole modules.
-- Start from the router (`nexus/api/app/globals/<resource>_api.py` or `app/projects/<resource>_api.py`), DTO, model, then helper; on the Dagster side, from the sensor in `dagster/app/definitions/sensors/`.
+- Start from the router (`nexus/api/app/routers/globals/<resource>_api.py` or `app/routers/projects/<resource>_api.py`), DTO, model, then helper; on the Dagster side, from the sensor in `dagster/app/definitions/sensors/`.
 - Follow the testing rule above; pass the test path to `run_tests.sh`.
 - Generated files, and how to regenerate them:
   - `requirements.txt` / `requirements-dev.txt` - `mise run pip-compile --dir <dir>`.

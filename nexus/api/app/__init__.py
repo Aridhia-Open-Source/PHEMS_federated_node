@@ -8,11 +8,11 @@ import logging
 from fastapi import Depends, FastAPI
 from fastapi_pagination import add_pagination
 
-from app import auth_api, dagster_api, healthcheck_api
-from app.globals import (
+from app.routers import auth_api, dagster_api, healthcheck_api
+from app.routers.globals import (
     datasets_api, git_providers_api, results_repositories_api, secrets_api, trigger_repositories_api, users_api,
 )
-from app.projects import project_trigger_repositories_api, projects_api, results_api, tasks_api
+from app.routers.projects import project_trigger_repositories_api, projects_api, results_api, tasks_api
 from app.errors import register_error_handlers
 from app.helpers.wrappers import require_role
 from app.models.node_role import ADMIN_ROLES, NodeRole

@@ -14,7 +14,7 @@ SENSOR = {
 
 @pytest.fixture
 def dagster(mocker):
-    return mocker.patch("app.dagster_api.dagster").return_value
+    return mocker.patch("app.routers.dagster_api.dagster").return_value
 
 
 def test_the_sensors_are_listed(client, admin_headers, dagster):
