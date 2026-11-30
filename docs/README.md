@@ -48,6 +48,7 @@ Each is in [project/decisions](../project/decisions/README.md). Add a row here w
 | [0037](../project/decisions/0037-cedar-authorization-grants-and-policies.md) | Cedar Authz Grants | A `grants` table per record (owner, read, write, execute, assign, optional expiry); Cedar policies say what each allows; every route declares an `Access` check. |
 | [0031](../project/decisions/0031-gitops-deployment-with-flux.md) | GitOps Flux Deployment | OpenTofu only for infrastructure we own; versioned OCI releases; Flux in each site's cluster reads a client-owned site repository; rollback by Flux or git revert. |
 | [0036](../project/decisions/0036-keycloak-authentication-roles-and-system-accounts.md) | Roles and Accounts | Keycloak is the provider shipped; six fixed realm roles; kc-init creates the system accounts; SuperUser bypasses grants, not the application's rules. |
+| [0044](../project/decisions/0044-security-scanning-and-version-pinning.md) | Security Scanning and Version Pinning | Every version locked to a hash and one bot proposing bumps; Trivy, Gitleaks, Semgrep, zizmor and actionlint picked over their alternatives; MegaLinter runs them report-only from one pinned image, then each gate is turned on. |
 
 
 ## Other docs by topic
