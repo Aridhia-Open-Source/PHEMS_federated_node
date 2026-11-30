@@ -199,7 +199,30 @@ ADMIN_CALLS = [
     ("assign_roles", ("u1", [{"name": "Users"}]), "POST", "/users/u1/role-mappings/realm",
      {"json": [{"name": "Users"}]}),
     ("reset_password", ("u1", {"value": "pw"}), "PUT", "/users/u1/reset-password", {"json": {"value": "pw"}}),
+    ("update_realm", ({"a": 1},), "PUT", "", {"json": {"a": 1}}),
+    ("partial_import", ({"a": 1},), "POST", "/partialImport", {"json": {"a": 1}}),
+    ("user_profile", (), "GET", "/users/profile", {}),
+    ("update_user_profile", ({"a": 1},), "PUT", "/users/profile", {"json": {"a": 1}}),
+    ("client_profiles", (), "GET", "/client-policies/profiles", {}),
+    ("update_client_profiles", ({"a": 1},), "PUT", "/client-policies/profiles", {"json": {"a": 1}}),
+    ("client_policies", (), "GET", "/client-policies/policies", {}),
+    ("update_client_policies", ({"a": 1},), "PUT", "/client-policies/policies", {"json": {"a": 1}}),
+    ("client", ("c1",), "GET", "/clients/c1", {}),
+    ("update_client", ("c1", {"a": 1}), "PUT", "/clients/c1", {"json": {"a": 1}}),
+    ("regenerate_client_secret", ("c1",), "POST", "/clients/c1/client-secret", {}),
+    ("client_role", ("c1", "realm-admin"), "GET", "/clients/c1/roles/realm-admin", {}),
+    ("group_by_path", ("/roles/admins",), "GET", "/group-by-path/roles/admins", {}),
+    ("delete_user", ("u1",), "DELETE", "/users/u1", {}),
+    ("join_group", ("u1", "g1"), "PUT", "/users/u1/groups/g1", {}),
+    ("assign_client_roles", ("u1", "c1", [{"name": "realm-admin"}]), "POST", "/users/u1/role-mappings/clients/c1",
+     {"json": [{"name": "realm-admin"}]}),
 ]
+
+
+def test_the_realm_itself_has_no_trailing_slash(admin, session):
+    admin.realm()
+
+    assert sent(session)[:2] == ("GET", ADMIN_URL)
 
 
 @pytest.mark.parametrize(("name", "args", "verb", "path", "extra"), ADMIN_CALLS, ids=[c[0] for c in ADMIN_CALLS])

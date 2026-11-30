@@ -7,7 +7,7 @@ and writes the new values into every copy of the Kubernetes secrets that hold th
 What rotates, and what deliberately does not:
 
   KEYCLOAK_SECRET            yes -- Keycloak generates it, and the client secret rotation policy
-                             (realm migration 2) keeps the PREVIOUS secret valid for a grace period,
+                             (the realm baseline migration) keeps the PREVIOUS secret valid for a grace period,
                              so consumers pick the new one up from their mounted file with no
                              downtime and no restart.
   KEYCLOAK_SERVICE_PASSWORD  yes -- reset via the admin API. Keycloak has no dual-password concept,
@@ -39,13 +39,8 @@ from datetime import datetime, timezone
 from kubernetes.client.exceptions import ApiException
 
 from fednode.clients.kubernetes.client import KubernetesClient
-from common import (
-    get_client_uuid,
-    health_check,
-    login,
-    reset_user_password,
-    rotate_client_secret,
-)
+from common import health_check, login
+from realm import RealmSetup
 from settings import settings
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -117,13 +112,14 @@ def main() -> int:
         )
         return 1
 
+    realm = RealmSetup(admin_token)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     failed = False
 
     # 1. Client secret. Keycloak generates it so the rotation policy engages and the previous secret
     #    keeps working for its grace period -- this is the part that is genuinely zero-downtime.
     if os.getenv("ROTATE_CLIENT_SECRET", "true").lower() in ("1", "true", "yes", "on"):
-        new_client_secret = rotate_client_secret(admin_token)
+        new_client_secret = realm.rotate_client_secret()
         for namespace in namespaces:
             if not patch_secret(v1, namespace, KC_SECRETS_NAME, {
                 "KEYCLOAK_SECRET": new_client_secret,
@@ -136,7 +132,7 @@ def main() -> int:
     # 2. Service account password. No grace period, so Kubernetes is patched immediately after.
     if os.getenv("ROTATE_SERVICE_PASSWORD", "true").lower() in ("1", "true", "yes", "on"):
         new_service_password = generate_password()
-        reset_user_password(settings.keycloak_service_user, new_service_password, admin_token)
+        realm.reset_user_password(settings.keycloak_service_user, new_service_password)
         for namespace in namespaces:
             if not patch_secret(v1, namespace, KC_SECRETS_NAME, {
                 "KEYCLOAK_SERVICE_PASSWORD": new_service_password,
@@ -150,7 +146,7 @@ def main() -> int:
     dagster_ns = dagster_namespaces()
     if dagster_ns and os.getenv("ROTATE_DAGSTER_PASSWORD", "true").lower() in ("1", "true", "yes", "on"):
         new_dagster_password = generate_password()
-        reset_user_password(settings.dagster_kc_user or "dagster", new_dagster_password, admin_token)
+        realm.reset_user_password(settings.dagster_kc_user or "dagster", new_dagster_password)
         for namespace in dagster_ns:
             if not patch_secret(v1, namespace, DAGSTER_SECRET_NAME, {
                 "DAGSTER_KC_PASSWORD": new_dagster_password,

@@ -45,7 +45,7 @@ check(len(fn_admins) == 0, "no `admin` user in the FederatedNode realm (fn-servi
 # The realm migration version must be recorded, so the next run is a no-op.
 realm_rep = api("", svc)
 version = (realm_rep.get("attributes") or {}).get("fn_realm_version")
-check(version == "4", f"realm records fn_realm_version=4 (got {version!r})")
+check(version == "1", f"realm records fn_realm_version=1, the baseline (got {version!r})")
 
 # The secret rotation policy must actually be present -- without it, rotation is an immediate
 # cutover rather than a grace-period handover.
@@ -59,7 +59,7 @@ check("fn-client-secret-rotation" in pnames,
       f"client secret rotation profile is configured (profiles: {pnames})")
 
 # ADR 0035: nexus-api verifies tokens itself. The global client has no Authorization Services
-# (migration 4 turns them off on an older realm) and access tokens are short-lived.
+# (realms.json enables none) and access tokens are short-lived.
 global_client = api("/clients?clientId=global", svc)[0]
 check(not global_client.get("authorizationServicesEnabled"), "the global client has no Authorization Services")
 check(realm_rep.get("accessTokenLifespan") == 300,
