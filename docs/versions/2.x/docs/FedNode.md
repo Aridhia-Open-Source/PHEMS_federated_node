@@ -4,7 +4,7 @@ The Federated Node is the deployable unit that runs analysis against a site's da
 
 ## Configure a node with fncli
 
-[`fncli`](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/nexus/fednode/cli) is the development and operations CLI. It reads bootstrap files, validates the target node, and calls nexus-api; it does not write the database directly.
+[`fncli`](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/fednode/cli) is the development and operations CLI. It reads bootstrap files, validates the target node, and calls nexus-api; it does not write the database directly.
 
 Typical development flow:
 
@@ -33,5 +33,5 @@ For an external PostgreSQL server, provide the administrator secret when the cha
 
 - [Deploy: Core](Deploy-Core.md) for chart installation and database setup.
 - [Operations](Operations.md) for health checks, upgrades and recovery.
-- [fncli README](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/nexus/fednode/cli) for command details.
+- [fncli README](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/fednode/cli) for command details.
 - [ADR 0039](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0039-fednode-shared-package.md) for the shared package boundary.

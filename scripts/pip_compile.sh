@@ -27,7 +27,7 @@ pushd "$DIR" > /dev/null
 SOURCES=(pyproject.toml)
 case "$(realpath --relative-to="$ROOT" .)" in
     dagster | nexus/api | build/kc-init | build/alpine)
-        SOURCES+=("$(realpath --relative-to=. "$ROOT/nexus/fednode/pyproject.toml")") ;;
+        SOURCES+=("$(realpath --relative-to=. "$ROOT/fednode/pyproject.toml")") ;;
 esac
 
 # The component's own Python (its mise.toml), which `mise run setup` gives pip-tools

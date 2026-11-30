@@ -1,11 +1,11 @@
 """
-Switch for the end-to-end tests (nexus/fednode/tests/e2e), which need a live dev cluster. Run from the repo
+Switch for the end-to-end tests (fednode/tests/e2e), which need a live dev cluster. Run from the repo
 root, where fncli finds .dev.env, with the option after the paths (`--e2e` takes an optional value):
 
-    pytest nexus/fednode --e2e -v               # every e2e test: the happy path, then the failure paths, then the long ones
-    pytest nexus/fednode --e2e success -v       # only the happy path
-    pytest nexus/fednode --e2e failure -v       # only the quick failure paths
-    pytest nexus/fednode --e2e failure_long -v  # only the long-running failure paths (a task runs to the end)
+    pytest fednode --e2e -v               # every e2e test: the happy path, then the failure paths, then the long ones
+    pytest fednode --e2e success -v       # only the happy path
+    pytest fednode --e2e failure -v       # only the quick failure paths
+    pytest fednode --e2e failure_long -v  # only the long-running failure paths (a task runs to the end)
 
 A plain `pytest` skips them all.
 """

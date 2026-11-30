@@ -8,7 +8,7 @@ everything switched back on. The quick groups, which never wait for a task to ru
 It starts with a second project on the same repository, a lost token and its recovery, and a failing task. Then a project that
 is disabled while a pull request is merged gets that pull request's task when it is enabled with backfill. The last group is
 work in flight: a results resource switched off before delivery (the result is held FAILED and the delivery retry sensor delivers
-it once the resource is on). The rules are in ../../../../docs/architecture/revoke-and-enabled.md.
+it once the resource is on). The rules are in ../../../docs/architecture/revoke-and-enabled.md.
 
 It clears and sets up the project itself, so it runs on its own on a fresh project.
 

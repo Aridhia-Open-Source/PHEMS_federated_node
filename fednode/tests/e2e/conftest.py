@@ -2,10 +2,10 @@
 Fixtures and helpers for the end-to-end tests. Run against a live dev cluster with `.dev.env` present (the node is bootstrap/examples/context.yaml, the project the one in
 bootstrap/examples/projects/e2e.yaml, whatever bootstrap/context.yaml says):
 
-    pytest nexus/fednode --e2e -v               # all of them: the happy path, the failure paths, the long failure paths
-    pytest nexus/fednode --e2e success -v       # the happy path only
-    pytest nexus/fednode --e2e failure -v       # the quick failure paths only
-    pytest nexus/fednode --e2e failure_long -v  # the long-running failure paths only
+    pytest fednode --e2e -v               # all of them: the happy path, the failure paths, the long failure paths
+    pytest fednode --e2e success -v       # the happy path only
+    pytest fednode --e2e failure -v       # the quick failure paths only
+    pytest fednode --e2e failure_long -v  # the long-running failure paths only
 
 The project is cleared at the start of each run and left in place afterwards for inspection; E2E_TEARDOWN=1 also tears it
 down at the end. Nothing here runs at import time, so a normal test run
@@ -65,7 +65,7 @@ def reached(order: list[str], value: str, minimum: str) -> bool:
 
 # The dev project and its global resources, and the two extra projects on the same ones, as node files, on the node
 # of the example context
-BOOTSTRAP_EXAMPLES = Path(__file__).parents[4] / "bootstrap" / "examples"
+BOOTSTRAP_EXAMPLES = Path(__file__).parents[3] / "bootstrap" / "examples"
 CONTEXT_FILE = BOOTSTRAP_EXAMPLES / "context.yaml"
 GLOBALS_FILE = BOOTSTRAP_EXAMPLES / "globals-e2e.yaml"
 PROJECT_FILE = BOOTSTRAP_EXAMPLES / "projects" / "e2e.yaml"

@@ -21,10 +21,10 @@ RUN --mount=type=secret,id=proxy_ca --mount=type=tmpfs,target=/ca \
     pip install --no-cache-dir -r requirements.txt
 
 # The shared fednode package, from the fednode named build context (docker-bake.hcl).
-# Editable and at its repo path next to DAGSTER_HOME, so Tilt syncs into it and the tests find ../nexus/fednode/tests.
+# Editable and at its repo path next to DAGSTER_HOME, so Tilt syncs into it and the tests find ../fednode/tests.
 # hadolint ignore=DL3022
-COPY --from=fednode . /opt/dagster/nexus/fednode
-RUN pip install --no-cache-dir --no-deps -e /opt/dagster/nexus/fednode
+COPY --from=fednode . /opt/dagster/fednode
+RUN pip install --no-cache-dir --no-deps -e /opt/dagster/fednode
 
 # Copy package source (uses .dockerignore to limit scope)
 COPY . .

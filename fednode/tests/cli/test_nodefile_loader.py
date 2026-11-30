@@ -15,7 +15,7 @@ from fednode.cli.nodefile.loader import (
 from fednode.cli.nodefile.schema import NodeFile, dirs_overlap, normalise_dir
 
 ADMIN = "gitea_admin"
-ROOT = Path(__file__).parents[4]
+ROOT = Path(__file__).parents[3]
 TRIGGER = "http://gitea.fn.svc:4000/gitea_admin/trigger-repo"
 RESULTS = "http://gitea.fn.svc:4000/gitea_admin/results-repo"
 

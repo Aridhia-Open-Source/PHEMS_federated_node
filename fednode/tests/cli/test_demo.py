@@ -17,7 +17,7 @@ from fednode.cli.cmds.demo import Demo, Step, demo_command, step_names
 from fednode.cli.nodefile.loader import limit_to_project, load_node_file
 from fednode.tests.cli.test_nodefile_diff import make_node, node_data, synced_state
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 EXAMPLES = REPO_ROOT / "bootstrap" / "examples"
 
 

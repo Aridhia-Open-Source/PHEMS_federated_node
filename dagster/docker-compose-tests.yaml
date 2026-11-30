@@ -4,4 +4,4 @@ services:
     volumes:
       - ./app:/opt/dagster/home/app
       - ./pyproject.toml:/opt/dagster/home/pyproject.toml
-      - ../nexus/fednode:/opt/dagster/nexus/fednode
+      - ../fednode:/opt/dagster/fednode

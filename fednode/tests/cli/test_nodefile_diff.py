@@ -13,7 +13,7 @@ from fednode.cli.nodefile.diff import (
 from fednode.cli.nodefile.loader import limit_to_project, load_node_file
 from fednode.cli.nodefile.schema import NodeFile
 
-ROOT = Path(__file__).parents[4]
+ROOT = Path(__file__).parents[3]
 TRIGGER = "http://gitea.fn.svc:4000/gitea_admin/trigger-repo"
 RESULTS = "http://gitea.fn.svc:4000/gitea_admin/results-repo"
 TRIGGER_N = "gitea.fn.svc:4000/gitea_admin/trigger-repo"

@@ -30,7 +30,7 @@ build-backend = "setuptools.build_meta"
 include = ["app*"]
 
 [tool.pytest.ini_options]
-testpaths = ["app/tests", "../nexus/fednode/tests"]
+testpaths = ["app/tests", "../fednode/tests"]
 
 [tool.dagster]
 module_name = "app.definitions"

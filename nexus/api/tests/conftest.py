@@ -32,7 +32,7 @@ from app.helpers.wrappers import access_tokens
 from app.helpers.exceptions import AuthenticationError
 from tests.helpers.pull_requests import pr_body
 
-# Sample responses shared with the nexus client (nexus/fednode/tests/contract). The test compose file mounts them at /contract; outside docker they are in the repo.
+# Sample responses shared with the nexus client (fednode/tests/contract). The test compose file mounts them at /contract; outside docker they are in the repo.
 CONTRACT_DIR = Path("/contract") if Path("/contract").is_dir() else (
     Path(__file__).resolve().parents[2] / "client" / "tests" / "contract"
 )

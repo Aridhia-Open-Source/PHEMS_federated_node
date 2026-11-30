@@ -1,6 +1,6 @@
 """
 nexus-api verifies Keycloak access tokens itself (ADR 0035), end to end: tokens signed with a test RSA key, the JWKS
-lookup stubbed. The verifier's own checks are in nexus/fednode/tests/test_access_token.py; the rest of the suite
+lookup stubbed. The verifier's own checks are in fednode/tests/test_access_token.py; the rest of the suite
 stubs access_tokens.claims (tests/conftest.py token_claims).
 """
 import time
