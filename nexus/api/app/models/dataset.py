@@ -4,12 +4,12 @@ import time
 import typing
 import urllib.parse
 from collections.abc import Callable
+from http import HTTPStatus
 
 import pymssql
 import sqlalchemy as sa
-from fednode.clients.kubernetes.client import KubernetesClient
+from fednode.clients.kubernetes.client import KubernetesClient, KubernetesError
 from kubernetes.client import V1Secret
-from kubernetes.client.exceptions import ApiException
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.orm import relationship
 from sqlalchemy.pool import NullPool
@@ -146,8 +146,8 @@ class Dataset(SoftDeleteMixin, OwnedMixin, db.Model, BaseModel):
                 ConnectionStatus.SECRET_MISSING, f"Secret {self.secret.label} has no USERNAME or PASSWORD"
             )
             return lambda: check
-        except ApiException as e:
-            if e.status != 404:
+        except KubernetesError as e:
+            if e.code != HTTPStatus.NOT_FOUND:
                 raise
             check = ConnectionCheck(
                 ConnectionStatus.SECRET_MISSING, f"Secret {self.secret.label} not found"
@@ -302,4 +302,4 @@ class Dataset(SoftDeleteMixin, OwnedMixin, db.Model, BaseModel):
 
     def _get_secret(self, name) -> V1Secret:
         v1 = KubernetesClient(in_cluster=IN_CLUSTER)
-        return typing.cast(V1Secret, v1.read_namespaced_secret(name, self.secret.namespace))
+        return typing.cast(V1Secret, v1.read_secret(name, self.secret.namespace))

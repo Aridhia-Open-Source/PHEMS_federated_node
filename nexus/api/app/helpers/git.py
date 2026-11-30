@@ -44,7 +44,7 @@ def mint_token(
     request is fine, the secret is not set up.
     """
     k8s = KubernetesClient(in_cluster=IN_CLUSTER)
-    data = k8s.read_namespaced_secret(secret.key, secret.namespace).data or {}
+    data = k8s.read_secret(secret.key, secret.namespace).data or {}
     values = {key: KubernetesClient.decode_secret_value(value) for key, value in data.items()}
     provider = repository.provider
     try:

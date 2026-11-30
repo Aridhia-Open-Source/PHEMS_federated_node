@@ -1,12 +1,13 @@
 from collections.abc import Callable
 from functools import partial
+from http import HTTPStatus
 
 import requests
 import sqlalchemy as sa
-from kubernetes.client.exceptions import ApiException
 
 from app.helpers.exceptions import InvalidRequest, UnauthorizedError
 from app.helpers.git import mint_token
+from fednode.clients.kubernetes.client import KubernetesError
 from fednode.http import ClientError
 from app.models.git_provider import ConnectionCheck, ConnectionStatus, request_check
 from app.models.git_provider_type import GitProviderType
@@ -81,8 +82,8 @@ class GitRepositoryMixin:
             # The secret holds no complete credential
             check = ConnectionCheck(ConnectionStatus.SECRET_MISSING, e.description)
             return lambda: check
-        except ApiException as e:
-            if e.status != 404:
+        except KubernetesError as e:
+            if e.code != HTTPStatus.NOT_FOUND:
                 raise
             check = ConnectionCheck(
                 ConnectionStatus.SECRET_MISSING, f"Secret {self.secret.label} not found"
@@ -95,9 +96,9 @@ class GitRepositoryMixin:
             check = ConnectionCheck(ConnectionStatus.UNREACHABLE, type(e).__name__)
             return lambda: check
 
-        url = f"{self.provider.api_uri.rstrip('/')}/{GitProviderType(self.provider.type).repo_api_path(self.repo_path)}"
-        return partial(self._request_check, url, token)
+        path = GitProviderType(self.provider.type).repo_api_path(self.repo_path)
+        return partial(self._request_check, self.provider.type, self.provider.api_uri, path, token)
 
     @staticmethod
-    def _request_check(url: str, token: str) -> ConnectionCheck:
-        return request_check(url, token)
+    def _request_check(provider_type: str, api_uri: str, path: str, token: str) -> ConnectionCheck:
+        return request_check(provider_type, api_uri, path, token)

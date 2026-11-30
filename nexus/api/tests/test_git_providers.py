@@ -3,10 +3,10 @@ Global git providers: /global/providers CRUD and its 409s, and what a disabled p
 the repositories on it.
 """
 from datetime import datetime, timedelta
-from unittest.mock import MagicMock
 
 import pytest
 import requests
+import responses
 
 from app.database.base_model import db
 from app.models.git_provider import GitProvider
@@ -26,12 +26,6 @@ def body(**fields):
 def assert_error(response, status):
     assert response.status_code == status, response.json()
     assert isinstance(response.json().get("error"), str) and response.json()["error"]
-
-
-def fake_response(status_code, body=None, reason="Reason"):
-    response = MagicMock(status_code=status_code, ok=status_code < 400, reason=reason)
-    response.json.return_value = body
-    return response
 
 
 # ---------------------------------------------------------------- create, get and list
@@ -306,16 +300,17 @@ def test_a_revoked_provider_makes_its_repositories_inactive_unpollable_and_refus
 ])
 def test_healthcheck_asks_the_api_without_a_token(client, admin_headers, mocker, make_provider, type, host, path):
     provider = make_provider(host, type=type)
-    get = mocker.patch("requests.get", return_value=fake_response(200))
-    response = client.get(f"{PROV}/{provider.id}/healthcheck", headers=admin_headers)
+    with responses.RequestsMock() as rsps:
+        rsps.add(responses.GET, f"{provider.api_uri}/{path}", json={})
+        response = client.get(f"{PROV}/{provider.id}/healthcheck", headers=admin_headers)
+        checked = rsps.calls[0].request
     assert response.status_code == 200, response.json()
     assert response.json()["status"] == "ok" and response.json()["id"] == provider.id
-    assert get.call_args.args[0] == f"{provider.api_uri}/{path}"
-    assert "Authorization" not in get.call_args.kwargs["headers"]
+    assert "Authorization" not in checked.headers
 
 
 def test_healthcheck_failure_is_reported_in_the_body(client, admin_headers, mocker, git_provider):
-    mocker.patch("requests.get", side_effect=requests.ConnectionError("down"))
+    mocker.patch("requests.Session.request", side_effect=requests.ConnectionError("down"))
     response = client.get(f"{PROV}/{git_provider.id}/healthcheck", headers=admin_headers)
     assert response.status_code == 200
     assert response.json()["status"] == "unreachable"

@@ -118,3 +118,11 @@ class TestMerge:
         github.merge_pull_request("org/repo", 3)
 
         assert client.request.call_count == 2
+
+
+@pytest.mark.parametrize("api", ["github", "gitea"])
+def test_a_probe_is_the_response_whatever_its_status(api, request, client):
+    client.request.return_value = response({"message": "Bad credentials"}, status_code=401)
+
+    assert request.getfixturevalue(api).probe("repos/org/repo").status_code == 401
+    client.request.assert_called_once_with("GET", "repos/org/repo", raise_for_status=False, timeout=5)

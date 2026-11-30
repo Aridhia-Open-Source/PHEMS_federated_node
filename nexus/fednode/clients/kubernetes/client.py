@@ -67,6 +67,26 @@ class KubernetesClient(client.CoreV1Api):
         """Decode a base64-encoded Kubernetes Secret value."""
         return base64.b64decode(value.encode()).decode()
 
+    def read_secret(self, name: str, namespace: str) -> client.V1Secret:
+        """A secret's object. A secret that is not there is a KubernetesError with code 404."""
+        with kubernetes_errors():
+            return self.read_namespaced_secret(name, namespace)
+
+    def delete_secret(self, name: str, namespace: str) -> None:
+        """Delete a secret. A secret that is not there is a KubernetesError with code 404."""
+        with kubernetes_errors():
+            self.delete_namespaced_secret(name, namespace)
+
+    def create_secret_object(self, namespace: str, body: client.V1Secret) -> client.V1Secret:
+        """Create the secret as given, with no overwrite. One that exists is a KubernetesError with code 409."""
+        with kubernetes_errors():
+            return self.create_namespaced_secret(namespace, body)
+
+    def create_config_map_object(self, namespace: str, body: client.V1ConfigMap) -> client.V1ConfigMap:
+        """Create the config map as given. One that exists is a KubernetesError with code 409."""
+        with kubernetes_errors():
+            return self.create_namespaced_config_map(namespace, body)
+
     def create_secret(
         self,
         name: str,

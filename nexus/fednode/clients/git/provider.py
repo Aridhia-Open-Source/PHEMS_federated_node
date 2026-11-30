@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 MERGE_ATTEMPTS = 10
 MERGE_RETRY_SECONDS = 3
 TOKEN_REQUEST_TIMEOUT = 10
+PROBE_TIMEOUT = 5
 MAX_MESSAGE_LENGTH = 200
 
 # What a token may do on the repository: read for a trigger repository, write for a results repository
@@ -101,6 +102,13 @@ class GitProvider(HttpClient, ABC):
     @abstractmethod
     def _merge(self, repo_path: str, pr_number: int) -> None:
         """Ask for the pull request to be merged with a merge commit."""
+
+    def probe(self, path: str) -> requests.Response:
+        """
+        GET a path under the provider's API with the token, if there is one, and the response whatever its status, to
+        see whether the API answers and accepts the token. An unreachable API is a ClientError.
+        """
+        return self.get(path, raise_for_status=False, timeout=PROBE_TIMEOUT)
 
     def get_pull_request(self, repo_path: str, pr_number: int) -> dict:
         """Fetch full PR details for a given PR number."""

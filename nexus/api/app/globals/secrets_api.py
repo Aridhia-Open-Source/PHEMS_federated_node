@@ -16,6 +16,7 @@ from datetime import datetime as dt
 from http import HTTPStatus
 
 from fastapi import APIRouter, Depends
+from fednode.clients.kubernetes.secret_store import SecretStoreError
 
 from app.dtos.secret import SecretDTO, SecretPatchRequest, SecretRequest
 from app.database.base_model import db
@@ -173,7 +174,7 @@ def delete_secret(label: str, force: bool = False, caller: Caller = Depends(get_
         # Wherever it is: a disabled secret's value is only there, and one that was
         # being moved when something failed may be in both.
         store.delete(secret.key, store.quarantine_namespace)
-    except InvalidRequest:
+    except SecretStoreError:
         session.rollback()
         raise
 
