@@ -1425,7 +1425,7 @@
 <h1 id="federated-node-tooling">Federated Node tooling<a class="headerlink" href="#federated-node-tooling" title="Permanent link">&para;</a></h1>
 <p>The Federated Node is the deployable unit that runs analysis against a site's data. <code>nexus-api</code> owns records and rules, Dagster carries out the pipeline, and task pods run the partner-supplied analysis. The shared <code>nexus.fednode</code> package provides the common settings and command-line entry points used by the node components.</p>
 <h2 id="configure-a-node-with-fncli">Configure a node with fncli<a class="headerlink" href="#configure-a-node-with-fncli" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/nexus/fednode/cli"><code>fncli</code></a> is the development and operations CLI. It reads bootstrap files, validates the target node, and calls nexus-api; it does not write the database directly.</p>
+<p><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/fednode/cli"><code>fncli</code></a> is the development and operations CLI. It reads bootstrap files, validates the target node, and calls nexus-api; it does not write the database directly.</p>
 <p>Typical development flow:</p>
 <div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>node.yaml<span class="w">       </span><span class="c1"># create or update the declared resources</span>
 fncli<span class="w"> </span>diff<span class="w"> </span>-f<span class="w"> </span>node.yaml<span class="w">        </span><span class="c1"># inspect the changes first</span>
@@ -1443,7 +1443,7 @@ fncli<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> </
 <ul>
 <li><a href="../Deploy-Core/">Deploy: Core</a> for chart installation and database setup.</li>
 <li><a href="../Operations/">Operations</a> for health checks, upgrades and recovery.</li>
-<li><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/nexus/fednode/cli">fncli README</a> for command details.</li>
+<li><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/fednode/cli">fncli README</a> for command details.</li>
 <li><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0039-fednode-shared-package.md">ADR 0039</a> for the shared package boundary.</li>
 </ul>
 
