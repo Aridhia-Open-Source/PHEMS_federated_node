@@ -23,8 +23,10 @@
 - [Datasets](./Datasets)
 - [Using the API](./Using-The-API)
 - [Operations](./Operations)
+- [Authentication](./Authentication)
 
 
 **Development**
 - [Using fncli](./Using-fncli)
+- [FedNode tooling](./FedNode)
 - [Experiments](./Experiments)
