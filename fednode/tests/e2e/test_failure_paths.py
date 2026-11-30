@@ -8,7 +8,7 @@ spec, a pull request outside the watched directory and a revoked trigger resourc
 or withdraw it: a revoked project, a trigger resource switched off, a GlobalResource (the trigger repository) switched off or
 revoked, and a Secret switched off. In each of them a pull request is merged while something is off, and none of them may get
 a task. Switching it back on skips the gap, so the pull request still gets no task. The rules are in
-../../../../docs/architecture/revoke-and-enabled.md. The last group fires concurrent token requests at the trigger repository
+../../../docs/architecture/revoke-and-enabled.md. The last group fires concurrent token requests at the trigger repository
 with its cached token cleared: the backend takes no lock, so Gitea must accept several refreshes with one refresh token
 (ADR 0024).
 

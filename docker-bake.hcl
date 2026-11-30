@@ -43,19 +43,19 @@ group "release" {
 
 target "dagster-fn" {
   context  = "dagster"
-  contexts = { fednode = "nexus/fednode" }
+  contexts = { fednode = "fednode" }
   tags     = tags("dagster-fn")
 }
 
 target "alpine-fn" {
   context  = "build/alpine"
-  contexts = { fednode = "nexus/fednode" }
+  contexts = { fednode = "fednode" }
   tags     = tags("alpine-fn")
 }
 
 target "kc-init-fn" {
   context  = "build/kc-init"
-  contexts = { fednode = "nexus/fednode" }
+  contexts = { fednode = "fednode" }
   tags     = tags("kc-init-fn")
 }
 
@@ -66,7 +66,7 @@ target "keycloak-fn" {
 
 target "nexus-api-fn" {
   context  = "nexus/api"
-  contexts = { fednode = "nexus/fednode" }
+  contexts = { fednode = "fednode" }
   tags     = tags("nexus-api-fn")
 }
 

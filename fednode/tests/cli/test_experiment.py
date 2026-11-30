@@ -20,7 +20,7 @@ from fednode.cli.cmds.experiment import (
 from fednode.cli.nodefile.loader import load_node_file
 from fednode.tests.cli.test_nodefile_diff import node_data
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 EXPERIMENTS = REPO_ROOT / "experiments"
 EXAMPLES = REPO_ROOT / "bootstrap" / "examples"
 NODE = {"url": "http://localhost:5000", "kube_context": "kind-fn", "keycloak_namespace": "keycloak"}

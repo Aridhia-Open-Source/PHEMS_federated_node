@@ -2,7 +2,7 @@
 The real clients against the real nexus app over HTTP, no Kubernetes.
 
 The app of the `client` fixture is served by uvicorn on 127.0.0.1 in a thread, with the same
-process-wide Keycloak/k8s mocks, and the fncli backend client (nexus/fednode/cli/backend.py) and the
+process-wide Keycloak/k8s mocks, and the fncli backend client (fednode/cli/backend.py) and the
 Dagster code location's BackendAPI (dagster/app/backend.py) are pointed at it with the Dagster system user's token
 (the identity they log in as), and `admin_api` with the admin token, which revoking needs.
 
@@ -21,11 +21,11 @@ from tests.conftest import SYSTEM_TOKEN
 
 REPO_ROOT = next(
     (parent for parent in Path(__file__).resolve().parents
-     if (parent / "nexus" / "fednode" / "cli" / "backend.py").is_file()),
+     if (parent / "fednode" / "cli" / "backend.py").is_file()),
     None,
 )
 if REPO_ROOT is None:
-    pytest.skip("nexus/fednode/cli is not available", allow_module_level=True)
+    pytest.skip("fednode/cli is not available", allow_module_level=True)
 
 DAGSTER_DIR = REPO_ROOT / "dagster"
 
@@ -61,7 +61,7 @@ def _load_dagster_client():
 
 _dagster = _load_dagster_client()
 if _dagster is None:
-    pytest.skip("dagster/app and nexus/fednode/cli are not importable", allow_module_level=True)
+    pytest.skip("dagster/app and fednode/cli are not importable", allow_module_level=True)
 DagsterBackendAPI, _utils, fn_models, FnBackendAPI, state = _dagster
 
 

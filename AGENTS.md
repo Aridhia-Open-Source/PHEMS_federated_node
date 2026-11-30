@@ -15,10 +15,10 @@ A short guide for coding agents and new developers. Deeper detail is in the docs
   - `app/__init__.py` builds the app. Routers (endpoints only), grouped by URL scope: `app/globals/*_api.py` (`/global/...`),
     `app/projects/*_api.py` (`/projects/...`); `app/auth_api.py` (login, token refresh, password reset),
     `app/healthcheck_api.py` (probes and the health roll-ups), `app/dagster_api.py`.
-  - `app/health/` - the health checks the healthcheck routes call; `app/clients/secret_store.py` - picks the secret store (the Kubernetes one is in `nexus/fednode/clients/kubernetes/secret_store.py`).
+  - `app/health/` - the health checks the healthcheck routes call; `app/clients/secret_store.py` - picks the secret store (the Kubernetes one is in `fednode/clients/kubernetes/secret_store.py`).
   - `app/dtos/` - Pydantic response DTOs (ADR 0016); `app/models/` - SQLAlchemy models.
-  - `app/clients/` - the Keycloak config, Kubernetes and outbound clients, and token checks; the Dagster client and the Keycloak rules, login and admin calls are `fednode.clients.dagster` and `fednode.clients.keycloak` (`nexus/fednode`, ADR 0039).
-  - Pull request storage and fan-out (`PullRequest.store`, `TriggerRepository.ingest`, `ProjectTriggerRepository.create_triggers`), the results directory check (`Project.check_results_dir_not_watched`) and the token checks (`GitRepositoryMixin.require_token_allowed`) are methods of `app/models/`. A task's pinned configuration and launch rules are methods of `app/models/task.py`; a run's Secret and ConfigMap are `app/clients/run_resources.py`; the task compute checks are `TaskCompute` in `nexus/fednode`.
+  - `app/clients/` - the Keycloak config, Kubernetes and outbound clients, and token checks; the Dagster client and the Keycloak rules, login and admin calls are `fednode.clients.dagster` and `fednode.clients.keycloak` (`fednode`, ADR 0039).
+  - Pull request storage and fan-out (`PullRequest.store`, `TriggerRepository.ingest`, `ProjectTriggerRepository.create_triggers`), the results directory check (`Project.check_results_dir_not_watched`) and the token checks (`GitRepositoryMixin.require_token_allowed`) are methods of `app/models/`. A task's pinned configuration and launch rules are methods of `app/models/task.py`; a run's Secret and ConfigMap are `app/clients/run_resources.py`; the task compute checks are `TaskCompute` in `fednode`.
   - `app/rules/` - state rules, ownership, authorization. `app/database/` - the model base, queries, soft delete.
   - `app/helpers/` - errors, request wrappers, git tokens and directory paths (`git.py`) and the env-derived constants and task spec limits in `const.py`.
   - `migrations/versions/` - a single baseline migration (`001_baseline.py`, see ADR 0023).
@@ -28,9 +28,10 @@ A short guide for coding agents and new developers. Deeper detail is in the docs
   - `definitions/sensors/git/` - pull request ingest and evaluate sensors and jobs.
   - `definitions/sensors/task/` - launcher, run status, reconcile, delivery, results PR sync.
   - `definitions/` - `jobs.py`, `ops.py`, `pipes.py`, `resources.py`, `run_config.py`.
-  - `delivery/` - results packaging and git push. The git provider clients are in `nexus/fednode/clients/git/`.
+  - `delivery/` - results packaging and git push. The git provider clients are in `fednode/clients/git/`.
   - `backend.py` - the nexus-api client; `models/` - Dagster-side models of API responses.
-- `nexus/fednode/cli/` - `fncli`, the dev/ops CLI (ADR 0018); commands in `cmds/`, tests in `nexus/fednode/tests/cli/` and `nexus/fednode/tests/e2e/`.
+- `fednode/` - the shared package (ADR 0039), installed by nexus-api, Dagster and fncli: the clients, transport and settings. Import name `fednode.*`.
+- `fednode/cli/` - `fncli`, the dev/ops CLI (ADR 0018); commands in `cmds/`, tests in `fednode/tests/cli/` and `fednode/tests/e2e/`.
 - `k8s/federated-node/` - the Helm chart: `templates/`, `values.yaml`, `values.schema.json`, `dev.example.values.yml`, helm-unittest suites in `tests/`.
 - `build/` - images for Keycloak, `kc-init`, an Alpine helper, and the helm-unittest runner.
 - `experiments/` - real experiment projects and their chart, driven by `fncli experiment` (see `experiments/README.md`); `demo` is the small task image (`demo-fn`) fncli and the e2e suites use.
@@ -83,11 +84,11 @@ Dependencies (Python):
 Tests and lint:
 
 - nexus-api: `cd nexus/api && ./run_tests.sh local tests/test_projects_api.py` (docker compose with Postgres; second argument is the pytest path). Faster venv runs: `nexus/api/run_local_tests.sh` (setup in its header).
-- Dagster app and fncli: `cd dagster && ./run_tests.sh local ../nexus/fednode/tests/cli/test_cli.py` (docker compose; pytest `testpaths` are `app/tests` and `../nexus/fednode/tests`). `mise run tests-dagster` runs all in CI mode.
+- Dagster app and fncli: `cd dagster && ./run_tests.sh local ../fednode/tests/cli/test_cli.py` (docker compose; pytest `testpaths` are `app/tests` and `../fednode/tests`). `mise run tests-dagster` runs all in CI mode.
 - UI: `cd nexus/ui && npm ci && npm test` (vitest); `npm run typecheck` for types.
 - Chart: `mise run helm lint`, `mise run helm template` (no cluster needed), `mise run helm tests` (helm-unittest).
 - Lint: `mise run pylint` (nexus-api), `mise run pylint dagster`, `mise run hadolint` (Dockerfiles).
-- End-to-end: `pytest nexus/fednode --e2e [success|failure|failure_long] -v` from the repo root. Needs a running dev cluster deployed from the branch under test, and `.dev.env`; see `nexus/fednode/tests/e2e/README.md`. Without `--e2e` these tests are skipped.
+- End-to-end: `pytest fednode --e2e [success|failure|failure_long] -v` from the repo root. Needs a running dev cluster deployed from the branch under test, and `.dev.env`; see `fednode/tests/e2e/README.md`. Without `--e2e` these tests are skipped.
 
 ## Conventions
 
@@ -126,4 +127,4 @@ Tests and lint:
 - `docs/README.md` - reviewer's guide: every ADR, the docs by topic, a reading order.
 - `docs/architecture/entities.md`, `flows.md`, `revoke-and-enabled.md`, `sensors/` - schema, states, flows, one doc per sensor.
 - `project/decisions/README.md` - ADR index; `project/TESTING.md` - testing notes.
-- `nexus/fednode/cli/README.md`, `k8s/federated-node/README.md`, `.tilt/TILT_QUICKSTART.md`, `SETUP_GIT_APPS.md`.
+- `fednode/cli/README.md`, `k8s/federated-node/README.md`, `.tilt/TILT_QUICKSTART.md`, `SETUP_GIT_APPS.md`.

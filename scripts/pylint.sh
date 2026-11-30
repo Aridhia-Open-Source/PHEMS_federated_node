@@ -24,7 +24,7 @@ fi
 # nexus/api installs the shared fednode package from a named build context
 build_context=()
 if [[ "${PROJECT}" == "nexus/api" ]]; then
-  build_context=(--build-context fednode=nexus/fednode)
+  build_context=(--build-context fednode=fednode)
 fi
 docker build "${build_context[@]}" "${PROJECT}" -f "${PROJECT}/build/test.Dockerfile" -t "${name}_lint"
 docker run \

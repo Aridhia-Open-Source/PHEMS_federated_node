@@ -13,7 +13,7 @@ project and the trigger repository the git sensor builds on), triggers tasks wit
 
 ## Install
 
-fncli is installed by `mise run setup`, from the repo root. It goes editable into `.venv` at the repo root, so changes to `nexus/fednode/cli` take effect straight away. With [mise activated in your shell](https://mise.jdx.dev/getting-started.html#activate-mise), `fncli` is on your `PATH` anywhere in the repo. Without activation, `mise exec -- fncli` works.
+fncli is installed by `mise run setup`, from the repo root. It goes editable into `.venv` at the repo root, so changes to `fednode/cli` take effect straight away. With [mise activated in your shell](https://mise.jdx.dev/getting-started.html#activate-mise), `fncli` is on your `PATH` anywhere in the repo. Without activation, `mise exec -- fncli` works.
 
 ```bash
 mise run setup
@@ -140,7 +140,7 @@ fncli delete -f examples/projects/demo-gitea.yaml; fncli delete -f examples/glob
 
 It needs the dev cluster with Tilt running and the Dagster sensors already running, and the demo database (`fncli experiment deploy`, `seed demo` and `setup demo`). The demo's names are the project file's: its one project (`--project` picks one when there are several, else the context's `defaults.project`, which the first line says), with that project's first trigger repository, results repository and dataset, so it never touches the e2e project. The repositories' hosts and providers are read from the node, since a project file holds none. It can be rerun. The pull request step is `fncli trigger --pr --merge --watch` with the trigger file.
 
-On GitHub the repo must already exist, and the globals file's secret reads `GH_APP_ID` and `GH_INSTALLATION_ID` from the context's `node.env_file` (`.dev.env`) and the App's private key from a file ([SETUP_GIT_APPS.md](../../../SETUP_GIT_APPS.md)); the backend mints installation tokens from them. fncli works out the provider from the node. Everything the node does (reading the repos, `verify-git-secret`, `merge-results-pr`) uses tokens the backend mints, built like Dagster's clients (`GitAPIFactory`). The trigger repo's branches, files and pull requests (`trigger`, `open-pr`, `create-gitea-branch`, `commit-gitea-file`, `create-gitea-pr`, `merge-gitea-pr`) are the researcher's work: on Gitea the admin login, on GitHub `RESEARCHER_GIT_TOKEN`, or else the token of `gh auth login`. fncli never creates or deletes GitHub repos, tokens or Apps.
+On GitHub the repo must already exist, and the globals file's secret reads `GH_APP_ID` and `GH_INSTALLATION_ID` from the context's `node.env_file` (`.dev.env`) and the App's private key from a file ([SETUP_GIT_APPS.md](../../SETUP_GIT_APPS.md)); the backend mints installation tokens from them. fncli works out the provider from the node. Everything the node does (reading the repos, `verify-git-secret`, `merge-results-pr`) uses tokens the backend mints, built like Dagster's clients (`GitAPIFactory`). The trigger repo's branches, files and pull requests (`trigger`, `open-pr`, `create-gitea-branch`, `commit-gitea-file`, `create-gitea-pr`, `merge-gitea-pr`) are the researcher's work: on Gitea the admin login, on GitHub `RESEARCHER_GIT_TOKEN`, or else the token of `gh auth login`. fncli never creates or deletes GitHub repos, tokens or Apps.
 
 ## Real experiments
 
@@ -157,7 +157,7 @@ fncli experiment teardown NAME   # delete NAME's node project, global resources 
 fncli experiment down            # teardown every experiment, then uninstall the release (secrets and database files stay)
 ```
 
-`deploy` runs `helm upgrade --install` of the `experiments` release. `seed` and `setup` check it is installed (if not, they tell you to run `deploy`). `seed` runs the experiment's `seed.sh` over `kubectl exec` (which recreates its schemas). `setup` first checks that `dataset.yaml` names the database and secret of `values.yaml`, then runs `fncli apply` of it (the dataset, which reads the generated login from the chart's secret) and of the experiment's global and project files. See [experiments/README.md](../../../experiments/README.md).
+`deploy` runs `helm upgrade --install` of the `experiments` release. `seed` and `setup` check it is installed (if not, they tell you to run `deploy`). `seed` runs the experiment's `seed.sh` over `kubectl exec` (which recreates its schemas). `setup` first checks that `dataset.yaml` names the database and secret of `values.yaml`, then runs `fncli apply` of it (the dataset, which reads the generated login from the chart's secret) and of the experiment's global and project files. See [experiments/README.md](../../experiments/README.md).
 
 ## Maintenance
 
@@ -175,7 +175,7 @@ An old pipx install is separate: `pipx uninstall phems` removes it. `pipx ensure
 ## Layout
 
 ```
-nexus/fednode/cli/
+fednode/cli/
   cli.py            click group; loads .dev.env and registers commands
   cmds/             the commands
     common.py       env config classes and the Gitea and backend API builders
@@ -196,14 +196,14 @@ nexus/fednode/cli/
   k8s.py            host-side kubeconfig loading
 ```
 
-fncli imports the nexus-api client and its models from the shared `nexus/fednode` package (`fednode.clients.nexus.client`,
+fncli imports the nexus-api client and its models from the shared `fednode` package (`fednode.clients.nexus.client`,
 `fednode.clients.nexus.models`, ...), the Dagster client (`fednode.clients.dagster.client`) and the git clients (`fednode.clients.git`). Anything only the CLI needs lives here,
 never in `dagster/app` or the shared clients.
 
 ## Simulation (several providers, repositories and projects)
 
 `fncli simulate-setup`, `simulate-run`, `simulate-check` and `simulate-teardown` run a multi-provider simulation on the dev cluster
-(`nexus/fednode/cli/cmds/simulate.py`, logic in `nexus/fednode/cli/simulation.py`). Four projects (`SimOne` to `SimFour`) are assigned three trigger repositories and
+(`fednode/cli/cmds/simulate.py`, logic in `fednode/cli/simulation.py`). Four projects (`SimOne` to `SimFour`) are assigned three trigger repositories and
 two results repositories over two `GitProvider`s: the cluster's Gitea under its own name, and under an alias host `gitea-b` (a
 Kubernetes ExternalName service the setup creates, so the providers' `uri` stay unique). One project watches repositories on both
 providers, one repository is shared by two projects, and the projects deliver to different results repositories.
