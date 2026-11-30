@@ -72,7 +72,8 @@ def test_the_map_covers_exactly_the_statuses_the_sensors_monitor():
 
 
 @pytest.fixture
-def backend_api(monkeypatch):
+def build_backend_api(monkeypatch):
+    """The sensor's backend client builder, replaced: what it was called with, and the client it gives."""
     for key, value in {
         "SERVICES_NEXUS_URI": "http://nexus-api.fn.svc:5000",
         "SERVICES_NEXUS_USER": "dagster",
@@ -80,11 +81,13 @@ def backend_api(monkeypatch):
     }.items():
         monkeypatch.setenv(key, value)
 
-    api = MagicMock()
-    with patch("app.definitions.sensors.task.PasswordFileAdapter"), \
-         patch("app.definitions.sensors.task.BackendSession"), \
-         patch("app.definitions.sensors.task.BackendAPI", return_value=api):
-        yield api
+    with patch("app.definitions.sensors.task.build_backend_api", return_value=MagicMock()) as build:
+        yield build
+
+
+@pytest.fixture
+def backend_api(build_backend_api):
+    return build_backend_api.return_value
 
 
 def context_for(run, instance):
@@ -108,12 +111,29 @@ def test_registered_sensor_patches_for_task_runs(backend_api, dagster_instance, 
     assert backend_api.patch_task.call_args[0][2]["status"] == "SUCCESS"
 
 
-def test_registered_sensor_ignores_runs_of_other_triggers(backend_api, dagster_instance):
+def test_registered_sensor_ignores_runs_of_other_triggers(backend_api, build_backend_api, dagster_instance):
     run = make_dagster_run(tags={"fn/trigger": "manual"}).with_status(dg.DagsterRunStatus.SUCCESS)
 
     task_success_sensor(context_for(run, dagster_instance))
 
     backend_api.patch_task.assert_not_called()
+    build_backend_api.assert_not_called()
+
+
+def test_registered_sensor_signs_in_to_the_backend_with_the_nexus_settings(
+    backend_api, build_backend_api, dagster_instance, monkeypatch
+):
+    monkeypatch.setattr(
+        dagster_instance, "get_run_record_by_id", lambda run_id: MagicMock(start_time=START_TIME, end_time=END_TIME)
+    )
+    run = make_dagster_run(tags=TAGS).with_status(dg.DagsterRunStatus.SUCCESS)
+
+    task_success_sensor(context_for(run, dagster_instance))
+
+    build_backend_api.assert_called_once()
+    config = build_backend_api.call_args.args[0]
+    assert (config.uri, config.user) == ("http://nexus-api.fn.svc:5000", "dagster")
+    assert config.password_file == "/etc/secrets/dagster/DAGSTER_KC_PASSWORD"
 
 
 def test_run_status_sensors_are_registered_and_stopped_by_default():

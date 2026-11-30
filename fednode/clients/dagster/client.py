@@ -1,10 +1,11 @@
 """
-Client for the Dagster webserver's GraphQL API: sensors (read, start, stop) and a task's run. The webserver needs no auth.
+Client for the Dagster webserver's GraphQL API: sensors (read, start, stop) and a task's run. The webserver needs no auth,
+so the session defines no login. A service builds one and keeps it.
 """
 
 from datetime import datetime, timezone
 
-from fednode.http import DEFAULT_TIMEOUT, ClientError, HttpClient
+from fednode.http import DEFAULT_TIMEOUT, BaseSession, ClientError, RetryAdapter
 
 LOCATION = "dagster-fn"
 REPOSITORY = "__repository__"
@@ -95,15 +96,17 @@ query TaskRun($filter: RunsFilter!) {
 """
 
 
-class DagsterClient(HttpClient):
+class DagsterClient(BaseSession):
     """
     Dagster closes an idle connection after a few seconds, and sending on a closed one through the port-forward
     crashes the forward, so no connection is reused.
     """
 
-    def __init__(self, base_uri: str, session=None, timeout: tuple[float, float] = DEFAULT_TIMEOUT):
-        super().__init__(base_uri, session=session, timeout=timeout)
-        self._session.headers["Connection"] = "close"
+    keep_cookies = False
+
+    def __init__(self, base_url: str, timeout: tuple[float, float] = DEFAULT_TIMEOUT):
+        super().__init__(RetryAdapter(base_url=base_url.rstrip("/"), timeout=timeout))
+        self.headers["Connection"] = "close"
 
     def graphql(self, query: str, variables: dict | None = None) -> dict:
         """The one field a query or mutation returns. Anything but data is a ClientError."""

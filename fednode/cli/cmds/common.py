@@ -4,6 +4,7 @@ APIs built from it.
 """
 
 import subprocess
+from datetime import datetime
 from pathlib import Path
 from typing import ClassVar
 from urllib.parse import urlparse
@@ -15,13 +16,13 @@ from fednode.cli.backend import FncliBackendAPI
 from fednode.cli.config import EnvConfig
 from fednode.clients.git.gitea import GiteaClient
 from fednode.clients.git.github import GH_API_BASE_URL, GitHubClient
-from fednode.clients.git.provider import GitProvider
+from fednode.clients.git.provider import GitProvider, parse_time
 from fednode.clients.git.uri import normalise_repo_uri
 from fednode.clients.nexus.models import ResultsRepository, TriggerRepository
 from fednode.cli.gitea import GiteaAdminAPI, GiteaAdminClient, GiteaWebClient
 from fednode.cli.k8s import get_k8s_secret
 from fednode.cli.nodefile.schema import NodeSpec
-from fednode.http import BackendAdapter, BackendSession
+from fednode.http import BackendSession
 
 IN_CLUSTER_SUFFIX = "fn.svc"
 
@@ -222,7 +223,7 @@ def build_researcher_git_api(config: RepoConfig) -> GitProvider:
             raise click.ClickException(
                 "Writing to a GitHub repo needs RESEARCHER_GIT_TOKEN, or `gh auth login` for the gh CLI to give one"
             ) from error
-    return GitHubClient(GH_API_BASE_URL, token)
+    return GitHubClient(GH_API_BASE_URL, lambda: (token, None))
 
 
 def build_git_api(config: RepoConfig) -> GitProvider:
@@ -235,38 +236,44 @@ def build_git_api(config: RepoConfig) -> GitProvider:
     repository = get_repository(config, backend_api)
     provider = repository.provider
     kind = "trigger" if isinstance(repository, TriggerRepository) else "results"
-    token = backend_api.get_repository_token(kind, repository.id, None).token
+
+    def mint() -> tuple[str, datetime]:
+        minted = backend_api.get_repository_token(kind, repository.id, None)
+        return minted.token, parse_time(minted.expires_at)
+
     uri = to_host_url(provider.api_uri)
     if provider.type == "github":
-        return GitHubClient(uri, token)
+        return GitHubClient(uri, mint)
     if provider.type == "gitea":
-        return GiteaClient(uri, token)
+        return GiteaClient(uri, mint)
     raise ValueError(f"Unsupported git provider {provider.type!r} for repository {repository.uri}")
 
 
 def build_backend_api(config: BackendConfig) -> FncliBackendAPI:
     """Logs in as the dagster system user, the identity the sensors use."""
-    adapter = BackendAdapter(
-        base_url=config.node.url,
-        username=get_k8s_secret(
-            secret_name="dagster-keycloak-creds",
-            namespace=config.node.keycloak_namespace,
-            key="DAGSTER_KC_USER",
-        ),
-        password=get_k8s_secret(
-            secret_name="dagster-keycloak-creds",
-            namespace=config.node.keycloak_namespace,
-            key="DAGSTER_KC_PASSWORD",
-        ),
+    password = get_k8s_secret(
+        secret_name="dagster-keycloak-creds", namespace=config.node.keycloak_namespace, key="DAGSTER_KC_PASSWORD"
     )
-    return FncliBackendAPI(BackendSession(adapter))
+    return FncliBackendAPI(
+        BackendSession(
+            config.node.url,
+            get_k8s_secret(
+                secret_name="dagster-keycloak-creds", namespace=config.node.keycloak_namespace, key="DAGSTER_KC_USER"
+            ),
+            lambda: password,
+        )
+    )
 
 
 def build_admin_backend_api(config: BackendConfig) -> FncliBackendAPI:
     """Logs in as the first Keycloak user (an Administrator), which deploy.sh stores in the keycloak-first-user secret."""
-    adapter = BackendAdapter(
-        base_url=config.node.url,
-        username=get_k8s_secret(secret_name="keycloak-first-user", namespace=config.node.keycloak_namespace, key="EMAIL"),
-        password=get_k8s_secret(secret_name="keycloak-first-user", namespace=config.node.keycloak_namespace, key="PASSWORD"),
+    password = get_k8s_secret(
+        secret_name="keycloak-first-user", namespace=config.node.keycloak_namespace, key="PASSWORD"
     )
-    return FncliBackendAPI(BackendSession(adapter))
+    return FncliBackendAPI(
+        BackendSession(
+            config.node.url,
+            get_k8s_secret(secret_name="keycloak-first-user", namespace=config.node.keycloak_namespace, key="EMAIL"),
+            lambda: password,
+        )
+    )

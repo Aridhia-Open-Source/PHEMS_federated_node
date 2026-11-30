@@ -144,8 +144,8 @@ def test_an_object_the_cluster_already_has_is_a_kubernetes_error_with_its_code(m
 
 
 def test_a_secret_missing_from_the_store_has_no_keys_and_a_refused_read_is_raised():
-    store = K8sSecretProvider("secrets", "quarantine", in_cluster=False)
     with patch("fednode.clients.kubernetes.client.load_kubernetes_config"):
+        store = K8sSecretProvider(KubernetesClient(in_cluster=False), "secrets", "quarantine")
         with patch.object(KubernetesClient, "read_namespaced_secret", side_effect=refused(404)):
             assert store.keys("a-secret", "secrets") is None
         with patch.object(KubernetesClient, "read_namespaced_secret", side_effect=refused(403)):
@@ -154,13 +154,26 @@ def test_a_secret_missing_from_the_store_has_no_keys_and_a_refused_read_is_raise
 
 
 def test_a_secret_that_cannot_be_deleted_is_a_secret_store_error_but_a_missing_one_is_not():
-    store = K8sSecretProvider("secrets", "quarantine", in_cluster=False)
     with patch("fednode.clients.kubernetes.client.load_kubernetes_config"):
+        store = K8sSecretProvider(KubernetesClient(in_cluster=False), "secrets", "quarantine")
         with patch.object(KubernetesClient, "delete_namespaced_secret", side_effect=refused(404)):
             store.delete("a-secret", "secrets")
         with patch.object(KubernetesClient, "delete_namespaced_secret", side_effect=refused(500)):
             with pytest.raises(SecretStoreError, match="Could not clear"):
                 store.delete("a-secret", "secrets")
+
+
+def test_the_secret_store_works_on_the_kubernetes_client_it_is_given_and_its_namespaces():
+    kubernetes = Mock(spec=KubernetesClient)
+
+    store = K8sSecretProvider(kubernetes, "secrets", "quarantine")
+    store.set("a-secret", "secrets", {"KEY": "value"})
+    store.delete("a-secret", "secrets")
+
+    assert (store.k8s, store.namespace, store.quarantine_namespace) == (kubernetes, "secrets", "quarantine")
+    kubernetes.create_secret.assert_called_once()
+    assert kubernetes.create_secret.call_args.kwargs["values"] == {"KEY": "value"}
+    kubernetes.delete_secret.assert_called_once_with("a-secret", "secrets")
 
 
 def test_an_invalid_name_is_a_value_error():

@@ -9,8 +9,9 @@ import json
 from http import HTTPStatus
 
 from kubernetes.client import V1ConfigMap, V1ObjectMeta, V1Secret
-from fednode.clients.kubernetes.client import KubernetesClient, KubernetesError
+from fednode.clients.kubernetes.client import KubernetesError
 
+from app.clients.kubernetes import get_kubernetes
 from app.settings import settings
 from app.helpers.exceptions import InvalidRequest
 from app.models.task import Task
@@ -40,7 +41,7 @@ class RunResources:
         names, None for one that is not needed. A name that is taken is a 409: the run's objects are never replaced.
         """
         labels = {RUN_LABEL: self.run_id, TASK_LABEL: str(self.task.id)}
-        k8s = KubernetesClient(in_cluster=settings.in_cluster)
+        k8s = get_kubernetes()
         names: dict[str, str | None] = {"secret": None, "config_map": None}
 
         if self.task.spec.dataset_id:
@@ -74,7 +75,7 @@ class RunResources:
         Deletes the Secret and the ConfigMap labelled with the run, whichever there are: a run that had no dataset
         or config, or whose objects are gone, leaves nothing to delete and is not an error.
         """
-        k8s = KubernetesClient(in_cluster=settings.in_cluster)
+        k8s = get_kubernetes()
         selector = f"{RUN_LABEL}={run_id}"
         k8s.delete_collection_namespaced_secret(settings.namespaces.tasks, label_selector=selector)
         k8s.delete_collection_namespaced_config_map(settings.namespaces.tasks, label_selector=selector)

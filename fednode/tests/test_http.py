@@ -1,3 +1,6 @@
+import threading
+import time
+from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -6,15 +9,14 @@ from urllib3.util import Retry
 
 from fednode.http import (
     DEFAULT_TIMEOUT,
-    BackendAdapter,
     BackendSession,
+    BaseSession,
     ClientError,
     ClientTimeout,
     HttpClient,
-    OAuthAdapter,
-    PasswordFileAdapter,
     RetryAdapter,
 )
+from fednode.tokens import MemoryTokenStore, TokenStore
 
 
 def response(status_code=200, body=None):
@@ -22,6 +24,10 @@ def response(status_code=200, body=None):
     resp.status_code = status_code
     resp.json.return_value = body or {}
     return resp
+
+
+def in_an_hour():
+    return datetime.now(tz=timezone.utc) + timedelta(hours=1)
 
 
 class TestHttpClient:
@@ -234,27 +240,47 @@ class TestRetryAdapter:
         assert send.call_args.kwargs["timeout"] == 1
 
 
+class SignInSession(BaseSession):
+    """A session that signs in from a script of (token, expires_at) answers."""
+
+    auth_status_codes = frozenset({401})
+
+    def __init__(self, *logins, store=None):
+        super().__init__(RetryAdapter(base_url="https://backend"), store=store)
+        self.logins = list(logins)
+        self.login_calls = 0
+
+    def login(self):
+        self.login_calls += 1
+        return self.logins.pop(0)
+
+
+def authorization(request):
+    """The Authorization header of the request a patched `requests.Session.request` last got."""
+    return request.call_args.kwargs.get("headers", {}).get("Authorization")
+
+
 class TestBaseSession:
     @pytest.mark.parametrize(
         "error,expected",
         [(requests.ReadTimeout("slow"), ClientTimeout), (requests.ConnectionError("refused"), ClientError)],
     )
     def test_transport_failures_are_client_errors(self, error, expected):
-        session = BackendSession(adapter=RetryAdapter(base_url="https://backend"))
+        session = BaseSession(RetryAdapter(base_url="https://backend"))
 
         with patch("requests.Session.request", side_effect=error):
             with pytest.raises(expected):
                 session.get("/datasets")
 
     def test_a_status_error_is_still_an_http_error(self):
-        session = BackendSession(adapter=RetryAdapter(base_url="https://backend"))
+        session = BaseSession(RetryAdapter(base_url="https://backend"))
 
         with patch("requests.Session.request", side_effect=requests.HTTPError("401")):
             with pytest.raises(requests.HTTPError):
                 session.get("/datasets")
 
     def test_relative_urls_are_resolved_against_the_adapter_base_url(self):
-        session = BackendSession(adapter=RetryAdapter(base_url="https://backend"))
+        session = BaseSession(RetryAdapter(base_url="https://backend"))
 
         with patch("requests.Session.request", return_value=response()) as request:
             session.get("/datasets")
@@ -262,12 +288,12 @@ class TestBaseSession:
         assert request.call_args.args[1] == "https://backend/datasets"
 
     def test_base_url_comes_from_the_adapter(self):
-        session = BackendSession(adapter=RetryAdapter(base_url="https://backend"))
+        session = BaseSession(RetryAdapter(base_url="https://backend"))
 
         assert session.base_url == "https://backend"
 
     def test_errors_raise_by_default(self):
-        session = BackendSession(adapter=RetryAdapter(base_url="https://backend"))
+        session = BaseSession(RetryAdapter(base_url="https://backend"))
         resp = response(500)
 
         with patch("requests.Session.request", return_value=resp):
@@ -276,7 +302,7 @@ class TestBaseSession:
         resp.raise_for_status.assert_called_once()
 
     def test_raise_for_status_can_be_disabled_per_request(self):
-        session = BackendSession(adapter=RetryAdapter(base_url="https://backend"))
+        session = BaseSession(RetryAdapter(base_url="https://backend"))
         resp = response(404)
 
         with patch("requests.Session.request", return_value=resp):
@@ -284,122 +310,510 @@ class TestBaseSession:
 
         resp.raise_for_status.assert_not_called()
 
+    def test_a_subclass_can_turn_raising_off_by_default(self):
+        class Lenient(BaseSession):
+            default_raise_for_status = False
+
+        resp = response(500)
+
+        with patch("requests.Session.request", return_value=resp):
+            Lenient(RetryAdapter(base_url="https://backend")).get("/datasets")
+
+        resp.raise_for_status.assert_not_called()
+
     def test_the_adapter_is_mounted_for_both_schemes(self):
         adapter = RetryAdapter(base_url="https://backend")
-        session = BackendSession(adapter=adapter)
+        session = BaseSession(adapter)
 
         assert session.adapters["http://"] is adapter
         assert session.adapters["https://"] is adapter
 
+    def test_the_timeout_is_the_adapters(self):
+        session = BaseSession(RetryAdapter(base_url="https://backend", timeout=(1, 2)))
 
-class TestOAuthAdapter:
-    @pytest.fixture
-    def adapter(self):
-        adapter = OAuthAdapter(base_url="https://backend", username="u", password="p")
-        adapter.refresh_tokens = MagicMock(
-            side_effect=lambda: setattr(adapter, "access_token", "token")
-        )
-        return adapter
+        assert session.timeout == (1, 2)
 
-    def test_the_token_is_fetched_lazily(self, adapter):
-        assert adapter._access_token is None
+    def test_the_session_timeout_is_sent_unless_the_caller_gives_one(self):
+        session = BaseSession(RetryAdapter(base_url="https://backend", timeout=(1, 2)))
 
-        assert adapter.access_token == "token"
-        adapter.refresh_tokens.assert_called_once()
+        with patch("requests.Session.send") as send:
+            session.send(MagicMock())
+            assert send.call_args.kwargs["timeout"] == (1, 2)
 
-    def test_the_token_is_reused(self, adapter):
-        adapter.access_token = "cached"
+            session.send(MagicMock(), timeout=(5, 6))
+            assert send.call_args.kwargs["timeout"] == (5, 6)
 
-        assert adapter.access_token == "cached"
-        adapter.refresh_tokens.assert_not_called()
+    def test_cookies_are_kept_unless_the_session_says_otherwise(self):
+        class Stateless(BaseSession):
+            keep_cookies = False
 
-    def test_requests_are_authorized(self, adapter):
-        request = MagicMock()
-        request.headers = {}
+        adapter = RetryAdapter(base_url="https://backend")
 
-        with patch("requests.adapters.HTTPAdapter.send", return_value=response()):
-            adapter.send(request)
+        assert BaseSession(adapter).cookies._policy.allowed_domains() is None
+        assert Stateless(adapter).cookies._policy.allowed_domains() == ()
 
-        assert request.headers["Authorization"] == "Bearer token"
+    def test_a_session_that_signs_in_for_no_status_sends_no_token(self):
+        session = BaseSession(RetryAdapter(base_url="https://backend"))
 
-    def test_a_successful_response_is_returned_untouched(self, adapter):
-        ok = response()
+        with patch("requests.Session.request", return_value=response()) as request:
+            session.get("/datasets")
 
-        with patch("requests.adapters.HTTPAdapter.send", return_value=ok):
-            assert adapter.send(MagicMock(headers={})) is ok
-        adapter.refresh_tokens.assert_called_once()
+        assert "headers" not in request.call_args.kwargs
+        assert "Authorization" not in session.headers
 
-    @pytest.mark.parametrize("status", [401, 403, 429])
-    def test_auth_failures_refresh_the_token_and_retry(self, adapter, status):
-        request = MagicMock()
-        request.headers = {}
-        adapter.access_token = "stale"
-        responses = [response(status), response(200)]
+    def test_login_is_up_to_the_subclass(self):
+        with pytest.raises(NotImplementedError):
+            BaseSession(RetryAdapter(base_url="https://backend")).login()
 
-        with patch("fednode.http.time.sleep") as sleep:
-            with patch("requests.adapters.HTTPAdapter.send", side_effect=responses):
-                result = adapter.send(request)
+
+class TestSessionToken:
+    def test_the_first_request_signs_in_and_sends_the_token(self):
+        session = SignInSession(("t1", in_an_hour()))
+
+        with patch("requests.Session.request", return_value=response()) as request:
+            session.get("/datasets")
+
+        assert session.login_calls == 1
+        assert authorization(request) == "Bearer t1"
+
+    def test_the_token_is_held_for_the_next_requests(self):
+        session = SignInSession(("t1", in_an_hour()))
+
+        with patch("requests.Session.request", return_value=response()) as request:
+            session.get("/datasets")
+            session.get("/projects")
+
+        assert session.login_calls == 1
+        assert authorization(request) == "Bearer t1"
+
+    def test_the_token_goes_on_each_request_never_on_the_session(self):
+        session = SignInSession(("t1", in_an_hour()))
+
+        with patch("requests.Session.request", return_value=response()):
+            session.get("/datasets")
+
+        assert "Authorization" not in session.headers
+
+    def test_a_header_the_caller_passes_wins_over_the_token(self):
+        session = SignInSession(("t1", in_an_hour()))
+
+        with patch("requests.Session.request", return_value=response()) as request:
+            session.get("/datasets", headers={"Authorization": "Basic abc", "Accept": "text/plain"})
+
+        assert request.call_args.kwargs["headers"] == {"Authorization": "Basic abc", "Accept": "text/plain"}
+
+    def test_a_request_can_go_without_the_token_and_without_signing_in(self):
+        session = SignInSession(("t1", in_an_hour()))
+
+        with patch("requests.Session.request", return_value=response()) as request:
+            session.get("/login", authenticated=False)
+
+        assert session.login_calls == 0
+        assert authorization(request) is None
+
+    def test_a_refused_sign_in_is_raised_and_the_next_request_tries_again(self):
+        session = SignInSession(("t1", in_an_hour()))
+        session.login = MagicMock(side_effect=[ClientError("refused"), ("t1", in_an_hour())])
+
+        with patch("requests.Session.request", return_value=response()) as request:
+            with pytest.raises(ClientError, match="refused"):
+                session.get("/datasets")
+            request.assert_not_called()
+
+            session.get("/datasets")
+
+        assert authorization(request) == "Bearer t1"
+
+    def test_the_expiry_of_the_token_held_is_exposed(self):
+        expires_at = in_an_hour()
+        session = SignInSession(("t1", expires_at))
+
+        assert session.expires_at is None
+        assert session.access_token == "t1"
+        assert session.expires_at == expires_at
+
+    def test_a_token_that_never_expires_is_never_signed_in_for_again(self):
+        session = SignInSession(("t1", None))
+
+        assert session.access_token == "t1"
+        assert session.access_token == "t1"
+        assert session.login_calls == 1
+
+    def test_a_token_far_from_expiry_is_reused(self):
+        session = SignInSession(("t1", datetime.now(tz=timezone.utc) + session_margin() * 2))
+
+        assert session.access_token == "t1"
+        assert session.access_token == "t1"
+        assert session.login_calls == 1
+
+    def test_a_token_within_the_margin_of_expiry_is_signed_in_for_again(self):
+        soon = datetime.now(tz=timezone.utc) + session_margin() / 3
+        session = SignInSession(("old", soon), ("new", in_an_hour()))
+
+        assert session.access_token == "old"
+        assert session.access_token == "new"
+        assert session.login_calls == 2
+
+    def test_an_expired_token_is_signed_in_for_again(self):
+        session = SignInSession(("old", datetime.now(tz=timezone.utc) - timedelta(minutes=1)), ("new", in_an_hour()))
+
+        assert session.access_token == "old"
+        assert session.access_token == "new"
+
+    def test_the_margin_is_a_class_attribute_a_subclass_can_change(self):
+        class Careful(SignInSession):
+            reuse_margin = timedelta(hours=2)
+
+        session = Careful(("old", in_an_hour()), ("new", in_an_hour()))
+
+        assert session.access_token == "old"
+        assert session.access_token == "new"
+
+    def test_a_token_signed_in_for_is_put_in_the_store(self):
+        store = MemoryTokenStore()
+        expires_at = in_an_hour()
+        session = SignInSession(("t1", expires_at), store=store)
+
+        session.access_token
+
+        assert store.get() == ("t1", expires_at)
+
+    def test_a_session_with_no_store_keeps_its_token_in_memory(self):
+        session = SignInSession(("t1", in_an_hour()))
+
+        assert isinstance(session._store, MemoryTokenStore)
+
+    def test_a_usable_token_in_the_store_is_used_without_signing_in(self):
+        expires_at = in_an_hour()
+        store = MemoryTokenStore()
+        store.put("shared", expires_at)
+        session = SignInSession(store=store)
+
+        assert session.access_token == "shared"
+        assert session.expires_at == expires_at
+        assert session.login_calls == 0
+
+    def test_the_store_is_asked_once(self):
+        store = MagicMock(spec=TokenStore)
+        store.get.return_value = ("shared", in_an_hour())
+        session = SignInSession(store=store)
+
+        for _ in range(3):
+            session.access_token
+
+        store.get.assert_called_once_with()
+        store.put.assert_not_called()
+
+    def test_an_expired_token_in_the_store_is_signed_in_for_again(self):
+        store = MemoryTokenStore()
+        store.put("shared", datetime.now(tz=timezone.utc) - timedelta(minutes=1))
+        session = SignInSession(("t1", in_an_hour()), store=store)
+
+        assert session.access_token == "t1"
+        assert store.get()[0] == "t1"
+
+    def test_hold_token_uses_a_token_signed_in_for_elsewhere(self):
+        expires_at = in_an_hour()
+        store = MagicMock(spec=TokenStore)
+        session = SignInSession(store=store)
+
+        session.hold_token("given", expires_at)
+
+        assert session.access_token == "given"
+        assert session.expires_at == expires_at
+        assert session.login_calls == 0
+        store.put.assert_called_once_with("given", expires_at)
+
+    def test_hold_token_without_an_expiry_holds_one_that_does_not_expire(self):
+        store = MagicMock(spec=TokenStore)
+        session = SignInSession(store=store)
+
+        session.hold_token("given")
+
+        assert session.access_token == "given"
+        assert session.expires_at is None
+        store.put.assert_called_once_with("given", None)
+
+    def test_a_held_token_is_sent(self):
+        session = SignInSession()
+        session.hold_token("given")
+
+        with patch("requests.Session.request", return_value=response()) as request:
+            session.get("/datasets")
+
+        assert authorization(request) == "Bearer given"
+        assert session.login_calls == 0
+
+    def test_threads_that_need_the_first_token_sign_in_once(self):
+        class Slow(SignInSession):
+            def login(self):
+                time.sleep(0.05)
+                return super().login()
+
+        session = Slow(("t1", in_an_hour()))
+        tokens = []
+        threads = [threading.Thread(target=lambda: tokens.append(session.access_token)) for _ in range(5)]
+
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        assert tokens == ["t1"] * 5
+        assert session.login_calls == 1
+
+
+def session_margin():
+    return BaseSession.reuse_margin
+
+
+class TestTokenRefresh:
+    def test_a_401_signs_in_again_and_sends_the_request_once_more(self):
+        session = SignInSession(("old", in_an_hour()), ("new", in_an_hour()))
+        answers = [response(401), response(200)]
+
+        with patch("requests.Session.request", side_effect=answers) as request:
+            result = session.get("/datasets")
 
         assert result.status_code == 200
-        assert request.headers["Authorization"] == "Bearer token"
-        adapter.refresh_tokens.assert_called_once()
-        sleep.assert_called_once()
+        assert session.login_calls == 2
+        assert [call.kwargs["headers"]["Authorization"] for call in request.call_args_list] == [
+            "Bearer old", "Bearer new",
+        ]
 
-    def test_a_still_failing_retry_is_returned_rather_than_looped(self, adapter):
-        adapter.access_token = "stale"
-        responses = [response(401), response(401)]
+    def test_a_401_that_stays_a_401_is_returned_not_looped(self):
+        session = SignInSession(("old", in_an_hour()), ("new", in_an_hour()), ("never", in_an_hour()))
+        refused = response(401)
 
-        with patch("fednode.http.time.sleep"):
-            with patch("requests.adapters.HTTPAdapter.send", side_effect=responses):
-                result = adapter.send(MagicMock(headers={}))
+        with patch("requests.Session.request", return_value=refused) as request:
+            result = session.get("/datasets")
 
-        assert result.status_code == 401
-        assert adapter.refresh_tokens.call_count == 1
+        assert result is refused
+        assert request.call_count == 2
+        assert session.login_calls == 2
 
-    def test_refresh_tokens_is_abstract(self):
-        adapter = OAuthAdapter(base_url="https://backend", username="u", password="p")
+    def test_the_refused_response_is_raised_when_the_session_raises_for_status(self):
+        session = SignInSession(("old", in_an_hour()), ("new", in_an_hour()))
+        refused = response(401)
+        refused.raise_for_status.side_effect = requests.HTTPError("401")
 
-        with pytest.raises(NotImplementedError):
-            adapter.refresh_tokens()
-
-
-class TestBackendAdapter:
-    def test_login_posts_the_credentials(self):
-        adapter = BackendAdapter(base_url="https://backend", username="u", password="p")
-
-        with patch("fednode.http.requests.post", return_value=response(body={"token": "t"})) as post:
-            adapter.login()
-
-        assert post.call_args.args[0] == "https://backend/login"
-        assert post.call_args.kwargs["data"] == {"username": "u", "password": "p"}
-
-    def test_refresh_tokens_stores_the_token(self):
-        adapter = BackendAdapter(base_url="https://backend", username="u", password="p")
-
-        with patch("fednode.http.requests.post", return_value=response(body={"token": "t"})):
-            adapter.refresh_tokens()
-
-        assert adapter._access_token == "t"
-
-    def test_a_failed_login_raises(self):
-        adapter = BackendAdapter(base_url="https://backend", username="u", password="p")
-        resp = response(401)
-        resp.raise_for_status.side_effect = requests.HTTPError("401")
-
-        with patch("fednode.http.requests.post", return_value=resp):
+        with patch("requests.Session.request", return_value=refused):
             with pytest.raises(requests.HTTPError):
-                adapter.login()
+                session.get("/datasets")
+
+    @pytest.mark.parametrize("status", [200, 201, 403, 404, 429, 500])
+    def test_no_other_status_signs_in_again(self, status):
+        session = SignInSession(("t1", in_an_hour()))
+
+        with patch("requests.Session.request", return_value=response(status)) as request:
+            session.get("/datasets")
+
+        assert request.call_count == 1
+        assert session.login_calls == 1
+
+    def test_the_statuses_that_mean_a_stale_token_are_the_sessions_to_name(self):
+        class Forbidden(SignInSession):
+            auth_status_codes = frozenset({401, 403})
+
+        session = Forbidden(("old", in_an_hour()), ("new", in_an_hour()))
+
+        with patch("requests.Session.request", side_effect=[response(403), response(200)]) as request:
+            session.get("/datasets")
+
+        assert request.call_count == 2
+        assert session.login_calls == 2
+
+    def test_the_new_token_goes_to_the_store_and_the_requests_after(self):
+        store = MemoryTokenStore()
+        session = SignInSession(("old", in_an_hour()), ("new", in_an_hour()), store=store)
+
+        with patch("requests.Session.request", side_effect=[response(401), response(200), response(200)]) as request:
+            session.get("/datasets")
+            session.get("/projects")
+
+        assert store.get()[0] == "new"
+        assert authorization(request) == "Bearer new"
+        assert session.login_calls == 2
+
+    def test_a_token_the_caller_was_not_refused_with_is_not_replaced(self):
+        session = SignInSession(("old", in_an_hour()))
+        session.access_token
+        session.hold_token("newer")
+
+        session.refresh_tokens("old")
+
+        assert session.access_token == "newer"
+        assert session.login_calls == 1
+
+    def test_asking_for_a_first_token_when_one_is_held_does_nothing(self):
+        session = SignInSession(("t1", in_an_hour()))
+        session.access_token
+
+        session.refresh_tokens(None)
+
+        assert session.login_calls == 1
+
+    def test_a_refusal_of_the_token_held_signs_in_again(self):
+        session = SignInSession(("old", in_an_hour()), ("new", in_an_hour()))
+        session.access_token
+
+        session.refresh_tokens("old")
+
+        assert session.access_token == "new"
+        assert session.login_calls == 2
+
+    def test_another_replicas_token_in_the_store_is_taken_instead_of_signing_in(self):
+        store = MemoryTokenStore()
+        session = SignInSession(("old", in_an_hour()), store=store)
+        session.access_token
+        store.put("replica", in_an_hour())
+
+        session.refresh_tokens("old")
+
+        assert session.access_token == "replica"
+        assert session.login_calls == 1
+
+    def test_the_stale_token_in_the_store_is_not_taken_back(self):
+        store = MemoryTokenStore()
+        session = SignInSession(("old", in_an_hour()), ("new", in_an_hour()), store=store)
+        session.access_token
+
+        session.refresh_tokens("old")
+
+        assert session.access_token == "new"
+
+    def test_an_expiring_token_in_the_store_is_not_taken(self):
+        store = MemoryTokenStore()
+        session = SignInSession(("old", in_an_hour()), ("new", in_an_hour()), store=store)
+        session.access_token
+        store.put("replica", datetime.now(tz=timezone.utc) + session_margin() / 3)
+
+        session.refresh_tokens("old")
+
+        assert session.access_token == "new"
+
+    def test_threads_refused_with_the_same_token_sign_in_once(self):
+        class Slow(SignInSession):
+            def login(self):
+                time.sleep(0.05)
+                return super().login()
+
+        session = Slow(("old", in_an_hour()), ("new", in_an_hour()), ("never", in_an_hour()))
+        session.access_token
+        threads = [threading.Thread(target=session.refresh_tokens, args=("old",)) for _ in range(5)]
+
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        assert session.access_token == "new"
+        assert session.login_calls == 2
 
 
-class TestPasswordFileAdapter:
-    def test_each_login_reads_the_password_file_again(self, tmp_path):
-        password_file = tmp_path / "DAGSTER_KC_PASSWORD"
-        password_file.write_text("old\n", encoding="utf-8")
-        adapter = PasswordFileAdapter(base_url="https://backend", username="u", password_file=str(password_file))
+def serve(tokens, refuse=()):
+    """A nexus-api: /login answers the next token; any other path answers 401 for a token in `refuse`, else 200."""
+    tokens = iter(tokens)
+    sent = []
 
-        with patch("fednode.http.requests.post", return_value=response(body={"token": "t"})) as post:
-            adapter.login()
-            password_file.write_text("rotated", encoding="utf-8")
-            adapter.login()
+    def request(method, url, **kwargs):
+        sent.append((method, url, kwargs))
+        if url.endswith("/login"):
+            return response(body={"token": next(tokens)})
+        return response(401 if kwargs["headers"]["Authorization"].removeprefix("Bearer ") in refuse else 200)
 
-        assert [call.kwargs["data"]["password"] for call in post.call_args_list] == ["old", "rotated"]
+    return request, sent
+
+
+class TestBackendSession:
+    def test_the_base_url_loses_its_trailing_slash(self):
+        session = BackendSession("https://backend/", "u", lambda: "p")
+
+        assert session.base_url == "https://backend"
+
+    def test_the_timeout_is_on_the_session_and_its_adapter(self):
+        session = BackendSession("https://backend", "u", lambda: "p", timeout=(2, 15))
+
+        assert session.timeout == (2, 15)
+        assert session.adapter.timeout == (2, 15)
+
+    def test_a_401_is_what_means_a_stale_token(self):
+        assert BackendSession.auth_status_codes == frozenset({401})
+
+    def test_it_keeps_no_cookies(self):
+        session = BackendSession("https://backend", "u", lambda: "p")
+
+        assert session.cookies._policy.allowed_domains() == ()
+
+    def test_login_posts_the_credentials_without_a_token(self):
+        session = BackendSession("https://backend", "u", lambda: "p")
+        request, sent = serve(["t1"])
+
+        with patch("requests.Session.request", side_effect=request):
+            token, expires_at = session.login()
+
+        (method, url, kwargs), = sent
+        assert (method, url) == ("POST", "https://backend/login")
+        assert kwargs["data"] == {"username": "u", "password": "p"}
+        assert kwargs["headers"] == {"Accept": "application/json"}
+        assert (token, expires_at) == ("t1", None)
+
+    def test_the_token_is_held_until_nexus_api_refuses_it(self):
+        session = BackendSession("https://backend", "u", lambda: "p")
+        request, sent = serve(["t1"])
+
+        with patch("requests.Session.request", side_effect=request):
+            session.get("/datasets")
+            session.get("/projects")
+
+        assert [(method, url) for method, url, _ in sent] == [
+            ("POST", "https://backend/login"),
+            ("GET", "https://backend/datasets"),
+            ("GET", "https://backend/projects"),
+        ]
+        assert sent[1][2]["headers"]["Authorization"] == "Bearer t1"
+        assert session.expires_at is None
+
+    def test_a_401_signs_in_again_with_the_password_read_again(self):
+        passwords = iter(["old", "rotated"])
+        session = BackendSession("https://backend", "u", lambda: next(passwords))
+        request, sent = serve(["t1", "t2"], refuse={"t1"})
+
+        with patch("requests.Session.request", side_effect=request):
+            result = session.get("/datasets")
+
+        assert result.status_code == 200
+        logins = [kwargs["data"]["password"] for _, url, kwargs in sent if url.endswith("/login")]
+        assert logins == ["old", "rotated"]
+        assert sent[-1][2]["headers"]["Authorization"] == "Bearer t2"
+
+    def test_a_refused_login_is_an_http_error(self):
+        session = BackendSession("https://backend", "u", lambda: "wrong")
+        refused = response(401)
+        refused.raise_for_status.side_effect = requests.HTTPError("401")
+
+        with patch("requests.Session.request", return_value=refused):
+            with pytest.raises(requests.HTTPError):
+                session.get("/datasets")
+
+    def test_the_token_is_kept_in_the_store_given(self):
+        store = MemoryTokenStore()
+        session = BackendSession("https://backend", "u", lambda: "p", store=store)
+        request, _ = serve(["t1"])
+
+        with patch("requests.Session.request", side_effect=request):
+            session.get("/datasets")
+
+        assert store.get() == ("t1", None)
+
+    def test_a_token_in_the_store_is_used_without_a_login(self):
+        store = MemoryTokenStore()
+        store.put("shared", None)
+        session = BackendSession("https://backend", "u", lambda: "p", store=store)
+        request, sent = serve([])
+
+        with patch("requests.Session.request", side_effect=request):
+            session.get("/datasets")
+
+        assert [url for _, url, _ in sent] == ["https://backend/datasets"]
+        assert sent[0][2]["headers"]["Authorization"] == "Bearer shared"

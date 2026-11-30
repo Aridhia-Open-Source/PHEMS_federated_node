@@ -73,11 +73,6 @@ keycloak:
   # all read it from here. Changing it on an existing node starts a new, empty realm.
   realm: FederatedNode
 
-  # Seconds a service-account token may be reused by nexus-api. Without this, every Keycloak()
-  # instantiation performs a fresh password grant, so a brief authentication blip during a rotation
-  # becomes a total outage instead of a few retried calls. 0 disables caching.
-  tokenCacheSeconds: 30
-
   # Automatic rotation of the platform-managed credentials.
   credentialRotation:
     enabled: false

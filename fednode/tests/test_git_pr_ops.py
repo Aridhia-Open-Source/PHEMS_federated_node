@@ -21,14 +21,14 @@ def client():
 
 @pytest.fixture
 def github(client):
-    api = GitHubClient(GH_API_BASE_URL, "abc", session=MagicMock())
+    api = GitHubClient(GH_API_BASE_URL)
     api.request = client.request
     return api
 
 
 @pytest.fixture
 def gitea(client):
-    api = GiteaClient("http://gitea:3000/api/v1", "abc", session=MagicMock())
+    api = GiteaClient("http://gitea:3000/api/v1")
     api.request = client.request
     return api
 
@@ -125,4 +125,7 @@ def test_a_probe_is_the_response_whatever_its_status(api, request, client):
     client.request.return_value = response({"message": "Bad credentials"}, status_code=401)
 
     assert request.getfixturevalue(api).probe("repos/org/repo").status_code == 401
-    client.request.assert_called_once_with("GET", "repos/org/repo", raise_for_status=False, timeout=5)
+    # The session's own `get` asks for redirects to be followed
+    client.request.assert_called_once_with(
+        "GET", "repos/org/repo", raise_for_status=False, timeout=5, allow_redirects=True
+    )

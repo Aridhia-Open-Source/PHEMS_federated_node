@@ -1,6 +1,7 @@
 import subprocess
+from datetime import datetime, timezone
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import click
 import pytest
@@ -22,6 +23,7 @@ from fednode.clients.git.gitea import GiteaClient
 from fednode.clients.git.github import GitHubClient
 from fednode.clients.nexus.models import GitToken, ResultsRepository, TriggerRepository
 from fednode.tests.samples import SAMPLE_PROVIDER, SAMPLE_TRIGGER_REPOSITORY
+from fednode.http import BackendSession
 from fednode.tests.cli.conftest import NODE, results_config, trigger_config
 
 
@@ -149,7 +151,7 @@ def gitea_repository(cls=TriggerRepository):
 @pytest.fixture
 def backend_api(monkeypatch):
     api = MagicMock()
-    api.get_repository_token.return_value = GitToken(token="minted", expires_at="2026-01-01T01:00:00Z")
+    api.get_repository_token.return_value = GitToken(token="minted", expires_at="2099-01-01T01:00:00Z")
     monkeypatch.setattr(common, "build_backend_api", lambda config: api)
     return api
 
@@ -160,15 +162,27 @@ def test_the_git_api_of_a_gitea_repo_is_a_token_client_through_the_port_forward(
     git_api = build_git_api(trigger_config())
 
     assert isinstance(git_api, GiteaClient)
-    assert git_api._base_uri == "http://localhost:3000/api/v1"
-    assert git_api.token == "minted"
+    assert git_api.base_url == "http://localhost:3000/api/v1"
+    assert git_api.access_token == "minted"
     backend_api.get_repository_token.assert_called_once_with("trigger", 1, None)
+
+
+def test_the_git_api_asks_for_its_token_when_it_is_first_used_and_keeps_it(backend_api):
+    backend_api.find_trigger_repository.return_value = gitea_repository()
+
+    git_api = build_git_api(trigger_config())
+
+    backend_api.get_repository_token.assert_not_called()
+    assert git_api.access_token == "minted"
+    assert git_api.access_token == "minted"
+    backend_api.get_repository_token.assert_called_once()
+    assert git_api.expires_at == datetime(2099, 1, 1, 1, 0, tzinfo=timezone.utc)
 
 
 def test_the_git_api_of_a_results_repo_gets_a_results_token(backend_api):
     backend_api.find_results_repository.return_value = gitea_repository(ResultsRepository)
 
-    build_git_api(results_config())
+    build_git_api(results_config()).access_token
 
     backend_api.get_repository_token.assert_called_once_with("results", 1, None)
 
@@ -179,7 +193,55 @@ def test_the_git_api_of_a_github_repo_is_a_github_client(backend_api):
     git_api = build_git_api(trigger_config())
 
     assert isinstance(git_api, GitHubClient)
-    assert git_api._base_uri == "https://api.github.com"
+    assert git_api.base_url == "https://api.github.com"
+
+
+# fncli's logins on nexus-api
+
+@pytest.fixture
+def k8s_secrets(monkeypatch):
+    """The Kubernetes secrets fncli reads its logins from, keyed by (secret, namespace, key)"""
+    values = {}
+    monkeypatch.setattr(
+        common, "get_k8s_secret", lambda secret_name, namespace, key: values[(secret_name, namespace, key)]
+    )
+    return values
+
+
+def login_of(api):
+    """The form the session posts to sign in, and the session's token"""
+    answer = MagicMock()
+    answer.json.return_value = {"token": "t1"}
+    with patch("requests.Session.request", return_value=answer) as request:
+        token = api.session.access_token
+    return request.call_args, token
+
+
+def test_the_backend_api_signs_in_as_the_dagster_system_user_on_the_nodes_url(k8s_secrets):
+    k8s_secrets[("dagster-keycloak-creds", "keycloak", "DAGSTER_KC_USER")] = "dagster"
+    k8s_secrets[("dagster-keycloak-creds", "keycloak", "DAGSTER_KC_PASSWORD")] = "dagster-pw"
+
+    api = common.build_backend_api(trigger_config())
+
+    assert isinstance(api.session, BackendSession)
+    assert api.session.base_url == NODE.url
+    assert api.session.username == "dagster"
+    call, token = login_of(api)
+    assert call.args == ("POST", f"{NODE.url}/login")
+    assert call.kwargs["data"] == {"username": "dagster", "password": "dagster-pw"}
+    assert token == "t1"
+
+
+def test_the_admin_backend_api_signs_in_as_the_first_keycloak_user(k8s_secrets):
+    k8s_secrets[("keycloak-first-user", "keycloak", "EMAIL")] = "admin@fn.local"
+    k8s_secrets[("keycloak-first-user", "keycloak", "PASSWORD")] = "admin-pw"
+
+    api = common.build_admin_backend_api(trigger_config())
+
+    assert isinstance(api.session, BackendSession)
+    assert api.session.username == "admin@fn.local"
+    call, _ = login_of(api)
+    assert call.kwargs["data"] == {"username": "admin@fn.local", "password": "admin-pw"}
 
 
 # The researcher's writes to the trigger repo
@@ -204,7 +266,8 @@ def test_the_researcher_writes_to_a_github_repo_with_researcher_git_token(monkey
     git_api = build_researcher_git_api(github_trigger())
 
     assert isinstance(git_api, GitHubClient)
-    assert git_api.token == "ghp_mine"
+    assert git_api.access_token == "ghp_mine"
+    assert git_api.expires_at is not None  # no expiry of its own: held for STATIC_LIFETIME, then given again
 
 
 def test_without_researcher_git_token_the_researcher_uses_the_gh_cli_token(monkeypatch, github_trigger):
@@ -219,7 +282,7 @@ def test_without_researcher_git_token_the_researcher_uses_the_gh_cli_token(monke
     git_api = build_researcher_git_api(github_trigger())
 
     assert calls == [["gh", "auth", "token"]]
-    assert git_api.token == "gho_cli"
+    assert git_api.access_token == "gho_cli"
 
 
 @pytest.mark.parametrize("failure", [FileNotFoundError("gh"), subprocess.CalledProcessError(1, "gh")])

@@ -67,7 +67,7 @@ def init_git_secret(
 
 def verify_gitea_accepts_bearer_token(config: RepoConfig, token: str, gitea_repo: dict):
     """Raises if Gitea rejects the token, as the sensor would when it polls."""
-    sensor_api = GiteaClient(config.gitea_host_api_uri, token)
+    sensor_api = GiteaClient(config.gitea_host_api_uri, lambda: (token, None))
     merged_pulls = sensor_api.get_pulls(
         repo_path=gitea_repo["full_name"],
         since="1970-01-01T00:00:00Z",

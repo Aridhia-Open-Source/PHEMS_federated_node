@@ -14,6 +14,7 @@ from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.orm import relationship
 from sqlalchemy.pool import NullPool
 
+from app.clients.kubernetes import get_kubernetes
 from app.database.base_model import BaseModel, db
 from app.settings import settings
 from app.database.uri import build_sql_uri
@@ -236,5 +237,5 @@ class Dataset(SoftDeleteMixin, OwnedMixin, db.Model, BaseModel):
         return dataset
 
     def _get_secret(self, name) -> V1Secret:
-        v1 = KubernetesClient(in_cluster=settings.in_cluster)
+        v1 = get_kubernetes()
         return typing.cast(V1Secret, v1.read_secret(name, self.secret.namespace))

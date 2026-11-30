@@ -17,7 +17,8 @@ Status: agreed in chat with codepint, NOT started. Do not start without an expli
 ## Shared package
 ```
 fednode/
-├─ http.py          HttpClient, RetryAdapter, ClientError, ClientTimeout
+├─ http.py          HttpClient, RetryAdapter, BaseSession, BackendSession, ClientError, ClientTimeout
+├─ tokens.py        TokenStore, MemoryTokenStore, SecretTokenStore
 ├─ settings.py      EnvSettings, NodeSettings, NamespacesSettings, HttpSettings, DatabaseSettings,
 │                   NexusSettings, DagsterSettings, KeycloakSettings          (all fields optional)
 └─ clients/
@@ -37,7 +38,7 @@ nexus-api                                   (nexus/api/app/settings/)
 ├─ services
 │    dagster         (shared)   uri!                                       SERVICES_DAGSTER_*
 │    keycloak        (shared)   url!, realm, client, admin, service_user, secrets_path,
-│                               token_cache_ttl, login_attempts, login_backoff   SERVICES_KEYCLOAK_*
+│                               login_attempts, login_backoff   SERVICES_KEYCLOAK_*
 ├─ tasks
 │    limits                     max_cpu!, max_memory!, default_limit_cpu!, default_limit_memory!   TASKS_LIMITS_*
 └─ database          (shared)   host!, port!, name!, user!, password!, ssl DATABASE_*

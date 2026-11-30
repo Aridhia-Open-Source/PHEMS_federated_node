@@ -2,12 +2,14 @@
 
 import base64
 import logging
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 
 import jwt
 
 from fednode.clients.git.provider import GitProvider, MintedToken, Permission, post_for_token
 from fednode.http import DEFAULT_TIMEOUT
+from fednode.tokens import TokenStore
 
 logger = logging.getLogger(__name__)
 
@@ -23,9 +25,15 @@ class GitHubClient(GitProvider):
     pulls_order = {"sort": "updated", "direction": "desc"}
     CREDENTIAL_KEYS = frozenset({"APP_ID", "INSTALLATION_ID", "PRIVATE_KEY"})
 
-    def __init__(self, base_uri: str, token: str, session=None, timeout: tuple[float, float] = DEFAULT_TIMEOUT):
-        super().__init__(base_uri, token=token, session=session, timeout=timeout)
-        self._session.headers.update({"Accept": "application/vnd.github+json"})
+    def __init__(
+        self,
+        base_url: str,
+        mint: Callable[[], tuple[str, datetime | None]] | None = None,
+        timeout: tuple[float, float] = DEFAULT_TIMEOUT,
+        store: TokenStore | None = None,
+    ):
+        super().__init__(base_url, mint, timeout, store)
+        self.headers.update({"Accept": "application/vnd.github+json"})
 
     @classmethod
     def mint_token(

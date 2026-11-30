@@ -1,5 +1,6 @@
 # Releases Changelog
 ## Unreleased
+- Keycloak, nexus-api, Dagster and git provider clients are sessions that sign in and refresh their own access token (`fednode.http.BaseSession`, once on a 401), and nexus-api, Dagster and fncli build each client once instead of per request. Git provider tokens are kept in the repository's secret as before (`SecretTokenStore`) and are minted again when the provider refuses one. `keycloak.tokenCacheSeconds` is removed from the chart; `OAuthAdapter`, `BackendAdapter` and `PasswordFileAdapter` are replaced by `BackendSession`.
 - Added operator documentation for OIDC authentication, Keycloak roles, system accounts and token handling.
 - Added the shared FedNode package and fncli operator documentation, including the per-component PostgreSQL configuration.
 - nexus-api layout, no API changes: routers grouped by URL scope (`app/routers/globals/`, `app/routers/projects/`); the catch-all `app/helpers/` split by area (`app/clients/`, `app/repos/`, `app/tasks/`, `app/rules/`, `app/database/`, `app/health/`); unused code removed. The repo map in `AGENTS.md` lists the new layout.

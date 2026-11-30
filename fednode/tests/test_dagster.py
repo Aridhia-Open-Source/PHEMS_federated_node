@@ -1,10 +1,11 @@
-from unittest.mock import MagicMock
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 import pytest
 import requests
 
 from fednode.clients.dagster.client import LOCATION, REPOSITORY, DagsterClient
-from fednode.http import ClientError, ClientTimeout
+from fednode.http import DEFAULT_TIMEOUT, BaseSession, ClientError, ClientTimeout, RetryAdapter
 
 
 def reply(data=None, errors=None, status_code=200):
@@ -17,20 +18,52 @@ def reply(data=None, errors=None, status_code=200):
 
 @pytest.fixture
 def session():
-    return MagicMock()
+    """What every request goes through: `session.request` is the `requests.Session.request` the client sends with."""
+    with patch("requests.Session.request") as request:
+        yield SimpleNamespace(request=request)
 
 
 @pytest.fixture
 def dagster(session):
-    return DagsterClient("http://dagster:3000/", session=session)
+    return DagsterClient("http://dagster:3000/")
 
 
 def sent(session, call=-1):
     return session.request.call_args_list[call].kwargs["json"]
 
 
-def test_no_connection_is_reused(session, dagster):
-    session.headers.__setitem__.assert_called_once_with("Connection", "close")
+def test_no_connection_is_reused(dagster):
+    assert dagster.headers["Connection"] == "close"
+
+
+def test_the_client_is_a_session_on_the_dagster_address(dagster):
+    assert isinstance(dagster, BaseSession)
+    assert isinstance(dagster.adapter, RetryAdapter)
+    assert dagster.base_url == "http://dagster:3000"
+
+
+def test_the_webserver_needs_no_auth_so_no_token_is_sent_and_nothing_signs_in(session, dagster):
+    session.request.return_value = reply({"runsOrError": {"__typename": "Runs", "results": []}})
+
+    dagster.get_task_run(7)
+
+    assert dagster.auth_status_codes == frozenset()
+    assert "Authorization" not in dagster.headers
+    assert "headers" not in session.request.call_args.kwargs
+
+
+def test_a_401_is_an_error_not_a_reason_to_sign_in(session, dagster):
+    session.request.return_value = reply(status_code=401)
+    session.request.return_value.json.return_value = {}
+
+    with pytest.raises(ClientError, match="401"):
+        dagster.list_sensors()
+
+    session.request.assert_called_once()
+
+
+def test_no_cookies_are_kept(dagster):
+    assert dagster.cookies._policy.allowed_domains() == ()
 
 
 def test_the_query_is_posted_to_graphql_with_the_default_timeout(session, dagster):
@@ -39,15 +72,13 @@ def test_the_query_is_posted_to_graphql_with_the_default_timeout(session, dagste
     dagster.get_task_run(7)
 
     assert session.request.call_args.args == ("POST", "http://dagster:3000/graphql")
-    assert session.request.call_args.kwargs["timeout"] == (3, 10)
+    assert dagster.timeout == dagster.adapter.timeout == DEFAULT_TIMEOUT
 
 
-def test_the_timeout_can_be_overridden(session):
-    session.request.return_value = reply({"runsOrError": {"__typename": "Runs", "results": []}})
+def test_the_timeout_can_be_overridden():
+    client = DagsterClient("http://dagster:3000", timeout=(3, 30))
 
-    DagsterClient("http://dagster:3000", session=session, timeout=(3, 30)).get_task_run(7)
-
-    assert session.request.call_args.kwargs["timeout"] == (3, 30)
+    assert client.timeout == client.adapter.timeout == (3, 30)
 
 
 class TestErrors:

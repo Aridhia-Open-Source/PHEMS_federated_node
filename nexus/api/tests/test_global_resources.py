@@ -455,7 +455,7 @@ def test_user_create_malformed_is_422(client, admin_headers, body):
 
 
 def test_user_create_defaults_the_username_to_the_email(client, admin_headers, mocker):
-    kc = mocker.patch("app.routers.globals.users_api.Keycloak").return_value
+    kc = mocker.patch("app.routers.globals.users_api.get_keycloak").return_value
     kc.get_user_by_email.return_value = None
     kc.create_user.return_value = {"username": "a@b.c", "password": "temp"}
 

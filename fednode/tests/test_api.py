@@ -30,7 +30,14 @@ class TestLogin:
 
         api.login("user", "pass")
 
-        assert session.adapter.access_token == "t"
+        session.hold_token.assert_called_once_with("t")
+
+    def test_an_answer_without_a_token_holds_none(self, api, session):
+        session.post.return_value = make_response({})
+
+        api.login("user", "pass")
+
+        session.hold_token.assert_not_called()
 
     def test_credentials_are_form_encoded(self, api, session):
         session.post.return_value = make_response({"token": "t"})
@@ -41,6 +48,13 @@ class TestLogin:
         assert session.post.call_args.kwargs["data"] == {
             "username": "user", "password": "pass",
         }
+
+    def test_the_login_is_sent_without_a_token_and_does_not_sign_in_first(self, api, session):
+        session.post.return_value = make_response({"token": "t"})
+
+        api.login("user", "pass")
+
+        assert session.post.call_args.kwargs["authenticated"] is False
 
 
 class TestRepositories:

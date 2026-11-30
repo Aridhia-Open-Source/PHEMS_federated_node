@@ -6,7 +6,7 @@ import requests
 import sqlalchemy as sa
 
 from app.helpers.exceptions import InvalidRequest, UnauthorizedError
-from app.helpers.git import mint_token
+from app.helpers.git import repository_session
 from fednode.clients.kubernetes.client import KubernetesError
 from fednode.http import ClientError
 from app.models.git_provider import ConnectionCheck, ConnectionStatus, request_check
@@ -41,13 +41,6 @@ class GitRepositoryMixin:
         """Whether the repository is turned on and not revoked, and so is its provider."""
         return self.enabled and not self.revoked and self.provider.enabled and not self.provider.revoked
 
-    def get_token(self) -> str:
-        """
-        A token with the repository's TOKEN_PERMISSION, minted (or cached) from the credential in the cluster
-        secret this repository names. The same token the token routes hand out.
-        """
-        return mint_token(self.secret, self, self.TOKEN_PERMISSION)[0]
-
     def require_token_allowed(self, project_id: int | None, assignment) -> None:
         """
         A 403 unless a token may be handed out for the repository: it, its provider and its secret are on and not
@@ -72,12 +65,14 @@ class GitRepositoryMixin:
         through the provider's api_uri (not the uri, which is the address people use), authenticating as a
         bearer token. Nothing returned includes the token.
 
-        Gets the token (the database, the cluster and, for a token not cached, the provider) now, and returns the
-        network call to make later, which touches none of them so it can run in a thread. A token that cannot be
-        got is reported as the check's result, not raised.
+        Signs the repository's session in now if it holds no token yet (the database, the cluster and, for a token not
+        cached, the provider), and returns the network call to make later, which touches the database and the
+        cluster only to sign in again if the provider refuses the token, so it can run in a thread. A token that
+        cannot be got is reported as the check's result, not raised.
         """
+        session = repository_session(self, self.TOKEN_PERMISSION)
         try:
-            token = self.get_token()
+            session.refresh_tokens()
         except InvalidRequest as e:
             # The secret holds no complete credential
             check = ConnectionCheck(ConnectionStatus.SECRET_MISSING, e.description)
@@ -97,8 +92,4 @@ class GitRepositoryMixin:
             return lambda: check
 
         path = GitProviderType(self.provider.type).repo_api_path(self.repo_path)
-        return partial(self._request_check, self.provider.type, self.provider.api_uri, path, token)
-
-    @staticmethod
-    def _request_check(provider_type: str, api_uri: str, path: str, token: str) -> ConnectionCheck:
-        return request_check(provider_type, api_uri, path, token)
+        return partial(request_check, session, path)

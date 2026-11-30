@@ -7,13 +7,15 @@ sensors, the results delivery and fncli handle either the same way (ADR 0010).
 import logging
 import time
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime as dt
+from datetime import datetime as dt, timedelta
 from typing import Literal
 
 import requests
 
-from fednode.http import ClientError, HttpClient
+from fednode.http import DEFAULT_TIMEOUT, BaseSession, ClientError, RetryAdapter
+from fednode.tokens import TokenStore
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +33,8 @@ Permission = Literal["read", "write"]
 class MintedToken:
     """A short-lived token for one repository (ADR 0023), and when it expires (UTC)."""
     token: str
-    expires_at: dt
+    # None for a token that does not expire (a static one)
+    expires_at: dt | None
     # Keys to write back to the credential's secret with the token (Gitea's new refresh token)
     secret_updates: dict[str, str] = field(default_factory=dict)
 
@@ -52,15 +55,29 @@ def post_for_token(url: str, **kwargs) -> dict:
     return response.json()
 
 
+# A static TOKEN does not expire, so a provider session holds it this long in memory and then reads the secret again:
+# a rotated or revoked TOKEN is picked up. Longer than reuse_margin, or every request would read the secret.
+STATIC_LIFETIME = timedelta(minutes=10)
+
+
 def parse_time(value: str) -> dt:
     return dt.fromisoformat(value.replace("Z", "+00:00"))
 
 
-class GitProvider(HttpClient, ABC):
+class GitProvider(BaseSession, ABC):
     """
-    A git provider's API, authenticated with one token. A repository is named by its path on the provider (owner/name).
-    A provider is what its subclass says about paging and about branches, files and merges; the rest is shared.
+    A git provider's API, on one session. A repository is named by its path on the provider (owner/name). A provider
+    is what its subclass says about paging and about branches, files and merges; the rest is shared.
+
+    `mint` is the session's login: a repository's short-lived token and when it expires (None for a static one),
+    asked for again when the provider refuses the one held (a 401, see `BaseSession`) or it is about to expire. A
+    service keeps one session per repository and permission, with the `store` its token is kept in. Without a `mint`
+    the session sends no token (a probe, or a client that authenticates some other way).
     """
+
+    keep_cookies = False
+    reuse_margin = timedelta(minutes=5)
+    unexpiring_lifetime = STATIC_LIFETIME
 
     # What the provider is called in the log
     name: str
@@ -68,6 +85,21 @@ class GitProvider(HttpClient, ABC):
     pulls_order: dict[str, str]
     # The keys of the long-lived credential in a repository's secret that mint_token exchanges for a token
     CREDENTIAL_KEYS: frozenset[str]
+
+    def __init__(
+        self,
+        base_url: str,
+        mint: Callable[[], tuple[str, dt | None]] | None = None,
+        timeout: tuple[float, float] = DEFAULT_TIMEOUT,
+        store: TokenStore | None = None,
+    ):
+        super().__init__(RetryAdapter(base_url=base_url.rstrip("/"), timeout=timeout), store=store)
+        self._mint = mint
+        if mint:
+            self.auth_status_codes = frozenset({401})
+
+    def login(self) -> tuple[str, dt | None]:
+        return self._mint()
 
     @classmethod
     @abstractmethod
@@ -105,7 +137,7 @@ class GitProvider(HttpClient, ABC):
 
     def probe(self, path: str) -> requests.Response:
         """
-        GET a path under the provider's API with the token, if there is one, and the response whatever its status, to
+        GET a path under the provider's API with the token, if the session has one, and the response whatever its status, to
         see whether the API answers and accepts the token. An unreachable API is a ClientError.
         """
         return self.get(path, raise_for_status=False, timeout=PROBE_TIMEOUT)

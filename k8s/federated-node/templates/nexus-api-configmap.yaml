@@ -22,12 +22,6 @@ data:
     environment, so a rotation reaches it without a restart.
   */}}
   SERVICES_KEYCLOAK_SECRETS_PATH: {{ include "kcSecretsMountPath" . }}
-  {{- /*
-    Cache service-account tokens briefly. Keycloak() otherwise performs a fresh password grant on
-    every instantiation, and a single request builds several of them -- which would turn the short
-    cutover during a credential rotation into a total outage rather than a few retried calls.
-  */}}
-  SERVICES_KEYCLOAK_TOKEN_CACHE_TTL: {{ .Values.keycloak.tokenCacheSeconds | default 30 | quote }}
   NAMESPACES_TASKS: {{ include "tasks_namespace" . }}
   NAMESPACES_QUARANTINE: {{ include "quarantine_namespace" . }}
   NAMESPACES_SECRETS: {{ include "secrets_namespace" . }}

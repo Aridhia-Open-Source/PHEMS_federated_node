@@ -10,7 +10,8 @@ from sqlalchemy.orm import relationship, validates
 
 from app.database.base_model import BaseModel, db
 from app.helpers.exceptions import InvalidRequest
-from fednode.clients.git.factory import build_client
+from app.helpers.git import provider_session
+from fednode.clients.git.provider import GitProvider as GitClient
 from fednode.clients.git.uri import normalise_provider_uri, validate_api_uri
 from fednode.http import ClientError
 from app.database.soft_delete import SoftDeleteMixin
@@ -48,11 +49,11 @@ class ConnectionCheck:
     latency_ms: int | None = None
 
 
-def request_check(provider_type: str, api_uri: str, path: str, token: str = "") -> ConnectionCheck:
-    """GET the path under the provider's API, with the token if there is one, and report what came back."""
+def request_check(client: GitClient, path: str) -> ConnectionCheck:
+    """GET the path under the provider's API, with the client's token if it has one, and report what came back."""
     started = time.perf_counter()
     try:
-        response = build_client(provider_type, api_uri, token).probe(path)
+        response = client.probe(path)
     except ClientError as e:
         latency_ms = round((time.perf_counter() - started) * 1000)
         # What could not be reached is the cause, a requests exception; its name is the message
@@ -142,7 +143,9 @@ class GitProvider(SoftDeleteMixin, OwnedMixin, db.Model, BaseModel):
         Whether the provider's API answers, without a token. Returns the network call to
         make later, which touches nothing else so it can run in a thread.
         """
-        return partial(request_check, self.type, self.api_uri, GitProviderType(self.type).health_api_path)
+        return partial(
+            request_check, provider_session(self.type, self.api_uri), GitProviderType(self.type).health_api_path
+        )
 
     def __init__(
         self,

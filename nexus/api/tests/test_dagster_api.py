@@ -2,6 +2,9 @@
 import pytest
 from fednode.http import ClientError, ClientTimeout
 
+from app.clients.dagster import DAGSTER
+from app.settings import settings
+
 SENSOR = {
     "name": "git_pull_request_ingest_sensor",
     "status": "RUNNING",
@@ -14,7 +17,7 @@ SENSOR = {
 
 @pytest.fixture
 def dagster(mocker):
-    return mocker.patch("app.routers.dagster_api.dagster").return_value
+    return mocker.patch("app.routers.dagster_api.DAGSTER")
 
 
 def test_the_sensors_are_listed(client, admin_headers, dagster):
@@ -66,3 +69,9 @@ def test_the_names_of_sensors_must_be_a_list_of_names(client, admin_headers, dag
 
     assert response.status_code == 422
     dagster.set_sensor_status.assert_not_called()
+
+
+def test_the_one_client_of_the_process_is_built_from_the_settings():
+    """DAGSTER is built once at import, so every request shares its session and its timeouts."""
+    assert DAGSTER.base_url == settings.services.dagster.uri.rstrip("/")
+    assert DAGSTER.timeout == (settings.http.connect_timeout, settings.http.read_timeout)
