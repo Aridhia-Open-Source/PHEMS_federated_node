@@ -1,6 +1,6 @@
 """
-`revoked` is set by an admin-only PATCH, never on create: a POST that names it is a 400, whatever the value, and
-creates nothing. One test per resource.
+`revoked` is set by an admin-only PATCH, never on create: a POST that names it is refused, whatever the value, and
+creates nothing: a 422, the endpoint's request model refuses it. One test per resource.
 """
 import pytest
 
@@ -16,7 +16,7 @@ REVOKED = pytest.mark.parametrize("revoked", [True, False])
 
 
 def refused(response):
-    assert response.status_code == 400, response.json()
+    assert response.status_code == 422, response.json()
     assert "revoked" in response.json()["error"]
 
 

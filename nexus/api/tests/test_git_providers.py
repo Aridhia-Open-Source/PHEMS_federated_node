@@ -3,10 +3,10 @@ Global git providers: /global/providers CRUD and its 409s, and what a disabled p
 the repositories on it.
 """
 from datetime import datetime, timedelta
-from unittest.mock import MagicMock
 
 import pytest
 import requests
+import responses
 
 from app.database.base_model import db
 from app.models.git_provider import GitProvider
@@ -26,12 +26,6 @@ def body(**fields):
 def assert_error(response, status):
     assert response.status_code == status, response.json()
     assert isinstance(response.json().get("error"), str) and response.json()["error"]
-
-
-def fake_response(status_code, body=None, reason="Reason"):
-    response = MagicMock(status_code=status_code, ok=status_code < 400, reason=reason)
-    response.json.return_value = body
-    return response
 
 
 # ---------------------------------------------------------------- create, get and list
@@ -67,24 +61,30 @@ def test_create_duplicate_name_or_uri_is_409(client, admin_headers, changes):
     assert_error(client.post(PROV, json=body(**changes), headers=admin_headers), 409)
 
 
+def test_create_unknown_type_is_422(client, admin_headers):
+    assert_error(client.post(PROV, json=body(type="gitlab"), headers=admin_headers), 422)
+
+
 @pytest.mark.parametrize("changes", [
-    {"type": "gitlab"}, {"type": 5},
     {"uri": "github.com"}, {"uri": "ssh://github.com"}, {"uri": "https://user:pw@github.com"},
     {"api_uri": "https://evil.example.com"},  # the api has to be on the provider's own host
     {"api_uri": "https://user:pw@api.github.com"},
-    {"name": ""}, {"enabled": "yes"},
-    {"bogus": 1},
 ])
 def test_create_invalid_is_400(client, admin_headers, changes):
     assert_error(client.post(PROV, json=body(**changes), headers=admin_headers), 400)
 
 
-def test_create_missing_field_is_400(client, admin_headers):
+@pytest.mark.parametrize("changes", [{"type": 5}, {"name": ""}, {"enabled": "yes"}, {"bogus": 1}])
+def test_create_malformed_is_422(client, admin_headers, changes):
+    assert_error(client.post(PROV, json=body(**changes), headers=admin_headers), 422)
+
+
+def test_create_missing_field_is_422(client, admin_headers):
     for missing in ("name", "type", "uri", "api_uri"):
         payload = body()
         del payload[missing]
         response = client.post(PROV, json=payload, headers=admin_headers)
-        assert_error(response, 400)
+        assert_error(response, 422)
         assert missing in response.json()["error"]
 
 
@@ -105,13 +105,22 @@ def test_patch_fields(client, admin_headers, git_provider):
     )
 
 
+def test_patch_unknown_type_is_422(client, admin_headers, git_provider):
+    assert_error(client.patch(f"{PROV}/{git_provider.id}", json={"type": "gitlab"}, headers=admin_headers), 422)
+
+
 @pytest.mark.parametrize("changes", [
-    {}, {"bogus": 1}, {"name": None}, {"name": ""}, {"type": "gitlab"}, {"uri": "ftp://x"}, {"enabled": "no"},
+    {}, {"uri": "ftp://x"},
     {"api_uri": "https://evil.example.com"},
     {"uri": "https://git.example.com"},  # the api_uri is no longer on the uri's host
 ])
 def test_patch_invalid_is_400(client, admin_headers, git_provider, changes):
     assert_error(client.patch(f"{PROV}/{git_provider.id}", json=changes, headers=admin_headers), 400)
+
+
+@pytest.mark.parametrize("changes", [{"bogus": 1}, {"name": None}, {"name": ""}, {"enabled": "no"}])
+def test_patch_malformed_is_422(client, admin_headers, git_provider, changes):
+    assert_error(client.patch(f"{PROV}/{git_provider.id}", json=changes, headers=admin_headers), 422)
 
 
 def test_patch_to_a_taken_name_or_uri_is_409(client, admin_headers, git_provider, make_provider):
@@ -228,7 +237,7 @@ def test_switching_a_provider_back_on_skips_the_gap(
 
 @pytest.mark.parametrize("changes", [{"revoked": "yes"}, {"revoked": 1}, {"revoked": None}])
 def test_patch_revoked_must_be_a_boolean(client, admin_headers, git_provider, changes):
-    assert_error(client.patch(f"{PROV}/{git_provider.id}", json=changes, headers=admin_headers), 400)
+    assert_error(client.patch(f"{PROV}/{git_provider.id}", json=changes, headers=admin_headers), 422)
     assert client.get(f"{PROV}/{git_provider.id}", headers=admin_headers).json()["revoked"] is False
 
 
@@ -291,16 +300,17 @@ def test_a_revoked_provider_makes_its_repositories_inactive_unpollable_and_refus
 ])
 def test_healthcheck_asks_the_api_without_a_token(client, admin_headers, mocker, make_provider, type, host, path):
     provider = make_provider(host, type=type)
-    get = mocker.patch("requests.get", return_value=fake_response(200))
-    response = client.get(f"{PROV}/{provider.id}/healthcheck", headers=admin_headers)
+    with responses.RequestsMock() as rsps:
+        rsps.add(responses.GET, f"{provider.api_uri}/{path}", json={})
+        response = client.get(f"{PROV}/{provider.id}/healthcheck", headers=admin_headers)
+        checked = rsps.calls[0].request
     assert response.status_code == 200, response.json()
     assert response.json()["status"] == "ok" and response.json()["id"] == provider.id
-    assert get.call_args.args[0] == f"{provider.api_uri}/{path}"
-    assert "Authorization" not in get.call_args.kwargs["headers"]
+    assert "Authorization" not in checked.headers
 
 
 def test_healthcheck_failure_is_reported_in_the_body(client, admin_headers, mocker, git_provider):
-    mocker.patch("requests.get", side_effect=requests.ConnectionError("down"))
+    mocker.patch("requests.Session.request", side_effect=requests.ConnectionError("down"))
     response = client.get(f"{PROV}/{git_provider.id}/healthcheck", headers=admin_headers)
     assert response.status_code == 200
     assert response.json()["status"] == "unreachable"

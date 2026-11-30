@@ -19,15 +19,14 @@ from fastapi_pagination import Page
 
 from app.dtos.base import page_of
 from app.dtos.git_token import GitTokenDTO, GitTokenRequest
-from app.dtos.repository_uri import RepositoryPatchRequest, RepositoryRequest
+from app.dtos.repository_uri import RepositoryPatchRequest
 from app.dtos.trigger_repository import (
-    PullRequestBatchDTO, PullRequestDTO, PullRequestRequest, TriggerRepositoryDTO
+    PullRequestBatchDTO, PullRequestBatchRequest, PullRequestDTO, TriggerRepositoryDTO, TriggerRepositoryRequest
 )
 from app.database.base_model import db
 from app.helpers.exceptions import InvalidRequest, UnauthorizedError
-from app.repos.git_tokens import mint_token, require_token_allowed
+from app.helpers.git import mint_token
 from app.rules.ownership import get_for_write, set_owner
-from app.repos.pull_request_fanout import ingest_pull_requests, skip_gap
 from app.database.soft_delete import delete_global
 from app.helpers.wrappers import Caller, get_caller, system_only
 from app.models.git_provider import GitProvider
@@ -88,26 +87,19 @@ def get_pull_requests(repo_id: int):
     '/{repo_id}/pull_requests', status_code=HTTPStatus.CREATED, response_model=PullRequestBatchDTO,
     dependencies=[Depends(system_only)]
 )
-def post_pull_requests_batch(repo_id: int, body: dict = Body(default_factory=dict)):
+def post_pull_requests_batch(repo_id: int, req: PullRequestBatchRequest):
     """
     POST /global/repositories/triggers/<id>/pull_requests — store up to 100 pull requests of the
     repository and create their triggers for every active assignment. Idempotent: a number
     already stored is left as it is. Refused for a disabled or revoked repository (or one on such a provider), which stores nothing.
     Responds with the numbers stored and those already there.
-    Body: {"pull_requests": [pull requests, see PullRequestRequest]}
+    Body: {"pull_requests": [pull requests, see PullRequestRequest]}, an invalid one refuses the whole batch.
+    The Dagster ingest sensor must chunk its posts.
     """
     repo = TriggerRepository.get_by_id(repo_id)
     if not repo.active:
         raise InvalidRequest(f"Trigger repository {repo.uri} is disabled or revoked")
-    pull_requests = body.get('pull_requests')
-    if not isinstance(pull_requests, list):
-        raise InvalidRequest("pull_requests must be a list of pull requests")
-    # The cap is fine; the Dagster ingest sensor must chunk its posts.
-    # One invalid PR (PullRequestRequest.parse) also refuses the whole batch.
-    if len(pull_requests) > 100:
-        raise InvalidRequest("Maximum 100 pull requests per batch")
-
-    created, existing = ingest_pull_requests(repo.id, [PullRequestRequest.parse(pr) for pr in pull_requests])
+    created, existing = repo.ingest(req.pull_requests)
     session.commit()
     return {
         'created': [pr.number for pr in created],
@@ -119,7 +111,7 @@ def post_pull_requests_batch(repo_id: int, body: dict = Body(default_factory=dic
 def post_token(repo_id: int, req: GitTokenRequest = Body(default_factory=GitTokenRequest)):
     """
     POST /global/repositories/triggers/<id>/token — a short-lived read token for the repository, minted from the
-    credential in its secret or taken from the secret's cache (repos/git_tokens.py). Refused with 403 when the
+    credential in its secret or taken from the secret's cache (helpers/git.py). Refused with 403 when the
     repository, its provider or its secret is disabled or revoked and, when a project_id is sent, the project or
     its resource for the repository is revoked (deleted counts as revoked) or the project has none; a disabled
     project or resource still gets a token. Dagster asks at the moment of use.
@@ -130,7 +122,7 @@ def post_token(repo_id: int, req: GitTokenRequest = Body(default_factory=GitToke
     assignment = None if req.project_id is None else ProjectTriggerRepository.query.filter_by(
         project_id=req.project_id, trigger_repository_id=repo.id
     ).execution_options(include_deleted=True).order_by(ProjectTriggerRepository.id.desc()).first()
-    require_token_allowed(repo, req.project_id, assignment)
+    repo.require_token_allowed(req.project_id, assignment)
     token, expires_at = mint_token(repo.secret, repo, repo.TOKEN_PERMISSION)
     return GitTokenDTO(token=token, expires_at=expires_at)
 
@@ -145,29 +137,19 @@ def delete_repository(repo_id: int, force: bool = False, caller: Caller = Depend
 
 
 @router.post('', status_code=HTTPStatus.CREATED, response_model=TriggerRepositoryDTO)
-def post_repository(body: dict = Body(default_factory=dict), caller: Caller = Depends(get_caller)):
+def post_repository(req: TriggerRepositoryRequest, caller: Caller = Depends(get_caller)):
     """
     POST /global/repositories/triggers/ — create a new repository, assigned to no project yet.
     """
-    if "project_id" in body or "watch_dir" in body or "base_branch" in body:
-        raise InvalidRequest(
-            "project_id, watch_dir and base_branch are not accepted, trigger "
-            "repositories are global. Assign one with PUT /projects/<id>/repositories/triggers/<repository id>"
-        )
-    req = RepositoryRequest.parse(body)
-
     provider = GitProvider.get_by_request_id(req.provider_id)
     secret = Secret.get_enabled_by_label(req.secret_label)
 
-    try:
-        repo = TriggerRepository(
-            provider_id=provider.id,
-            repo_path=req.repo_path,
-            secret_id=secret.id,
-            enabled=req.enabled,
-        )
-    except ValueError as e:
-        raise InvalidRequest(str(e))
+    repo = TriggerRepository(
+        provider_id=provider.id,
+        repo_path=req.repo_path,
+        secret_id=secret.id,
+        enabled=req.enabled,
+    )
     if TriggerRepository.query.filter_by(provider_id=provider.id, repo_path=repo.repo_path).first():
         raise InvalidRequest(
             f"Trigger repository {provider.uri}/{repo.repo_path} already exists", code=HTTPStatus.CONFLICT
@@ -179,45 +161,42 @@ def post_repository(body: dict = Body(default_factory=dict), caller: Caller = De
 
 
 @router.patch('/{repo_id}', response_model=TriggerRepositoryDTO)
-def patch_repository(repo_id: int, body: dict = Body(default_factory=dict), caller: Caller = Depends(get_caller)):
+def patch_repository(repo_id: int, req: RepositoryPatchRequest, caller: Caller = Depends(get_caller)):
     """
     PATCH /global/repositories/triggers/<id> — update repository. The tasks created
     before are pinned to the old setup and fail instead of running against the new one. A disabled secret cannot be
     named (400), unless it is the one already in use. Enabling the repository is a 409 while its secret (the new one,
     if secret_label is also sent) is disabled or deleted. `revoked` (a boolean) withdraws the repository from every
-    project at once, or restores it, and does not change `enabled`: see helpers/task_config.revoked_resources.
+    project at once, or restores it, and does not change `enabled`: see Task.revoked_resources.
     """
     repo = get_for_write(session, TriggerRepository, repo_id, caller)
 
-    if not body:
+    sent = req.model_fields_set
+    if not sent:
         raise InvalidRequest("No fields provided to update")
-    unknown = set(body) - {'provider_id', 'secret_label', 'enabled', 'revoked'}
-    if unknown:
-        raise InvalidRequest(f"Fields cannot be updated: {', '.join(sorted(unknown))}")
-    req = RepositoryPatchRequest.parse(body)
-    if 'revoked' in body and not caller.is_admin:
+    if 'revoked' in sent and not caller.is_admin:
         raise UnauthorizedError("Only an admin can revoke or re-grant a trigger repository")
 
     secret = repo.secret
-    if 'secret_label' in body:
+    if 'secret_label' in sent:
         secret = Secret.get_enabled_by_label(req.secret_label, repo.secret_id)
-    if 'enabled' in body and req.enabled:
+    if 'enabled' in sent and req.enabled:
         secret.require_usable()
     repo.secret_id = secret.id
 
-    if 'enabled' in body:
+    if 'enabled' in sent:
         # Switched back on: what was merged while it was off gets no trigger
         if req.enabled and not repo.enabled:
-            skip_gap(repo.project_assignments)
+            ProjectTriggerRepository.skip_gap(repo.project_assignments)
         repo.enabled = req.enabled
 
-    if 'revoked' in body:
+    if 'revoked' in sent:
         # Restored: what was merged while it was revoked gets no trigger
         if repo.revoked and not req.revoked:
-            skip_gap(repo.project_assignments)
+            ProjectTriggerRepository.skip_gap(repo.project_assignments)
         repo.revoked = req.revoked
 
-    if 'provider_id' in body:
+    if 'provider_id' in sent:
         provider = GitProvider.get_by_request_id(req.provider_id)
         if TriggerRepository.query.filter(
             TriggerRepository.provider_id == provider.id, TriggerRepository.repo_path == repo.repo_path, TriggerRepository.id != repo.id

@@ -107,11 +107,16 @@ def test_create_get_and_404(client, admin_headers, global_secret, git_provider):
 @pytest.mark.parametrize("changes", [
     {"secret_label": "nope"},      # unknown secret
     {"provider_id": 999999},       # unknown provider
-    {"watch_dir": "x"},            # watch_dir belongs to the project resource, not the global repository
 ])
 def test_create_validation_failures_are_400(client, admin_headers, global_secret, git_provider, changes):
     body = {"provider_id": git_provider.id, "repo_path": "org/new", "secret_label": "test-creds", **changes}
     assert client.post(BASE, json=body, headers=admin_headers).status_code == 400
+
+
+def test_create_with_a_project_resource_field_is_422(client, admin_headers, global_secret, git_provider):
+    # watch_dir belongs to the project resource, not the global repository
+    body = {"provider_id": git_provider.id, "repo_path": "org/new", "secret_label": "test-creds", "watch_dir": "x"}
+    assert client.post(BASE, json=body, headers=admin_headers).status_code == 422
 
 
 def test_edit_enabled_and_delete_with_a_task_in_flight(client, admin_headers, assigned_trigger_repo, project, make_task):
@@ -173,13 +178,13 @@ def test_assign_201_lists_and_active_filter(client, admin_headers, project, glob
 
 
 @pytest.mark.parametrize("repo, project_id, body, status", [
-    ("ok", "ok", {}, 400),                          # a resource needs watch_dir and base_branch
-    ("ok", "ok", {"watch_dir": "x"}, 400),
-    ("ok", "ok", {"base_branch": "main"}, 400),
-    ("ok", "ok", {"watch_dir": "x", "base_branch": ""}, 400),
-    ("ok", "ok", {"watch_dir": "x", "base_branch": None}, 400),
-    ("ok", "ok", {"watch_dir": "x", "base_branch": 1}, 400),
-    ("ok", "ok", {"watch_dir": "x", "base_branch": "main", "bogus": 1}, 400),
+    ("ok", "ok", {}, 422),                          # a resource needs watch_dir and base_branch
+    ("ok", "ok", {"watch_dir": "x"}, 422),
+    ("ok", "ok", {"base_branch": "main"}, 422),
+    ("ok", "ok", {"watch_dir": "x", "base_branch": ""}, 422),
+    ("ok", "ok", {"watch_dir": "x", "base_branch": None}, 422),
+    ("ok", "ok", {"watch_dir": "x", "base_branch": 1}, 422),
+    ("ok", "ok", {"watch_dir": "x", "base_branch": "main", "bogus": 1}, 422),
     (999, "ok", {"watch_dir": "x", "base_branch": "main"}, 404),
     ("ok", 999, {"watch_dir": "x", "base_branch": "main"}, 404),
 ])
@@ -214,8 +219,8 @@ def test_reassign_put_changes_settings_and_disables(client, admin_headers, assig
 def test_reassign_put_needs_a_base_branch(client, admin_headers, assigned_trigger_repo):
     url = f"/projects/{assigned_trigger_repo['project_id']}/repositories/triggers/{assigned_trigger_repo['trigger_repository']['id']}"
     for body in ({"watch_dir": "other"}, {"watch_dir": "other", "base_branch": ""}):
-        assert client.put(url, json=body, headers=admin_headers).status_code == 400, body
-    assert patch(client, admin_headers, url, {"base_branch": ""}).status_code == 400
+        assert client.put(url, json=body, headers=admin_headers).status_code == 422, body
+    assert patch(client, admin_headers, url, {"base_branch": ""}).status_code == 422
     got = get(client, admin_headers, url).json()
     assert (got["watch_dir"], got["base_branch"]) == ("triggers", "main")
 
@@ -322,7 +327,7 @@ def test_resource_settings_patch_with_a_task_in_flight(kind, body, field, value,
 def test_dataset_resource_has_no_settings(client, admin_headers, project, global_dataset):
     c = Ctx("dataset", global_dataset)
     assign_to_project(client, admin_headers, c, project)
-    assert patch(client, admin_headers, c.resource(project.id), {"host": "x"}).status_code == 400
+    assert patch(client, admin_headers, c.resource(project.id), {"host": "x"}).status_code == 422
     assert patch(client, admin_headers, c.resource(project.id), {}).status_code == 400
 
 
@@ -448,7 +453,7 @@ by_global = pytest.mark.parametrize("ctx", ["dataset", "trigger", "results"], in
 @by_global
 @pytest.mark.parametrize("value", ["yes", 1, None])
 def test_patch_revoked_must_be_a_boolean(ctx, client, admin_headers, value):
-    assert patch(client, admin_headers, ctx.glob, {"revoked": value}).status_code == 400
+    assert patch(client, admin_headers, ctx.glob, {"revoked": value}).status_code == 422
     assert get(client, admin_headers, ctx.glob).json()["revoked"] is False
 
 

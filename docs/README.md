@@ -23,7 +23,7 @@ Each is in [project/decisions](../project/decisions/README.md). Add a row here w
 | [0013](../project/decisions/0013-results-delivered-as-branch-and-pull-request.md) | Results delivered as a pushed branch plus a pull request | Layout under `target_dir`, size cap, resume after a partial push. |
 | [0014](../project/decisions/0014-dagster-pipeline-ops-sensors-and-retries.md) | Dagster pipeline: ingest op, twelve sensors | Batches of 100, one interval, STOPPED by default, any start order, 409 as skip. |
 | [0015](../project/decisions/0015-run-keys-retries-and-results-pr-sync.md) | Run keys, retries and the results pull request sync | Run keys and retries; delivery retry; the sync reconciler's limits. |
-| [0016](../project/decisions/0016-pydantic-dto-layer.md) | Pydantic DTO layer for API responses | Responses go through DTOs; validation gives a 400. |
+| [0016](../project/decisions/0016-pydantic-dto-layer.md) | Pydantic DTO layer for API responses | Responses go through DTOs; request validation gives a 422. |
 | [0017](../project/decisions/0017-authorization-detached-from-dar-and-keycloak.md) | Authorization detached from DAR, Keycloak and whitelisted images | What is disconnected is listed and nothing else calls it. |
 | [0018](../project/decisions/0018-fncli-dev-ops-tool.md) | fncli as a dev and ops tool | Scope stays small; models are imported, not copied. |
 | [0019](../project/decisions/0019-gitea-port-4000-and-localhost-forward.md) | Gitea on port 4000, localhost forward | In-cluster versus host URL translation. |
@@ -39,6 +39,8 @@ Each is in [project/decisions](../project/decisions/README.md). Add a row here w
 | [0029](../project/decisions/0029-images-are-built-with-docker-buildx-bake.md) | Images are built with docker buildx bake | One bake file at the root and one per experiment; `mise run images`, `image`, `images-release`. |
 | [0030](../project/decisions/0030-fncli-demo-only-walks-the-pull-request-process.md) | fncli demo only walks the pull request process | Setup and cleanup are `apply` and `delete`; the demo checks the node matches first. |
 | [0033](../project/decisions/0033-running-behind-a-tls-intercepting-proxy.md) | Running behind a TLS-intercepting proxy | One script checks the proxy and CA and writes only generated, gitignored env and values files that hand-edited ones override; image builds get the CA as a build secret. |
+| [0039](../project/decisions/0039-fednode-shared-package.md) | Fednode shared package | One package, `fednode`, holds the transport, the clients, the shared settings and fncli for every service; settings read env names from their path; supersedes 0038. |
+
 
 ## Other docs by topic
 
@@ -55,11 +57,12 @@ Research ([project](../project/)):
 
 Testing and open items:
 
-- [dagster/fncli/tests/e2e/README.md](../dagster/fncli/tests/e2e/README.md): how to run the live-cluster end-to-end suites.
+- [nexus/fednode/tests/e2e/README.md](../nexus/fednode/tests/e2e/README.md): how to run the live-cluster end-to-end suites.
 - The mirror service is developed on branch `moonshot/gitea-mirror`.
 
 Wiki ([docs/versions/2.x/docs](versions/2.x/docs/)):
 
+- [FedNode tooling](versions/2.x/docs/FedNode.md): fncli, shared settings and component databases.
 - [Continuous integration](versions/2.x/docs/CI.md): workflow triggers, area checks and merge-queue behavior.
 
 - The GitHub wiki pages live here, file names the same as on the wiki. Edit them in a pull request. The `Wiki sync` workflow copies this folder to the wiki when a change to it reaches `main`, so an edit made in the wiki itself is overwritten by the next sync.
@@ -67,7 +70,7 @@ Wiki ([docs/versions/2.x/docs](versions/2.x/docs/)):
 Operations:
 
 - [DEPLOYMENT.md](../DEPLOYMENT.md), [k8s/federated-node/README.md](../k8s/federated-node/README.md): install and chart values.
-- [dagster/fncli/README.md](../dagster/fncli/README.md): the Dagster code location and the fncli tool.
+- [nexus/fednode/cli/README.md](../nexus/fednode/cli/README.md): the fncli tool.
 
 ## Suggested reading order
 

@@ -17,15 +17,15 @@ tasks-related endpoints, under the project that owns the tasks. A task of anothe
 - POST /projects/<project_id>/tasks/<task_id>/launch (the launcher's one call: decides, fails the task or returns the run inputs; a task not PENDING: 409)
 - POST /projects/<project_id>/tasks/<task_id>/runs/<run_id>/resources (the run's Secret and ConfigMap in the tasks namespace, returns their names; they already exist: 409)
 """
-from datetime import datetime as dt
 from http import HTTPStatus
 
 from fastapi import APIRouter, Body, Depends, Request
 from fastapi_pagination import Page
 from fastapi.responses import PlainTextResponse
+from fednode.clients.kubernetes.names import validate_dns_label
 
 from app.database.base_model import db
-from app.tasks.limits import TASK_CAUSE_MAX_LENGTH
+from app.helpers.const import TASK_CAUSE_MAX_LENGTH
 from app.helpers.exceptions import (
     DBRecordNotFoundError, InvalidDBEntry, InvalidRequest, NotImplementedException, TaskImageException,
     UnauthorizedError
@@ -33,15 +33,15 @@ from app.helpers.exceptions import (
 from app.clients.keycloak import Keycloak  # noqa: F401  patched by tests/conftest.py
 from app.rules.ownership import does_user_own_task
 from app.rules.project_state import require_accepts_tasks
-from app.clients.kubernetes_names import validate_dns_label
 from app.rules.state_rules import transition
-from app.tasks.task_config import decide_launch
-from app.tasks.task_resources import create_run_resources, delete_run_resources
+from app.clients.run_resources import RunResources
 from app.dtos.task_spec import TaskSpecRequest
 from app.helpers.wrappers import Caller, get_caller, system_only
 from app.dtos.dataset import DatasetDTO
 from app.dtos.base import page_of
-from app.dtos.task import NewTaskDTO, TaskConfigDTO, TaskCreatedDTO, TaskDTO, TaskLaunchDTO, TaskResourcesDTO
+from app.dtos.task import (
+    NewTaskDTO, TaskConfigDTO, TaskCreatedDTO, TaskDTO, TaskLaunchDTO, TaskPatchRequest, TaskResourcesDTO
+)
 from app.dtos.trigger_repository import TaskTriggerDTO
 from app.dtos.result import PullRequestResultDTO, dump_result
 from app.models.api_request_trigger import ApiRequestTrigger
@@ -144,56 +144,30 @@ def get_task_id(project_id: int, task_id: int, caller: Caller = Depends(get_call
     '/{task_id}', response_model=TaskDTO,
     dependencies=[Depends(system_only)]
 )
-def patch_task(project_id: int, task_id: int, body: dict = Body(default_factory=dict)):
+def patch_task(project_id: int, task_id: int, req: TaskPatchRequest):
     """
     PATCH /projects/<project_id>/tasks/id endpoint. Records the progress of a task's run.
     A move not in TASK_MOVES is a 409, e.g. out of SUCCESS, FAILED or CANCELED; setting the same
     status again is allowed. Only POST /projects/<project_id>/tasks/id/retry moves it back to PENDING.
     A task that reaches SUCCESS, FAILED or CANCELED has the Secret and ConfigMap of its run deleted (see
-    helpers/task_resources): before the status is saved, so that a failed delete leaves the task as it was and
+    RunResources.delete): before the status is saved, so that a failed delete leaves the task as it was and
     the next PATCH retries it.
     """
     task = get_project_task(project_id, task_id)
 
+    body = req.model_dump(exclude_unset=True)
     if not body:
         raise InvalidRequest("No fields provided to update")
 
-    unknown = set(body) - {"status", "executor_run_id", "exit_code", "state_cause", "started_at", "completed_at"}
-    if unknown:
-        raise InvalidRequest(f"Fields cannot be updated: {', '.join(sorted(unknown))}")
-
-    if 'status' in body:
-        if body['status'] not in [s.value for s in TaskStatus]:
-            valid = ', '.join([s.value for s in TaskStatus])
-            raise InvalidRequest(f"Invalid status: {body['status']}. Must be one of: {valid}")
-        transition(TASK_MOVES, task.status, body['status'])
-        task.status = body['status']
-
-    if 'executor_run_id' in body:
-        if not isinstance(body['executor_run_id'], str):
-            raise InvalidRequest("executor_run_id must be a string")
-        task.executor_run_id = body['executor_run_id']
-
-    if 'state_cause' in body:
-        if not isinstance(body['state_cause'], str):
-            raise InvalidRequest("state_cause must be a string")
-        task.state_cause = body['state_cause']
-
-    if 'exit_code' in body:
-        if not isinstance(body['exit_code'], int) or isinstance(body['exit_code'], bool):
-            raise InvalidRequest("exit_code must be an integer")
-        task.exit_code = body['exit_code']
-
-    for field in ('started_at', 'completed_at'):
-        if field in body:
-            try:
-                setattr(task, field, dt.fromisoformat(body[field].rstrip('Z')))
-            except (ValueError, AttributeError):
-                raise InvalidRequest(f"{field} must be a valid ISO 8601 datetime string")
+    if req.status is not None:
+        transition(TASK_MOVES, task.status, req.status.value)
+        task.status = req.status.value
+    for field in body.keys() - {'status'}:
+        setattr(task, field, body[field])
 
     # A task that never ran has no run id and nothing to delete
-    if 'status' in body and not TASK_MOVES[task.status] and task.executor_run_id:
-        delete_run_resources(task.executor_run_id)
+    if req.status is not None and not TASK_MOVES[task.status] and task.executor_run_id:
+        RunResources.delete(task.executor_run_id)
 
     db.session.commit()
     return TaskDTO.from_model(task)
@@ -314,11 +288,11 @@ def get_task_config(project_id: int, task_id: int, caller: Caller = Depends(get_
     revoked names what the task uses that is revoked or deleted (its project, trigger, dataset or results repository): such a
     task must not launch either, and its results are never delivered.
     outcome is the decision for a PENDING task, "launch" or "fail", and cause says why when it fails: see
-    helpers/task_config.decide_launch for the rules and their order. Read-only, safe to call every tick.
+    Task.decide_launch for the rules and their order. Read-only, safe to call every tick.
     """
     task = get_project_task(project_id, task_id)
     does_user_own_task(task, caller)
-    decision = decide_launch(task)
+    decision = task.decide_launch()
     return {
         "outcome": decision.outcome, "cause": decision.cause,
         "current": not decision.changes, "changes": decision.changes, "config_hash": task.config_hash,
@@ -333,7 +307,7 @@ def get_task_config(project_id: int, task_id: int, caller: Caller = Depends(get_
 def launch_task(project_id: int, task_id: int, caller: Caller = Depends(get_caller)):
     """
     POST /projects/<project_id>/tasks/id/launch endpoint. The launcher's one call per PENDING task. It decides
-    with helpers/task_config.decide_launch, the same rules GET .../config reports, and answers:
+    with Task.decide_launch, the same rules GET .../config reports, and answers:
     - "fail": the task is moved to FAILED here, its state_cause the cause cut to TASK_CAUSE_MAX_LENGTH. Returns
       outcome, cause (as stored) and the failed task.
     - "launch": nothing is written. Returns outcome, the task (spec included) and its dataset, with the secret
@@ -345,7 +319,7 @@ def launch_task(project_id: int, task_id: int, caller: Caller = Depends(get_call
     if task.status != TaskStatus.PENDING.value:
         raise InvalidRequest(f"Task {task_id} is {task.status}, not {TaskStatus.PENDING.value}", HTTPStatus.CONFLICT)
 
-    decision = decide_launch(task)
+    decision = task.decide_launch()
     if decision.outcome == "fail":
         transition(TASK_MOVES, task.status, TaskStatus.FAILED.value)
         task.status = TaskStatus.FAILED.value
@@ -377,7 +351,7 @@ def post_run_resources(project_id: int, task_id: int, run_id: str, caller: Calle
     does_user_own_task(task, caller)
     # It becomes part of the objects' names and label values
     validate_dns_label(run_id, "run_id")
-    return create_run_resources(task, run_id)
+    return RunResources(task, run_id).create()
 
 
 @router.get('/{task_id}/results', response_model=list[PullRequestResultDTO])

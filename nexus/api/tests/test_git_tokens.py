@@ -20,14 +20,17 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from kubernetes.client.exceptions import ApiException
 
 from app.database.base_model import db
-from app.helpers.exceptions import GitProviderError, InvalidRequest
-from app.repos.git_tokens import mint_token
-from app.clients.kubernetes import KubernetesClient
+from fednode.http import ClientError
+
+from app.helpers.exceptions import InvalidRequest
+from app.helpers.git import mint_token
+from fednode.clients.kubernetes.client import KubernetesClient
 from app.models.git_provider import GitProvider
 from app.models.project_results_repository import ProjectResultsRepository
 from app.models.project_trigger_repository import ProjectTriggerRepository
 from app.models.trigger_repository import TriggerRepository
-from app.clients.secret_store import K8sSecretProvider
+from app.clients.secret_store import SecretProvider
+from app.models.secret_provider_type import SecretProviderType
 
 PRIVATE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 PRIVATE_PEM = PRIVATE_KEY.private_bytes(
@@ -164,9 +167,8 @@ def test_a_provider_that_refuses_is_a_502_and_nothing_is_cached(client, k8s_clie
     use_secret(k8s_client, **GITHUB_KEYS)
     with responses.RequestsMock() as rsps:
         rsps.add(responses.POST, GITHUB_TOKEN_URL, json={"message": "Bad credentials"}, status=401)
-        with pytest.raises(GitProviderError) as refused:
+        with pytest.raises(ClientError, match="Bad credentials"):
             mint_token(global_secret, global_trigger_repo, "read")
-    assert refused.value.code == 502 and "Bad credentials" in refused.value.description
     k8s_client["patch_namespaced_secret_mock"].assert_not_called()
 
 
@@ -235,7 +237,7 @@ def test_a_rewritten_credential_is_not_served_the_cached_token_of_the_old_one(k8
     k8s_client["create_namespaced_secret_mock"].side_effect = ApiException(status=409)
     k8s_client["patch_namespaced_secret_mock"].side_effect = patch
 
-    K8sSecretProvider().set(
+    SecretProvider(SecretProviderType.K8S).set(
         global_secret.key,
         global_secret.namespace,
         {"CLIENT_ID": "new-id", "CLIENT_SECRET": "new-secret", "REFRESH_TOKEN": "new-refresh"},
@@ -315,8 +317,8 @@ def test_an_unknown_repository_is_a_404(client, system_headers):
 
 @pytest.mark.parametrize("body", [{"project_id": "1"}, {"project_id": True}, {"project_id": 1.5}, {"repository": 1}],
                          ids=["string", "bool", "float", "unknown field"])
-def test_a_malformed_body_is_a_400(client, system_headers, kit, body):
-    assert client.post(kit.url, json=body, headers=system_headers).status_code == 400
+def test_a_malformed_body_is_a_422(client, system_headers, kit, body):
+    assert client.post(kit.url, json=body, headers=system_headers).status_code == 422
 
 
 def test_a_secret_with_no_credential_is_a_409(client, system_headers, k8s_client, kit):

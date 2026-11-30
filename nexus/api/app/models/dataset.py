@@ -4,22 +4,22 @@ import time
 import typing
 import urllib.parse
 from collections.abc import Callable
+from http import HTTPStatus
 
 import pymssql
 import sqlalchemy as sa
+from fednode.clients.kubernetes.client import KubernetesClient, KubernetesError
 from kubernetes.client import V1Secret
-from kubernetes.client.exceptions import ApiException
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.orm import relationship
 from sqlalchemy.pool import NullPool
 
 from app.database.base_model import BaseModel, db
-from app.helpers.const import PUBLIC_URL
+from app.settings import settings
 from app.database.uri import build_sql_uri
 from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
 from app.clients.keycloak import Keycloak
 from app.database.soft_delete import SoftDeleteMixin
-from app.clients.kubernetes import KubernetesClient
 from app.models import sqla_column
 from app.models.git_provider import ConnectionCheck, ConnectionStatus
 from app.models.user import OwnedMixin
@@ -82,7 +82,7 @@ class Dataset(SoftDeleteMixin, OwnedMixin, db.Model, BaseModel):
     ):
         self.name = urllib.parse.unquote(name).lower()
         self.slug = self.slugify_name()
-        self.url = f"https://{PUBLIC_URL}/datasets/{self.slug}"
+        self.url = f"https://{settings.node.hostname}/datasets/{self.slug}"
         self.host = host
         self.port = port
         self.read_schema = read_schema
@@ -146,8 +146,8 @@ class Dataset(SoftDeleteMixin, OwnedMixin, db.Model, BaseModel):
                 ConnectionStatus.SECRET_MISSING, f"Secret {self.secret.label} has no USERNAME or PASSWORD"
             )
             return lambda: check
-        except ApiException as e:
-            if e.status != 404:
+        except KubernetesError as e:
+            if e.code != HTTPStatus.NOT_FOUND:
                 raise
             check = ConnectionCheck(
                 ConnectionStatus.SECRET_MISSING, f"Secret {self.secret.label} not found"
@@ -301,5 +301,5 @@ class Dataset(SoftDeleteMixin, OwnedMixin, db.Model, BaseModel):
         return dataset
 
     def _get_secret(self, name) -> V1Secret:
-        v1 = KubernetesClient()
-        return typing.cast(V1Secret, v1.read_namespaced_secret(name, self.secret.namespace))
+        v1 = KubernetesClient(in_cluster=settings.in_cluster)
+        return typing.cast(V1Secret, v1.read_secret(name, self.secret.namespace))

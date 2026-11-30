@@ -18,38 +18,44 @@ services:
     build:
       context: .
       dockerfile: build/test.Dockerfile
+      # The shared fednode package, as docker-bake.hcl passes it
+      additional_contexts:
+        fednode: ../fednode
     depends_on:
       db:
         condition: service_healthy
     links:
       - db
     volumes:
-      # Sample responses shared with Dagster, read by the contract tests
-      - ../../dagster/app/tests/contract:/contract:ro
+      # Sample responses shared with the nexus client, read by the contract tests
+      - ../fednode/tests/contract:/contract:ro
     environment:
       PGHOST:
       PGDATABASE:
       PGPORT:
       PGUSER:
       PGPASSWORD:
-      NEXUS_DB_USER:
-      NEXUS_DB_PASSWORD:
-      NEXUS_DB_NAME:
       PYTHONPATH: /app
-      KEYCLOAK_ADMIN:
-      KEYCLOAK_SECRET: ${KEYCLOAK_SECRET}
-      KEYCLOAK_ADMIN_PASSWORD:
-      KEYCLOAK_SERVICE_USER:
-      KEYCLOAK_SERVICE_PASSWORD:
-      KEYCLOAK_URL:
-      SECRETS_NAMESPACE:
-      TASK_NAMESPACE:
-      TASK_COMPUTE_MAX_CPU:
-      TASK_COMPUTE_MAX_MEMORY:
-      TASK_COMPUTE_DEFAULT_LIMIT_CPU:
-      TASK_COMPUTE_DEFAULT_LIMIT_MEMORY:
-      PUBLIC_URL:
-      KEYCLOAK_NAMESPACE:
+      DATABASE_HOST:
+      DATABASE_PORT:
+      DATABASE_NAME:
+      DATABASE_USER:
+      DATABASE_PASSWORD:
+      SERVICES_KEYCLOAK_URL:
+      SERVICES_KEYCLOAK_REALM:
+      SERVICES_KEYCLOAK_CLIENT:
+      SERVICES_KEYCLOAK_ADMIN:
+      SERVICES_KEYCLOAK_SERVICE_USER:
+      SERVICES_KEYCLOAK_SERVICE_PASSWORD:
+      SERVICES_KEYCLOAK_SECRET:
+      SERVICES_DAGSTER_URI:
+      NAMESPACES_SECRETS:
+      NAMESPACES_TASKS:
+      NODE_HOSTNAME:
+      TASKS_LIMITS_MAX_CPU:
+      TASKS_LIMITS_MAX_MEMORY:
+      TASKS_LIMITS_DEFAULT_LIMIT_CPU:
+      TASKS_LIMITS_DEFAULT_LIMIT_MEMORY:
       NEXUS_ROLE: api
 volumes:
   federated_node_tests_data:

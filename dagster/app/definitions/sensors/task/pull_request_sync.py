@@ -12,12 +12,13 @@ import requests
 import dagster as dg
 from dagster import OpExecutionContext as OpExecCtx, SensorEvaluationContext
 
-from app.backend import BackendAPI
-from app.config import DEFAULT_SENSOR_STATUS, DELIVERY_MAX_ATTEMPTS, MIN_SENSOR_INTERVAL_SECONDS
+from fednode.clients.git.provider import GitProvider
+from fednode.clients.nexus.client import BackendAPI
+from app.settings import settings
 from app.definitions.sensors.base import LaunchingSensor, run_in_flight, run_key
-from app.definitions.sensors.git.base import GitAPI, GitAPIFactory, GitSensor
+from app.definitions.sensors.git.base import GitAPIFactory, GitSensor
 from app.delivery.results import MAX_ERROR_LENGTH, results_title
-from app.models import PullRequestResult, PullRequestResultStep, ResultsRepository
+from fednode.clients.nexus.models import PullRequestResult, PullRequestResultStep, ResultsRepository
 
 
 def get_synced_results(backend_api: BackendAPI) -> list[PullRequestResult]:
@@ -32,7 +33,7 @@ def get_synced_results(backend_api: BackendAPI) -> list[PullRequestResult]:
             *backend_api.get_results_by_step(project.id, [PullRequestResultStep.PUSHED.value]),
             *backend_api.get_results_by_step(project.id, [PullRequestResultStep.OPENED.value]),
         )
-        if result.attempts < DELIVERY_MAX_ATTEMPTS
+        if result.attempts < settings.results.max_attempts
     ]
 
 
@@ -151,7 +152,7 @@ class ResultsPullRequestSyncSensor(LaunchingSensor, GitSensor):
     def __init__(self, context, backend_api: BackendAPI, git_apis: GitAPIFactory):
         super().__init__(context, backend_api, git_apis)
         self.repositories: dict[int, ResultsRepository | None] = {}
-        self.clients: dict[int, GitAPI] = {}
+        self.clients: dict[int, GitProvider] = {}
         self.since: dict[int, str] = {}
         self.pulls: dict[int, list[dict]] = {}
         self.patches: dict[int, dict] = {}
@@ -256,8 +257,8 @@ class ResultsPullRequestSyncSensor(LaunchingSensor, GitSensor):
 
 
 @dg.sensor(
-    minimum_interval_seconds=MIN_SENSOR_INTERVAL_SECONDS,
-    default_status=DEFAULT_SENSOR_STATUS,
+    minimum_interval_seconds=settings.sensors.min_interval_seconds,
+    default_status=settings.sensors.initial_status,
     required_resource_keys={"backend_api", "git_apis"},
     jobs=[sync_results_pull_requests_job, open_results_pull_request_job],
 )

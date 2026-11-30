@@ -2,7 +2,7 @@ import dagster as dg
 
 from app.definitions.jobs import k8s_pipes_job
 from app.definitions.run_config import build_run_config
-from app.models import Dataset, TaskSpec
+from fednode.clients.nexus.models import Dataset, TaskSpec
 
 DATASET = Dataset(
     id=1,
@@ -40,6 +40,14 @@ def test_build_run_config():
     spec = TaskSpec(image="a/b:1", dataset_id=1, env={"K": "v"})
 
     assert build_run_config(spec, DATASET) == expected(env={"K": "v"}, compute={}, docker_image="a/b:1")
+
+
+def test_the_specs_compute_is_in_the_run_config_as_what_it_asks_for():
+    spec = TaskSpec(image="a/b:1", dataset_id=1, env={}, compute={"limits": {"cpu": "1"}, "requests": {"memory": "1Gi"}})
+
+    assert build_run_config(spec, DATASET)["ops"]["k8s_pipes_op"]["config"]["compute"] == {
+        "limits": {"cpu": "1"}, "requests": {"memory": "1Gi"},
+    }
 
 
 def test_the_specs_config_is_in_the_run_config():

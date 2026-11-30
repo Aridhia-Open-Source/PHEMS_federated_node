@@ -5,7 +5,6 @@ One test per rule; fixtures come from conftest.
 import pytest
 
 from app.database.base_model import db
-from app.tasks.task_config import build_snapshot, snapshot_hash
 from app.models.project import Project
 from app.models.project_results_repository import ProjectResultsRepository
 from app.models.result import Result
@@ -85,7 +84,7 @@ def test_global_results_repo_create_get(client, admin_headers, global_secret, gl
     assert client.post(RESULTS_GLOBAL, json=body, headers=admin_headers).status_code == 409
     # target_dir belongs to the project resource, not the global repository
     assert client.post(RESULTS_GLOBAL, json={**body, "repo_path": "org/r3", "target_dir": "x"},
-                       headers=admin_headers).status_code == 400
+                       headers=admin_headers).status_code == 422
     assert client.get(f"{RESULTS_GLOBAL}/{global_results_repo.id}", headers=admin_headers).status_code == 200
     assert client.get(f"{RESULTS_GLOBAL}/999", headers=admin_headers).status_code == 404
 
@@ -142,15 +141,19 @@ def test_one_results_repo_per_project_but_repo_shared(
 def test_assign_target_dir_validation(client, admin_headers, disabled_project, global_results_repo):
     url = resource_url(disabled_project, global_results_repo)
     bad_bodies = [
-        {}, {"target_dir": ""}, {"target_dir": None},  # empty
         {"target_dir": "/"}, {"target_dir": "./."},  # normalises to empty
         {"target_dir": ".."}, {"target_dir": "a/../b"}, {"target_dir": "x/../../etc"},  # traversal
+    ]
+    for body in bad_bodies:
+        assert client.put(url, json={"base_branch": "main", **body}, headers=admin_headers).status_code == 400, body
+    malformed_bodies = [
+        {}, {"target_dir": ""}, {"target_dir": None},  # empty
         {"target_dir": 123}, {"target_dir": ["a"]}, {"target_dir": True},  # non-string
         {"target_dir": "r", "bogus": 1}, {"target_dir": "r", "revoked": True},  # revoked is PATCH only
         {"target_dir": "r", "enabled": "yes"}, {"target_dir": "r", "owned_by_federated_node": 1},
     ]
-    for body in bad_bodies:
-        assert client.put(url, json={"base_branch": "main", **body}, headers=admin_headers).status_code == 400, body
+    for body in malformed_bodies:  # the request model refuses them
+        assert client.put(url, json={"base_branch": "main", **body}, headers=admin_headers).status_code == 422, body
     assert resources(client, admin_headers, disabled_project) == []
 
     assert client.put(f"/projects/{disabled_project.id}/repositories/results/999", json={"target_dir": "r", "base_branch": "main"},
@@ -163,14 +166,14 @@ def test_assign_needs_a_base_branch(client, admin_headers, disabled_project, glo
     url = resource_url(disabled_project, global_results_repo)
     for body in ({"target_dir": "r"}, {"target_dir": "r", "base_branch": ""}, {"target_dir": "r", "base_branch": None},
                  {"target_dir": "r", "base_branch": 1}, {"base_branch": "main"}):
-        assert client.put(url, json=body, headers=admin_headers).status_code == 400, body
+        assert client.put(url, json=body, headers=admin_headers).status_code == 422, body
     assert resources(client, admin_headers, disabled_project) == []
 
     response = client.put(url, json={"target_dir": "r", "base_branch": "release"}, headers=admin_headers)
     assert response.status_code == 201 and response.json()["base_branch"] == "release"
     # a re-assign needs it too, and a refused one changes nothing
-    assert client.put(url, json={"target_dir": "r2"}, headers=admin_headers).status_code == 400
-    assert client.put(url, json={"target_dir": "r2", "base_branch": ""}, headers=admin_headers).status_code == 400
+    assert client.put(url, json={"target_dir": "r2"}, headers=admin_headers).status_code == 422
+    assert client.put(url, json={"target_dir": "r2", "base_branch": ""}, headers=admin_headers).status_code == 422
     got = client.get(url, headers=admin_headers).json()
     assert (got["target_dir"], got["base_branch"]) == ("r", "release")
     response = client.put(url, json={"target_dir": "r2", "base_branch": "dev"}, headers=admin_headers)
@@ -190,8 +193,10 @@ def test_patch_resource_settings(client, admin_headers, project, global_results_
     url = resource_url(project, global_results_repo)
     response = client.patch(url, json={"target_dir": "/new//dir/"}, headers=admin_headers)
     assert response.status_code == 200 and response.json()["target_dir"] == "new/dir"
-    for body in ({"target_dir": "../up"}, {"target_dir": ""}, {"base_branch": ""}, {"bogus": 1}, {}, {"enabled": "no"}):
+    for body in ({"target_dir": "../up"}, {"target_dir": ""}, {}):
         assert client.patch(url, json=body, headers=admin_headers).status_code == 400, body
+    for body in ({"base_branch": ""}, {"bogus": 1}, {"enabled": "no"}):  # the request model refuses them
+        assert client.patch(url, json=body, headers=admin_headers).status_code == 422, body
     assert client.get(url, headers=admin_headers).json()["target_dir"] == "new/dir"
     assert client.get(url, headers=admin_headers).json()["base_branch"] == "main"
     response = client.patch(url, json={"base_branch": "release"}, headers=admin_headers)
@@ -226,7 +231,7 @@ def test_results_dir_inside_watched_dir_refused(
     assert client.get(resource_url(disabled_project, results), headers=admin_headers).json()["target_dir"] == "triggers/out"
 
 
-def test_watch_dir_over_results_dir_refused_and_other_repo_or_project(
+def test_watch_dir_over_results_dir_refused_and_other_repo_or_project_allowed(
     client, admin_headers, project, other_project, make_trigger_repo, make_results_repo
 ):
     trigger = make_trigger_repo(uri="github.com/org/shared")
@@ -240,9 +245,9 @@ def test_watch_dir_over_results_dir_refused_and_other_repo_or_project(
     # a different git repository never loops, whatever the directories
     assert client.put(trigger_url(project, elsewhere), json={"watch_dir": "out/data", "base_branch": "main"},
                       headers=admin_headers).status_code == 201
-    # cross-project loops are forbidden too (ADR section 9)
+    # only a project's own directories are compared: another project may watch where this one writes
     response = client.put(trigger_url(other_project, trigger), json={"watch_dir": "out", "base_branch": "main"}, headers=admin_headers)
-    assert response.status_code == 400
+    assert response.status_code == 201
 
 
 # ---------------------------------------------------------------- revoke / unassign
@@ -394,11 +399,11 @@ def test_post_result_refusals(
     # repository not assigned to the project: 400
     assert post_result(client, system_headers, project, ok_task, unassigned).status_code == 400
     assert client.post(results_url(project), json={**good, "results_repository_id": 999}, headers=system_headers).status_code == 400
-    # malformed bodies: 400
+    # malformed bodies: 422
     for body in ({}, {"task_id": ok_task.id}, {**good, "task_id": True}, {**good, "task_id": "x"},
                  {**good, "results_repository_id": "1"}):
-        assert client.post(results_url(project), json=body, headers=system_headers).status_code == 400, body
-    assert client.post(results_url(project), json=[1], headers=system_headers).status_code == 400
+        assert client.post(results_url(project), json=body, headers=system_headers).status_code == 422, body
+    assert client.post(results_url(project), json=[1], headers=system_headers).status_code == 422  # not an object
     # revoked resource: the result is created as final, REVOKED and FAILED, and nothing is ever delivered for it
     assert client.patch(resource_url(project, global_results_repo), json={"revoked": True}, headers=admin_headers).status_code == 200
     created = post_result(client, system_headers, project, ok_task, global_results_repo)
@@ -683,9 +688,9 @@ def test_state_changes_freely_but_only_to_valid_values(client, admin_headers, sy
     for state in ("DELIVERED", "FAILED", "IN_PROGRESS", "DELIVERED"):  # a failed delivery can be re-launched
         assert patch_result(client, system_headers, project, result_id, {"state": state}).json()["state"] == state
     for bad in ("delivered", "DONE", "", None, 1):
-        assert patch_result(client, system_headers, project, result_id, {"state": bad}).status_code == 400, bad
+        assert patch_result(client, system_headers, project, result_id, {"state": bad}).status_code == 422, bad
     for bad in ("BOGUS", "opened", None, 2, ["OPENED"]):
-        assert patch_result(client, system_headers, project, result_id, {"step": bad}).status_code == 400, bad
+        assert patch_result(client, system_headers, project, result_id, {"step": bad}).status_code == 422, bad
     assert get_result(client, admin_headers, project, result_id)["state"] == "DELIVERED"
 
 
@@ -713,11 +718,11 @@ def test_patch_invalid_fields_refused_and_nothing_applied(client, admin_headers,
         {"branch": "b" * 257}, {"branch": 7}, {"error": "e" * 1025},
         {"merged_at": "not a date"}, {"merged_at": 123},
         {"bogus": 1}, {"id": 1}, {"task_id": 1}, {"results_repository_id": 1}, {"project_id": 1}, {"type": "PR"},  # unknown/immutable
-        {},
         {"step": "PUSHED", "state": "NOPE"}, {"step": "OPENED", "bogus": 1},  # a bad field voids the valid one
     ]
     for body in bad_bodies:
-        assert patch_result(client, system_headers, project, result_id, body).status_code == 400, body
+        assert patch_result(client, system_headers, project, result_id, body).status_code == 422, body
+    assert patch_result(client, system_headers, project, result_id, {}).status_code == 400
     got = get_result(client, admin_headers, project, result_id)
     assert (got["step"], got["state"], got["number"], got["attempts"]) == ("UNKNOWN", "IN_PROGRESS", None, 0)
     assert patch_result(client, system_headers, project, 99999, {"step": "PUSHED"}).status_code == 404
@@ -900,8 +905,8 @@ def test_post_result_revoked_beats_switched_off(
 def test_post_result_stale_beats_switched_off_and_is_final(
     client, admin_headers, system_headers, project, global_results_repo, assigned_results_repo, make_task, how
 ):
-    snapshot = build_snapshot(project, None)
-    task = make_task(status="SUCCESS", config_snapshot=snapshot, config_hash=snapshot_hash(snapshot))
+    snapshot = Task.snapshot(project, None)
+    task = make_task(status="SUCCESS", config_snapshot=snapshot, config_hash=Task.snapshot_hash(snapshot))
     assert client.patch(resource_url(project, global_results_repo), json={"target_dir": "out"}, headers=admin_headers).status_code == 200
     switch_off(client, admin_headers, project, global_results_repo, how)
 

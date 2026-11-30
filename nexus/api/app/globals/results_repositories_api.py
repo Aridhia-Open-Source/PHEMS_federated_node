@@ -19,10 +19,10 @@ from app.dtos.repository_uri import RepositoryPatchRequest, RepositoryRequest
 from app.dtos.results_repository import ResultsRepositoryDTO
 from app.database.base_model import db
 from app.helpers.exceptions import InvalidRequest, UnauthorizedError
-from app.repos.git_tokens import mint_token, require_token_allowed
+from app.helpers.git import mint_token
 from app.rules.ownership import get_for_write, set_owner
 from app.database.soft_delete import delete_global
-from app.tasks.task_config import results_resource
+from app.models.project_results_repository import ProjectResultsRepository
 from app.helpers.wrappers import Caller, get_caller, system_only
 from app.models.git_provider import GitProvider
 from app.models.results_repository import ResultsRepository
@@ -57,7 +57,7 @@ def get_repository(repo_id: int):
 def post_token(repo_id: int, req: GitTokenRequest = Body(default_factory=GitTokenRequest)):
     """
     POST /global/repositories/results/<id>/token — a short-lived write token for the repository, minted from the
-    credential in its secret or taken from the secret's cache (repos/git_tokens.py). Refused with 403 when the
+    credential in its secret or taken from the secret's cache (helpers/git.py). Refused with 403 when the
     repository, its provider or its secret is disabled or revoked and, when a project_id is sent, the project or
     its resource for the repository is revoked (deleted counts as revoked) or the project has none; a disabled
     project or resource still gets a token. Dagster asks at the moment of use.
@@ -65,8 +65,8 @@ def post_token(repo_id: int, req: GitTokenRequest = Body(default_factory=GitToke
     Responds with token and expires_at (UTC).
     """
     repo = ResultsRepository.get_by_id(repo_id)
-    assignment = None if req.project_id is None else results_resource(req.project_id, repo.id)
-    require_token_allowed(repo, req.project_id, assignment)
+    assignment = None if req.project_id is None else ProjectResultsRepository.latest(req.project_id, repo.id)
+    repo.require_token_allowed(req.project_id, assignment)
     token, expires_at = mint_token(repo.secret, repo, repo.TOKEN_PERMISSION)
     return GitTokenDTO(token=token, expires_at=expires_at)
 
@@ -90,15 +90,12 @@ def post_repository(req: RepositoryRequest, caller: Caller = Depends(get_caller)
     provider = GitProvider.get_by_request_id(req.provider_id)
     secret = Secret.get_enabled_by_label(req.secret_label)
 
-    try:
-        repo = ResultsRepository(
-            provider_id=provider.id,
-            repo_path=req.repo_path,
-            secret_id=secret.id,
-            enabled=req.enabled,
-        )
-    except ValueError as e:
-        raise InvalidRequest(str(e))
+    repo = ResultsRepository(
+        provider_id=provider.id,
+        repo_path=req.repo_path,
+        secret_id=secret.id,
+        enabled=req.enabled,
+    )
     if ResultsRepository.query.filter_by(provider_id=provider.id, repo_path=repo.repo_path).first():
         raise InvalidRequest(
             f"Results repository {provider.uri}/{repo.repo_path} already exists", code=HTTPStatus.CONFLICT
@@ -116,7 +113,7 @@ def patch_repository(repo_id: int, req: RepositoryPatchRequest, caller: Caller =
     before are pinned to the old setup and fail instead of running against the new one. A disabled secret cannot be
     named (400), unless it is the one already in use. Enabling the repository is a 409 while its secret (the new one,
     if secret_label is also sent) is disabled or deleted. `revoked` (a boolean) withdraws the repository from every
-    project at once, or restores it, and does not change `enabled`: see helpers/task_config.revoked_resources.
+    project at once, or restores it, and does not change `enabled`: see Task.revoked_resources.
     """
     repo = get_for_write(session, ResultsRepository, repo_id, caller)
 

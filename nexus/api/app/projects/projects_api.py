@@ -31,15 +31,15 @@ from app.database.base_model import db
 from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest, UnauthorizedError
 from app.dtos.base import page_of
 from app.dtos.dataset import ProjectDatasetDTO
-from app.dtos.results_repository import (
-    ProjectResultsRepositoryDTO, ProjectResultsRepositoryPatchRequest, ProjectResultsRepositoryRequest,
-)
+from app.dtos import results_repository
 from app.dtos.secret import ProjectSecretDTO
-from app.dtos.project import ProjectCreatedDTO, ProjectDTO, ProjectRequest
+from app.dtos.project import (
+    ProjectCreatedDTO, ProjectDTO, ProjectPatchRequest, ProjectRequest, ProjectResourcePatchRequest,
+    ProjectResourceRequest,
+)
 from app.rules.ownership import get_for_write, require_member, require_members, set_owner
 from app.rules.project_state import require_disabled
-from app.repos.pull_request_fanout import backfill, skip_gap
-from app.repos.repository_loop import check_no_loop, normalise_dir
+from app.helpers.git import normalise_dir
 from app.database.query_filters import QueryFilters, parse_query_params
 from app.helpers.wrappers import Caller, get_caller
 from app.models.dataset import Dataset
@@ -47,6 +47,7 @@ from app.models.project import Project
 from app.models.project_dataset import ProjectDataset
 from app.models.project_results_repository import ProjectResultsRepository
 from app.models.project_secret import ProjectSecret
+from app.models.project_trigger_repository import ProjectTriggerRepository
 from app.models.results_repository import ResultsRepository
 from app.models.secret import Secret
 from app.dtos.healthcheck import ProjectDatasetHealthDTO, ProjectResultsRepositoryHealthDTO, ProjectSecretHealthDTO
@@ -93,7 +94,7 @@ def create_project(req: ProjectRequest, caller: Caller = Depends(get_caller)):
 
 
 @router.patch('/{project_id}', response_model=ProjectDTO)
-def patch_project(project_id: int, body: dict = Body(default_factory=dict), caller: Caller = Depends(get_caller)):
+def patch_project(project_id: int, req: ProjectPatchRequest, caller: Caller = Depends(get_caller)):
     """
     PATCH /projects/<project_id> endpoint. Enables or disables the project. Turning the project
     on again skips the gap: what was merged while it was off gets no trigger. With
@@ -101,16 +102,13 @@ def patch_project(project_id: int, body: dict = Body(default_factory=dict), call
     disabled project (`"enabled": true`), otherwise a 400, and is not stored.
     `revoked` (a boolean, admin only) withdraws the project, or restores it, and does not change `enabled`:
     while it is revoked its tasks fail, nothing is delivered and no pull request gets a trigger
-    (see helpers/task_config.revoked_resources). Restoring it skips the gap like enabling does.
+    (see Task.revoked_resources). Restoring it skips the gap like enabling does.
     """
     project = get_for_write(db.session, Project, project_id, caller)
 
-    fields = {"enabled", "backfill", "revoked"}
-    if not body or not set(body) <= fields:
-        raise InvalidRequest(f"Provide any of: {', '.join(sorted(fields))}")
-    for field in body:
-        if not isinstance(body[field], bool):
-            raise InvalidRequest(f"{field} must be a boolean")
+    body = req.model_dump(exclude_unset=True)
+    if not body:
+        raise InvalidRequest(f"Provide any of: {', '.join(sorted(ProjectPatchRequest.model_fields))}")
     if "revoked" in body and not caller.is_admin:
         raise UnauthorizedError("Only an admin can revoke or re-grant a project")
     if "backfill" in body and (body.get("enabled") is not True or project.enabled):
@@ -122,14 +120,14 @@ def patch_project(project_id: int, body: dict = Body(default_factory=dict), call
     if body.get("enabled") and not project.enabled:
         project.enabled = True
         if body.get("backfill"):
-            backfill(project.trigger_repository_assignments)
+            ProjectTriggerRepository.backfill(project.trigger_repository_assignments)
         else:
-            skip_gap(project.trigger_repository_assignments)
+            ProjectTriggerRepository.skip_gap(project.trigger_repository_assignments)
     else:
         if "enabled" in body:
             project.enabled = body["enabled"]
         if was_revoked and not project.revoked:
-            skip_gap(project.trigger_repository_assignments)
+            ProjectTriggerRepository.skip_gap(project.trigger_repository_assignments)
     db.session.commit()
     return ProjectDTO.from_model(project)
 
@@ -165,12 +163,6 @@ def _resource(model, project_id: int, resource_id: int, what: str):
     return resource
 
 
-def _enabled(body: dict) -> bool:
-    if not isinstance(body.get("enabled", True), bool):
-        raise InvalidRequest("enabled must be a boolean")
-    return body.get("enabled", True)
-
-
 def _dataset_resource(project_id: int, dataset_id: int) -> ProjectDataset:
     return _resource(ProjectDataset, project_id, dataset_id, f"Dataset {dataset_id}")
 
@@ -196,8 +188,8 @@ def get_project_dataset(project_id: int, dataset_id: int):
 
 @router.put('/{project_id}/datasets/{dataset_id}', response_model=ProjectDatasetDTO)
 def put_project_dataset(
-    project_id: int, dataset_id: int, response: Response, body: dict = Body(default_factory=dict),
-    caller: Caller = Depends(get_caller)
+    project_id: int, dataset_id: int, response: Response,
+    req: ProjectResourceRequest = Body(default_factory=ProjectResourceRequest), caller: Caller = Depends(get_caller)
 ):
     """
     PUT /projects/<project_id>/datasets/<dataset_id> endpoint. Assigns a global dataset to the
@@ -205,28 +197,27 @@ def put_project_dataset(
     Body: {"enabled": true}, optional.
     """
     project = require_member(Project.get_by_id(project_id), caller)
-    if not set(body) <= {"enabled"}:
-        raise InvalidRequest("Provide, optionally, enabled")
-    enabled = _enabled(body)
     dataset = Dataset.get_dataset_by_name_or_id(id=dataset_id)
 
     resource = get_for_write(
         db.session, ProjectDataset, {"project_id": project.id, "dataset_id": dataset.id}, caller, optional=True
     )
     if resource is None:
-        resource = ProjectDataset(project.id, dataset.id, enabled=enabled)
+        resource = ProjectDataset(project.id, dataset.id, enabled=req.enabled)
         set_owner(resource, caller)
         resource.add()
         response.status_code = HTTPStatus.CREATED
         return ProjectDatasetDTO.from_model(resource)
 
-    resource.enabled = enabled
+    resource.enabled = req.enabled
     db.session.commit()
     return ProjectDatasetDTO.from_model(resource)
 
 
 @router.patch('/{project_id}/datasets/{dataset_id}', response_model=ProjectDatasetDTO)
-def patch_project_dataset(project_id: int, dataset_id: int, body: dict = Body(default_factory=dict), caller: Caller = Depends(get_caller)):
+def patch_project_dataset(
+    project_id: int, dataset_id: int, req: ProjectResourcePatchRequest, caller: Caller = Depends(get_caller)
+):
     """
     PATCH /projects/<project_id>/datasets/<dataset_id> endpoint. Turns the project resource on or
     off (enabled), or revokes and re-grants it (revoked), which is admin only and takes effect at once.
@@ -236,12 +227,9 @@ def patch_project_dataset(project_id: int, dataset_id: int, body: dict = Body(de
         db.session, ProjectDataset, {"project_id": project_id, "dataset_id": dataset_id}, caller,
         missing=f"Dataset {dataset_id} is not assigned to project {project_id}",
     )
-    fields = {"enabled", "revoked"}
-    if not body or not set(body) <= fields:
-        raise InvalidRequest(f"Provide any of: {', '.join(sorted(fields))}")
-    for field in body:
-        if not isinstance(body[field], bool):
-            raise InvalidRequest(f"{field} must be a boolean")
+    body = req.model_dump(exclude_unset=True)
+    if not body:
+        raise InvalidRequest(f"Provide any of: {', '.join(sorted(ProjectResourcePatchRequest.model_fields))}")
     if "revoked" in body and not caller.is_admin:
         raise UnauthorizedError("Only an admin can revoke or re-grant a dataset")
 
@@ -307,8 +295,8 @@ def get_project_secret(project_id: int, label: str):
 
 @router.put('/{project_id}/secrets/{label}', response_model=ProjectSecretDTO)
 def put_project_secret(
-    project_id: int, label: str, response: Response, body: dict = Body(default_factory=dict),
-    caller: Caller = Depends(get_caller)
+    project_id: int, label: str, response: Response,
+    req: ProjectResourceRequest = Body(default_factory=ProjectResourceRequest), caller: Caller = Depends(get_caller)
 ):
     """
     PUT /projects/<project_id>/secrets/{label} endpoint. Assigns a global secret to the project,
@@ -316,39 +304,35 @@ def put_project_secret(
     Body: {"enabled": true}, optional.
     """
     project = require_member(Project.get_by_id(project_id), caller)
-    if not set(body) <= {"enabled"}:
-        raise InvalidRequest("Provide, optionally, enabled")
-    enabled = _enabled(body)
     secret = _secret(label)
 
     resource = get_for_write(
         db.session, ProjectSecret, {"project_id": project.id, "secret_id": secret.id}, caller, optional=True
     )
     if resource is None:
-        resource = ProjectSecret(project.id, secret.id, enabled=enabled)
+        resource = ProjectSecret(project.id, secret.id, enabled=req.enabled)
         set_owner(resource, caller)
         resource.add()
         response.status_code = HTTPStatus.CREATED
         return ProjectSecretDTO.from_model(resource)
 
-    resource.enabled = enabled
+    resource.enabled = req.enabled
     db.session.commit()
     return ProjectSecretDTO.from_model(resource)
 
 
 @router.patch('/{project_id}/secrets/{label}', response_model=ProjectSecretDTO)
-def patch_project_secret(project_id: int, label: str, body: dict = Body(default_factory=dict), caller: Caller = Depends(get_caller)):
+def patch_project_secret(
+    project_id: int, label: str, req: ProjectResourcePatchRequest, caller: Caller = Depends(get_caller)
+):
     """
     PATCH /projects/<project_id>/secrets/{label} endpoint. Turns the project resource on or off (enabled),
     or revokes and re-grants it (revoked), which is admin only and takes effect at once.
     """
     resource = _secret_resource_for_write(project_id, label, caller)
-    fields = {"enabled", "revoked"}
-    if not body or not set(body) <= fields:
-        raise InvalidRequest(f"Provide any of: {', '.join(sorted(fields))}")
-    for field in body:
-        if not isinstance(body[field], bool):
-            raise InvalidRequest(f"{field} must be a boolean")
+    body = req.model_dump(exclude_unset=True)
+    if not body:
+        raise InvalidRequest(f"Provide any of: {', '.join(sorted(ProjectResourcePatchRequest.model_fields))}")
     if "revoked" in body and not caller.is_admin:
         raise UnauthorizedError("Only an admin can revoke or re-grant a secret")
 
@@ -376,13 +360,13 @@ def _results_resource(project_id: int, repository_id: int) -> ProjectResultsRepo
 def _check_results_loop(assignment: ProjectResultsRepository):
     """Refuses the change, rolling it back, if the results would land where a trigger watches."""
     try:
-        check_no_loop(assignment.results_repository.provider_id, assignment.results_repository.repo_path)
+        assignment.project.check_results_dir_not_watched()
     except InvalidRequest:
         db.session.rollback()
         raise
 
 
-@router.get('/{project_id}/repositories/results', response_model=list[ProjectResultsRepositoryDTO])
+@router.get('/{project_id}/repositories/results', response_model=list[results_repository.ProjectResultsRepositoryDTO])
 def list_project_results_repositories(project_id: int):
     """
     GET /projects/<project_id>/repositories/results endpoint. The project's results repository
@@ -390,20 +374,20 @@ def list_project_results_repositories(project_id: int):
     """
     Project.get_by_id(project_id)
     resources = ProjectResultsRepository.query.filter_by(project_id=project_id).order_by(ProjectResultsRepository.id)
-    return [ProjectResultsRepositoryDTO.from_model(a) for a in resources]
+    return [results_repository.ProjectResultsRepositoryDTO.from_model(a) for a in resources]
 
 
-@router.get('/{project_id}/repositories/results/{repository_id}', response_model=ProjectResultsRepositoryDTO)
+@router.get('/{project_id}/repositories/results/{repository_id}', response_model=results_repository.ProjectResultsRepositoryDTO)
 def get_project_results_repository(project_id: int, repository_id: int):
     """
     GET /projects/<project_id>/repositories/results/<repository_id> endpoint. The repository is the global one's id.
     """
-    return ProjectResultsRepositoryDTO.from_model(_results_resource(project_id, repository_id))
+    return results_repository.ProjectResultsRepositoryDTO.from_model(_results_resource(project_id, repository_id))
 
 
-@router.put('/{project_id}/repositories/results/{repository_id}', response_model=ProjectResultsRepositoryDTO)
+@router.put('/{project_id}/repositories/results/{repository_id}', response_model=results_repository.ProjectResultsRepositoryDTO)
 def put_project_results_repository(
-    project_id: int, repository_id: int, response: Response, req: ProjectResultsRepositoryRequest,
+    project_id: int, repository_id: int, response: Response, req: results_repository.ProjectResultsRepositoryRequest,
     caller: Caller = Depends(get_caller)
 ):
     """
@@ -442,12 +426,12 @@ def put_project_results_repository(
     _check_results_loop(resource)
     db.session.commit()
     response.status_code = HTTPStatus.CREATED if created else HTTPStatus.OK
-    return ProjectResultsRepositoryDTO.from_model(resource)
+    return results_repository.ProjectResultsRepositoryDTO.from_model(resource)
 
 
-@router.patch('/{project_id}/repositories/results/{repository_id}', response_model=ProjectResultsRepositoryDTO)
+@router.patch('/{project_id}/repositories/results/{repository_id}', response_model=results_repository.ProjectResultsRepositoryDTO)
 def patch_project_results_repository(
-    project_id: int, repository_id: int, req: ProjectResultsRepositoryPatchRequest, caller: Caller = Depends(get_caller)
+    project_id: int, repository_id: int, req: results_repository.ProjectResultsRepositoryPatchRequest, caller: Caller = Depends(get_caller)
 ):
     """
     PATCH /projects/<project_id>/repositories/results/<repository_id> endpoint. Changes where
@@ -463,7 +447,7 @@ def patch_project_results_repository(
     )
     body = req.model_dump(exclude_unset=True)
     if not body:
-        raise InvalidRequest(f"Provide any of: {', '.join(sorted(ProjectResultsRepositoryPatchRequest.model_fields))}")
+        raise InvalidRequest(f"Provide any of: {', '.join(sorted(results_repository.ProjectResultsRepositoryPatchRequest.model_fields))}")
     if "revoked" in body and not caller.is_admin:
         raise UnauthorizedError("Only an admin can revoke or re-grant a results repository")
 
@@ -477,7 +461,7 @@ def patch_project_results_repository(
     db.session.flush()
     _check_results_loop(resource)
     db.session.commit()
-    return ProjectResultsRepositoryDTO.from_model(resource)
+    return results_repository.ProjectResultsRepositoryDTO.from_model(resource)
 
 
 @router.delete('/{project_id}/repositories/results/{repository_id}', status_code=HTTPStatus.NO_CONTENT)

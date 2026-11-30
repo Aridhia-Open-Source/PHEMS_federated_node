@@ -8,21 +8,23 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from fednode.clients.kubernetes.secret_store import SecretStoreError
 from kubernetes.client.exceptions import ApiException
 
+from app.settings import settings
 from app.database.base_model import db
-from app.helpers.const import QUARANTINE_NAMESPACE, SECRETS_NAMESPACE
-from app.helpers.exceptions import InvalidRequest
 from app.models.secret import Secret
-from app.clients.secret_store import K8sSecretProvider
+from app.clients.secret_store import SecretProvider
+from app.models.secret_provider_type import SecretProviderType
+from tests.helpers.k8s import api_exception
 
 SEC = "/global/secrets"
 DS = "/global/datasets"
 TRIG = "/global/repositories/triggers"
 RES = "/global/repositories/results"
-NS = SECRETS_NAMESPACE
+NS = settings.namespaces.secrets
 KEY = "fn-secret-test-creds"
-Q = QUARANTINE_NAMESPACE
+Q = settings.namespaces.quarantine
 VALUE = {"TOKEN": base64.b64encode(b"t").decode()}
 KINDS = [(DS, "global_dataset"), (TRIG, "global_trigger_repo"), (RES, "global_results_repo")]
 
@@ -34,7 +36,7 @@ def store(k8s_client, global_secret) -> dict:
 
     def read(name, namespace, **kwargs):
         if (namespace, name) not in data:
-            raise ApiException(status=404)
+            raise api_exception(404)
         return SimpleNamespace(data=dict(data[(namespace, name)]))
 
     def create(namespace, body, **kwargs):
@@ -50,7 +52,7 @@ def store(k8s_client, global_secret) -> dict:
 
     def delete(name, namespace, **kwargs):
         if (namespace, name) not in data:
-            raise ApiException(status=404)
+            raise api_exception(404)
         del data[(namespace, name)]
 
     k8s_client["read_namespaced_secret_mock"].side_effect = read
@@ -110,7 +112,7 @@ def test_a_move_is_copy_then_delete_and_repeating_a_flip_touches_nothing(client,
 
 
 def test_the_provider_move_is_idempotent_and_copies_before_it_deletes(store, k8s_client):
-    provider = K8sSecretProvider()
+    provider = SecretProvider(SecretProviderType.K8S)
     provider.quarantine(KEY, NS)
     provider.quarantine(KEY, NS)  # already moved: nothing to read, nothing done
     assert store == {(Q, KEY): VALUE}
@@ -119,8 +121,8 @@ def test_the_provider_move_is_idempotent_and_copies_before_it_deletes(store, k8s
     assert store == {(NS, KEY): VALUE}
 
     # the delete after the copy fails: the value is in both places, not in neither
-    k8s_client["delete_namespaced_secret_mock"].side_effect = ApiException(status=500)
-    with pytest.raises(InvalidRequest):
+    k8s_client["delete_namespaced_secret_mock"].side_effect = api_exception(500)
+    with pytest.raises(SecretStoreError):
         provider.quarantine(KEY, NS)
     assert store == {(NS, KEY): VALUE, (Q, KEY): VALUE}
 
@@ -143,7 +145,7 @@ def test_a_failing_move_leaves_the_database_unchanged(
     k8s_client["create_namespaced_secret_mock"].side_effect = working_create
     assert patch(client, admin_headers, enabled=False).status_code == 200
     working_read = k8s_client["read_namespaced_secret_mock"].side_effect
-    k8s_client["read_namespaced_secret_mock"].side_effect = ApiException(status=403)
+    k8s_client["read_namespaced_secret_mock"].side_effect = api_exception(403)
     assert patch(client, admin_headers, enabled=True).status_code == 400
     assert secret_row().enabled is False and not enabled_of(client, admin_headers, DS, global_dataset)
     assert store == {(Q, KEY): VALUE}
@@ -219,7 +221,7 @@ def test_delete_with_force_disables_the_users_first(
 
 def test_a_failed_store_delete_with_force_rolls_back_the_disabling(
         client, admin_headers, store, k8s_client, global_dataset):
-    k8s_client["delete_namespaced_secret_mock"].side_effect = ApiException(status=500)
+    k8s_client["delete_namespaced_secret_mock"].side_effect = api_exception(500)
     assert client.delete(f"{SEC}/test-creds?force=true", headers=admin_headers).status_code == 400
     assert secret_row().deleted_at is None
     assert enabled_of(client, admin_headers, DS, global_dataset) is True
