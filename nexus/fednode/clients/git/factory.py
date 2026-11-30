@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from fednode.clients.git.gitea import GiteaClient
 from fednode.clients.git.github import GitHubClient
 from fednode.clients.git.provider import GitProvider, MintedToken, Permission
+from fednode.http import DEFAULT_TIMEOUT
 
 CLIENTS: dict[str, type[GitProvider]] = {"github": GitHubClient, "gitea": GiteaClient}
 STATIC_KEYS = frozenset({"TOKEN"})
@@ -29,9 +30,11 @@ def client_class(provider_type: str) -> type[GitProvider]:
     return CLIENTS[provider_type]
 
 
-def build_client(provider_type: str, api_uri: str, token: str) -> GitProvider:
+def build_client(
+    provider_type: str, api_uri: str, token: str, timeout: tuple[float, float] = DEFAULT_TIMEOUT
+) -> GitProvider:
     """The API client of a provider of this type, authenticated with the token."""
-    return client_class(provider_type)(api_uri, token)
+    return client_class(provider_type)(api_uri, token, timeout=timeout)
 
 
 def credential_of(provider_type: str, keys: Iterable[str]) -> frozenset[str]:

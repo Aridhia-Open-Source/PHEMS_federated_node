@@ -3,15 +3,17 @@ Which secret store holds a secret: the provider name selects the store (fednode/
 """
 from fednode.clients.kubernetes.secret_store import K8sSecretProvider
 
-from app.helpers.const import IN_CLUSTER, QUARANTINE_NAMESPACE, SECRETS_NAMESPACE
 from app.models.secret_provider_type import SecretProviderType
+from app.settings import settings
 
 
 class SecretProvider:
     """Writes and deletes secret values in the store the provider name selects."""
 
     PROVIDERS = {
-        SecretProviderType.K8S: lambda: K8sSecretProvider(SECRETS_NAMESPACE, QUARANTINE_NAMESPACE, in_cluster=IN_CLUSTER)
+        SecretProviderType.K8S: lambda: K8sSecretProvider(
+            settings.namespaces.secrets, settings.namespaces.quarantine, in_cluster=settings.in_cluster
+        )
     }
 
     def __init__(self, name: SecretProviderType):

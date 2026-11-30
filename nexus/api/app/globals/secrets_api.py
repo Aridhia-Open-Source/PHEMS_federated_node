@@ -3,7 +3,7 @@ Secret endpoints. The values only ever go to the secret store; the database keep
 reference so that repositories and datasets can share a secret. A secret belongs to no
 project and is addressed by its label, which is unique. A project is assigned one under
 /projects/<id>/secrets (see projects_api.py). Creating, editing and deleting are admin-only. A disabled
-secret's value is moved out of its namespace into a quarantine namespace (QUARANTINE_NAMESPACE), so nothing
+secret's value is moved out of its namespace into a quarantine namespace (settings.namespaces.quarantine), so nothing
 reading the secret where the row says it is can get it, and moved back when the secret is enabled again:
 - GET /global/secrets
 - GET /global/secrets/<label>

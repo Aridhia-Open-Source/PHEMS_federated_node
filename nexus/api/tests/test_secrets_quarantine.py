@@ -11,8 +11,8 @@ import pytest
 from fednode.clients.kubernetes.secret_store import SecretStoreError
 from kubernetes.client.exceptions import ApiException
 
+from app.settings import settings
 from app.database.base_model import db
-from app.helpers.const import QUARANTINE_NAMESPACE, SECRETS_NAMESPACE
 from app.models.secret import Secret
 from app.clients.secret_store import SecretProvider
 from app.models.secret_provider_type import SecretProviderType
@@ -22,9 +22,9 @@ SEC = "/global/secrets"
 DS = "/global/datasets"
 TRIG = "/global/repositories/triggers"
 RES = "/global/repositories/results"
-NS = SECRETS_NAMESPACE
+NS = settings.namespaces.secrets
 KEY = "fn-secret-test-creds"
-Q = QUARANTINE_NAMESPACE
+Q = settings.namespaces.quarantine
 VALUE = {"TOKEN": base64.b64encode(b"t").decode()}
 KINDS = [(DS, "global_dataset"), (TRIG, "global_trigger_repo"), (RES, "global_results_repo")]
 

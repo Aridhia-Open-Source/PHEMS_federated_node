@@ -7,7 +7,6 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 from fednode.clients.nexus.models import TaskCompute
 from app.helpers.const import (
     SPEC_RAW_MAX_BYTES,
-    TASK_COMPUTE_LIMITS,
     TASK_ENV_KEY_REGEX,
     TASK_ENV_MAX_BYTES,
     TASK_ENV_RESERVED_KEYS,
@@ -17,6 +16,7 @@ from app.helpers.const import (
     TASK_TAG_KEY_REGEX,
 )
 from app.helpers.exceptions import InvalidRequest
+from app.settings import settings
 
 EnvKey = Annotated[str, StringConstraints(pattern=TASK_ENV_KEY_REGEX)]
 TagKey = Annotated[str, StringConstraints(pattern=TASK_TAG_KEY_REGEX)]
@@ -110,7 +110,7 @@ class TaskSpecRequest(PrSpec):
     @classmethod
     def build(cls, **fields) -> "TaskSpecRequest":
         try:
-            return cls.model_validate(fields, context={"limits": TASK_COMPUTE_LIMITS})
+            return cls.model_validate(fields, context={"limits": settings.tasks.limits.model_dump()})
         except ValidationError as ve:
             raise InvalidRequest(
                 f"Invalid task spec: {cls.readable(ve)}", HTTPStatus.UNPROCESSABLE_ENTITY
@@ -145,7 +145,7 @@ class TaskSpecRequest(PrSpec):
         `spec`, is refused. Its `metadata` is any JSON value, kept as it is.
         """
         try:
-            file = PrSpecFile.model_validate_json(spec_raw, context={"limits": TASK_COMPUTE_LIMITS})
+            file = PrSpecFile.model_validate_json(spec_raw, context={"limits": settings.tasks.limits.model_dump()})
         except ValidationError as ve:
             raise InvalidRequest(
                 f"Invalid spec file: {cls.readable(ve)}", HTTPStatus.UNPROCESSABLE_ENTITY

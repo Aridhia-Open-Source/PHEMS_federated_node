@@ -11,7 +11,7 @@ from http import HTTPStatus
 from kubernetes.client import V1ConfigMap, V1ObjectMeta, V1Secret
 from fednode.clients.kubernetes.client import KubernetesClient, KubernetesError
 
-from app.helpers.const import IN_CLUSTER, TASK_NAMESPACE
+from app.settings import settings
 from app.helpers.exceptions import InvalidRequest
 from app.models.task import Task
 
@@ -40,7 +40,7 @@ class RunResources:
         names, None for one that is not needed. A name that is taken is a 409: the run's objects are never replaced.
         """
         labels = {RUN_LABEL: self.run_id, TASK_LABEL: str(self.task.id)}
-        k8s = KubernetesClient(in_cluster=IN_CLUSTER)
+        k8s = KubernetesClient(in_cluster=settings.in_cluster)
         names: dict[str, str | None] = {"secret": None, "config_map": None}
 
         if self.task.spec.dataset_id:
@@ -62,11 +62,11 @@ class RunResources:
     @staticmethod
     def _create(create, body, what: str):
         try:
-            create(TASK_NAMESPACE, body)
+            create(settings.namespaces.tasks, body)
         except KubernetesError as exc:
             if exc.code != HTTPStatus.CONFLICT:
                 raise
-            raise InvalidRequest(f"{what} already exists in {TASK_NAMESPACE}", HTTPStatus.CONFLICT) from exc
+            raise InvalidRequest(f"{what} already exists in {settings.namespaces.tasks}", HTTPStatus.CONFLICT) from exc
 
     @classmethod
     def delete(cls, run_id: str):
@@ -74,7 +74,7 @@ class RunResources:
         Deletes the Secret and the ConfigMap labelled with the run, whichever there are: a run that had no dataset
         or config, or whose objects are gone, leaves nothing to delete and is not an error.
         """
-        k8s = KubernetesClient(in_cluster=IN_CLUSTER)
+        k8s = KubernetesClient(in_cluster=settings.in_cluster)
         selector = f"{RUN_LABEL}={run_id}"
-        k8s.delete_collection_namespaced_secret(TASK_NAMESPACE, label_selector=selector)
-        k8s.delete_collection_namespaced_config_map(TASK_NAMESPACE, label_selector=selector)
+        k8s.delete_collection_namespaced_secret(settings.namespaces.tasks, label_selector=selector)
+        k8s.delete_collection_namespaced_config_map(settings.namespaces.tasks, label_selector=selector)
