@@ -9,8 +9,7 @@ import json
 from http import HTTPStatus
 
 from kubernetes.client import V1ConfigMap, V1ObjectMeta, V1Secret
-from kubernetes.client.exceptions import ApiException
-from fednode.clients.kubernetes.client import KubernetesClient
+from fednode.clients.kubernetes.client import KubernetesClient, KubernetesError
 
 from app.helpers.const import IN_CLUSTER, TASK_NAMESPACE
 from app.helpers.exceptions import InvalidRequest
@@ -49,14 +48,14 @@ class RunResources:
             body = V1Secret(
                 metadata=V1ObjectMeta(name=self.name, labels=labels), string_data={"USERNAME": user, "PASSWORD": password}
             )
-            self._create(k8s.create_namespaced_secret, body, f"Secret {self.name}")
+            self._create(k8s.create_secret_object, body, f"Secret {self.name}")
             names["secret"] = self.name
         if self.task.spec.config is not None:
             body = V1ConfigMap(
                 metadata=V1ObjectMeta(name=f"{self.name}-config", labels=labels),
                 data={CONFIG_FILE_NAME: json.dumps(self.task.spec.config)},
             )
-            self._create(k8s.create_namespaced_config_map, body, f"ConfigMap {self.name}-config")
+            self._create(k8s.create_config_map_object, body, f"ConfigMap {self.name}-config")
             names["config_map"] = f"{self.name}-config"
         return names
 
@@ -64,8 +63,8 @@ class RunResources:
     def _create(create, body, what: str):
         try:
             create(TASK_NAMESPACE, body)
-        except ApiException as exc:
-            if exc.status != HTTPStatus.CONFLICT:
+        except KubernetesError as exc:
+            if exc.code != HTTPStatus.CONFLICT:
                 raise
             raise InvalidRequest(f"{what} already exists in {TASK_NAMESPACE}", HTTPStatus.CONFLICT) from exc
 

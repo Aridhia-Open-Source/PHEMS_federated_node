@@ -5,12 +5,12 @@ from unittest.mock import MagicMock
 import pytest
 import requests
 import responses
-from kubernetes.client.exceptions import ApiException
 
 from app.database.base_model import db
 from app.models.dataset import Dataset
 from app.models.git_provider import ConnectionCheck, ConnectionStatus
 from app.models.git_repository import GitRepositoryMixin
+from tests.helpers.k8s import api_exception
 from tests.test_git_tokens import GITEA_KEYS, GITHUB_KEYS, GITHUB_TOKEN_URL, github_answer, use_secret
 
 _REAL_DATASET_PREPARE = Dataset.prepare_connection_check
@@ -33,9 +33,9 @@ def set_secret_data(k8s_client, data):
 
 
 def real_repo_check(mock_connection_checks):
-    """Run the real GitRepositoryMixin._request_check (requests.get is patched by the caller)."""
+    """Run the real GitRepositoryMixin._request_check (requests.Session.request is patched by the caller)."""
     mock_connection_checks["repository"].return_value = partial(
-        GitRepositoryMixin._request_check, "https://api.example/repos/x", "tok"
+        GitRepositoryMixin._request_check, "github", "https://api.example", "repos/x", "tok"
     )
 
 
@@ -147,7 +147,7 @@ def test_secret_absent_from_store_and_values_never_exposed(
     r = get(client, admin_headers, "/global/secrets/test-creds/healthcheck")
     assert "c3VwZXJzZWNyZXQ=" not in r.text and "supersecret" not in r.text
 
-    k8s_client["read_namespaced_secret_mock"].side_effect = ApiException(status=404)
+    k8s_client["read_namespaced_secret_mock"].side_effect = api_exception(404)
     r = get(client, admin_headers, "/global/secrets/test-creds/healthcheck")
     assert r.status_code == 200 and r.json()["status"] == "secret_missing" and r.json()["keys"] == []
     assert "not in its store" in r.json()["health_check"]["message"]
@@ -171,7 +171,7 @@ def test_repository_and_dataset_check_report_secret_missing(
     r = get(client, admin_headers, dataset_url)
     assert r.json()["status"] == "secret_missing" and "USERNAME" in r.json()["health_check"]["message"]
 
-    k8s_client["read_namespaced_secret_mock"].side_effect = ApiException(status=404)
+    k8s_client["read_namespaced_secret_mock"].side_effect = api_exception(404)
     r = get(client, admin_headers, repo_url)
     assert r.json()["status"] == "secret_missing" and r.json()["health_check"]["status_code"] is None
 
@@ -184,18 +184,18 @@ def test_repository_http_status_and_exceptions_map_to_status(
     url = f"/global/repositories/triggers/{global_trigger_repo.id}/healthcheck"
     real_repo_check(mock_connection_checks)
     for code, expected in [(200, "ok"), (401, "unauthorized"), (403, "unauthorized"), (404, "not_found"), (500, "error")]:
-        mocker.patch("app.models.git_provider.requests.get", return_value=fake_response(code, {"message": "Bad credentials"}))
+        mocker.patch("requests.Session.request", return_value=fake_response(code, {"message": "Bad credentials"}))
         r = get(client, admin_headers, url)
         assert r.status_code == 200 and r.json()["status"] == expected, code
         assert r.json()["health_check"]["status_code"] == code and r.json()["health_check"]["message"] == "Bad credentials"
 
     response = fake_response(502, reason="Bad Gateway")  # an error body that is not JSON falls back to the reason
     response.json.side_effect = ValueError("no json")
-    mocker.patch("app.models.git_provider.requests.get", return_value=response)
+    mocker.patch("requests.Session.request", return_value=response)
     assert get(client, admin_headers, url).json()["health_check"]["message"] == "Bad Gateway"
 
     for exc in (requests.Timeout("slow"), requests.ConnectionError("down")):
-        mocker.patch("app.models.git_provider.requests.get", side_effect=exc)
+        mocker.patch("requests.Session.request", side_effect=exc)
         r = get(client, admin_headers, url)
         assert r.status_code == 200 and r.json()["status"] == "unreachable"
         assert r.json()["health_check"]["message"] == type(exc).__name__
@@ -213,17 +213,17 @@ def test_repository_check_uses_a_token_minted_from_the_secret(
     mocker.patch.object(GitRepositoryMixin, "prepare_connection_check", _REAL_REPO_PREPARE)
     repo = request.getfixturevalue(fixture)
     use_secret(k8s_client, **keys)
-    get_mock = mocker.patch("app.models.git_provider.requests.get", return_value=fake_response(200, {}))
     kind = "triggers" if fixture == "global_trigger_repo" else "results"
 
     with responses.RequestsMock() as rsps:
         rsps.add(responses.POST, GITHUB_TOKEN_URL, json=github_answer("ghs_minted"), status=201)
+        rsps.add(responses.GET, f"https://api.github.com/repos/org/{repo_path}", json={})
         r = get(client, admin_headers, f"/global/repositories/{kind}/{repo.id}/healthcheck")
         minted_for = rsps.calls[0].request.body
+        checked = rsps.calls[1].request
 
     assert r.status_code == 200 and r.json()["status"] == "ok"
-    assert get_mock.call_args.args[0] == f"https://api.github.com/repos/org/{repo_path}"
-    assert get_mock.call_args.kwargs["headers"] == {"Authorization": "Bearer ghs_minted"}
+    assert checked.headers["Authorization"] == "Bearer ghs_minted"
     assert f'"contents": "{permission}"' in minted_for.decode()
     assert "ghs_minted" not in r.text
 
@@ -272,7 +272,7 @@ def test_dataset_connection_failures_are_reported_not_500(
 def test_network_exception_is_in_global_and_project_aggregate(
     client, admin_headers, k8s_client, mock_connection_checks, mocker, project, assigned_trigger_repo, assigned_results_repo
 ):
-    mocker.patch("app.models.git_provider.requests.get", side_effect=requests.Timeout("slow"))
+    mocker.patch("requests.Session.request", side_effect=requests.Timeout("slow"))
     real_repo_check(mock_connection_checks)
     g = get(client, admin_headers, "/global/healthcheck")
     assert g.status_code == 200 and g.json()["status"] == "error"

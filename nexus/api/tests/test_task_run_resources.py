@@ -10,6 +10,7 @@ from kubernetes.client.exceptions import ApiException
 
 from app.database.base_model import db
 from app.models.task import Task
+from tests.helpers.k8s import api_exception
 from tests.conftest import CONTRACT_DIR
 
 RUN_ID = "5b1f8c2e-0d3a-4c57-9a5e-6f2d1c7b8a90"
@@ -108,7 +109,7 @@ def test_a_task_with_neither_makes_nothing(client, system_headers, project, make
 
 def test_a_run_that_has_its_objects_already_is_a_409_and_nothing_is_replaced(
         client, system_headers, project, dataset_task, k8s_client, run_resources_deletes):
-    k8s_client["create_namespaced_secret_mock"].side_effect = ApiException(status=409, reason="Conflict")
+    k8s_client["create_namespaced_secret_mock"].side_effect = api_exception(409, "Conflict")
 
     response = create(client, system_headers, project, dataset_task)
 
@@ -120,9 +121,9 @@ def test_a_run_that_has_its_objects_already_is_a_409_and_nothing_is_replaced(
 
 
 def test_any_other_cluster_error_is_not_hidden(client, system_headers, project, dataset_task, k8s_client):
-    k8s_client["create_namespaced_secret_mock"].side_effect = ApiException(status=403, reason="Forbidden")
+    k8s_client["create_namespaced_secret_mock"].side_effect = api_exception(403, "Forbidden")
 
-    assert create(client, system_headers, project, dataset_task).status_code == 500
+    assert create(client, system_headers, project, dataset_task).status_code == 403
 
 
 @pytest.mark.parametrize("run_id", ["Run_1", "run id", "-run", "r" * 64])

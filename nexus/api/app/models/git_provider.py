@@ -5,19 +5,19 @@ from dataclasses import dataclass
 from enum import Enum
 from functools import partial
 
-import requests
 import sqlalchemy as sa
 from sqlalchemy.orm import relationship, validates
 
 from app.database.base_model import BaseModel, db
 from app.helpers.exceptions import InvalidRequest
+from fednode.clients.git.factory import build_client
 from fednode.clients.git.uri import normalise_provider_uri, validate_api_uri
+from fednode.http import ClientError
 from app.database.soft_delete import SoftDeleteMixin
 from app.models import sqla_column
 from app.models.git_provider_type import GitProviderType
 from app.models.user import OwnedMixin
 
-CONNECTION_TIMEOUT = 5
 MAX_MESSAGE_LENGTH = 200
 
 
@@ -48,16 +48,16 @@ class ConnectionCheck:
     latency_ms: int | None = None
 
 
-def request_check(url: str, token: str | None = None) -> ConnectionCheck:
-    """GET the url, with the token as a bearer token if there is one, and report what came back."""
+def request_check(provider_type: str, api_uri: str, path: str, token: str = "") -> ConnectionCheck:
+    """GET the path under the provider's API, with the token if there is one, and report what came back."""
     started = time.perf_counter()
-    headers = {"Authorization": f"Bearer {token}"} if token else {}
     try:
-        response = requests.get(url, headers=headers, timeout=CONNECTION_TIMEOUT)
-    except requests.RequestException as e:
+        response = build_client(provider_type, api_uri, token).probe(path)
+    except ClientError as e:
         latency_ms = round((time.perf_counter() - started) * 1000)
+        # What could not be reached is the cause, a requests exception; its name is the message
         return ConnectionCheck(
-            ConnectionStatus.UNREACHABLE, type(e).__name__, latency_ms=latency_ms
+            ConnectionStatus.UNREACHABLE, type(e.__cause__).__name__, latency_ms=latency_ms
         )
     latency_ms = round((time.perf_counter() - started) * 1000)
 
@@ -142,8 +142,7 @@ class GitProvider(SoftDeleteMixin, OwnedMixin, db.Model, BaseModel):
         Whether the provider's API answers, without a token. Returns the network call to
         make later, which touches nothing else so it can run in a thread.
         """
-        url = f"{self.api_uri.rstrip('/')}/{GitProviderType(self.type).health_api_path}"
-        return partial(request_check, url)
+        return partial(request_check, self.type, self.api_uri, GitProviderType(self.type).health_api_path)
 
     def __init__(
         self,

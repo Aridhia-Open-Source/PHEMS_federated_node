@@ -6,6 +6,7 @@ from kubernetes.client.exceptions import ApiException
 
 from fednode.clients.kubernetes.client import KubernetesClient, KubernetesError, load_kubernetes_config
 from fednode.clients.kubernetes.mounted import MountedSecret
+from fednode.clients.kubernetes.secret_store import K8sSecretProvider, SecretStoreError
 from fednode.clients.kubernetes.names import InvalidName, validate_dns_label
 from fednode.http import ClientError
 
@@ -95,6 +96,54 @@ def test_a_refused_secret_patch_is_a_kubernetes_error():
     ):
         with pytest.raises(KubernetesError, match="Forbidden"):
             KubernetesClient(in_cluster=False).patch_secret_data("a-secret", "default", {"KEY": "value"})
+
+
+def refused(status: int) -> ApiException:
+    return ApiException(http_resp=Mock(status=status, reason="", data=json.dumps({"code": status})))
+
+
+@pytest.mark.parametrize("method", ["read_secret", "delete_secret"])
+def test_a_secret_the_cluster_does_not_have_is_a_kubernetes_error_with_its_code(method):
+    with patch("fednode.clients.kubernetes.client.load_kubernetes_config"), patch.object(
+        KubernetesClient, f"{method.replace('_secret', '_namespaced_secret')}", side_effect=refused(404)
+    ):
+        with pytest.raises(KubernetesError) as raised:
+            getattr(KubernetesClient(in_cluster=False), method)("a-secret", "default")
+
+    assert raised.value.code == 404
+
+
+@pytest.mark.parametrize(
+    "method, underlying", [("create_secret_object", "create_namespaced_secret"), ("create_config_map_object", "create_namespaced_config_map")]
+)
+def test_an_object_the_cluster_already_has_is_a_kubernetes_error_with_its_code(method, underlying):
+    with patch("fednode.clients.kubernetes.client.load_kubernetes_config"), patch.object(
+        KubernetesClient, underlying, side_effect=refused(409)
+    ):
+        with pytest.raises(KubernetesError) as raised:
+            getattr(KubernetesClient(in_cluster=False), method)("default", Mock())
+
+    assert raised.value.code == 409
+
+
+def test_a_secret_missing_from_the_store_has_no_keys_and_a_refused_read_is_raised():
+    store = K8sSecretProvider("secrets", "quarantine", in_cluster=False)
+    with patch("fednode.clients.kubernetes.client.load_kubernetes_config"):
+        with patch.object(KubernetesClient, "read_namespaced_secret", side_effect=refused(404)):
+            assert store.keys("a-secret", "secrets") is None
+        with patch.object(KubernetesClient, "read_namespaced_secret", side_effect=refused(403)):
+            with pytest.raises(KubernetesError):
+                store.keys("a-secret", "secrets")
+
+
+def test_a_secret_that_cannot_be_deleted_is_a_secret_store_error_but_a_missing_one_is_not():
+    store = K8sSecretProvider("secrets", "quarantine", in_cluster=False)
+    with patch("fednode.clients.kubernetes.client.load_kubernetes_config"):
+        with patch.object(KubernetesClient, "delete_namespaced_secret", side_effect=refused(404)):
+            store.delete("a-secret", "secrets")
+        with patch.object(KubernetesClient, "delete_namespaced_secret", side_effect=refused(500)):
+            with pytest.raises(SecretStoreError, match="Could not clear"):
+                store.delete("a-secret", "secrets")
 
 
 def test_an_invalid_name_is_a_value_error():

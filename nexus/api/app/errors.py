@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fednode.clients.keycloak import KeycloakError
 from fednode.clients.kubernetes.client import KubernetesError
+from fednode.clients.kubernetes.secret_store import SecretStoreError
 from fednode.clients.kubernetes.names import InvalidName
 from fednode.http import ClientError, ClientTimeout
 from sqlalchemy import exc
@@ -44,6 +45,11 @@ def register_error_handlers(app: FastAPI):
         if e.extra_fields:
             body["details"] = e.extra_fields
         return JSONResponse(body, status_code=e.code)
+
+    @app.exception_handler(SecretStoreError)
+    def secret_store_error(_: Request, e: SecretStoreError):
+        logger.error(e)
+        return JSONResponse({"error": str(e)}, status_code=HTTPStatus.BAD_REQUEST)
 
     @app.exception_handler(InvalidName)
     def invalid_name(_: Request, e: InvalidName):

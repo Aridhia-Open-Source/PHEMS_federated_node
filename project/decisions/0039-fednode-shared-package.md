@@ -21,7 +21,7 @@ not say which component a value belongs to.
   `fednode/fednode` folder). nexus-api, Dagster, the operator, fncli and kc-init install it as a path dependency.
 - What goes in:
   - transport, `fednode/http.py`: `HttpClient`, `RetryAdapter`, `ClientError`, `ClientTimeout`;
-  - clients, `fednode/clients/`: `nexus` (client and its response models), `keycloak` (login, admin, signing keys),
+  - clients, `fednode/clients/`: `nexus` (client and its response models), `keycloak` (login, admin, signing keys, the platform's Keycloak rules),
     `dagster`, `kubernetes` (one client, `in_cluster` or `kubeconfig`; `MountedSecret`; name helpers),
     `git` (`GitProvider`, GitHub, Gitea, `GitUri`);
   - shared settings, `fednode/settings.py`;
