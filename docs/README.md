@@ -44,6 +44,7 @@ Each is in [project/decisions](../project/decisions/README.md). Add a row here w
 | [0037](../project/decisions/0037-cedar-authorization-grants-and-policies.md) | Cedar authorization - grants and policies | A `grants` table per record (owner, read, write, execute, assign, optional expiry); Cedar policies say what each allows; every route declares an `Access` check. |
 | [0036](../project/decisions/0036-keycloak-authentication-roles-and-system-accounts.md) | Roles and Accounts | Keycloak is the provider shipped; five fixed realm roles; kc-init creates the system accounts; SuperUser bypasses grants, not the application's rules. |
 
+
 ## Other docs by topic
 
 Architecture ([docs/architecture](architecture/)):
@@ -65,6 +66,7 @@ Testing and open items:
 Wiki ([docs/versions/2.x/docs](versions/2.x/docs/)):
 
 - [Authentication](versions/2.x/docs/Authentication.md): Keycloak, OIDC tokens, roles and system accounts.
+- [FedNode tooling](versions/2.x/docs/FedNode.md): fncli, shared settings and component databases.
 
 - The GitHub wiki pages live here, file names the same as on the wiki. Edit them in a pull request. The `Wiki sync` workflow copies this folder to the wiki when a change to it reaches `main`, so an edit made in the wiki itself is overwritten by the next sync.
 

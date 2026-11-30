@@ -79,5 +79,6 @@ nav:
       - Authentication: Authentication.md
   - Development:
       - Using fncli: Using-fncli.md
+      - FedNode tooling: FedNode.md
       - Experiments: Experiments.md
   - API reference: api/index.md

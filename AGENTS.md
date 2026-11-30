@@ -116,6 +116,7 @@ Tests and lint:
 - Chart changes: keep `values.yaml` and `values.schema.json` in step, and add or update a suite in `k8s/federated-node/tests/`.
 
 - Keycloak handles users and tokens; see [Authentication](docs/versions/2.x/docs/Authentication.md) for OIDC claims, node roles and system accounts.
+- The shared FedNode settings and CLI package are documented in [FedNode tooling](docs/versions/2.x/docs/FedNode.md).
 
 ## Read next
 
