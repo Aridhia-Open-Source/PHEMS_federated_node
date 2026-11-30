@@ -369,8 +369,11 @@ jobs:
   build-nexus-ui-image:
     needs:
       - init
-      - tests
-    if: needs.init.outputs.is_tag == 'false'
+      - chart-tests
+      - api-tests
+      - dagster-tests
+    if: >-
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && needs.init.outputs.publish == 'true'
     uses: Aridhia-Open-Source/pipelines/.github/workflows/build-docker.yml@main
     with:
       TAG: ${{ needs.init.outputs.tag }}
