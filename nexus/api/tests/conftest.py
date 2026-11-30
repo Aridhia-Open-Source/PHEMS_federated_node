@@ -620,10 +620,10 @@ def mock_kc_client(mocker, basic_user):
     create_user_return["password"] = "tempPassword!"
     kc_mock = {
         "main_tokens": mocker.patch(
-            'app.auth_api.user_tokens', return_value={"token": "access", "refresh_token": "refresh"}
+            'app.routers.auth_api.user_tokens', return_value={"token": "access", "refresh_token": "refresh"}
         ),
         # TODO(DAR): the datasets_api Keycloak mock went with the DAR code in that module
-        "users_api_kc": mocker.patch('app.globals.users_api.Keycloak', return_value=Mock(
+        "users_api_kc": mocker.patch('app.routers.globals.users_api.Keycloak', return_value=Mock(
             get_token=Mock(return_value={"access_token": "token"}),
             get_admin_token=Mock(return_value={"access_token": "admin_token"}),
             get_user_by_email=Mock(return_value=basic_user),
