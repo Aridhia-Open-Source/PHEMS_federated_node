@@ -22,8 +22,7 @@ from app.dtos.secret import SecretDTO, SecretPatchRequest, SecretRequest
 from app.database.base_model import db
 from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
 from app.clients.secret_store import SecretProvider
-from app.rules.ownership import get_for_write, require_members, set_owner
-from app.database.soft_delete import describe_project
+from app.rules.ownership import set_owner
 from app.helpers.wrappers import Caller, get_caller
 from app.models.secret import Secret
 from app.dtos.healthcheck import SecretHealthDTO
@@ -87,7 +86,7 @@ def post_secret(req: SecretRequest, caller: Caller = Depends(get_caller)):
 
 
 @router.patch('/{label}', response_model=SecretDTO)
-def patch_secret(label: str, req: SecretPatchRequest, caller: Caller = Depends(get_caller)):
+def patch_secret(label: str, req: SecretPatchRequest):
     """
     PATCH /global/secrets/<label> — replace the stored values, e.g. to rotate a token, and/or turn it on
     or off (enabled). The secret then holds exactly these keys, so send every key it needs: any other,
@@ -102,7 +101,7 @@ def patch_secret(label: str, req: SecretPatchRequest, caller: Caller = Depends(g
     when both are asked for.
     Body: {"values": {"KEY": "value", ...}, "enabled": true}, any of them.
     """
-    secret = get_for_write(session, Secret, {"label": label}, caller, missing=f"Secret {label} does not exist")
+    secret = _get_secret(label)
     if not req.model_fields_set:
         raise InvalidRequest("values or enabled is required")
     values = req.values
@@ -138,7 +137,7 @@ def patch_secret(label: str, req: SecretPatchRequest, caller: Caller = Depends(g
 
 
 @router.delete('/{label}', status_code=HTTPStatus.NO_CONTENT)
-def delete_secret(label: str, force: bool = False, caller: Caller = Depends(get_caller)):
+def delete_secret(label: str, force: bool = False):
     """
     DELETE /global/secrets/<label> — soft delete the reference and revoke and delete its project
     resources, and delete the stored secret, from its namespace and from quarantine. Admin only. Refused
@@ -146,7 +145,7 @@ def delete_secret(label: str, force: bool = False, caller: Caller = Depends(get_
     disabled first, unless ?force=true, which disables them and goes on. Disabled ones may stay
     pointing at it, and can be repointed with their secret_label.
     """
-    secret = get_for_write(session, Secret, {"label": label}, caller, missing=f"Secret {label} does not exist")
+    secret = _get_secret(label)
     enabled = [(dataset.name, dataset) for dataset in secret.datasets if dataset.enabled] + [
         (repository.uri, repository)
         for repository in (*secret.trigger_repositories, *secret.results_repositories) if repository.enabled
@@ -157,8 +156,6 @@ def delete_secret(label: str, force: bool = False, caller: Caller = Depends(get_
             f"{', '.join(name for name, _ in enabled)}. Disable them first or delete with ?force=true",
             code=HTTPStatus.CONFLICT
         )
-
-    require_members(secret.project_assignments, caller, describe_project)
 
     # Staged, not committed: if the store delete fails the row has to come back, and a
     # rollback after a commit is a no-op.

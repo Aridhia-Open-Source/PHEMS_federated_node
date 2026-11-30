@@ -1,13 +1,9 @@
-# This file acts as a Keycloak settings Migration file
-# Basically all the changes in the realms.json will not be
-# applied on existing realms, so we need a way to apply
-# those changes, hence this file
+# keycloak-realm-init: sets the realm up at startup and again whenever every Keycloak pod is ready.
+# The steps are RealmSetup's (realm.py); this decides which credential runs them and which run.
 
 import os
 import logging
-import requests
 from fednode.http import ClientError
-from requests.exceptions import ConnectionError
 
 from kubernetes import config
 from kubernetes.watch import Watch
@@ -15,13 +11,8 @@ from kubernetes.client.exceptions import ApiException
 
 from fednode.clients.kubernetes.client import KubernetesClient
 
-from common import (
-    create_user, delete_bootstrap_user,
-    login, health_check, set_token_exchange_for_global_client,
-    setup_master_user, create_system_user,
-    set_global_client_secret, partial_import
-)
-from migrations import run_migrations
+from common import login, health_check
+from realm import RealmSetup
 from settings import settings
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -71,75 +62,6 @@ def authenticate():
     return token, True
 
 
-def bootstrap_platform_accounts(admin_token:str):
-    """
-    Runs only when authenticated as the bootstrap user: first install, or a credential rotation.
-
-    Everything here either needs master-realm access or is the thing that repairs fn-service, so it
-    cannot run under fn-service itself.
-    """
-    # The operator's Keycloak console account.
-    #
-    # temporary=True so Keycloak forces a password change at first login, and deliberately NOT
-    # reset_password_if_exists: once an operator has set their own password, the platform must never
-    # overwrite it.
-    master_admin_id = create_user(
-        settings.keycloak_admin,
-        settings.keycloak_admin_password,
-        email="admin@federatednode.com",
-        admin_token=admin_token,
-        realm="master", with_role=False,
-        temporary=True
-    )
-    setup_master_user(
-        master_admin_id, admin_token, ["admin", "create-realm"]
-    )
-
-    # The platform's service account
-    #
-    # Scoped to the FederatedNode realm only: it has no master-realm access, so a compromise cannot
-    # reach the Keycloak server configuration or any other realm.
-    logger.info(f"Ensuring the {settings.keycloak_service_user} service account")
-    create_user(
-        settings.keycloak_service_user,
-        settings.keycloak_service_password,
-        email="fn-service@federatednode.com",
-        first_name="Federated Node",
-        last_name="Service",
-        admin_token=admin_token,
-        reset_password_if_exists=True
-    )
-
-    # Only asserted on this path, i.e. on a first install or a deliberate generation bump.
-    set_global_client_secret(admin_token)
-
-
-def ensure_realm_accounts(admin_token:str):
-    """
-    Accounts inside the FederatedNode realm. Runs under either credential, since fn-service has
-    Super Administrator and can manage realm users.
-    """
-    # Create first user, if chosen to do so. Create-only: this is a human's account, so its password
-    # must never be reset from the chart.
-    if settings.first_user_email:
-        create_user(
-            settings.first_user_email, settings.first_user_pass,
-            settings.first_user_email, settings.first_user_first_name,
-            settings.first_user_last_name, "Administrator",
-            admin_token=admin_token
-        )
-
-    # Create Dagster system user for all Dagster operations, if credentials provided
-    if settings.dagster_kc_user and settings.dagster_kc_password and settings.dagster_kc_email:
-        logger.info("Creating Dagster system user")
-        create_system_user(
-            username=settings.dagster_kc_user,
-            password=settings.dagster_kc_password,
-            email=settings.dagster_kc_email,
-            admin_token=admin_token
-        )
-
-
 def sweep_bootstrap_users():
     """
     Delete the bootstrap admin, whether this run authenticated as it or not.
@@ -167,7 +89,7 @@ def sweep_bootstrap_users():
         return
 
     logger.info("Bootstrap user recreated by a Keycloak restart, cleaning it up")
-    delete_bootstrap_user(token)
+    RealmSetup(token).delete_bootstrap_users()
 
 
 def setup_keycloak():
@@ -184,18 +106,16 @@ def setup_keycloak():
         )
         return
 
+    realm = RealmSetup(admin_token)
     if used_bootstrap:
-        bootstrap_platform_accounts(admin_token)
-
-    ensure_realm_accounts(admin_token)
+        realm.bootstrap_platform_accounts()
 
     if settings.manage_realm:
-        # Additive realms.json changes, then anything that must mutate existing configuration.
-        partial_import(admin_token)
-        run_migrations(admin_token)
-        set_token_exchange_for_global_client(admin_token)
+        realm.configure_realm()
     else:
         logger.info("keycloak.manageRealm is false, skipping realm configuration")
+
+    realm.ensure_realm_accounts()
 
     # Always last: on the bootstrap path this deletes the credential the run authenticated with.
     sweep_bootstrap_users()
@@ -237,5 +157,5 @@ while True:
             logging.info("Setting up credentials")
             setup_keycloak()
 
-        except (ApiException, ConnectionError, ClientError) as e:
+        except (ApiException, ClientError) as e:
             logger.error(e)

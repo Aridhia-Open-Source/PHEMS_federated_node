@@ -17,10 +17,42 @@ class KeycloakAdmin(HttpClient):
     def __init__(
         self, base_uri: str, realm: str, token: str, session=None, timeout: tuple[float, float] = DEFAULT_TIMEOUT
     ):
-        super().__init__(f"{base_uri.rstrip('/')}/admin/realms/{realm}", token, session=session, timeout=timeout)
+        super().__init__(f"{base_uri.rstrip('/')}/admin/realms", token, session=session, timeout=timeout)
+        self._realm = realm
 
     def request(self, method: str, path: str, raise_for_status: bool = False, **kwargs) -> Response:
-        return super().request(method, path, raise_for_status, **kwargs)
+        # Prefixed here rather than in the base URI, so the realm itself (path "") has no trailing slash
+        return super().request(method, f"/{self._realm}{path}", raise_for_status, **kwargs)
+
+    # The realm
+    def realm(self) -> Response:
+        return self.get("")
+
+    def update_realm(self, body: dict) -> Response:
+        """A PUT of the whole representation: pass one read with `realm` and changed, or unknown fields are dropped."""
+        return self.put("", json=body)
+
+    def partial_import(self, body: dict) -> Response:
+        return self.post("/partialImport", json=body)
+
+    def user_profile(self) -> Response:
+        return self.get("/users/profile")
+
+    def update_user_profile(self, body: dict) -> Response:
+        return self.put("/users/profile", json=body)
+
+    # Client policies. Each PUT replaces the whole list.
+    def client_profiles(self) -> Response:
+        return self.get("/client-policies/profiles")
+
+    def update_client_profiles(self, body: dict) -> Response:
+        return self.put("/client-policies/profiles", json=body)
+
+    def client_policies(self) -> Response:
+        return self.get("/client-policies/policies")
+
+    def update_client_policies(self, body: dict) -> Response:
+        return self.put("/client-policies/policies", json=body)
 
     # Clients
     def find_clients(self, client_id: str) -> Response:
@@ -29,8 +61,21 @@ class KeycloakAdmin(HttpClient):
     def create_client(self, body: dict) -> Response:
         return self.post("/clients", json=body)
 
+    def client(self, client_uuid: str) -> Response:
+        return self.get(f"/clients/{client_uuid}")
+
+    def update_client(self, client_uuid: str, body: dict) -> Response:
+        return self.put(f"/clients/{client_uuid}", json=body)
+
     def client_secret(self, client_uuid: str) -> Response:
         return self.get(f"/clients/{client_uuid}/client-secret")
+
+    def regenerate_client_secret(self, client_uuid: str) -> Response:
+        """Keycloak generates the new secret, so the client secret rotation policy keeps the old one for its grace."""
+        return self.post(f"/clients/{client_uuid}/client-secret")
+
+    def client_role(self, client_uuid: str, name: str) -> Response:
+        return self.get(f"/clients/{client_uuid}/roles/{name}")
 
     def set_client_permissions(self, client_uuid: str, body: dict) -> Response:
         """Turns the client's management permissions (token exchange) on or off."""
@@ -42,6 +87,11 @@ class KeycloakAdmin(HttpClient):
     # Realm roles
     def get_role(self, name: str) -> Response:
         return self.get(f"/roles/{name}")
+
+    # Groups
+    def group_by_path(self, path: str) -> Response:
+        """`path` as Keycloak shows it, e.g. /roles/admins."""
+        return self.get(f"/group-by-path/{path.lstrip('/')}")
 
     # Authorization services of a client. `policy_type` is a suffix, "/user" or "/time".
     def policies(self, client_uuid: str, policy_type: str = "", **params) -> Response:
@@ -92,3 +142,12 @@ class KeycloakAdmin(HttpClient):
 
     def reset_password(self, user_id: str, body: dict) -> Response:
         return self.put(f"/users/{user_id}/reset-password", json=body)
+
+    def delete_user(self, user_id: str) -> Response:
+        return self.delete(f"/users/{user_id}")
+
+    def join_group(self, user_id: str, group_id: str) -> Response:
+        return self.put(f"/users/{user_id}/groups/{group_id}")
+
+    def assign_client_roles(self, user_id: str, client_uuid: str, roles: list[dict]) -> Response:
+        return self.post(f"/users/{user_id}/role-mappings/clients/{client_uuid}", json=roles)

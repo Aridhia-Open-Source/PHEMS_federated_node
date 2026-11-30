@@ -1,10 +1,11 @@
 {
-  "realm": "FederatedNode",
+  "realm": "${KEYCLOAK_REALM}",
   "enabled": true,
   "registrationEmailAsUsername": false,
   "offlineSessionIdleTimeout": "${KEYCLOAK_TOKEN_LIFE}",
   "ssoSessionIdleTimeout": "${KEYCLOAK_TOKEN_LIFE}",
   "ssoSessionMaxLifespan": "${KEYCLOAK_TOKEN_LIFE}",
+  "accessTokenLifespan": 300,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": false,
@@ -13,16 +14,45 @@
   },
   "groups": [
     {
-      "name": "Administrator",
-      "path": "/Administrator"
-    },
-    {
-      "name": "Super Administrator",
-      "path": "/Super Administrator"
-    },
-    {
-      "name": "Users",
-      "path": "/Users"
+      "name": "roles",
+      "path": "/roles",
+      "subGroups": [
+        {
+          "name": "superuser",
+          "path": "/roles/superuser",
+          "realmRoles": [
+            "SuperUser"
+          ]
+        },
+        {
+          "name": "admins",
+          "path": "/roles/admins",
+          "realmRoles": [
+            "Administrator"
+          ]
+        },
+        {
+          "name": "service",
+          "path": "/roles/service",
+          "realmRoles": [
+            "Service"
+          ]
+        },
+        {
+          "name": "users",
+          "path": "/roles/users",
+          "realmRoles": [
+            "Users"
+          ]
+        },
+        {
+          "name": "dagster",
+          "path": "/roles/dagster",
+          "realmRoles": [
+            "Dagster"
+          ]
+        }
+      ]
     }
   ],
   "requiredCredentials": [
@@ -31,49 +61,10 @@
   "roles": {
     "realm": [
       {
-        "name": "Administrator",
-        "description": "Administrators with limited, non-realm, related permissions",
+        "name": "SuperUser",
+        "description": "Break-glass account with full realm administration",
         "composite": true,
         "composites": {
-          "realm": [
-            "Users"
-          ],
-          "client": {
-            "realm-management": [
-              "view-users",
-              "view-clients",
-              "manage-users",
-              "view-authorization",
-              "query-groups",
-              "query-users",
-              "manage-clients",
-              "view-realm",
-              "manage-authorization",
-              "query-clients",
-              "view-events"
-            ],
-            "account": [
-              "view-groups",
-              "delete-account",
-              "manage-account",
-              "view-applications",
-              "view-profile",
-              "view-consent"
-            ]
-          }
-        },
-        "clientRole": false,
-        "attributes": {}
-      },
-      {
-        "name": "Super Administrator",
-        "description": "Super administrators with extensive permissions set",
-        "composite": true,
-        "composites": {
-          "realm": [
-            "Administrator",
-            "Users"
-          ],
           "client": {
             "realm-management": [
               "view-users",
@@ -115,6 +106,42 @@
         "attributes": {}
       },
       {
+        "name": "Administrator",
+        "description": "Administrators with limited, non-realm, related permissions",
+        "composite": true,
+        "composites": {
+          "client": {
+            "realm-management": [
+              "view-users",
+              "view-clients",
+              "view-authorization",
+              "query-groups",
+              "query-users",
+              "view-realm",
+              "query-clients",
+              "view-events"
+            ],
+            "account": [
+              "view-groups",
+              "delete-account",
+              "manage-account",
+              "view-applications",
+              "view-profile",
+              "view-consent"
+            ]
+          }
+        },
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "Service",
+        "description": "The operator, applying node config through nexus-api",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
         "name": "Users",
         "description": "Basic Users",
         "composite": true,
@@ -130,23 +157,8 @@
         "attributes": {}
       },
       {
-        "name": "System",
-        "description": "Users for integrations",
-        "composite": true,
-        "composites": {
-          "client": {
-            "account": [
-              "view-profile",
-              "manage-account"
-            ]
-          }
-        },
-        "clientRole": false,
-        "attributes": {}
-      },
-      {
-        "name": "service-account",
-        "description": "Programs, not people: nexus-api records them as services, and only they change the records they own",
+        "name": "Dagster",
+        "description": "Dagster, launching tasks and delivering results",
         "composite": false,
         "clientRole": false,
         "attributes": {}
@@ -182,10 +194,25 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": true,
-      "authorizationServicesEnabled": true,
       "publicClient": false,
       "frontchannelLogout": true,
       "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
       "defaultClientScopes": [
         "web-origins",
         "acr",
@@ -198,204 +225,7 @@
         "phone",
         "offline_access",
         "microprofile-jwt"
-      ],
-      "authorizationSettings": {
-        "allowRemoteResourceManagement": true,
-        "policyEnforcementMode": "ENFORCING",
-        "resources": [
-          {
-            "name": "endpoints",
-            "ownerManagedAccess": false,
-            "displayName": "",
-            "attributes": {},
-            "uris": [],
-            "scopes": [
-              {
-                "name": "can_admin_dataset"
-              },
-              {
-                "name": "can_exec_task"
-              },
-              {
-                "name": "can_admin_task"
-              },
-              {
-                "name": "can_access_dataset"
-              },
-              {
-                "name": "can_transfer_token"
-              },
-              {
-                "name": "can_do_admin"
-              },
-              {
-                "name": "can_send_request"
-              },
-              {
-                "name": "can_admin_request"
-              }
-            ],
-            "icon_uri": ""
-          }
-        ],
-        "policies": [
-          {
-            "name": "admin-policy",
-            "description": "",
-            "type": "role",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "roles": "[{\"id\":\"Administrator\",\"required\":false},{\"id\":\"Super Administrator\",\"required\":false}]"
-            }
-          },
-          {
-            "name": "superadmin-policy",
-            "description": "",
-            "type": "role",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "roles": "[{\"id\":\"Super Administrator\",\"required\":false}]"
-            }
-          },
-          {
-            "name": "all-users-policy",
-            "description": "",
-            "type": "role",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "roles": "[{\"id\":\"Administrator\",\"required\":false},{\"id\":\"Users\",\"required\":false},{\"id\":\"Super Administrator\",\"required\":false}]"
-            }
-          },
-          {
-            "name": "system-policy",
-            "description": "",
-            "type": "role",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "roles": "[{\"id\":\"System\",\"required\":false}]"
-            }
-          },
-          {
-            "name": "can admin dataset permission",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "AFFIRMATIVE",
-            "config": {
-              "scopes": "[\"can_admin_dataset\"]",
-              "applyPolicies": "[\"admin-policy\", \"system-policy\"]"
-            }
-          },
-          {
-            "name": "can admin task permission",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "AFFIRMATIVE",
-            "config": {
-              "scopes": "[\"can_admin_task\"]",
-              "applyPolicies": "[\"admin-policy\"]"
-            }
-          },
-          {
-            "name": "can admin request permission",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "AFFIRMATIVE",
-            "config": {
-              "scopes": "[\"can_admin_request\"]",
-              "applyPolicies": "[\"admin-policy\", \"system-policy\"]"
-            }
-          },
-          {
-            "name": "can exec task permission",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "AFFIRMATIVE",
-            "config": {
-              "scopes": "[\"can_exec_task\"]",
-              "applyPolicies": "[\"all-users-policy\", \"system-policy\"]"
-            }
-          },
-          {
-            "name": "can access dataset permission",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "AFFIRMATIVE",
-            "config": {
-              "scopes": "[\"can_access_dataset\"]",
-              "applyPolicies": "[\"all-users-policy\", \"system-policy\"]"
-            }
-          },
-          {
-            "name": "can transfer token permission",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "AFFIRMATIVE",
-            "config": {
-              "scopes": "[\"can_transfer_token\"]",
-              "applyPolicies": "[\"admin-policy\", \"system-policy\"]"
-            }
-          },
-          {
-            "name": "can do admin permission",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "AFFIRMATIVE",
-            "config": {
-              "scopes": "[\"can_do_admin\"]",
-              "applyPolicies": "[\"admin-policy\"]"
-            }
-          },
-          {
-            "name": "can send request permission",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "AFFIRMATIVE",
-            "config": {
-              "scopes": "[\"can_send_request\"]",
-              "applyPolicies": "[\"all-users-policy\", \"system-policy\"]"
-            }
-          }
-        ],
-        "scopes": [
-          {
-            "name": "can_admin_dataset"
-          },
-          {
-            "name": "can_exec_task"
-          },
-          {
-            "name": "can_admin_task"
-          },
-          {
-            "name": "can_access_dataset"
-          },
-          {
-            "name": "can_transfer_token"
-          },
-          {
-            "name": "can_do_admin"
-          },
-          {
-            "name": "can_send_request"
-          },
-          {
-            "name": "can_admin_request"
-          }
-        ],
-        "decisionStrategy": "UNANIMOUS"
-      }
+      ]
     }
   ],
   "components": {

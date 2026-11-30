@@ -1,7 +1,7 @@
 """
 Client secret rotation must keep the PREVIOUS secret alive for a grace period.
 
-Depends on migration 2's secret-rotation policy, which needs the `client-secret-rotation` Keycloak
+Depends on the realm baseline's secret-rotation policy, which needs the `client-secret-rotation` Keycloak
 feature (off by default, enabled in build/keycloak/kc-features.txt).
 """
 from kc_api import api, check, client_credentials_works, report, service_token

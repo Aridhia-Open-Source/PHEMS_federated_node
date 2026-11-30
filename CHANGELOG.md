@@ -1,5 +1,6 @@
 # Releases Changelog
 ## Unreleased
+- Added operator documentation for OIDC authentication, Keycloak roles, system accounts and token handling.
 - Added the shared FedNode package and fncli operator documentation, including the per-component PostgreSQL configuration.
 - nexus-api layout, no API changes: routers grouped by URL scope (`app/globals/`, `app/projects/`); the catch-all `app/helpers/` split by area (`app/clients/`, `app/repos/`, `app/tasks/`, `app/rules/`, `app/database/`, `app/health/`); unused code removed. The repo map in `AGENTS.md` lists the new layout.
 - CI now selects checks by changed area, keeps a required `ci-ok` result for pull requests and merge queues, and publishes branch documentation previews.
@@ -26,6 +27,14 @@
 - The project, project dataset and secret, task, result and delivery endpoints that read their body as a free-form object now have request models, so every bad field is a `422`, where it was a `400`: an unknown field is refused, and an empty `PATCH` stays a `400`. A secret label that is not a store name, a repository path that is not `owner/name`, an unknown git provider type, a bad `merged_at` or result step, and a task spec that does not validate are `422` too. `PUT` of a project dataset or secret still takes no body. A bad `step` or `state` query parameter, a git provider `uri` and `api_uri`, and what `POST /tasks` checks against the node (the name, the image, the dataset) stay `400`
 - Creating a task takes `compute` (requests and limits of cpu and memory, as in a pull request spec file) in place of `resources`. It is checked against the node's maximum and default limits, and kept on the task's spec
 - nexus-api catches `KubernetesError` (`fednode.clients.kubernetes`) where it caught the Kubernetes client's `ApiException`, and the Kubernetes secret store is `fednode.clients.kubernetes.secret_store` (`app/clients/secret_store.py` only picks it). A cluster error that is not a `404` or a `409` on a run's Secret or ConfigMap, or on reading a dataset's or repository's secret, answers with the cluster's status, where it answered `500`; a failed secret clear or move is still a `400`
+- nexus-api helpers are grouped by area: `app/clients/`, `app/repos/`, `app/tasks/`, `app/rules/` and `app/database/`, and `const.py` is split (task limits to `app/tasks/limits.py`, `build_sql_uri` to `app/database/uri.py`)
+- nexus-api verifies Keycloak access tokens itself, against the realm's cached keys, instead of asking Keycloak on every request ([#686](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/686), ADR 0035):
+  - `/login` and `/refresh_token` return `{"token": <access token>, "refresh_token": ...}`. Send the access token as the Bearer; refresh tokens are no longer accepted there. Access tokens live 5 minutes: nexus-ui refreshes them, Dagster and fncli log in again on a 401.
+  - A caller holds exactly one node role (SuperUser, Administrator, Service, Users, Dagster), or gets a 401. `POST /global/users` creates Users, or an Administrator when the SuperUser asks.
+  - Keycloak issues tokens for its address on the node's host (`KC_HOSTNAME=https://<host>/keycloak`); nexus-api gets it as `SERVICES_KEYCLOAK_ISSUER` and fetches the keys from the in-cluster Keycloak.
+  - Tokens are accepted from the Keycloak client and from any client in the chart's `nexus.api.allowedClients` (`SERVICES_KEYCLOAK_ALLOWED_CLIENTS`, for the operator's and Dagster's own clients).
+  - The global client no longer uses Keycloak Authorization Services (removed from `realms.json`; no realm migration for existing realms).
+- kc-init (keycloak-realm-init) makes its Keycloak calls through fednode's Keycloak admin client, with its timeouts and 429 retry, and its realm migrations are one baseline (`fn_realm_version` 1): a realm set up by an earlier version reports itself up to date, so recreate it.
 
 ## 1.17.0
 - Fix volume mount path for AWS EBS storage job in task controller
