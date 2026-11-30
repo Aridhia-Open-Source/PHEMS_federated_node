@@ -132,8 +132,8 @@ Needs a short token life: the chart value `token.life` (seconds). Lower it on th
 2. Merge a watched pull request. Wait.
 
 - **Expected:** the next ingest tick uses the new token; no restart of the code server is needed; the pull request is processed once. If ingest fails with an authentication error, record how long it takes to recover. (The decision lists that the code server is not restarted after a credential rotation as an open question.)
-- **Rule:** the git client reads the repository's own token each time it is built ([GitAPI protocol and GitAPIFactory over Gitea and GitHub]; [Generic Secret model and SecretProvider; per-repository tokens]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_git_api_factory.py` (`test_the_token_is_read_from_the_repository_secret`) and `dagster/app/tests/test_secrets.py`. A live rotation is not tested.
+- **Rule:** the git client's session asks the backend for the repository's own token when it first needs one, and again when the provider refuses it (a 401) ([GitAPI protocol and GitAPIFactory over Gitea and GitHub]; [Generic Secret model and SecretProvider; per-repository tokens]).
+- **Automated by:** Partly automated: `dagster/app/tests/test_git_api_factory.py` (`test_the_token_is_read_from_the_repository_secret`) (`test_a_refused_token_is_minted_again_by_asking_the_backend_again`). A live rotation is not tested.
 - [ ] Pass
 - [ ] Fail — notes:
 

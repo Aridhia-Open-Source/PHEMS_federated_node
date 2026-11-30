@@ -16,9 +16,9 @@ OAUTH_STATE = "fncli"
 class GiteaAdminClient(GiteaClient):
     """Gitea's API as the admin user, which authenticates with its password rather than with an access token."""
 
-    def __init__(self, base_uri: str, username: str, password: str, session=None):
-        super().__init__(base_uri, session=session)
-        self._session.auth = (username, password)
+    def __init__(self, base_uri: str, username: str, password: str):
+        super().__init__(base_uri)
+        self.auth = (username, password)
 
 
 class HiddenInputs(HTMLParser):

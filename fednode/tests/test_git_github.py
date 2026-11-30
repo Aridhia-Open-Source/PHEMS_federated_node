@@ -1,5 +1,6 @@
 import base64
-from unittest.mock import MagicMock
+from datetime import datetime, timedelta, timezone
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -24,26 +25,33 @@ def client():
 
 @pytest.fixture
 def api(client):
-    github = GitHubClient(GH_API_BASE_URL, "abc", session=MagicMock())
+    github = GitHubClient(GH_API_BASE_URL)
     github.request = client.request
     return github
 
 
 class TestGitHubClient:
     def test_sends_the_github_accept_header(self):
-        session = MagicMock()
+        assert GitHubClient(GH_API_BASE_URL).headers["Accept"] == "application/vnd.github+json"
 
-        GitHubClient(GH_API_BASE_URL, "abc", session=session)
+    def test_requests_go_to_the_base_url_of_the_api(self):
+        client = GitHubClient("https://github.example.com/api/v3/")
 
-        session.headers.update.assert_any_call({"Accept": "application/vnd.github+json"})
+        with patch("requests.Session.request", return_value=response({"default_branch": "main"})) as request:
+            client.get_default_branch("org/repo")
 
-    def test_sends_the_bearer_token_to_the_base_uri(self):
-        session = MagicMock()
+        assert client.base_url == "https://github.example.com/api/v3"
+        assert request.call_args.args == ("GET", "https://github.example.com/api/v3/repos/org/repo")
 
-        client = GitHubClient("https://github.example.com/api/v3", "abc", session=session)
+    def test_sends_the_minted_bearer_token_with_each_request(self):
+        mint = MagicMock(return_value=("abc", datetime.now(tz=timezone.utc) + timedelta(hours=1)))
+        client = GitHubClient("https://github.example.com/api/v3", mint)
 
-        session.headers.update.assert_any_call({"Authorization": "Bearer abc"})
-        assert client._base_uri == "https://github.example.com/api/v3"
+        with patch("requests.Session.request", return_value=response({"default_branch": "main"})) as request:
+            client.get_default_branch("org/repo")
+
+        assert request.call_args.kwargs["headers"] == {"Authorization": "Bearer abc"}
+        assert "Authorization" not in client.headers
 
 
 class TestPullRequests:

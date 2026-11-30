@@ -210,6 +210,15 @@ def v1_mock(mocker):
 
 
 @fixture(autouse=True)
+def git_sessions(mocker):
+    """
+    The API keeps one git session per repository and permission (app.helpers.git) for the life of the process, with the
+    token it holds. The test database starts its ids over, so a session one test made must not serve the next.
+    """
+    mocker.patch.dict("app.helpers.git._sessions", clear=True)
+
+
+@fixture(autouse=True)
 def run_resources_deletes(mocker, k8s_config):
     """
     What a task reaching SUCCESS, FAILED or CANCELED deletes in the tasks namespace (its run's Secret and
@@ -623,7 +632,7 @@ def mock_kc_client(mocker, basic_user):
             'app.routers.auth_api.user_tokens', return_value={"token": "access", "refresh_token": "refresh"}
         ),
         # TODO(DAR): the datasets_api Keycloak mock went with the DAR code in that module
-        "users_api_kc": mocker.patch('app.routers.globals.users_api.Keycloak', return_value=Mock(
+        "users_api_kc": mocker.patch('app.routers.globals.users_api.get_keycloak', return_value=Mock(
             get_token=Mock(return_value={"access_token": "token"}),
             get_admin_token=Mock(return_value={"access_token": "admin_token"}),
             get_user_by_email=Mock(return_value=basic_user),

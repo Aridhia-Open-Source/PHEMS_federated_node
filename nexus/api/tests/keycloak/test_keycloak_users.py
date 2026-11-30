@@ -3,10 +3,8 @@ import responses
 from responses import matchers
 import urllib.parse
 
-from fednode.clients.keycloak import KeycloakError
-from app.helpers.exceptions import AuthenticationError
-from app.clients.keycloak import Keycloak
-from tests.helpers.keycloak import URLS
+from fednode.clients.keycloak import KeycloakAuthenticationError, KeycloakError
+from tests.helpers.keycloak import URLS, new_keycloak
 from tests.keycloak.test_keycloak_helper import TestKeycloakMixin
 
 
@@ -28,7 +26,7 @@ class TestKeycloakUsers(TestKeycloakMixin):
         """
         Test that the user is created properly
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         expected_out = self.get_new_user_api_resp()
         keycloak_login_request_mock.add(
             responses.GET,
@@ -45,7 +43,7 @@ class TestKeycloakUsers(TestKeycloakMixin):
         """
         Test that the user is created properly
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         expected_out = self.get_new_user_api_resp()
         keycloak_login_request_mock.add(
             responses.GET,
@@ -64,7 +62,7 @@ class TestKeycloakUsers(TestKeycloakMixin):
         """
         Test that the user is fetched by the username
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         expected_out = self.get_new_user_api_resp()
         keycloak_login_request_mock.add(
             responses.GET,
@@ -82,7 +80,7 @@ class TestKeycloakUsers(TestKeycloakMixin):
         """
         Test that the user is fetched with their email
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         expected_out = self.get_new_user_api_resp()
         keycloak_login_request_mock.add(
             responses.GET,
@@ -108,7 +106,7 @@ class TestKeycloakUsers(TestKeycloakMixin):
         Test that the proper exception is raised when the
         keycloak API returns != 200 on getting a user by its username
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         keycloak_login_request_mock.add(
             responses.GET,
             URLS["user"],
@@ -126,7 +124,7 @@ class TestKeycloakUsers(TestKeycloakMixin):
         """
         Test that the user is created
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         user_list = self.get_new_user_api_resp()
 
         keycloak_login_request_mock.add(
@@ -164,7 +162,7 @@ class TestKeycloakUsers(TestKeycloakMixin):
         Test that the proper exception is raised when the
         keycloak API returns != 200 on creating a new user
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         keycloak_login_request_mock.add(
             responses.GET,
             URLS["roles"] + "/Users",
@@ -188,7 +186,7 @@ class TestKeycloakUsers(TestKeycloakMixin):
         Simple test to make sure keycloak.get_user_role
         behaves as expected
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         keycloak_login_request_mock.add(
             responses.GET,
             URLS["user_role"] % self.user_id,
@@ -206,7 +204,7 @@ class TestKeycloakUsers(TestKeycloakMixin):
         Simple test to make sure keycloak.get_user_role
         handles failures as expected
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         keycloak_login_request_mock.add(
             responses.GET,
             URLS["user_role"] % self.user_id,
@@ -225,7 +223,7 @@ class TestKeycloakUsers(TestKeycloakMixin):
         behaves as expected. It returns none, so we expect no
         exceptions to be raised
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         keycloak_login_request_mock.add(
             responses.POST,
             f"{URLS["roles"]}/Users",
@@ -246,7 +244,7 @@ class TestKeycloakUsers(TestKeycloakMixin):
         Simple test to make sure keycloak.assign_role_to_user
         handles failures as expected
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         keycloak_login_request_mock.add(
             responses.POST,
             f"{URLS["roles"]}/Users",
@@ -269,7 +267,7 @@ class TestKeycloakUsers(TestKeycloakMixin):
         Simple test to make sure keycloak.reset_user_pass
         behaves as expected. Nothing is returned
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         keycloak_login_request_mock.add(
             responses.POST,
             URLS["get_token"],
@@ -301,7 +299,7 @@ class TestKeycloakUsers(TestKeycloakMixin):
         Simple test to make sure keycloak.reset_user_pass
         handles failures as expected
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         keycloak_login_request_mock.add(
             responses.POST,
             URLS["get_token"],
@@ -319,9 +317,10 @@ class TestKeycloakUsers(TestKeycloakMixin):
             ],
             status=401
         )
-        with pytest.raises(AuthenticationError) as exc:
+        with pytest.raises(KeycloakAuthenticationError) as exc:
             kc_client.reset_user_pass(self.user_id, self.email, "pass", "new_pas")
         assert exc.value.description == 'Incorrect credentials'
+        assert exc.value.code == 401
 
     def test_reset_user_pass_fails(
             self, keycloak_login_request_mock
@@ -330,7 +329,7 @@ class TestKeycloakUsers(TestKeycloakMixin):
         Simple test to make sure keycloak.reset_user_pass
         handles failures as expected
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         keycloak_login_request_mock.add(
             responses.POST,
             URLS["get_token"],

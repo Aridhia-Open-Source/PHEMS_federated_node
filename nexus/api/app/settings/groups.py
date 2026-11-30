@@ -46,7 +46,6 @@ class KeycloakSettings(shared.KeycloakSettings):
     client: str = "global"
     service_user: str = "fn-service"
     secrets_path: str = "/etc/secrets/kc"
-    token_cache_ttl: int = 0
     login_attempts: int = 3
     login_backoff: float = 1.5
 

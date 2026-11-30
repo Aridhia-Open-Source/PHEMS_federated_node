@@ -1,9 +1,11 @@
 import logging
 import time
+from collections.abc import Callable
 
 from requests import Response
 
 from fednode.clients.keycloak.login import KeycloakLogin
+from fednode.clients.keycloak.session import KeycloakSession
 from fednode.http import ClientError
 from settings import settings
 
@@ -44,32 +46,14 @@ def is_response_good(response:Response) -> None:
         exit(1)
 
 
-def login(kc_url: str, kc_user: str, kc_pass: str, realm: str = "master",
-          expected_to_fail: bool = False) -> str:
+def admin_session(realm: str, user: str, password: Callable[[], str]) -> KeycloakSession:
     """
-    Common login function. Returns the access_token, or None on failure.
+    The admin-cli session of `user` on `realm`, one login attempt, no retry. `password` is a reader, so a rotated
+    credential is read at the next login.
 
-    The realm is a parameter because the platform's service account (fn-service) lives in the
-    FederatedNode realm, not master. Authenticating there gives it admin-API access scoped to that
-    one realm, which is the whole point: it never needs master-realm privileges, so a compromise
-    cannot reach the Keycloak server configuration or any other realm.
+    The realm is a parameter because the platform's service account (fn-service) lives in the FederatedNode realm,
+    not master. Authenticating there gives it admin-API access scoped to that one realm, which is the whole point: it
+    never needs master-realm privileges, so a compromise cannot reach the Keycloak server configuration or any other
+    realm.
     """
-    logger.info(f"Logging in as '{kc_user}' against the {realm} realm...")
-    response = KeycloakLogin(kc_url, realm).password_grant('admin-cli', kc_user, kc_pass)
-    if not response.ok:
-        if expected_to_fail:
-            # A failure here is a normal, expected outcome (see authenticate): on a first install
-            # the service account does not exist yet, and after a credential rotation its stored
-            # password no longer matches. Logging it as an error would send operators chasing a
-            # non-problem.
-            logger.info(f"Could not log in as '{kc_user}' ({response.status_code})")
-        elif kc_user == settings.kc_bootstrap_admin_username:
-            logger.error("Error while logging in with bootstrap user. Most likely due to the keycloak pods not having " \
-            "created one yet as part of init containers. This daemonset will retry. " \
-            "If you can't login still, restart the keycloak statefulset")
-        else:
-            logger.error(response.json())
-        return
-
-    logger.info("Successful")
-    return response.json()["access_token"]
+    return KeycloakSession(settings.keycloak_url, realm, "admin-cli", user, password)

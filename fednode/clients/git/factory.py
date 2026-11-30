@@ -6,18 +6,17 @@ A repository's secret holds its provider's own credential (the client's CREDENTI
 OAuth2 application), which is exchanged for a token, or a static TOKEN, used as it is. The provider's own
 credential wins over a TOKEN left beside it.
 """
-from collections.abc import Iterable
-from datetime import datetime, timedelta, timezone
+from collections.abc import Callable, Iterable
+from datetime import datetime
 
 from fednode.clients.git.gitea import GiteaClient
 from fednode.clients.git.github import GitHubClient
 from fednode.clients.git.provider import GitProvider, MintedToken, Permission
 from fednode.http import DEFAULT_TIMEOUT
+from fednode.tokens import TokenStore
 
 CLIENTS: dict[str, type[GitProvider]] = {"github": GitHubClient, "gitea": GiteaClient}
 STATIC_KEYS = frozenset({"TOKEN"})
-# A static token does not expire; its expires_at says an hour so that callers ask again, as they do for a minted one
-STATIC_LIFETIME = timedelta(hours=1)
 
 
 class MissingCredential(Exception):
@@ -31,10 +30,17 @@ def client_class(provider_type: str) -> type[GitProvider]:
 
 
 def build_client(
-    provider_type: str, api_uri: str, token: str, timeout: tuple[float, float] = DEFAULT_TIMEOUT
+    provider_type: str,
+    api_uri: str,
+    mint: Callable[[], tuple[str, datetime | None]] | None = None,
+    timeout: tuple[float, float] = DEFAULT_TIMEOUT,
+    store: TokenStore | None = None,
 ) -> GitProvider:
-    """The API client of a provider of this type, authenticated with the token."""
-    return client_class(provider_type)(api_uri, token, timeout=timeout)
+    """
+    The API client of a provider of this type, authenticated with the token `mint` gives and its expiry (none without
+    it), held in the store.
+    """
+    return client_class(provider_type)(api_uri, mint, timeout=timeout, store=store)
 
 
 def credential_of(provider_type: str, keys: Iterable[str]) -> frozenset[str]:
@@ -59,7 +65,10 @@ def missing_credential_keys(keys: Iterable[str]) -> set[str]:
 def mint_token(
     provider_type: str, uri: str, api_uri: str, repo_path: str, credentials: dict[str, str], permission: Permission
 ) -> MintedToken:
-    """A token for the repository with the permission, from the credential in its secret's values."""
+    """
+    A token for the repository with the permission, from the credential in its secret's values. A static TOKEN is
+    returned as it is, with no expiry: the session that holds it reads the secret again after a while (`provider.STATIC_LIFETIME`).
+    """
     if credential_of(provider_type, credentials) == STATIC_KEYS:
-        return MintedToken(credentials["TOKEN"], datetime.now(tz=timezone.utc) + STATIC_LIFETIME)
+        return MintedToken(credentials["TOKEN"], None)
     return client_class(provider_type).mint_token(uri, api_uri, repo_path, credentials, permission)

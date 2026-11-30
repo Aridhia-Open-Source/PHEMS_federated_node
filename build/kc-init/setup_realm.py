@@ -9,9 +9,11 @@ from kubernetes import config
 from kubernetes.watch import Watch
 from kubernetes.client.exceptions import ApiException
 
+from fednode.clients.keycloak import KeycloakAuthenticationError
+from fednode.clients.keycloak.session import KeycloakSession
 from fednode.clients.kubernetes.client import KubernetesClient
 
-from common import login, health_check
+from common import admin_session, health_check
 from realm import RealmSetup
 from settings import settings
 
@@ -29,37 +31,48 @@ def init_k8s():
         exit(0)
 
 
-def authenticate():
+def authenticate() -> tuple[KeycloakSession, bool]:
     """
-    Get an admin token, returning (token, used_bootstrap).
+    Get a signed-in admin session, returning (session, used_bootstrap); exits when neither account can sign in.
 
     Order matters. The durable service account is tried FIRST, and this is the change that makes
     realm migrations work at all.
 
     """
     if settings.keycloak_service_password:
-        token = login(
-            settings.keycloak_url,
-            settings.keycloak_service_user,
-            settings.keycloak_service_password,
-            realm=settings.keycloak_realm,
+        logger.info(f"Logging in as '{settings.keycloak_service_user}' against the {settings.keycloak_realm} realm...")
+        session = admin_session(
+            settings.keycloak_realm, settings.keycloak_service_user, lambda: settings.keycloak_service_password
+        )
+        try:
+            session.refresh_tokens()
+            return session, False
+        except KeycloakAuthenticationError:
             # Expected on a first install (the account does not exist yet) and immediately after a
             # credential rotation (its stored password is now stale), so it must not log as an error.
-            expected_to_fail=True
-        )
-        if token:
-            return token, False
-        logger.info("Service account unavailable, falling back to the bootstrap user")
+            logger.info("Service account unavailable, falling back to the bootstrap user")
 
     # The bootstrap user is a master-realm admin, so it can do the things fn-service deliberately
     # cannot: create the master admin account and repair fn-service's own password.
-    token = login(
-        settings.keycloak_url,
-        settings.kc_bootstrap_admin_username,
-        settings.kc_bootstrap_admin_password,
-        realm="master"
+    session = bootstrap_session()
+    try:
+        session.refresh_tokens()
+    except KeycloakAuthenticationError:
+        logger.error(
+            "Could not authenticate with either the service account or the bootstrap user. "
+            "The bootstrap user only exists just after a Keycloak pod start, so if the service "
+            "account's password no longer matches Keycloak, recover with: "
+            "kubectl rollout restart statefulset/keycloak -n %s",
+            settings.keycloak_namespace or "<keycloak namespace>"
+        )
+        exit(1)
+    return session, True
+
+
+def bootstrap_session() -> KeycloakSession:
+    return admin_session(
+        "master", settings.kc_bootstrap_admin_username, lambda: settings.kc_bootstrap_admin_password
     )
-    return token, True
 
 
 def sweep_bootstrap_users():
@@ -72,41 +85,26 @@ def sweep_bootstrap_users():
     cannot delete a master-realm user - left alone, the account survives indefinitely as a full
     master admin whose password is readable from the kc-secrets Secret.
 
-    Hence a login of its own rather than reusing the run's token: it is the only credential that
+    Hence a login of its own rather than reusing the run's session: it is the only credential that
     can do this, and on the fn-service path we do not have it. Failure means no bootstrap user
     exists, which is the steady state and the outcome being aimed at anyway.
     """
-    token = login(
-        settings.keycloak_url,
-        settings.kc_bootstrap_admin_username,
-        settings.kc_bootstrap_admin_password,
-        realm="master",
-        # The expected outcome: no bootstrap user exists, which is what we want.
-        expected_to_fail=True
-    )
-    if not token:
+    session = bootstrap_session()
+    try:
+        session.refresh_tokens()
+    except KeycloakAuthenticationError:
         logger.info("No bootstrap user to clean up")
         return
 
     logger.info("Bootstrap user recreated by a Keycloak restart, cleaning it up")
-    RealmSetup(token).delete_bootstrap_users()
+    RealmSetup(session).delete_bootstrap_users()
 
 
 def setup_keycloak():
     logger.info("Setting up Keycloak")
 
-    admin_token, used_bootstrap = authenticate()
-    if not admin_token:
-        logger.error(
-            "Could not authenticate with either the service account or the bootstrap user. "
-            "The bootstrap user only exists just after a Keycloak pod start, so if the service "
-            "account's password no longer matches Keycloak, recover with: "
-            "kubectl rollout restart statefulset/keycloak -n %s",
-            settings.keycloak_namespace or "<keycloak namespace>"
-        )
-        return
-
-    realm = RealmSetup(admin_token)
+    session, used_bootstrap = authenticate()
+    realm = RealmSetup(session)
     if used_bootstrap:
         realm.bootstrap_platform_accounts()
 

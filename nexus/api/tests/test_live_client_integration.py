@@ -17,6 +17,8 @@ from pathlib import Path
 import pytest
 import requests
 
+from fednode.http import BackendSession
+
 from tests.conftest import SYSTEM_TOKEN
 
 REPO_ROOT = next(
@@ -82,25 +84,26 @@ def live_url(client, k8s_client, mock_connection_checks, responses):
         thread.join(timeout=5)
 
 
+def signed_in(live_url: str, username: str, token: str) -> BackendSession:
+    """The session of an account on the app that holds the token it is given, rather than signing in for one."""
+    session = BackendSession(live_url, username, lambda: "pw")
+    session.hold_token(token)
+    return session
+
+
 @pytest.fixture
 def api(live_url):
-    adapter = _utils.BackendAdapter(live_url, "dagster", "pw")
-    adapter.access_token = SYSTEM_TOKEN
-    return FnBackendAPI(_utils.BackendSession(adapter))
+    return FnBackendAPI(signed_in(live_url, "dagster", SYSTEM_TOKEN))
 
 
 @pytest.fixture
 def admin_api(live_url, login_admin):
-    adapter = _utils.BackendAdapter(live_url, "admin", "pw")
-    adapter.access_token = login_admin
-    return FnBackendAPI(_utils.BackendSession(adapter))
+    return FnBackendAPI(signed_in(live_url, "admin", login_admin))
 
 
 @pytest.fixture
 def dagster_api(live_url):
-    adapter = _utils.BackendAdapter(live_url, "dagster", "pw")
-    adapter.access_token = SYSTEM_TOKEN
-    return DagsterBackendAPI(_utils.BackendSession(adapter))
+    return DagsterBackendAPI(signed_in(live_url, "dagster", SYSTEM_TOKEN))
 
 
 @pytest.fixture

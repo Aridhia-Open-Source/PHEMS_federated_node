@@ -1,21 +1,22 @@
 """
-The platform's Keycloak rules on one realm, moved from nexus-api (ADR 0039): service-account login with a token cache,
-user logins, roles and users.
+The platform's Keycloak rules on one realm, moved from nexus-api (ADR 0039): user logins, roles and users, on the
+service account's session.
 
-What the service owns comes in through `KeycloakConfig`: the address, the service account, the credential readers (read
-on every call, so a rotated secret is picked up without a restart) and the error a refused login is raised as.
+What the service owns comes in through its `KeycloakSettings`: the address, the service account, and where its
+credentials are read from (on every call, so a rotated secret is picked up without a restart). A service builds its
+service account's session once (`service_session`) and keeps it: the token is shared by every request.
 """
 import logging
 import random
 import re
 import string
-import time
-from collections.abc import Callable
-from dataclasses import dataclass
+from pathlib import Path
 
-from fednode.clients.keycloak import KeycloakError
+from fednode.clients.keycloak import KeycloakAuthenticationError, KeycloakError
 from fednode.clients.keycloak.admin import KeycloakAdmin
 from fednode.clients.keycloak.login import KeycloakLogin
+from fednode.clients.keycloak.session import KeycloakSession
+from fednode.settings import KeycloakSettings
 
 logger = logging.getLogger('keycloak_helper')
 logger.setLevel(logging.INFO)
@@ -23,83 +24,75 @@ logger.setLevel(logging.INFO)
 PASS_GENERATOR_SET = string.ascii_letters + string.digits + "!$@#.-_"
 
 
-@dataclass(frozen=True)
-class KeycloakConfig:
-    url: str
-    realm: str
-    # The platform's own client (`global`): user logins.
-    client: str
-    # The platform's service account. Holds realm-management's realm-admin in the node's realm and no node role
-    # (ADR 0036): it manages Keycloak users and groups and never calls nexus-api.
-    service_user: str
-    # Credential readers, called on every use so a rotation reaches the process without a restart.
-    client_secret: Callable[[], str]
-    service_password: Callable[[], str]
-    # A refused login is raised as this (the service's 401).
-    authentication_error: type[Exception]
-    # How long a service-account token may be reused, in seconds. 0 disables caching.
-    token_cache_ttl: int
-    # Service-account login retries across a credential rotation, and the wait between them in seconds.
-    service_login_attempts: int
-    service_login_backoff: float
+def read_secret(settings: KeycloakSettings, name: str, fallback: str | None) -> str:
+    """
+    Read a credential, preferring the mounted file over the settings value.
+
+    kc-secrets is mounted as a directory (see the chart's kcSecretsMountPath helper) rather than injected via envFrom,
+    so that a credential rotation reaches this process without a restart.
+
+    Kubernetes refreshes a mounted secret within roughly two minutes, and only when it is mounted as
+    a directory; a `subPath` mount is never updated. Reads are from tmpfs, so doing this per call is
+    cheap.
+
+    Local runs may supply a fallback; a missing credential or an unreadable file is an error.
+    """
+    path = Path(settings.secrets_path) / name
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        if fallback is None:
+            raise KeycloakError(f"Credential {name} is neither mounted at {path} nor set in the environment") from None
+        return fallback
 
 
-# Keyed by the credential itself, so a rotated password can never hit a token minted with the old
-# one -- the key simply stops matching.
-_token_cache: dict = {}
+def client_secret(settings: KeycloakSettings) -> str:
+    """The `global` client secret."""
+    return read_secret(settings, "KEYCLOAK_SECRET", settings.secret)
 
 
-def clear_token_cache():
-    """Drop any cached service-account tokens. Used by tests and after a failed authentication."""
-    _token_cache.clear()
+def service_password(settings: KeycloakSettings) -> str:
+    return read_secret(settings, "KEYCLOAK_SERVICE_PASSWORD", settings.service_password)
 
 
-def _cached_token(cache_key: tuple, ttl: int):
-    if ttl <= 0:
-        return None
-    entry = _token_cache.get(cache_key)
-    if entry and entry["expires_at"] > time.monotonic():
-        return entry["token"]
-    return None
+def service_session(settings: KeycloakSettings) -> KeycloakSession:
+    """
+    The platform's service account (realm-admin in the node's realm, ADR 0036) on the node's realm, signing in with
+    the password read at each login.
+    """
+    return KeycloakSession(
+        settings.url,
+        settings.realm,
+        "admin-cli",
+        settings.service_user,
+        lambda: service_password(settings),
+        login_attempts=settings.login_attempts,
+        login_backoff=settings.login_backoff,
+    )
 
 
-def _store_token(cache_key: tuple, token: str, ttl: int):
-    if ttl > 0:
-        _token_cache[cache_key] = {
-            "token": token,
-            "expires_at": time.monotonic() + ttl,
-        }
-
-
-def user_tokens(config: KeycloakConfig, **grant) -> dict:
+def user_tokens(settings: KeycloakSettings, **grant) -> dict:
     """
     A password or refresh_token grant for the platform's client, without the admin calls Keycloak() makes:
     {"token": <access token>, "refresh_token": ...}. Clients send the access token (ADR 0035).
     """
-    response = KeycloakLogin(config.url, config.realm).token(
-        {"client_id": config.client, "client_secret": config.client_secret(), **grant}
+    response = KeycloakLogin(settings.url, settings.realm).token(
+        {"client_id": settings.client, "client_secret": client_secret(settings), **grant}
     )
-    if not response.ok:
-        logger.info(response.text)
-        if re.match("Account is not fully set up", response.json().get("error_description", "")):
-            raise config.authentication_error("Temporary password must be changed before logging in")
-        raise config.authentication_error("Failed to login")
-    body = response.json()
+    body = KeycloakSession.token_body(response)
     return {"token": body["access_token"], "refresh_token": body["refresh_token"]}
 
 
 class Keycloak:
     """
-    The platform's Keycloak rules: users and roles, and what a refused answer means. The
-    calls are fednode's (`KeycloakLogin` for tokens, `KeycloakAdmin` for the admin API, ADR 0039); an answer that is
-    not ok is turned into the service's errors here (`KeycloakConfig`).
+    The platform's Keycloak rules: users and roles, and what a refused answer means. The calls are fednode's (the
+    service account's `KeycloakSession` it is given, `KeycloakAdmin` for the admin API, ADR 0039); an answer that is
+    not ok is turned into the service's errors here. A user's own login gets a session of its own for the call.
     """
-    def __init__(self, config: KeycloakConfig, client='global') -> None:
-        self._config = config
+    def __init__(self, session: KeycloakSession, client='global') -> None:
+        self.session = session
         self.client_name = client
-        self.login = KeycloakLogin(self._config.url, self._config.realm)
-        self.admin_token = self.get_admin_token()
-        self.admin = KeycloakAdmin(self._config.url, self._config.realm, self.admin_token)
+        self.admin = KeycloakAdmin(session, session.realm)
         self.client_id = self.get_client_id()
         self.client_secret = self._get_client_secret()
 
@@ -135,73 +128,16 @@ class Keycloak:
             return the whole response object, otherwise it will raise exceptions
             on status code != 200
         """
-        logger.info("%s) get_token", self.client_name)
-        response_auth = self.login.password_grant(self.client_name, username, password, self.client_secret)
+        user = KeycloakSession(
+            self.session.base_url, self.session.realm, self.client_name,
+            username, lambda: password, lambda: self.client_secret
+        )
+        response_auth = user.grant()
 
         if not raise_on_temp_pass:
             return response_auth
 
-        return self._token_from(response_auth, token_type)
-
-    def _token_from(self, response_auth, token_type:str) -> str:
-        """
-        The token of a login answer, or the error it means
-        """
-        if not response_auth.ok:
-            logger.info(response_auth.content.decode())
-
-            if re.match("Account is not fully set up", response_auth.json().get("error_description")):
-                raise self._config.authentication_error("Temporary password must be changed before logging in")
-
-            raise self._config.authentication_error("Failed to login")
-        return response_auth.json()[token_type]
-
-    def _service_login(self, cache_name: str, client_id: str, client_secret=None) -> str:
-        """
-        Authenticate as the service account, tolerating a credential rotation in progress.
-
-        Credentials are re-read from disk on every attempt (client_secret is a callable for exactly
-        that reason), so a retry picks up a value that has just been synced into the pod rather than
-        replaying the stale one. Keycloak has no dual-password concept, so unlike the client secret
-        there is no grace period to fall back on -- retrying across the cutover instant is the only
-        mitigation available.
-        """
-        def read_credentials():
-            return self._config.service_password(), client_secret() if client_secret else None
-
-        password, secret = read_credentials()
-        cached = _cached_token((cache_name, password, secret), self._config.token_cache_ttl)
-        if cached:
-            return cached
-
-        last_error = None
-        for attempt in range(1, self._config.service_login_attempts + 1):
-            # Read per attempt so the credential is genuinely re-read from the mounted file.
-            password, secret = read_credentials()
-            try:
-                logger.info("%s) get_token", self.client_name)
-                token = self._token_from(
-                    self.login.password_grant(client_id, self._config.service_user, password, secret), 'access_token'
-                )
-                _store_token((cache_name, password, secret), token, self._config.token_cache_ttl)
-                return token
-            except self._config.authentication_error as exc:
-                last_error = exc
-                clear_token_cache()
-                if attempt < self._config.service_login_attempts:
-                    logger.warning(
-                        "Service account login failed (attempt %s/%s). Retrying in %ss -- a "
-                        "credential rotation may be in progress.",
-                        attempt, self._config.service_login_attempts, self._config.service_login_backoff
-                    )
-                    time.sleep(self._config.service_login_backoff)
-        raise last_error
-
-    def get_admin_token(self) -> str:
-        """
-        Get administrative level token
-        """
-        return self._service_login("admin-cli", 'admin-cli')
+        return user.token_from(response_auth, token_type)
 
     def get_client_id(self, client_name=None) -> str:
         """
@@ -360,7 +296,7 @@ class Keycloak:
         auth_user = self.get_token(username=username, password=old_pass, raise_on_temp_pass=False)
 
         if not re.match("Account is not fully set up", auth_user.json().get("error_description", "")):
-            raise self._config.authentication_error("Incorrect credentials")
+            raise KeycloakAuthenticationError("Incorrect credentials")
 
         res_pass_resp = self.admin.reset_password(user_id, {
             "type": "password",

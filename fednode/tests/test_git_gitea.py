@@ -1,5 +1,6 @@
 import base64
-from unittest.mock import MagicMock
+from datetime import datetime, timedelta, timezone
+from unittest.mock import MagicMock, patch
 
 import pytest
 import requests
@@ -27,19 +28,30 @@ def client():
 
 @pytest.fixture
 def api(client):
-    gitea = GiteaClient("http://gitea:3000/api/v1", "abc", session=MagicMock())
+    gitea = GiteaClient("http://gitea:3000/api/v1")
     gitea.request = client.request
     return gitea
 
 
 class TestGiteaClient:
-    def test_sends_the_bearer_token_to_the_base_uri(self):
-        session = MagicMock()
+    def test_requests_go_to_the_base_url_of_the_api(self):
+        client = GiteaClient("http://gitea:3000/api/v1/")
 
-        client = GiteaClient("http://gitea:3000/api/v1/", "abc", session=session)
+        with patch("requests.Session.request", return_value=response({"default_branch": "main"})) as request:
+            client.get_default_branch("org/repo")
 
-        session.headers.update.assert_called_with({"Authorization": "Bearer abc"})
-        assert client._base_uri == "http://gitea:3000/api/v1"
+        assert client.base_url == "http://gitea:3000/api/v1"
+        assert request.call_args.args == ("GET", "http://gitea:3000/api/v1/repos/org/repo")
+
+    def test_sends_the_minted_bearer_token_with_each_request(self):
+        mint = MagicMock(return_value=("abc", datetime.now(tz=timezone.utc) + timedelta(hours=1)))
+        client = GiteaClient("http://gitea:3000/api/v1/", mint)
+
+        with patch("requests.Session.request", return_value=response({"default_branch": "main"})) as request:
+            client.get_default_branch("org/repo")
+
+        assert request.call_args.kwargs["headers"] == {"Authorization": "Bearer abc"}
+        assert "Authorization" not in client.headers
 
 
 class TestPulls:

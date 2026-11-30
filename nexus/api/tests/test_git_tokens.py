@@ -1,6 +1,7 @@
 """
-Short-lived git tokens (ADR 0023): the three token sources with the provider's HTTP mocked, the cache in the
-repository's secret and its five-minute window, the secret patch that writes only the changed keys, and
+Short-lived git tokens (ADR 0023, ADR 0039): the three token sources with the provider's HTTP mocked, the token kept
+in the repository's secret and its five-minute window, the secret patches that write only the changed keys, the
+session the process keeps per repository and permission (app.helpers.git), and
 POST /global/repositories/{triggers,results}/<id>/token with each of its refusals. The Kubernetes secret is
 k8s_client's read mock; a refusal runs with no HTTP mocked, so any call to a provider fails the test.
 """
@@ -20,10 +21,12 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from kubernetes.client.exceptions import ApiException
 
 from app.database.base_model import db
+from fednode.clients.git.github import GitHubClient
+from fednode.clients.git.provider import STATIC_LIFETIME
 from fednode.http import ClientError
 
 from app.helpers.exceptions import InvalidRequest
-from app.helpers.git import mint_token
+from app.helpers.git import provider_session, repository_session, repository_token
 from fednode.clients.kubernetes.client import KubernetesClient
 from app.models.git_provider import GitProvider
 from app.models.project_results_repository import ProjectResultsRepository
@@ -66,12 +69,18 @@ def github_answer(token="ghs_installation", expires_in=timedelta(hours=1)) -> di
     return {"token": token, "expires_at": (now() + expires_in).strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
+def patch_bodies(k8s_client, secret) -> list[dict]:
+    """The bodies of the patches of the secret, in the order they were made."""
+    patch = k8s_client["patch_namespaced_secret_mock"]
+    assert all(call.args == (secret.key, secret.namespace) for call in patch.call_args_list)
+    return [call.kwargs["body"] for call in patch.call_args_list]
+
+
 def patch_body(k8s_client, secret) -> dict:
     """The body of the one patch of the secret."""
-    patch = k8s_client["patch_namespaced_secret_mock"]
-    patch.assert_called_once()
-    assert patch.call_args.args == (secret.key, secret.namespace)
-    return patch.call_args.kwargs["body"]
+    bodies = patch_bodies(k8s_client, secret)
+    assert len(bodies) == 1
+    return bodies[0]
 
 
 @pytest.fixture
@@ -91,7 +100,7 @@ def test_github_app_mints_a_read_token_for_the_one_repository(k8s_client, global
     answer = github_answer()
     with responses.RequestsMock() as rsps:
         rsps.add(responses.POST, GITHUB_TOKEN_URL, json=answer, status=201)
-        token, expires_at = mint_token(global_secret, global_trigger_repo, "read")
+        token, expires_at = repository_token(global_trigger_repo, "read")
         request = rsps.calls[0].request
 
     assert token == "ghs_installation"
@@ -109,7 +118,7 @@ def test_github_app_mints_a_write_token_for_a_results_repository(k8s_client, glo
     use_secret(k8s_client, **GITHUB_KEYS)
     with responses.RequestsMock() as rsps:
         rsps.add(responses.POST, GITHUB_TOKEN_URL, json=github_answer(), status=201)
-        mint_token(global_secret, global_results_repo, "write")
+        repository_token(global_results_repo, "write")
         request = rsps.calls[0].request
 
     assert json.loads(request.body) == {
@@ -124,7 +133,7 @@ def test_gitea_exchanges_the_refresh_token_and_writes_the_new_one_back(k8s_clien
             "access_token": "gta_access", "token_type": "bearer", "expires_in": 3600, "refresh_token": "new-refresh"
         })
         before = now()
-        token, expires_at = mint_token(global_secret, gitea_repo, "read")
+        token, expires_at = repository_token(gitea_repo, "read")
         form = parse_qs(rsps.calls[0].request.body)
 
     assert token == "gta_access"
@@ -133,33 +142,49 @@ def test_gitea_exchanges_the_refresh_token_and_writes_the_new_one_back(k8s_clien
         "grant_type": ["refresh_token"], "client_id": ["client-id"],
         "client_secret": ["client-secret"], "refresh_token": ["old-refresh"],
     }
-    # The new refresh token and the cache, and not CLIENT_ID or CLIENT_SECRET
-    assert patch_body(k8s_client, global_secret) == {"data": encoded({
-        "REFRESH_TOKEN": "new-refresh", **cache_of(gitea_repo, "read", "gta_access", expires_at),
-    })}
+    # The new refresh token is saved before the token, in a patch of its own: not CLIENT_ID or CLIENT_SECRET
+    assert patch_bodies(k8s_client, global_secret) == [
+        {"data": encoded({"REFRESH_TOKEN": "new-refresh"})},
+        {"data": encoded(cache_of(gitea_repo, "read", "gta_access", expires_at))},
+    ]
 
 
 def test_a_static_token_is_returned_as_it_is_and_never_cached(k8s_client, global_secret, global_trigger_repo):
-    use_secret(k8s_client, TOKEN="static-token", **cache_of(global_trigger_repo, "read", "stale", now() + timedelta(hours=1)))
+    use_secret(k8s_client, TOKEN="static-token")
     with responses.RequestsMock():  # no request is made
-        token, expires_at = mint_token(global_secret, global_trigger_repo, "read")
+        token, expires_at = repository_token(global_trigger_repo, "read")
 
     assert token == "static-token"
-    assert timedelta(minutes=59) < expires_at - now() <= timedelta(hours=1)
+    assert STATIC_LIFETIME - timedelta(minutes=1) < expires_at - now() <= STATIC_LIFETIME
     k8s_client["patch_namespaced_secret_mock"].assert_not_called()
+
+
+def test_a_static_token_is_held_in_memory_for_a_while_and_read_again_after_a_rotation(
+        k8s_client, global_secret, global_trigger_repo):
+    """No expiry of its own, so the session holds it for STATIC_LIFETIME, then reads the secret: nothing is written."""
+    use_secret(k8s_client, TOKEN="static-token")
+    session = repository_session(global_trigger_repo, "read")
+    assert session.access_token == "static-token"
+    assert STATIC_LIFETIME - timedelta(minutes=1) < session.expires_at - now() <= STATIC_LIFETIME
+    k8s_client["patch_namespaced_secret_mock"].assert_not_called()
+
+    use_secret(k8s_client, TOKEN="rotated-token")
+    assert session.access_token == "static-token"  # still inside the lifetime
+    session._expires_at = now() - timedelta(seconds=1)
+    assert session.access_token == "rotated-token"
 
 
 def test_app_keys_win_over_a_static_token_left_in_the_secret(k8s_client, global_secret, global_trigger_repo):
     use_secret(k8s_client, TOKEN="static-token", **GITHUB_KEYS)
     with responses.RequestsMock() as rsps:
         rsps.add(responses.POST, GITHUB_TOKEN_URL, json=github_answer(), status=201)
-        assert mint_token(global_secret, global_trigger_repo, "read")[0] == "ghs_installation"
+        assert repository_token(global_trigger_repo, "read")[0] == "ghs_installation"
 
 
 def test_a_secret_with_no_complete_credential_is_a_409(k8s_client, global_secret, global_trigger_repo):
     use_secret(k8s_client, APP_ID="1", CLIENT_ID="c", REFRESH_TOKEN="r")  # parts of two credentials
     with pytest.raises(InvalidRequest) as refused:
-        mint_token(global_secret, global_trigger_repo, "read")
+        repository_token(global_trigger_repo, "read")
     assert refused.value.code == 409
 
 
@@ -168,7 +193,7 @@ def test_a_provider_that_refuses_is_a_502_and_nothing_is_cached(client, k8s_clie
     with responses.RequestsMock() as rsps:
         rsps.add(responses.POST, GITHUB_TOKEN_URL, json={"message": "Bad credentials"}, status=401)
         with pytest.raises(ClientError, match="Bad credentials"):
-            mint_token(global_secret, global_trigger_repo, "read")
+            repository_token(global_trigger_repo, "read")
     k8s_client["patch_namespaced_secret_mock"].assert_not_called()
 
 
@@ -178,7 +203,7 @@ def test_a_cached_token_is_reused_while_more_than_five_minutes_are_left(k8s_clie
     expires_at = now() + timedelta(minutes=6)
     use_secret(k8s_client, **GITHUB_KEYS, **cache_of(global_trigger_repo, "read", "cached", expires_at))
     with responses.RequestsMock():  # nothing is minted
-        assert mint_token(global_secret, global_trigger_repo, "read") == ("cached", expires_at)
+        assert repository_token(global_trigger_repo, "read") == ("cached", expires_at)
     k8s_client["patch_namespaced_secret_mock"].assert_not_called()
 
 
@@ -188,7 +213,7 @@ def test_a_cached_token_with_five_minutes_or_less_left_is_minted_again(k8s_clien
     answer = github_answer("ghs_fresh")
     with responses.RequestsMock() as rsps:
         rsps.add(responses.POST, GITHUB_TOKEN_URL, json=answer, status=201)
-        token, expires_at = mint_token(global_secret, global_trigger_repo, "read")
+        token, expires_at = repository_token(global_trigger_repo, "read")
 
     assert token == "ghs_fresh"
     assert patch_body(k8s_client, global_secret) == {"data": encoded(cache_of(global_trigger_repo, "read", "ghs_fresh", expires_at))}
@@ -204,7 +229,7 @@ def test_the_cache_is_per_repository_and_permission(k8s_client, global_secret, g
     )
     with responses.RequestsMock() as rsps:
         rsps.add(responses.POST, GITHUB_TOKEN_URL, json=github_answer("ghs_read"), status=201)
-        assert mint_token(global_secret, global_trigger_repo, "read")[0] == "ghs_read"
+        assert repository_token(global_trigger_repo, "read")[0] == "ghs_read"
 
 
 def test_the_patch_writes_only_the_changed_keys(k8s_client, global_secret, global_trigger_repo):
@@ -212,7 +237,7 @@ def test_the_patch_writes_only_the_changed_keys(k8s_client, global_secret, globa
     use_secret(k8s_client, **GITHUB_KEYS, EXTRA="kept")
     with responses.RequestsMock() as rsps:
         rsps.add(responses.POST, GITHUB_TOKEN_URL, json=github_answer(), status=201)
-        mint_token(global_secret, global_trigger_repo, "read")
+        repository_token(global_trigger_repo, "read")
 
     assert set(patch_body(k8s_client, global_secret)["data"]) == {
         f"CACHED_TOKEN_{global_trigger_repo.id}_read", f"CACHED_TOKEN_{global_trigger_repo.id}_read_EXPIRES_AT"
@@ -248,7 +273,7 @@ def test_a_rewritten_credential_is_not_served_the_cached_token_of_the_old_one(k8
         rsps.add(responses.POST, "http://gitea:4000/login/oauth/access_token", json={
             "access_token": "gta_fresh", "token_type": "bearer", "expires_in": 3600, "refresh_token": "next-refresh"
         })
-        token, expires_at = mint_token(global_secret, gitea_repo, "read")
+        token, expires_at = repository_token(gitea_repo, "read")
         form = parse_qs(rsps.calls[0].request.body)
 
     assert token == "gta_fresh"
@@ -257,6 +282,79 @@ def test_a_rewritten_credential_is_not_served_the_cached_token_of_the_old_one(k8
         "CLIENT_ID": "new-id", "CLIENT_SECRET": "new-secret", "REFRESH_TOKEN": "next-refresh",
         **cache_of(gitea_repo, "read", "gta_fresh", expires_at),
     })
+
+
+# ---------------------------------------------------------------- the sessions
+
+def test_a_repository_has_one_session_per_permission_for_the_process(k8s_client, global_secret, global_trigger_repo):
+    read = repository_session(global_trigger_repo, "read")
+    assert isinstance(read, GitHubClient)
+    assert repository_session(global_trigger_repo, "read") is read
+    assert repository_session(global_trigger_repo, "write") is not read
+
+
+def test_a_session_depends_on_where_the_repository_is(k8s_client, global_secret, global_trigger_repo):
+    """A repository moved to another path gets a session of its own, not the token of the old one."""
+    session = repository_session(global_trigger_repo, "read")
+    global_trigger_repo.repo_path = "org/moved"
+    db.session.commit()
+    assert repository_session(global_trigger_repo, "read") is not session
+
+
+def test_a_session_is_not_shared_by_two_repositories_of_one_secret(
+    k8s_client, global_secret, global_trigger_repo, make_trigger_repo
+):
+    other = make_trigger_repo("github.com/org/other")
+    assert repository_session(other, "read") is not repository_session(global_trigger_repo, "read")
+
+
+def test_a_session_serves_its_token_without_reading_the_secret_or_the_provider_again(
+    k8s_client, global_secret, global_trigger_repo
+):
+    use_secret(k8s_client, **GITHUB_KEYS)
+    with responses.RequestsMock() as rsps:
+        rsps.add(responses.POST, GITHUB_TOKEN_URL, json=github_answer("ghs_once"), status=201)
+        first = repository_token(global_trigger_repo, "read")
+        reads = k8s_client["read_namespaced_secret_mock"].call_count
+        assert repository_token(global_trigger_repo, "read") == first
+        assert len(rsps.calls) == 1
+    assert k8s_client["read_namespaced_secret_mock"].call_count == reads
+
+
+def test_a_session_mints_again_when_the_provider_refuses_its_token(k8s_client, global_secret, global_trigger_repo):
+    """The 401 is the session's: it signs in once more, which reads the secret and mints, and sends the call again."""
+    use_secret(k8s_client, **GITHUB_KEYS)
+    session = repository_session(global_trigger_repo, "read")
+    with responses.RequestsMock() as rsps:
+        rsps.add(responses.POST, GITHUB_TOKEN_URL, json=github_answer("ghs_first"), status=201)
+        rsps.add(responses.POST, GITHUB_TOKEN_URL, json=github_answer("ghs_second"), status=201)
+        rsps.add(responses.GET, "https://api.github.com/repos/org/triggers", status=401)
+        rsps.add(responses.GET, "https://api.github.com/repos/org/triggers", json={})
+        assert session.get("repos/org/triggers").status_code == 200
+        sent = [call.request.headers.get("Authorization") for call in rsps.calls if call.request.method == "GET"]
+
+    assert sent == ["Bearer ghs_first", "Bearer ghs_second"]
+
+
+def test_a_session_takes_the_token_another_replica_wrote_to_the_secret(k8s_client, global_secret, global_trigger_repo):
+    expires_at = now() + timedelta(minutes=30)
+    use_secret(k8s_client, **GITHUB_KEYS, **cache_of(global_trigger_repo, "read", "from-the-secret", expires_at))
+    session = repository_session(global_trigger_repo, "read")
+    with responses.RequestsMock():  # nothing is minted
+        assert session.access_token == "from-the-secret"
+    assert session.expires_at == expires_at
+
+
+@pytest.mark.parametrize("provider_type, api_uri", [("github", "https://api.github.com"), ("gitea", "http://gitea:4000/api/v1")])
+def test_a_provider_session_has_no_token_and_is_kept_per_api(provider_type, api_uri):
+    session = provider_session(provider_type, api_uri)
+    assert session.base_url == api_uri
+    assert provider_session(provider_type, api_uri) is session
+    assert provider_session(provider_type, f"{api_uri}/other") is not session
+    with responses.RequestsMock() as rsps:
+        rsps.add(responses.GET, f"{api_uri}/version", json={})
+        session.get("version")
+        assert "Authorization" not in rsps.calls[0].request.headers
 
 
 # ---------------------------------------------------------------- the routes

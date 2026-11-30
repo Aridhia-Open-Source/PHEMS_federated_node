@@ -97,7 +97,7 @@ def flow():
 def test_admin_login(fncli):
     """Revoking is admin only: log in as the first Keycloak user once, here, so a bad login fails with its cause."""
     try:
-        build_admin_backend_api(fncli.config).session.adapter.access_token
+        build_admin_backend_api(fncli.config).session.access_token
     except Exception as error:
         pytest.fail(
             "admin login failed: check the first Keycloak user exists and KEYCLOAK_FIRST_USER_EMAIL in .dev.env "

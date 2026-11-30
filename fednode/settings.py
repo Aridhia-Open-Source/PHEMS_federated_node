@@ -81,7 +81,6 @@ class KeycloakSettings(EnvSettings):
     secrets_path: str | None = None
     secret: str | None = None
     service_password: str | None = None
-    token_cache_ttl: int | None = None
     login_attempts: int | None = None
     login_backoff: float | None = None
 

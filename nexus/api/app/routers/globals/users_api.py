@@ -9,11 +9,10 @@ user-related endpoints:
 from http import HTTPStatus
 
 from fastapi import APIRouter, Depends
-
+from app.clients.keycloak import get_keycloak
 from app.settings import SettingsDep, settings
 from app.dtos.user import NewUserDTO, NewUserRequest, UserDTO
 from app.helpers.exceptions import InvalidRequest, UnauthorizedError
-from app.clients.keycloak import Keycloak
 from app.helpers.wrappers import Caller, get_caller
 from app.models.node_role import NodeRole
 
@@ -30,7 +29,7 @@ def create_user(body: NewUserRequest, settings_dep: SettingsDep, caller: Caller 
         raise UnauthorizedError("Only the SuperUser can create an Administrator")
     data = body.model_dump(exclude_none=True) | {"username": body.username or body.email, "role": str(body.role)}
 
-    kc = Keycloak()
+    kc = get_keycloak()
     if kc.get_user_by_email(email=data["email"]):
         raise InvalidRequest("User already exists")
     user_info = kc.create_user(set_temp_pass=True, **data)
@@ -50,7 +49,7 @@ def get_users_list():
     GET /global/users/ endpoint. This is a simplified version
     of what keycloak returns as a user list.
     """
-    kc = Keycloak()
+    kc = get_keycloak()
     ls_users = kc.list_users()
     return [{
             "username": user["username"],

@@ -2,8 +2,8 @@ import pytest
 from pydantic import ValidationError
 from pathlib import Path
 
-from app.clients.keycloak import read_secret
 from fednode.clients.keycloak import KeycloakError
+from fednode.clients.keycloak.client import read_secret
 from app.settings import Settings, settings
 
 
@@ -30,8 +30,8 @@ def test_dagster_uri_is_required_even_when_not_used(monkeypatch):
 def test_missing_keycloak_credential_is_an_error(monkeypatch, tmp_path):
     monkeypatch.setattr(settings.services.keycloak, "secrets_path", str(tmp_path))
     with pytest.raises(KeycloakError):
-        read_secret("missing", None)
-    assert read_secret("missing", "fallback") == "fallback"
+        read_secret(settings.services.keycloak, "missing", None)
+    assert read_secret(settings.services.keycloak, "missing", "fallback") == "fallback"
 
 
 def test_unreadable_keycloak_credential_does_not_use_fallback(monkeypatch):
@@ -40,4 +40,4 @@ def test_unreadable_keycloak_credential_does_not_use_fallback(monkeypatch):
 
     monkeypatch.setattr(Path, "read_text", unreadable)
     with pytest.raises(PermissionError):
-        read_secret("mounted", "fallback")
+        read_secret(settings.services.keycloak, "mounted", "fallback")

@@ -1,7 +1,7 @@
 """
 The realm setup kc-init runs on every reconcile, on fednode's Keycloak admin client.
 
-One `RealmSetup` per run: it holds the run's admin token, as a client on the node's realm and one on master (the
+One `RealmSetup` per run: it holds the run's admin session, as a client on the node's realm and one on master (the
 operator's console account and the bootstrap users live there). Each step is a method; `setup_realm.py` decides which
 run on which path.
 """
@@ -10,6 +10,7 @@ import logging
 import os
 
 from fednode.clients.keycloak.admin import KeycloakAdmin
+from fednode.clients.keycloak.session import KeycloakSession
 
 from common import BOOTSTRAP_USER_PREFIX, is_response_good
 from migrations import run_migrations
@@ -19,9 +20,9 @@ logger = logging.getLogger('realm_setup')
 
 
 class RealmSetup:
-    def __init__(self, admin_token: str):
-        self.realm = KeycloakAdmin(settings.keycloak_url, settings.keycloak_realm, admin_token)
-        self.master = KeycloakAdmin(settings.keycloak_url, "master", admin_token)
+    def __init__(self, session: KeycloakSession):
+        self.realm = KeycloakAdmin(session, settings.keycloak_realm)
+        self.master = KeycloakAdmin(session, "master")
 
     # Steps
 

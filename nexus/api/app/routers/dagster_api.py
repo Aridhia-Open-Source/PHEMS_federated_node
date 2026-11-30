@@ -7,22 +7,12 @@ dagster endpoints:
 """
 # pylint: disable=no-member
 
-from functools import lru_cache
-
 from fastapi import APIRouter
-from fednode.clients.dagster.client import DagsterClient
-
+from app.clients.dagster import DAGSTER
 from app.dtos.sensor import SensorDTO, SensorsStatusRequest, SensorStatusRequest
 from app.helpers.exceptions import DBRecordNotFoundError
-from app.settings import settings
 
 router = APIRouter(prefix='/dagster', tags=["dagster"])
-
-
-@lru_cache
-def dagster() -> DagsterClient:
-    timeout = (settings.http.connect_timeout, settings.http.read_timeout)
-    return DagsterClient(settings.services.dagster.uri, timeout=timeout)
 
 
 def dto_of(sensors: list[dict]) -> list[SensorDTO]:
@@ -32,7 +22,7 @@ def dto_of(sensors: list[dict]) -> list[SensorDTO]:
 
 def get_sensor(name: str) -> dict:
     """Return one Dagster sensor by name."""
-    sensor = next((s for s in dagster().list_sensors() if s["name"] == name), None)
+    sensor = next((s for s in DAGSTER.list_sensors() if s["name"] == name), None)
     if sensor is None:
         raise DBRecordNotFoundError(f"Sensor {name} not found")
     return sensor
@@ -42,7 +32,7 @@ def apply_status(sensors: list[dict], status: str):
     """Apply a status to sensors that do not already have it."""
     for sensor in sensors:
         if sensor["status"] != status:
-            dagster().set_sensor_status(sensor, status)
+            DAGSTER.set_sensor_status(sensor, status)
 
 
 @router.get('/sensors', response_model=list[SensorDTO])
@@ -50,7 +40,7 @@ def get_sensors():
     """
     GET /dagster/sensors — every sensor with its status and latest tick
     """
-    return dto_of(dagster().list_sensors())
+    return dto_of(DAGSTER.list_sensors())
 
 
 @router.get('/sensors/{name}', response_model=SensorDTO)
@@ -67,13 +57,13 @@ def patch_sensors(req: SensorsStatusRequest):
     PATCH /dagster/sensors — start or stop every sensor, or only those in `names`.
         Unknown names change nothing. Returns every sensor after the change.
     """
-    sensors = dagster().list_sensors()
+    sensors = DAGSTER.list_sensors()
     if req.names is not None:
         unknown = set(req.names) - {s["name"] for s in sensors}
         if unknown:
             raise DBRecordNotFoundError(f"Sensors not found: {', '.join(sorted(unknown))}")
     apply_status([s for s in sensors if req.names is None or s["name"] in req.names], req.status)
-    return dto_of(dagster().list_sensors())
+    return dto_of(DAGSTER.list_sensors())
 
 
 @router.patch('/sensors/{name}', response_model=SensorDTO)

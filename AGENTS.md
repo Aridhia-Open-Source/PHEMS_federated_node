@@ -17,7 +17,7 @@ A short guide for coding agents and new developers. Deeper detail is in the docs
     `app/routers/healthcheck_api.py` (probes and the health roll-ups), `app/routers/dagster_api.py`.
   - `app/health/` - the health checks the healthcheck routes call; `app/helpers/secret_store.py` - picks the secret store (the Kubernetes one is in `fednode/clients/kubernetes/secret_store.py`).
   - `app/dtos/` - Pydantic response DTOs (ADR 0016); `app/models/` - SQLAlchemy models.
-  - `app/clients/` - the Keycloak config, Kubernetes and outbound clients, and token checks; the Dagster client and the Keycloak rules, login and admin calls are `fednode.clients.dagster` and `fednode.clients.keycloak` (`fednode`, ADR 0039).
+  - `app/clients/` - the clients nexus-api builds once and shares (`keycloak.py`: the service account's session and `get_keycloak()`; `dagster.py`; `kubernetes.py`: `get_kubernetes()`, built on first use). The clients themselves, and the Keycloak rules, login and admin calls, are in `fednode.clients.*` (ADR 0039); git sessions per repository are `repository_session` in `app/helpers/git.py`.
   - Pull request storage and fan-out (`PullRequest.store`, `TriggerRepository.ingest`, `ProjectTriggerRepository.create_triggers`), the results directory check (`Project.check_results_dir_not_watched`) and the token checks (`GitRepositoryMixin.require_token_allowed`) are methods of `app/models/`. A task's pinned configuration and launch rules are methods of `app/models/task.py`; a run's Secret and ConfigMap are `app/helpers/run_resources.py`; the task compute checks are `TaskCompute` in `fednode`.
   - `app/rules/` - state rules, ownership, authorization. `app/database/` - the model base, queries, soft delete.
   - `app/helpers/` - errors, request wrappers, git tokens and directory paths (`git.py`) and the env-derived constants and task spec limits in `const.py`.
@@ -29,8 +29,9 @@ A short guide for coding agents and new developers. Deeper detail is in the docs
   - `definitions/sensors/task/` - launcher, run status, reconcile, delivery, results PR sync.
   - `definitions/` - `jobs.py`, `ops.py`, `pipes.py`, `resources.py`, `run_config.py`.
   - `delivery/` - results packaging and git push. The git provider clients are in `fednode/clients/git/`.
-  - `backend.py` - the nexus-api client; `models/` - Dagster-side models of API responses.
+  - `definitions/backend.py` - builds the nexus-api client (`BackendSession`, password read at every login); `models/` - Dagster-side models of API responses.
 - `fednode/` - the shared package (ADR 0039), installed by nexus-api, Dagster and fncli: the clients, transport and settings. Import name `fednode.*`.
+  - `http.py`: `RetryAdapter` is transport only (timeouts, 429 retry). `BaseSession` holds the access token (a `TokenStore` from `tokens.py`: memory, or a Kubernetes Secret), signs in with the subclass's `login()`, and signs in again once on a 401. `KeycloakSession`, `BackendSession` and the git clients are sessions; a service builds one per account or repository and keeps it.
 - `fednode/cli/` - `fncli`, the dev/ops CLI (ADR 0018); commands in `cmds/`, tests in `fednode/tests/cli/` and `fednode/tests/e2e/`.
 - `k8s/federated-node/` - the Helm chart: `templates/`, `values.yaml`, `values.schema.json`, `dev.example.values.yml`, helm-unittest suites in `tests/`.
 - `build/` - images for Keycloak, `kc-init`, an Alpine helper, and the helm-unittest runner.

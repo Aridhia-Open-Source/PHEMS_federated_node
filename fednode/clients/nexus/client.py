@@ -14,7 +14,7 @@ default_logger = logging.getLogger(__name__)
 
 
 class BackendAPI:
-    """Backend API client. All requests auto-refresh tokens on 401/403."""
+    """Backend API client. Its session signs in again on a 401."""
 
     def __init__(self, session: BackendSession, logger=None):
         self.session = session
@@ -26,11 +26,12 @@ class BackendAPI:
         response = self.session.post(
             "/login",
             data={"username": username, "password": password},
+            authenticated=False,
         )
         data = response.json()
         token = data.get("token")
         if token:
-            self.session.adapter.access_token = token
+            self.session.hold_token(token)
         return data
 
     def get_projects(self, **filters: bool) -> list[Project]:

@@ -8,9 +8,12 @@ from http import HTTPStatus
 
 from fastapi import APIRouter, Form, Request
 
+from fednode.clients.keycloak.client import user_tokens
+
+from app.clients.keycloak import get_keycloak
 from app.dtos.user import PasswordResetRequest
 from app.helpers.exceptions import AuthenticationError, InvalidRequest
-from app.clients.keycloak import Keycloak, user_tokens
+from app.settings import settings
 
 router = APIRouter(tags=["auth"])
 
@@ -24,7 +27,7 @@ def login(username: str | None = Form(None), password: str | None = Form(None)) 
     """
     if not username or not password:
         raise InvalidRequest("username and password are required")
-    return user_tokens(grant_type="password", username=username, password=password)
+    return user_tokens(settings.services.keycloak, grant_type="password", username=username, password=password)
 
 
 @router.post("/refresh_token")
@@ -36,7 +39,7 @@ def refresh_token(request: Request) -> dict:
     token = request.headers.get("Authorization", "").removeprefix("Bearer ")
     if not token:
         raise AuthenticationError("Token not provided")
-    return user_tokens(grant_type="refresh_token", refresh_token=token)
+    return user_tokens(settings.services.keycloak, grant_type="refresh_token", refresh_token=token)
 
 
 @router.put('/global/users/reset-password', status_code=HTTPStatus.NO_CONTENT)
@@ -46,7 +49,7 @@ def reset_password(req: PasswordResetRequest):
         API, so we can change the credentials and make sure
         there are no pending action to undertake
     """
-    kc = Keycloak()
+    kc = get_keycloak()
     user = kc.get_user_by_email(email=req.email)
     kc.reset_user_pass(
         user_id=user["id"], username=user["username"],

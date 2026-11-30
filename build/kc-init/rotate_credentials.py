@@ -38,8 +38,9 @@ from datetime import datetime, timezone
 
 from kubernetes.client.exceptions import ApiException
 
+from fednode.clients.keycloak import KeycloakAuthenticationError
 from fednode.clients.kubernetes.client import KubernetesClient
-from common import health_check, login
+from common import admin_session, health_check
 from realm import RealmSetup
 from settings import settings
 
@@ -99,20 +100,19 @@ def main() -> int:
 
     # Authenticate as the service account, never as `admin`: rotation must not depend on a credential
     # the operator owns and may have changed.
-    admin_token = login(
-        settings.keycloak_url,
-        settings.keycloak_service_user,
-        settings.keycloak_service_password,
-        realm=settings.keycloak_realm
+    session = admin_session(
+        settings.keycloak_realm, settings.keycloak_service_user, lambda: settings.keycloak_service_password
     )
-    if not admin_token:
+    try:
+        session.refresh_tokens()
+    except KeycloakAuthenticationError:
         logger.error(
             "Could not authenticate as %s. Rotation aborted -- no credential has been changed.",
             settings.keycloak_service_user
         )
         return 1
 
-    realm = RealmSetup(admin_token)
+    realm = RealmSetup(session)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     failed = False
 

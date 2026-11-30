@@ -4,13 +4,13 @@ import dagster as dg
 from dagster import OpExecutionContext as OpExecCtx, RunStatusSensorContext
 
 from fednode.clients.nexus.client import BackendAPI
+from app.definitions.backend import build_backend_api
 from app.settings import settings
 from app.definitions.jobs import k8s_pipes_job
 from app.definitions.sensors.task import delivery, pull_request_sync
 from app.definitions.sensors.task.launcher import TaskLauncherSensor
 from app.definitions.sensors.task.reconcile import task_reconcile_sensor
 from app.definitions.sensors.task.run_status import TaskRunStatusSensor
-from fednode.http import BackendSession, PasswordFileAdapter
 
 
 @dg.sensor(
@@ -36,17 +36,7 @@ def _record_run_status(context: RunStatusSensorContext):
     if context.dagster_run.tags.get("fn/trigger") != "task":
         return
 
-    backend_config = settings.services.nexus
-    timeout = (settings.http.connect_timeout, settings.http.read_timeout)
-    backend_adapter = PasswordFileAdapter(
-        base_url=backend_config.uri,
-        username=backend_config.user,
-        password_file=backend_config.password_file,
-        timeout=timeout,
-    )
-    backend_session = BackendSession(adapter=backend_adapter)
-    backend_session.timeout = timeout
-    backend_api = BackendAPI(session=backend_session)
+    backend_api = build_backend_api(settings.services.nexus)
 
     TaskRunStatusSensor(context=context, backend_api=backend_api)()
 

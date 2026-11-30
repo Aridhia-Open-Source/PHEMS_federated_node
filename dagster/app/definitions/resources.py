@@ -1,9 +1,11 @@
+from functools import cache
+
 import dagster as dg
 
 from fednode.clients.nexus.client import BackendAPI
-from fednode.http import BackendSession, PasswordFileAdapter
 from app.settings import settings
 from app.settings.groups import NexusSettings
+from app.definitions.backend import build_backend_api
 from app.definitions.sensors.git.base import GitAPIFactory
 
 
@@ -14,18 +16,18 @@ def backend_config() -> NexusSettings:
 
 @dg.resource(required_resource_keys={"backend_config"})
 def backend_api(context) -> BackendAPI:
-    config = context.resources.backend_config
-    timeout = (settings.http.connect_timeout, settings.http.read_timeout)
-    adapter = PasswordFileAdapter(base_url=config.uri, username=config.user, password_file=config.password_file,
-                                  timeout=timeout)
-    session = BackendSession(adapter=adapter)
-    session.timeout = timeout
-    return BackendAPI(session=session)
+    return build_backend_api(context.resources.backend_config)
 
 
-@dg.resource(required_resource_keys={"backend_api"})
-def git_apis(context) -> GitAPIFactory:
-    return GitAPIFactory(context.resources.backend_api)
+@cache
+def shared_git_apis() -> GitAPIFactory:
+    """One factory, so one session per repository, for the life of the process, with a backend client of its own."""
+    return GitAPIFactory(build_backend_api(settings.services.nexus))
+
+
+@dg.resource
+def git_apis() -> GitAPIFactory:
+    return shared_git_apis()
 
 
 RESOURCES = {

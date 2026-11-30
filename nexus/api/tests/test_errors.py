@@ -2,14 +2,14 @@
 import json
 
 import pytest
-from fednode.clients.keycloak import KeycloakError
+from fednode.clients.keycloak import KeycloakAuthenticationError, KeycloakError
 from fednode.clients.kubernetes.client import KubernetesError
 from fednode.clients.kubernetes.names import InvalidName
 
 
 @pytest.fixture
 def dagster(mocker):
-    return mocker.patch("app.routers.dagster_api.dagster").return_value
+    return mocker.patch("app.routers.dagster_api.DAGSTER")
 
 
 def test_a_keycloak_error_keeps_its_code_and_message(client, admin_headers, dagster):
@@ -20,6 +20,12 @@ def test_a_keycloak_error_keeps_its_code_and_message(client, admin_headers, dags
     dagster.list_sensors.side_effect = KeycloakError("Could not find project", 400)
     response = client.get("/dagster/sensors", headers=admin_headers)
     assert (response.status_code, response.json()) == (400, {"error": "Could not find project"})
+
+
+def test_a_refused_keycloak_login_is_a_401_with_the_same_body(client, admin_headers, dagster):
+    dagster.list_sensors.side_effect = KeycloakAuthenticationError("Failed to login")
+    response = client.get("/dagster/sensors", headers=admin_headers)
+    assert (response.status_code, response.json()) == (401, {"error": "Failed to login"})
 
 
 def test_a_kubernetes_error_keeps_the_status_and_causes_of_the_cluster(client, admin_headers, dagster):

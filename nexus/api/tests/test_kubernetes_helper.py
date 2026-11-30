@@ -2,6 +2,7 @@
 Tests for the KubernetesClient helpers that wrap k8s REST API calls.
     - create_secret
     - patch_secret_data
+and for the one client the API builds for the process (app.clients.kubernetes, ADR 0039).
 """
 
 import json
@@ -11,6 +12,11 @@ from kubernetes.client.exceptions import ApiException
 from unittest.mock import Mock
 
 from fednode.clients.kubernetes.client import KubernetesClient, KubernetesError
+
+from app.clients.kubernetes import get_kubernetes
+from app.helpers.secret_store import SecretProvider
+from app.models.secret_provider_type import SecretProviderType
+from app.settings import settings
 
 
 class TestKubernetesHelper:
@@ -204,3 +210,32 @@ class TestKubernetesHelper:
         with pytest.raises(KubernetesError):
             KubernetesClient(in_cluster=False).patch_secret_data("a-secret", "default", {"REFRESH_TOKEN": "new"})
         k8s_client["create_namespaced_secret_mock"].assert_not_called()
+
+
+@pytest.fixture
+def fresh_kubernetes():
+    """get_kubernetes keeps its client for the process: the test builds its own, and leaves none behind."""
+    get_kubernetes.cache_clear()
+    yield
+    get_kubernetes.cache_clear()
+
+
+class TestGetKubernetes:
+    def test_the_api_builds_one_client_for_the_process(self, mocker, fresh_kubernetes):
+        built = mocker.patch("app.clients.kubernetes.KubernetesClient")
+
+        assert get_kubernetes() is get_kubernetes() is built.return_value
+        built.assert_called_once_with(in_cluster=settings.in_cluster)
+
+    def test_the_secret_store_is_built_on_that_client(self, mocker, fresh_kubernetes):
+        built = mocker.patch("app.clients.kubernetes.KubernetesClient")
+
+        provider = SecretProvider(SecretProviderType.K8S)
+
+        assert provider.provider.k8s is built.return_value
+        assert (provider.namespace, provider.quarantine_namespace) == (
+            settings.namespaces.secrets, settings.namespaces.quarantine
+        )
+        # A second store is on the same client, not a new one
+        assert SecretProvider(SecretProviderType.K8S).provider.k8s is get_kubernetes()
+        built.assert_called_once()

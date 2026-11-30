@@ -1,28 +1,39 @@
 """
-The admin REST API of one Keycloak realm, with the bearer token of an admin account.
+The admin REST API of one Keycloak realm, on the session of an admin account.
 
 Every call returns the response whatever its status: which statuses are fine (a 409 on create is "exists already") and
-what a refusal means are the caller's rules (ADR 0021). A timeout or a connection failure is a ClientTimeout or a
-ClientError. A client is `client_uuid` (Keycloak's id), never its `clientId` name, except in `find_clients`.
+what a refusal means are the caller's rules (ADR 0021). The session sends the token and signs in again on a 401. A
+timeout or a connection failure is a ClientTimeout or a ClientError. A client is `client_uuid` (Keycloak's id), never
+its `clientId` name, except in `find_clients`.
 """
 
 from requests import Response
 
-from fednode.http import DEFAULT_TIMEOUT, HttpClient
+from fednode.clients.keycloak.session import KeycloakSession
 
 RESOURCE_SERVER = "authz/resource-server"
 
 
-class KeycloakAdmin(HttpClient):
-    def __init__(
-        self, base_uri: str, realm: str, token: str, session=None, timeout: tuple[float, float] = DEFAULT_TIMEOUT
-    ):
-        super().__init__(f"{base_uri.rstrip('/')}/admin/realms", token, session=session, timeout=timeout)
+class KeycloakAdmin:
+    def __init__(self, session: KeycloakSession, realm: str):
+        self._session = session
         self._realm = realm
 
-    def request(self, method: str, path: str, raise_for_status: bool = False, **kwargs) -> Response:
-        # Prefixed here rather than in the base URI, so the realm itself (path "") has no trailing slash
-        return super().request(method, f"/{self._realm}{path}", raise_for_status, **kwargs)
+    def request(self, method: str, path: str, **kwargs) -> Response:
+        # The realm itself is path "", so it has no trailing slash
+        return self._session.request(method, f"/admin/realms/{self._realm}{path}", **kwargs)
+
+    def get(self, path: str, **kwargs) -> Response:
+        return self.request("GET", path, **kwargs)
+
+    def post(self, path: str, **kwargs) -> Response:
+        return self.request("POST", path, **kwargs)
+
+    def put(self, path: str, **kwargs) -> Response:
+        return self.request("PUT", path, **kwargs)
+
+    def delete(self, path: str, **kwargs) -> Response:
+        return self.request("DELETE", path, **kwargs)
 
     # The realm
     def realm(self) -> Response:

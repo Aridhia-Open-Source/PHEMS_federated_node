@@ -7,8 +7,9 @@ import requests
 import responses
 
 from app.database.base_model import db
+from app.helpers.git import provider_session
 from app.models.dataset import Dataset
-from app.models.git_provider import ConnectionCheck, ConnectionStatus
+from app.models.git_provider import ConnectionCheck, ConnectionStatus, request_check
 from app.models.git_repository import GitRepositoryMixin
 from tests.helpers.k8s import api_exception
 from tests.test_git_tokens import GITEA_KEYS, GITHUB_KEYS, GITHUB_TOKEN_URL, github_answer, use_secret
@@ -33,9 +34,9 @@ def set_secret_data(k8s_client, data):
 
 
 def real_repo_check(mock_connection_checks):
-    """Run the real GitRepositoryMixin._request_check (requests.Session.request is patched by the caller)."""
+    """Run the real request_check on a git session (requests.Session.request is patched by the caller)."""
     mock_connection_checks["repository"].return_value = partial(
-        GitRepositoryMixin._request_check, "github", "https://api.example", "repos/x", "tok"
+        request_check, provider_session("github", "https://api.example"), "repos/x"
     )
 
 

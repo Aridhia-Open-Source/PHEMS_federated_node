@@ -3,6 +3,7 @@ Which secret store holds a secret: the provider name selects the store (fednode/
 """
 from fednode.clients.kubernetes.secret_store import K8sSecretProvider
 
+from app.clients.kubernetes import get_kubernetes
 from app.models.secret_provider_type import SecretProviderType
 from app.settings import settings
 
@@ -12,7 +13,7 @@ class SecretProvider:
 
     PROVIDERS = {
         SecretProviderType.K8S: lambda: K8sSecretProvider(
-            settings.namespaces.secrets, settings.namespaces.quarantine, in_cluster=settings.in_cluster
+            get_kubernetes(), settings.namespaces.secrets, settings.namespaces.quarantine
         )
     }
 

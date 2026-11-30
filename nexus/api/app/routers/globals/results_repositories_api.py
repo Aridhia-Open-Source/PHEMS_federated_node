@@ -19,7 +19,7 @@ from app.dtos.repository_uri import RepositoryPatchRequest, RepositoryRequest
 from app.dtos.results_repository import ResultsRepositoryDTO
 from app.database.base_model import db
 from app.helpers.exceptions import InvalidRequest, UnauthorizedError
-from app.helpers.git import mint_token
+from app.helpers.git import repository_token
 from app.rules.ownership import set_owner
 from app.database.soft_delete import delete_global
 from app.models.project_results_repository import ProjectResultsRepository
@@ -67,7 +67,7 @@ def post_token(repo_id: int, req: GitTokenRequest = Body(default_factory=GitToke
     repo = ResultsRepository.get_by_id(repo_id)
     assignment = None if req.project_id is None else ProjectResultsRepository.latest(req.project_id, repo.id)
     repo.require_token_allowed(req.project_id, assignment)
-    token, expires_at = mint_token(repo.secret, repo, repo.TOKEN_PERMISSION)
+    token, expires_at = repository_token(repo, repo.TOKEN_PERMISSION)
     return GitTokenDTO(token=token, expires_at=expires_at)
 
 

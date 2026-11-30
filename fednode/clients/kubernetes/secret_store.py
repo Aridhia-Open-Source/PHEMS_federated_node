@@ -19,14 +19,14 @@ class SecretStoreError(ClientError):
 class K8sSecretProvider:
     """Writes and deletes secrets in Kubernetes."""
 
-    def __init__(self, namespace: str, quarantine_namespace: str, *, in_cluster: bool):
+    def __init__(self, k8s: KubernetesClient, namespace: str, quarantine_namespace: str):
+        self.k8s = k8s
         self.namespace = namespace
         self.quarantine_namespace = quarantine_namespace
-        self.in_cluster = in_cluster
 
     def set(self, key: str, namespace: str, values: dict[str, str]):
         """The caller is the authority on the content, so it overwrites what is there."""
-        KubernetesClient(in_cluster=self.in_cluster).create_secret(
+        self.k8s.create_secret(
             name=key,
             values=values,
             namespaces=[namespace],
@@ -37,7 +37,7 @@ class K8sSecretProvider:
     def keys(self, key: str, namespace: str) -> list[str] | None:
         """The names of the keys the secret holds, or None if it is not in the store."""
         try:
-            secret = KubernetesClient(in_cluster=self.in_cluster).read_secret(key, namespace)
+            secret = self.k8s.read_secret(key, namespace)
         except KubernetesError as err:
             if err.code != HTTPStatus.NOT_FOUND:
                 raise
@@ -46,7 +46,7 @@ class K8sSecretProvider:
 
     def delete(self, key: str, namespace: str):
         try:
-            KubernetesClient(in_cluster=self.in_cluster).delete_secret(key, namespace)
+            self.k8s.delete_secret(key, namespace)
         except KubernetesError as err:
             if err.code != HTTPStatus.NOT_FOUND:
                 logger.error(err)
@@ -69,14 +69,14 @@ class K8sSecretProvider:
         earlier move that failed after the copy left in the target.
         """
         try:
-            data = KubernetesClient(in_cluster=self.in_cluster).read_secret(key, source).data or {}
+            data = self.k8s.read_secret(key, source).data or {}
         except KubernetesError as err:
             if err.code == HTTPStatus.NOT_FOUND:
                 return
             logger.error(err)
             raise SecretStoreError("Could not move the secret") from err
         values = {name: KubernetesClient.decode_secret_value(value) for name, value in data.items()}
-        KubernetesClient(in_cluster=self.in_cluster).create_secret(
+        self.k8s.create_secret(
             name=key, values=values, namespaces=[target], labels=SECRET_LABELS, overwrite=True
         )
         self.delete(key, source)

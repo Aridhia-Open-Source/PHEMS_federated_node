@@ -1,4 +1,4 @@
-"""Keycloak: login, the admin REST API and the realm signing keys."""
+"""Keycloak: the session that signs in, the login endpoints, the admin API, the signing keys and the platform rules."""
 from fednode.http import ClientError
 
 
@@ -11,3 +11,8 @@ class KeycloakError(ClientError):
         if code:
             self.code = code
         super().__init__(message)
+
+
+class KeycloakAuthenticationError(KeycloakError):
+    """Keycloak refused a login. The node answers 401."""
+    code = 401

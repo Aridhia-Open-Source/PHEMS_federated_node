@@ -530,7 +530,7 @@ def test_the_backend_calls_of_a_step_are_noted_with_path_and_status():
 
     with patch.object(BaseSession, "request", return_value=response):
         with demo.record_backend_calls(calls):
-            BackendSession(MagicMock()).request("post", "/global/secrets")
+            BackendSession("http://backend", "user", lambda: "password").request("post", "/global/secrets")
 
     assert calls == [("POST", "/global/secrets", 201)]
 

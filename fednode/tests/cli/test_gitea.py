@@ -1,8 +1,8 @@
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
-from fednode.cli.gitea import OAUTH_REDIRECT_URI, GiteaAdminAPI, GiteaWebClient, hidden_inputs
+from fednode.cli.gitea import OAUTH_REDIRECT_URI, GiteaAdminAPI, GiteaAdminClient, GiteaWebClient, hidden_inputs
 
 CALLBACK = "http://localhost/fn-callback"
 CONSENT_PAGE = """
@@ -45,6 +45,19 @@ class FakeSession:
 def web_client(script):
     session = FakeSession(script)
     return GiteaWebClient("fnsvc", "pw", session=session, base_uri="http://localhost:4000"), session
+
+
+def test_the_admin_client_authenticates_with_the_admin_password_not_a_token():
+    client = GiteaAdminClient("http://localhost:4000/api/v1/", "boss", "pw")
+
+    with patch("requests.Session.send", return_value=MagicMock()) as send:
+        client.get("user")
+
+    prepared = send.call_args.args[0]
+    assert prepared.url == "http://localhost:4000/api/v1/user"
+    assert prepared.headers["Authorization"] == "Basic Ym9zczpwdw=="
+    assert client.auth == ("boss", "pw")
+    assert client.auth_status_codes == frozenset()
 
 
 def test_hidden_inputs_are_the_hidden_fields_only():

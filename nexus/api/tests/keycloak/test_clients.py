@@ -2,8 +2,7 @@ import pytest
 import responses
 from responses import matchers
 from fednode.clients.keycloak import KeycloakError
-from app.clients.keycloak import Keycloak
-from tests.helpers.keycloak import URLS
+from tests.helpers.keycloak import URLS, new_keycloak
 from tests.keycloak.test_keycloak_helper import TestKeycloakMixin
 
 
@@ -22,7 +21,7 @@ class TestKeycloakClients(TestKeycloakMixin):
             rsps.add(
                 responses.POST,
                 URLS["get_token"],
-                json={"access_token": "random token"},
+                json={"access_token": "random token", "expires_in": 300},
                 content_type='application/x-www-form-urlencoded',
                 status=200
             )
@@ -34,7 +33,7 @@ class TestKeycloakClients(TestKeycloakMixin):
                 status=500
             )
             with pytest.raises(KeycloakError) as exc:
-                Keycloak()
+                new_keycloak()
             assert exc.value.description == 'Could not find client'
 
     def test_get_client_id_fails(self):
@@ -49,7 +48,7 @@ class TestKeycloakClients(TestKeycloakMixin):
             rsps.add(
                 responses.POST,
                 URLS["get_token"],
-                json={"access_token": "random token"},
+                json={"access_token": "random token", "expires_in": 300},
                 content_type='application/x-www-form-urlencoded',
                 status=200
             )
@@ -60,5 +59,5 @@ class TestKeycloakClients(TestKeycloakMixin):
                 json=[]
             )
             with pytest.raises(KeycloakError) as exc:
-                Keycloak()
+                new_keycloak()
             assert exc.value.description == 'Could not find project'

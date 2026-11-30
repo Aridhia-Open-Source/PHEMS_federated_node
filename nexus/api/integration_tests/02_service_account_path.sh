@@ -14,9 +14,14 @@ record_run run2 "$run2"
 echo "$run2" | grep -q "Skipping" \
   && fail "second run skipped -- the tmpadmin gate is still in effect" \
   || pass "second run did NOT skip"
-echo "$run2" | grep -qE "Logging in as 'fn-service'.*" && echo "$run2" | grep -q "Done!" \
-  && pass "second run authenticated as fn-service and completed" \
-  || fail "second run did not authenticate as the service account"
+echo "$run2" | grep -q "Done!" \
+  && pass "second run completed" \
+  || fail "second run did not complete"
+# The outcome, not a log line: the service account can get a token from the realm kc-init configured
+# (password grant, admin-cli client).
+PYTHONPATH="$(dirname "$0")" python3 -c 'import sys, kc_api; sys.exit(0 if kc_api.service_token() else 1)' \
+  && pass "fn-service gets an access token from the FederatedNode realm" \
+  || fail "fn-service could not get an access token from the FederatedNode realm"
 echo "$run2" | grep -q "falling back to the bootstrap user" \
   && fail "second run still needed the bootstrap user" \
   || pass "second run needed no bootstrap user (so no Keycloak restart required)"

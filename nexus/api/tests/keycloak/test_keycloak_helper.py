@@ -3,12 +3,9 @@ from pytest import fixture
 import responses
 from responses import matchers
 from fednode.clients.keycloak import KeycloakError
-from app.clients.keycloak import (
-    KEYCLOAK_SERVICE_USER,
-    Keycloak,
-    keycloak_service_password,
-)
-from tests.helpers.keycloak import URLS
+from fednode.clients.keycloak.client import service_password
+from app.settings import settings
+from tests.helpers.keycloak import KEYCLOAK_SERVICE_USER, URLS, new_keycloak
 
 
 class TestKeycloakMixin:
@@ -28,7 +25,7 @@ class TestKeycloakMixin:
         rsps.add(
             responses.POST,
             URLS["get_token"],
-            json={"access_token": "token", "refresh_token": "ref_token"},
+            json={"access_token": "token", "refresh_token": "ref_token", "expires_in": 300},
             # Driven off the module constants rather than hardcoded literals. urlencoded_params_matcher
             # is an exact match, so a hardcoded username silently stops matching the moment the
             # credential the backend uses changes -- and the symptom is a confusing ConnectionError
@@ -38,74 +35,9 @@ class TestKeycloakMixin:
                         'client_id': 'admin-cli',
                         'grant_type': 'password',
                         'username': KEYCLOAK_SERVICE_USER,
-                        'password': keycloak_service_password()
+                        'password': service_password(settings.services.keycloak)
                     }
                 ),
-                matchers.header_matcher({"Content-Type": "application/x-www-form-urlencoded"})
-            ],
-            status=200
-        )
-        rsps.add(
-            responses.POST,
-            URLS["get_token"],
-            json={"access_token": "token", "refresh_token": "ref_token"},
-            match=[matchers.urlencoded_params_matcher(
-                    {
-                        'client_id': 'global',
-                        'client_secret': 'clientsecret',
-                        'grant_type': 'password',
-                        'username': KEYCLOAK_SERVICE_USER,
-                        'password': keycloak_service_password()
-                    }
-                ),
-                matchers.header_matcher({"Content-Type": "application/x-www-form-urlencoded"})
-            ],
-            status=200
-        )
-        rsps.add(
-            responses.POST,
-            URLS["get_token"],
-            json={"access_token": "token", "refresh_token": "ref_token"},
-            match=[matchers.urlencoded_params_matcher(
-                    {
-                        'client_id': 'global',
-                        'client_secret': 'clientsecret',
-                        'grant_type': 'refresh_token',
-                        'refresh_token': 'admin_token'
-                    }
-                ),
-                matchers.header_matcher({"Content-Type": "application/x-www-form-urlencoded"})
-            ],
-            status=200
-        )
-        rsps.add(
-            responses.POST,
-            URLS["get_token"],
-            json={"access_token": "user_token", "refresh_token": "user_ref_token"},
-            match=[
-                matchers.urlencoded_params_matcher(
-                    {
-                        'client_id': 'global',
-                        'client_secret': 'clientsecret',
-                        'grant_type': 'refresh_token',
-                        'refresh_token': 'user_refresh_token'
-                    }
-                ),
-                matchers.header_matcher({
-                    "Content-Type": "application/x-www-form-urlencoded"
-                })
-            ],
-            status=200
-        )
-        rsps.add(
-            responses.POST,
-            URLS["get_token"],
-            match=[matchers.urlencoded_params_matcher({
-                    'grant_type': 'urn:ietf:params:oauth:grant-type:uma-ticket',
-                    'audience': 'global',
-                    'response_mode': 'decision',
-                    'permission': 'resid#can_do_admin'
-                }),
                 matchers.header_matcher({"Content-Type": "application/x-www-form-urlencoded"})
             ],
             status=200
@@ -164,7 +96,7 @@ class TestKeycloakResponseFailures(TestKeycloakMixin):
         Test that the proper exception is raised when the
         keycloak API returns != 200 on fetching the client secret
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         # Mocking self.get_admin_token_global() request to be successful
         keycloak_login_request_mock.add(
             responses.GET,
@@ -183,7 +115,7 @@ class TestKeycloakResponseFailures(TestKeycloakMixin):
         Test that the proper exception is raised when the
         keycloak API returns != 200 on getting a specific role
         """
-        kc_client = Keycloak()
+        kc_client = new_keycloak()
         keycloak_login_request_mock.add(
             responses.GET,
             URLS["roles"] + "/some_role",

@@ -161,11 +161,6 @@
                     "default": 1,
                     "description": "Increment to deliberately rotate the platform-managed Keycloak credentials. Credentials are otherwise stable across upgrades. Safe to leave committed: rotation only happens when this differs from the generation recorded in kc-secrets."
                 },
-                "tokenCacheSeconds": {
-                    "type": "integer",
-                    "default": 30,
-                    "description": "Seconds a service-account token may be cached by nexus-api. 0 disables caching."
-                },
                 "credentialRotation": {
                     "type": "object",
                     "description": "Automatic rotation of platform-managed Keycloak credentials. Requires volume-mounted credentials; never rotates the operator-owned admin password.",
