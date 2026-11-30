@@ -21,8 +21,6 @@ class SecretDTO(DTO):
     created_at: WireDatetime
     updated_at: WireDatetime
     owner: UserRefDTO | None
-    # The group whose members alone may change it, null when it is open (ADR 0036)
-    owner_group: str | None
 
 
 class ProjectSecretDTO(DTO):
@@ -33,8 +31,6 @@ class ProjectSecretDTO(DTO):
     revoked: bool
     active: bool
     owner: UserRefDTO | None
-    # The group whose members alone may change it, null when it is open (ADR 0036)
-    owner_group: str | None
 
     @classmethod
     def from_model(cls, obj: ProjectSecret):
@@ -45,7 +41,6 @@ class ProjectSecretDTO(DTO):
             revoked=obj.revoked,
             active=obj.active,
             owner=UserRefDTO.of(obj.owner),
-            owner_group=obj.owner_group,
         )
 
 

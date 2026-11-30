@@ -8,30 +8,35 @@ user-related endpoints:
 
 from http import HTTPStatus
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.settings import SettingsDep, settings
-from app.dtos.user import NewUserDTO, UserDTO, UserRequest
-from app.helpers.exceptions import InvalidRequest
+from app.dtos.user import NewUserDTO, NewUserRequest, UserDTO
+from app.helpers.exceptions import InvalidRequest, UnauthorizedError
 from app.clients.keycloak import Keycloak
+from app.helpers.wrappers import Caller, get_caller
+from app.models.node_role import NodeRole
 
 router = APIRouter(prefix='/global/users', tags=["users"])
 
 
 @router.post('', status_code=HTTPStatus.CREATED, response_model=NewUserDTO)
-def create_user(req: UserRequest, settings_dep: SettingsDep):
+def create_user(body: NewUserRequest, settings_dep: SettingsDep, caller: Caller = Depends(get_caller)):
     """
     POST /global/users endpoint. Creates a KC user, and sets a temp
-        password for them.
+        password for them. The role is Users (default) or Administrator, which only the SuperUser may give.
     """
+    if body.role == NodeRole.ADMINISTRATOR and caller.role != NodeRole.SUPERUSER:
+        raise UnauthorizedError("Only the SuperUser can create an Administrator")
+    data = body.model_dump(exclude_none=True) | {"username": body.username or body.email, "role": str(body.role)}
+
     kc = Keycloak()
-    if kc.get_user_by_email(email=req.email):
+    if kc.get_user_by_email(email=data["email"]):
         raise InvalidRequest("User already exists")
-    # If a username is not provided, use the email
-    user_info = kc.create_user(set_temp_pass=True, **{"username": req.email, **req.model_dump(exclude_none=True)})
+    user_info = kc.create_user(set_temp_pass=True, **data)
 
     return {
-        "email": req.email,
+        "email": data["email"],
         "username": user_info["username"],
         "tempPassword": user_info["password"],
         "info": "The user should change the temp password at "

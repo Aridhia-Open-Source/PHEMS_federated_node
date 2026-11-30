@@ -165,23 +165,16 @@ tests:
           path: data.SERVICES_DAGSTER_URI
           value: http://federatednode-dagster-webserver.federatednode.svc:80
 
-  - it: passes the owner groups as a comma-separated list
-    template: nexus-api-configmap.yaml
-    asserts:
-      - equal:
-          path: data.OWNER_GROUPS
-          value: service-account
-
-  - it: takes several owner groups
+  - it: passes the allowed Keycloak clients as a comma-separated list
     template: nexus-api-configmap.yaml
     set:
       nexus:
         api:
-          ownerGroups: [service-account, ops]
+          allowedClients: [global, dagster]
     asserts:
       - equal:
-          path: data.OWNER_GROUPS
-          value: service-account,ops
+          path: data.SERVICES_KEYCLOAK_ALLOWED_CLIENTS
+          value: global,dagster
 
   - it: tells Dagster where it is
     template: dagster-env-config.yaml
