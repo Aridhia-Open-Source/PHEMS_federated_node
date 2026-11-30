@@ -1,6 +1,20 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.dtos.base import DTO
+from app.models.node_role import NodeRole
+
+
+class NewUserRequest(BaseModel):
+    """POST /global/users. The username defaults to the email; the role is Users or Administrator."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    email: str = Field(min_length=1)
+    username: str | None = Field(default=None, min_length=1)
+    firstName: str | None = None
+    lastName: str | None = None
+    role: Literal[NodeRole.USERS, NodeRole.ADMINISTRATOR] = NodeRole.USERS
 
 
 class UserDTO(DTO):
@@ -31,17 +45,6 @@ class UserRefDTO(DTO):
     def of(cls, user) -> "UserRefDTO | None":
         """The user as a reference, None for no user."""
         return None if user is None else cls.model_validate(user)
-
-
-class UserRequest(BaseModel):
-    """A Keycloak user to create. The username is the email unless given, the role is Users."""
-    model_config = ConfigDict(extra="forbid", strict=True)
-
-    email: str = Field(min_length=1)
-    username: str | None = Field(default=None, min_length=1)
-    firstName: str | None = None
-    lastName: str | None = None
-    role: str | None = Field(default=None, min_length=1)
 
 
 class PasswordResetRequest(BaseModel):
