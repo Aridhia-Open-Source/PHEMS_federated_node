@@ -32,6 +32,7 @@
   - Keycloak issues tokens for its address on the node's host (`KC_HOSTNAME=https://<host>/keycloak`); nexus-api gets it as `SERVICES_KEYCLOAK_ISSUER` and fetches the keys from the in-cluster Keycloak.
   - Tokens are accepted from the Keycloak client and from any client in the chart's `nexus.api.allowedClients` (`SERVICES_KEYCLOAK_ALLOWED_CLIENTS`, for the operator's and Dagster's own clients).
   - The global client no longer uses Keycloak Authorization Services (removed from `realms.json`; no realm migration for existing realms).
+- kc-init (keycloak-realm-init) makes its Keycloak calls through fednode's Keycloak admin client, with its timeouts and 429 retry, and its realm migrations are one baseline (`fn_realm_version` 1): a realm set up by an earlier version reports itself up to date, so recreate it.
 
 ## 1.17.0
 - Fix volume mount path for AWS EBS storage job in task controller

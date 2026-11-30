@@ -56,7 +56,7 @@ This is a probe from the end-to-end README, not a pass or fail there.
 1. `kubectl get pods -A | grep -i realm-init` and `kubectl logs` of that pod.
 2. Run the happy path ([run a task and deliver the result](run-a-task-and-deliver-the-result.md)).
 
-- **Expected today:** the `keycloak-realm-init` pod can crash-loop on realm migration 2 (a 400, "client profile contains the executor which does not have valid provider"); the end-to-end suites still run. Record whether it crash-loops on your release and whether sign-in and the pipeline work.
+- **Expected today:** the `keycloak-realm-init` pod can crash-loop on the realm baseline migration (a 400, "client profile contains the executor which does not have valid provider"); the end-to-end suites still run. Record whether it crash-loops on your release and whether sign-in and the pipeline work.
 - **Rule:** none; a known issue listed on this page.
 - **Automated by:** Manual only. `nexus/api/integration_tests/` exercise the Keycloak initialiser against a real Keycloak, not this deploy.
 - [ ] Pass (matches the expected result above)
