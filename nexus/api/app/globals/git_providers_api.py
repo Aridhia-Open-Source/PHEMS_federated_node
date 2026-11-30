@@ -14,8 +14,9 @@ from fastapi import APIRouter, Depends
 
 from app.dtos.git_provider import GitProviderDTO, GitProviderPatchRequest, GitProviderRequest
 from app.database.base_model import db
-from app.helpers.exceptions import InvalidRequest, UnauthorizedError
+from app.helpers.exceptions import InvalidRequest
 from app.rules.ownership import set_owner
+from app.rules.authz import Access, Action, Global, Listing, Readable
 from app.helpers.wrappers import Caller, get_caller
 from app.models.git_provider import GitProvider
 from app.models.project_trigger_repository import ProjectTriggerRepository
@@ -41,22 +42,25 @@ def _check_unique(provider: GitProvider, current_id: int | None = None):
 
 
 @router.get('', response_model=list[GitProviderDTO])
-def get_providers():
+def get_providers(*, listing: Listing = Depends(Readable(GitProvider))):
     """
-    GET /global/providers/ — list the providers
+    GET /global/providers/ — list the providers the caller may read
     """
-    return [GitProviderDTO.from_model(p) for p in GitProvider.query.order_by(GitProvider.id)]
+    return [GitProviderDTO.from_model(p) for p in listing.rows(GitProvider.query.order_by(GitProvider.id))]
 
 
 @router.get('/{provider_id}', response_model=GitProviderDTO)
-def get_provider(provider_id: int):
+def get_provider(*, provider: GitProvider = Depends(Access(model=GitProvider, action=Action.READ))):
     """
     GET /global/providers/<id> — get a single provider
     """
-    return GitProviderDTO.from_model(GitProvider.get_by_id(provider_id))
+    return GitProviderDTO.from_model(provider)
 
 
-@router.post('', status_code=HTTPStatus.CREATED, response_model=GitProviderDTO)
+@router.post(
+    '', status_code=HTTPStatus.CREATED, response_model=GitProviderDTO,
+    dependencies=[Depends(Access(model=Global, action=Action.WRITE))],
+)
 def post_provider(req: GitProviderRequest, caller: Caller = Depends(get_caller)):
     """
     POST /global/providers/ — create a provider. The name and the uri are unique (409).
@@ -75,20 +79,20 @@ def post_provider(req: GitProviderRequest, caller: Caller = Depends(get_caller))
 
 
 @router.patch('/{provider_id}', response_model=GitProviderDTO)
-def patch_provider(provider_id: int, req: GitProviderPatchRequest, caller: Caller = Depends(get_caller)):
+def patch_provider(
+    req: GitProviderPatchRequest, *,
+    provider: GitProvider = Depends(Access(model=GitProvider, action=Action.WRITE)),
+):
     """
     PATCH /global/providers/<id> — update a provider. The tasks created before
     are pinned to the old setup and fail instead of running against the new one. `revoked` (a boolean) withdraws
     the provider, and so every repository on it, from every project at once, or restores it, and does not
     change `enabled`: see Task.revoked_resources.
     """
-    provider = GitProvider.get_by_id(provider_id)
 
     sent = req.model_fields_set
     if not sent:
         raise InvalidRequest("No fields provided to update")
-    if 'revoked' in sent and not caller.is_admin:
-        raise UnauthorizedError("Only an admin can revoke or re-grant a git provider")
 
     was_enabled, was_revoked = provider.enabled, provider.revoked
     try:
@@ -113,12 +117,11 @@ def patch_provider(provider_id: int, req: GitProviderPatchRequest, caller: Calle
 
 
 @router.delete('/{provider_id}', status_code=HTTPStatus.NO_CONTENT)
-def delete_provider(provider_id: int):
+def delete_provider(*, provider: GitProvider = Depends(Access(model=GitProvider, action=Action.WRITE))):
     """
     DELETE /global/providers/<id> — delete the provider. Refused with a 409 while a repository
     is on it.
     """
-    provider = GitProvider.get_by_id(provider_id)
     users = len(provider.trigger_repositories) + len(provider.results_repositories)
     if users:
         raise InvalidRequest(
@@ -129,8 +132,8 @@ def delete_provider(provider_id: int):
 
 
 @router.get('/{provider_id}/healthcheck', response_model=GitProviderHealthDTO)
-def provider_healthcheck(provider_id: int):
+def provider_healthcheck(*, provider: GitProvider = Depends(Access(model=GitProvider, action=Action.READ))):
     """
     GET /global/providers/<provider_id>/healthcheck endpoint. Whether the provider's API answers.
     """
-    return prepare_provider_health(GitProvider.get_by_id(provider_id))()
+    return prepare_provider_health(provider)()
