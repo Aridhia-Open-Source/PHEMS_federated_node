@@ -12,9 +12,15 @@ A short guide for coding agents and new developers. Deeper detail is in the docs
 ## Repo map
 
 - `nexus/api/` - the backend (FastAPI, SQLAlchemy, Alembic).
-  - `app/*_api.py` - routers, one per resource; `app/main.py` builds the app.
+  - `app/__init__.py` builds the app. Routers (endpoints only), grouped by URL scope: `app/globals/*_api.py` (`/global/...`),
+    `app/projects/*_api.py` (`/projects/...`); `app/auth_api.py` (login, token refresh, password reset),
+    `app/healthcheck_api.py` (probes and the health roll-ups), `app/dagster_api.py`.
+  - `app/health/` - the health checks the healthcheck routes call; `app/clients/secret_store.py` - the secret stores.
   - `app/dtos/` - Pydantic response DTOs (ADR 0016); `app/models/` - SQLAlchemy models.
-  - `app/helpers/` - state rules, Keycloak, Kubernetes, git tokens, task config and resources.
+  - `app/clients/` - the Keycloak, Kubernetes, Dagster and outbound clients, and token checks.
+  - `app/repos/` - git tokens and addresses, pull request fan-out. `app/tasks/` - task config, resources and limits.
+  - `app/rules/` - state rules, ownership, authorization. `app/database/` - the model base, queries, soft delete.
+  - `app/helpers/` - errors, request wrappers and the env-derived constants still in `const.py`.
   - `migrations/versions/` - a single baseline migration (`001_baseline.py`, see ADR 0023).
   - `tests/` - unit tests; `integration_tests/` - Keycloak integration scripts.
 - `nexus/ui/` - React + Vite + TypeScript admin UI; API client and generated types in `src/api/`.
@@ -93,7 +99,7 @@ Tests and lint:
 - Python dependencies are pinned with hashes in `requirements.txt`; use `~=` specifiers in `pyproject.toml`.
 - Secrets are Kubernetes Secrets referenced by name from values (e.g. `firstUserSecret`); secret values never go in values files, examples or committed `.env` files. `.dev.env` and `dev.values.yaml` are gitignored.
 - Generated, machine-local files (env, values, fncli contexts, test CAs) live in the repo and are gitignored, in the standard place for their kind (`.generated.env`, `k8s/federated-node/generated.values.yaml`, `bootstrap/`), never under `~/`. The one exception is `~/.fn/data`, the cluster's volume data shared by every worktree.
-- API responses are built through DTOs; state changes go through the transition tables in `nexus/api/app/helpers/state_rules.py` (ADR 0005, a refused move is a 409).
+- API responses are built through DTOs; state changes go through the transition tables in `nexus/api/app/rules/state_rules.py` (ADR 0005, a refused move is a 409).
 - nexus-api decides, Dagster carries out decisions (ADR 0021); Dagster and fncli parse API responses into their own models.
 - CI (`.github/workflows/build.yml`) selects checks by changed area, keeps a required `ci-ok` check for pull requests and merge queues, and publishes docs previews through `.github/workflows/docs.yml`.
 
@@ -108,6 +114,8 @@ Tests and lint:
   - `nexus/ui/src/api/schema.d.ts` - `cd nexus/ui && npm run gen:api` (from `openapi.json`).
   - Migrations: see `nexus/api/migrations/README` and ADR 0023 before adding one.
 - Chart changes: keep `values.yaml` and `values.schema.json` in step, and add or update a suite in `k8s/federated-node/tests/`.
+
+- `nexus/api/app/` is organised by URL scope and owning area; see the repo map above before adding a route or helper.
 
 ## Read next
 

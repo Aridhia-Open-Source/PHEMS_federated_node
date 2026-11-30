@@ -1,7 +1,6 @@
 import base64
 import json
 from copy import deepcopy
-from typing import List
 from pytest import fixture
 import pytest
 from datetime import datetime as dt, timedelta
@@ -14,10 +13,8 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from app import create_app
-from app.helpers.base_model import Base, db, engine, request_scope
+from app.database.base_model import Base, db, engine, request_scope
 from app.models.dataset import Dataset
-from app.models.extras.catalogue import Catalogue
-from app.models.extras.dictionary import Dictionary
 from app.models.project import Project
 from app.models.project_dataset import ProjectDataset
 from app.models.task import Task
@@ -95,15 +92,6 @@ sample_ds_body = {
     "port": 5432,
     "secret_label": "test-creds",
     "repository": sample_repo_uri,
-    "catalogue": {
-        "title": "test",
-        "description": "test description"
-    },
-    "dictionaries": [{
-        "table_name": "test",
-        "field_name": "column1",
-        "description": "test description"
-    }]
 }
 
 @fixture
@@ -205,25 +193,25 @@ def client():
 @fixture
 def k8s_config(mocker):
     mocker.patch('kubernetes.config.load_kube_config', return_value=Mock())
-    mocker.patch('app.helpers.kubernetes.config.load_kube_config', Mock())
+    mocker.patch('app.clients.kubernetes.config.load_kube_config', Mock())
 
 @fixture
 def v1_mock(mocker):
     return {
         "read_namespaced_secret_mock": mocker.patch(
-            'app.helpers.kubernetes.KubernetesClient.read_namespaced_secret'
+            'app.clients.kubernetes.KubernetesClient.read_namespaced_secret'
         ),
         "patch_namespaced_secret_mock": mocker.patch(
-            'app.helpers.kubernetes.KubernetesClient.patch_namespaced_secret'
+            'app.clients.kubernetes.KubernetesClient.patch_namespaced_secret'
         ),
         "delete_namespaced_secret_mock": mocker.patch(
-            'app.helpers.kubernetes.KubernetesClient.delete_namespaced_secret'
+            'app.clients.kubernetes.KubernetesClient.delete_namespaced_secret'
         ),
         "create_namespaced_secret_mock": mocker.patch(
-            'app.helpers.kubernetes.KubernetesClient.create_namespaced_secret'
+            'app.clients.kubernetes.KubernetesClient.create_namespaced_secret'
         ),
         "create_namespaced_config_map_mock": mocker.patch(
-            'app.helpers.kubernetes.KubernetesClient.create_namespaced_config_map'
+            'app.clients.kubernetes.KubernetesClient.create_namespaced_config_map'
         )
     }
 
@@ -235,8 +223,8 @@ def run_resources_deletes(mocker, k8s_config):
     ConfigMap, by label), for every test that PATCHes a task to one of them.
     """
     return {
-        "secrets": mocker.patch('app.helpers.kubernetes.KubernetesClient.delete_collection_namespaced_secret'),
-        "config_maps": mocker.patch('app.helpers.kubernetes.KubernetesClient.delete_collection_namespaced_config_map'),
+        "secrets": mocker.patch('app.clients.kubernetes.KubernetesClient.delete_collection_namespaced_secret'),
+        "config_maps": mocker.patch('app.clients.kubernetes.KubernetesClient.delete_collection_namespaced_config_map'),
     }
 
 
@@ -601,23 +589,6 @@ def dataset_oracle(mocker, client, user_uuid, k8s_client, project, secret)  -> D
 
 
 @fixture
-def catalogue(dataset) -> Catalogue:
-    cat = Catalogue(dataset=dataset, title="new catalogue", description="shiny fresh data")
-    cat.add()
-    return cat
-
-
-@fixture
-def dictionary(dataset) -> List[Dictionary]:
-    cat1 = Dictionary(dataset=dataset, description="Patient id", table_name="patients", field_name="id", label="p_id")
-    cat2 = Dictionary(dataset=dataset, description="Patient info", table_name="patients", field_name="name", label="p_name")
-    cat1.add()
-    cat2.add()
-    return [cat1, cat2]
-
-
-
-@fixture
 def new_user_email():
     return "test@test.com"
 
@@ -651,8 +622,9 @@ def mock_kc_client(mocker, basic_user, user_uuid, mock_keycloak_class):
     decode_token_return["sub"] = user_uuid
     create_user_return["password"] = "tempPassword!"
     kc_mock = {
-        "main_kc": mocker.patch('app.main.Keycloak', return_value=Mock(
+        "auth_kc": mocker.patch('app.auth_api.Keycloak', return_value=Mock(
             get_token=Mock(return_value={"access_token": "token"}),
+            get_user_by_email=Mock(return_value=basic_user),
         )),
         "wrappers_kc": mocker.patch('app.helpers.wrappers.Keycloak', return_value=Mock(
             get_token=Mock(return_value={"access_token": "token"}),
@@ -661,11 +633,10 @@ def mock_kc_client(mocker, basic_user, user_uuid, mock_keycloak_class):
             get_user_by_username=Mock(return_value=basic_user),
             is_user_admin=Mock(side_effect=lambda token: token == "admin_token"),
             is_system_user=Mock(side_effect=lambda token: token == SYSTEM_TOKEN),
-            has_user_roles=Mock(side_effect=lambda user_id, roles: False),
             is_token_valid=Mock(side_effect=lambda token, scope, *args, **kwargs: token in ("admin_token", SYSTEM_TOKEN) or scope not in ADMIN_ONLY_SCOPES)
         )),
         # TODO(DAR): the datasets_api Keycloak mock went with the DAR code in that module
-        "users_api_kc": mocker.patch('app.users_api.Keycloak', return_value=Mock(
+        "users_api_kc": mocker.patch('app.globals.users_api.Keycloak', return_value=Mock(
             get_token=Mock(return_value={"access_token": "token"}),
             get_admin_token=Mock(return_value={"access_token": "admin_token"}),
             get_user_by_email=Mock(return_value=basic_user),
@@ -679,17 +650,15 @@ def mock_kc_client(mocker, basic_user, user_uuid, mock_keycloak_class):
             get_admin_token=Mock(return_value={"access_token": "admin_token"}),
             decode_token=Mock(return_value=decode_token_return),
             get_user_by_email=Mock(return_value=basic_user),
-            get_user_by_id=Mock(return_value=basic_user),
             list_users=Mock(return_value=[basic_user]),
             create_user=Mock(return_value=create_user_return),
             get_user_role=Mock(return_value="Users"),
         )),
-        "tasks_api_kc": mocker.patch('app.tasks_api.Keycloak', return_value=Mock(
+        "tasks_api_kc": mocker.patch('app.projects.tasks_api.Keycloak', return_value=Mock(
             get_token=Mock(return_value={"access_token": "token"}),
             get_admin_token=Mock(return_value={"access_token": "admin_token"}),
             decode_token=Mock(return_value=decode_token_return),
             get_user_by_email=Mock(return_value=basic_user),
-            get_user_by_id=Mock(return_value=basic_user),
             list_users=Mock(return_value=[basic_user]),
             create_user=Mock(return_value=create_user_return),
             get_user_role=Mock(return_value="Users"),
