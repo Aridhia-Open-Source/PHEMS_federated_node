@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from fednode.clients.git.factory import missing_credential_keys
 
-from app.clients.secret_store import SecretProvider
+from app.helpers.secret_store import SecretProvider
 from app.dtos.healthcheck import ProjectSecretHealthDTO, SecretHealthDTO
 from app.health.run import health_check_dto
 from app.models.dataset import Dataset

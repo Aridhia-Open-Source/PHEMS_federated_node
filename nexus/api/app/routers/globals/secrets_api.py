@@ -21,7 +21,7 @@ from fednode.clients.kubernetes.secret_store import SecretStoreError
 from app.dtos.secret import SecretDTO, SecretPatchRequest, SecretRequest
 from app.database.base_model import db
 from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
-from app.clients.secret_store import SecretProvider
+from app.helpers.secret_store import SecretProvider
 from app.rules.ownership import set_owner
 from app.helpers.wrappers import Caller, get_caller
 from app.models.secret import Secret
