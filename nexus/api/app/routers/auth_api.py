@@ -6,16 +6,18 @@ Getting and keeping a token. These need no token, so they are in OPEN_ROUTERS:
 """
 from http import HTTPStatus
 
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, Depends, Form, Request
 
 from fednode.clients.keycloak.client import user_tokens
 
 from app.clients.keycloak import get_keycloak
 from app.dtos.user import PasswordResetRequest
 from app.helpers.exceptions import AuthenticationError, InvalidRequest
+from app.rules.authz import Access, Action
 from app.settings import settings
 
-router = APIRouter(tags=["auth"])
+# Unchecked: getting a token, or a new user swapping their temporary password, before there is a caller
+router = APIRouter(tags=["auth"], dependencies=[Depends(Access(action=Action.UNCHECKED))])
 
 
 @router.post("/login")

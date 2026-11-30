@@ -13,6 +13,7 @@ from app.dtos.result import PullRequestResultDTO, ResultPatchRequest, ResultRequ
 from app.database.base_model import db
 from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
 from app.models.project_results_repository import ProjectResultsRepository
+from app.rules.authz import Access, Action, SYSTEM_ONLY
 from app.helpers.wrappers import Caller, get_caller, system_only
 from app.models.pull_request_result import PullRequestResult
 from app.models.pull_request_result_step import PullRequestResultStep
@@ -95,10 +96,10 @@ def get_result(project_id: int, result_id: int, caller: Caller = Depends(get_cal
 
 @router.post(
     '/{project_id}/results', response_model=PullRequestResultDTO,
-    dependencies=[Depends(system_only)],
+    dependencies=SYSTEM_ONLY,
 )
 def post_result(
-    project_id: int, response: Response, req: ResultRequest, caller: Caller = Depends(get_caller),
+    project_id: int, response: Response, req: ResultRequest,
 ):
     """
     POST /projects/<project_id>/results endpoint. Creates the delivery of a task's results to a results
@@ -119,7 +120,6 @@ def post_result(
     task = Task.get_by_id(req.task_id)
     if task.project_id != project_id:
         raise DBRecordNotFoundError(f"Task {task.id} does not exist in project {project_id}")
-    does_user_own_task(task, caller)
     # The delivery is tracked against the project's own resource for the repository. A deleted project resource is
     # read too: it is revoked, so its delivery gets the final REVOKED result here, the only gate.
     assignment = ProjectResultsRepository.latest(project_id, req.results_repository_id)
@@ -181,17 +181,16 @@ def post_result(
 
 @router.patch(
     '/{project_id}/results/{result_id}', response_model=PullRequestResultDTO,
-    dependencies=[Depends(system_only)],
+    dependencies=SYSTEM_ONLY,
 )
 def patch_result(
-    project_id: int, result_id: int, req: ResultPatchRequest, caller: Caller = Depends(get_caller),
+    project_id: int, result_id: int, req: ResultPatchRequest,
 ):
     """
     PATCH /projects/<project_id>/results/<result_id> endpoint. Records the progress of a task's delivery.
     A pull request result's step only moves forward, see PullRequestResult.set_step
     """
     result = _project_result(project_id, result_id)
-    does_user_own_task(result.task, caller)
 
     body = req.model_dump(exclude_unset=True)
     if not body:
