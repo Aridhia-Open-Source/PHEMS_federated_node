@@ -26,6 +26,8 @@ URLS = {
     "permission": f"{ADMIN}/clients/%s/authz/resource-server/permission/scope",
     "user": f"{ADMIN}/users",
     "user_role": f"{ADMIN}/users/%s/role-mappings/realm",
+    "group_by_path": f"{ADMIN}/group-by-path/%s",
+    "user_group": f"{ADMIN}/users/%s/groups/%s",
     "user_reset": f"{ADMIN}/users/%s/reset-password",
 }
 
