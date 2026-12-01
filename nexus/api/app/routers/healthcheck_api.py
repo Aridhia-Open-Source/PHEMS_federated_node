@@ -112,14 +112,12 @@ def global_healthcheck():
 
 
 @router.get('/projects/{project_id}/healthcheck', response_model=project_dtos.ProjectHealthDTO)
-def project_healthcheck(project_id: int):
+def project_healthcheck(*, project: Project = Depends(Access(model=Project, action=Action.READ))):
     """
     GET /projects/<project_id>/healthcheck endpoint. Checks each trigger repository resource can be
     reached with its token, and reports its pull request count and the project's results
     repository. A failed check is reported in the body, still with a 200.
     """
-    project = Project.get_by_id(project_id)
-
     trigger_resources = list(project.trigger_repository_assignments)
     results_resource = project.get_results_repository()
     prepared = [prepare_trigger_resource_health(resource) for resource in trigger_resources]

@@ -18,13 +18,13 @@ from app.dtos.git_token import GitTokenDTO, GitTokenRequest
 from app.dtos.repository_uri import RepositoryPatchRequest, RepositoryRequest
 from app.dtos.results_repository import ResultsRepositoryDTO
 from app.database.base_model import db
-from app.helpers.exceptions import InvalidRequest, UnauthorizedError
+from app.helpers.exceptions import InvalidRequest
 from app.helpers.git import repository_token
 from app.rules.ownership import set_owner
 from app.database.soft_delete import delete_global
 from app.models.project_results_repository import ProjectResultsRepository
-from app.rules.authz import Access, Action, Global, SYSTEM_ONLY, require_each
-from app.helpers.wrappers import Caller, get_caller, system_only
+from app.rules.authz import Access, Action, Global, Listing, Readable, SYSTEM_ONLY, require_each
+from app.helpers.wrappers import Caller, get_caller
 from app.models.git_provider import GitProvider
 from app.models.results_repository import ResultsRepository
 from app.models.secret import Secret
@@ -38,19 +38,19 @@ session = db.session
 
 
 @router.get('', response_model=list[ResultsRepositoryDTO])
-def get_repositories():
+def get_repositories(*, listing: Listing = Depends(Readable(ResultsRepository))):
     """
-    GET /global/repositories/results/ — list the repositories
+    GET /global/repositories/results/ — list the repositories the caller may read
     """
-    return [ResultsRepositoryDTO.from_model(r) for r in ResultsRepository.query.order_by(ResultsRepository.id)]
+    query = ResultsRepository.query.order_by(ResultsRepository.id)
+    return [ResultsRepositoryDTO.from_model(r) for r in listing.rows(query)]
 
 
 @router.get('/{repo_id}', response_model=ResultsRepositoryDTO)
-def get_repository(repo_id: int):
+def get_repository(*, repo: ResultsRepository = Depends(Access(model=ResultsRepository, action=Action.READ))):
     """
     GET /global/repositories/results/<id> — get a single repository
     """
-    repo = ResultsRepository.get_by_id(repo_id)
     return ResultsRepositoryDTO.from_model(repo)
 
 
@@ -159,9 +159,12 @@ def patch_repository(
 
 
 @router.get('/{repository_id}/healthcheck', response_model=RepositoryConnectionDTO)
-def results_repository_healthcheck(repository_id: int):
+def results_repository_healthcheck(
+    *,
+    repository: ResultsRepository = Depends(Access(model=ResultsRepository, action=Action.READ, param="repository_id")),
+):
     """
     GET /global/repositories/results/<repository_id>/healthcheck endpoint. Whether the repository
     can be reached with its own secret.
     """
-    return prepare_repository_health(ResultsRepository.get_by_id(repository_id))()
+    return prepare_repository_health(repository)()

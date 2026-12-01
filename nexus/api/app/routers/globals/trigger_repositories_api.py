@@ -24,12 +24,12 @@ from app.dtos.trigger_repository import (
     PullRequestBatchDTO, PullRequestBatchRequest, PullRequestDTO, TriggerRepositoryDTO, TriggerRepositoryRequest
 )
 from app.database.base_model import db
-from app.helpers.exceptions import InvalidRequest, UnauthorizedError
+from app.helpers.exceptions import InvalidRequest
 from app.helpers.git import repository_token
 from app.rules.ownership import set_owner
 from app.database.soft_delete import delete_global
-from app.rules.authz import Access, Action, Global, SYSTEM_ONLY, require_each
-from app.helpers.wrappers import Caller, get_caller, system_only
+from app.rules.authz import Access, Action, Global, Listing, Readable, SYSTEM_ONLY, require_each
+from app.helpers.wrappers import Caller, get_caller
 from app.models.git_provider import GitProvider
 from app.models.project_trigger_repository import ProjectTriggerRepository
 from app.models.pull_request import PullRequest
@@ -45,11 +45,11 @@ session = db.session
 
 
 @router.get('', response_model=list[TriggerRepositoryDTO])
-def get_repositories(pollable: str = ''):
+def get_repositories(pollable: str = '', *, listing: Listing = Depends(Readable(TriggerRepository))):
     """
     GET /global/repositories/triggers/ — list the repositories. With ?pollable=true only the enabled and
     not revoked repositories on an enabled, not revoked provider with an enabled secret, whatever their project
-    resources say: that is what Dagster polls.
+    resources say: that is what Dagster polls. Only the repositories the caller may read.
     """
     query = TriggerRepository.query
     if pollable.lower() == 'true':
@@ -59,27 +59,25 @@ def get_repositories(pollable: str = ''):
             TriggerRepository.provider.has(GitProvider.enabled.is_(True) & GitProvider.revoked.is_(False)),
             TriggerRepository.secret.has(Secret.enabled.is_(True)),
         )
-    return [TriggerRepositoryDTO.from_model(r) for r in query.order_by(TriggerRepository.id)]
+    return [TriggerRepositoryDTO.from_model(r) for r in listing.rows(query.order_by(TriggerRepository.id))]
 
 
 @router.get('/{repo_id}', response_model=TriggerRepositoryDTO)
-def get_repository(repo_id: int):
+def get_repository(*, repo: TriggerRepository = Depends(Access(model=TriggerRepository, action=Action.READ))):
     """
     GET /global/repositories/triggers/<id> — get a single repository
     """
-    repo = TriggerRepository.get_by_id(repo_id)
     return TriggerRepositoryDTO.from_model(repo)
 
 
 @router.get('/{repo_id}/pull_requests', response_model=Page[PullRequestDTO])
-def get_pull_requests(repo_id: int):
+def get_pull_requests(*, repo: TriggerRepository = Depends(Access(model=TriggerRepository, action=Action.READ))):
     """
     GET /global/repositories/triggers/<id>/pull_requests — the provider's facts of the pull requests
     stored for the repository, most recent merge first.
     Query params: page and size, see fastapi-pagination. Responds with items, total, page, size and pages.
     """
-    TriggerRepository.get_by_id(repo_id)
-    query = PullRequest.query.filter_by(trigger_repository_id=repo_id)\
+    query = PullRequest.query.filter_by(trigger_repository_id=repo.id)\
         .order_by(PullRequest.merged_at.desc(), PullRequest.number.desc())
     return page_of(query, PullRequestDTO)
 
@@ -219,9 +217,12 @@ def patch_repository(
 
 
 @router.get('/{repository_id}/healthcheck', response_model=RepositoryConnectionDTO)
-def trigger_repository_healthcheck(repository_id: int):
+def trigger_repository_healthcheck(
+    *,
+    repository: TriggerRepository = Depends(Access(model=TriggerRepository, action=Action.READ, param="repository_id")),
+):
     """
     GET /global/repositories/triggers/<repository_id>/healthcheck endpoint. Whether the repository
     can be reached with its own secret.
     """
-    return prepare_repository_health(TriggerRepository.get_by_id(repository_id))()
+    return prepare_repository_health(repository)()

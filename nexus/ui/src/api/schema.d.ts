@@ -120,7 +120,7 @@ export interface paths {
         };
         /**
          * List Projects
-         * @description GET /projects endpoint.
+         * @description GET /projects endpoint. The projects the caller may read.
          */
         get: operations["list_projects_projects_get"];
         put?: never;
@@ -165,7 +165,7 @@ export interface paths {
          *     on again skips the gap: what was merged while it was off gets no trigger. With
          *     `"backfill": true` it creates those triggers instead. `backfill` is only for enabling a
          *     disabled project (`"enabled": true`), otherwise a 400, and is not stored.
-         *     `revoked` (a boolean, admin only) withdraws the project, or restores it, and does not change `enabled`:
+         *     `revoked` (a boolean, needs `write`; the rest needs `operate`) withdraws the project, or restores it, and does not change `enabled`:
          *     while it is revoked its tasks fail, nothing is delivered and no pull request gets a trigger
          *     (see Task.revoked_resources). Restoring it skips the gap like enabling does.
          */
@@ -225,7 +225,7 @@ export interface paths {
         /**
          * Patch Project Dataset
          * @description PATCH /projects/<project_id>/datasets/<dataset_id> endpoint. Turns the project resource on or
-         *     off (enabled), or revokes and re-grants it (revoked), which is admin only and takes effect at once.
+         *     off (enabled, needs `operate`), or revokes and re-grants it (revoked, needs `write`), which takes effect at once.
          */
         patch: operations["patch_project_dataset_projects__project_id__datasets__dataset_id__patch"];
         trace?: never;
@@ -282,7 +282,7 @@ export interface paths {
         /**
          * Patch Project Secret
          * @description PATCH /projects/<project_id>/secrets/{label} endpoint. Turns the project resource on or off (enabled),
-         *     or revokes and re-grants it (revoked), which is admin only and takes effect at once.
+         *     or revokes and re-grants it (revoked), which takes effect at once. Needs `write`: `operate` does not cover secrets.
          */
         patch: operations["patch_project_secret_projects__project_id__secrets__label__patch"];
         trace?: never;
@@ -347,7 +347,7 @@ export interface paths {
          *     the project's results go (target_dir, base_branch, owned_by_federated_node), at any time (the tasks created
          *     before fail instead of delivering to the new place), or turns the project resource on or
          *     off (enabled), or revokes and re-grants it
-         *     (revoked), which is admin only and takes effect at once.
+         *     (revoked), which takes effect at once. Turning it on or off needs `operate`, anything else `write`.
          */
         patch: operations["patch_project_results_repository_projects__project_id__repositories_results__repository_id__patch"];
         trace?: never;
@@ -424,7 +424,7 @@ export interface paths {
         };
         /**
          * Get Datasets
-         * @description GET /global/datasets/ endpoint. Returns a list of all datasets
+         * @description GET /global/datasets/ endpoint. Returns a page of the datasets the caller may read
          */
         get: operations["get_datasets_global_datasets_get"];
         put?: never;
@@ -458,7 +458,7 @@ export interface paths {
          * Delete Dataset
          * @description DELETE /global/datasets/id endpoint. Soft deletes the dataset. A 409 names the projects it is assigned to,
          *         unless ?force=true, which also revokes and deletes their project resources. Its k8s secret is left alone: it has its own lifecycle (/global/secrets) and
-         *         other datasets may share it. Admin only.
+         *         other datasets may share it. With force the caller needs write on each of those projects.
          */
         delete: operations["delete_dataset_global_datasets__dataset_id__delete"];
         options?: never;
@@ -512,7 +512,8 @@ export interface paths {
         put?: never;
         /**
          * Post Tasks
-         * @description POST /projects/<project_id>/tasks endpoint. Creates a new task from API request
+         * @description POST /projects/<project_id>/tasks endpoint. Creates a new task from API request. Needs `execute` on the project
+         *     and on the dataset the task runs on (ADR 0037); a dataset denied, or revoked, rejects the request.
          */
         post: operations["post_tasks_projects__project_id__tasks_post"];
         delete?: never;
@@ -561,7 +562,8 @@ export interface paths {
         put?: never;
         /**
          * Retry Task
-         * @description POST /projects/<project_id>/tasks/id/retry endpoint. Queues a failed or canceled task for another attempt
+         * @description POST /projects/<project_id>/tasks/id/retry endpoint. Queues a failed or canceled task for another attempt.
+         *     Needs `execute` on the project and, as when the task was created, on the dataset it runs on.
          */
         post: operations["retry_task_projects__project_id__tasks__task_id__retry_post"];
         delete?: never;
@@ -602,7 +604,7 @@ export interface paths {
         /**
          * Post Tasks Validate
          * @description POST /projects/<project_id>/tasks/validate endpoint.
-         *         Allows task definition validation without creating the task
+         *         Allows task definition validation without creating the task. Needs `execute` on the project.
          */
         post: operations["post_tasks_validate_projects__project_id__tasks_validate_post"];
         delete?: never;
@@ -899,7 +901,7 @@ export interface paths {
          * Get Repositories
          * @description GET /global/repositories/triggers/ — list the repositories. With ?pollable=true only the enabled and
          *     not revoked repositories on an enabled, not revoked provider with an enabled secret, whatever their project
-         *     resources say: that is what Dagster polls.
+         *     resources say: that is what Dagster polls. Only the repositories the caller may read.
          */
         get: operations["get_repositories_global_repositories_triggers_get"];
         put?: never;
@@ -930,7 +932,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Repository
-         * @description DELETE /global/repositories/triggers/<id> — soft delete the repository. A 409 names the projects it is assigned to, unless ?force=true, which also revokes and deletes their project resources.
+         * @description DELETE /global/repositories/triggers/<id> — soft delete the repository. A 409 names the projects it is assigned to, unless ?force=true, which also revokes and deletes their project resources: the caller needs write on each of those projects.
          */
         delete: operations["delete_repository_global_repositories_triggers__repo_id__delete"];
         options?: never;
@@ -1084,7 +1086,7 @@ export interface paths {
          * @description PATCH /projects/<project_id>/repositories/triggers/<repo_id> — changes what the
          *     project watches (watch_dir, base_branch), at any time, or turns the project resource on or off
          *     (enabled), or revokes and re-grants it
-         *     (revoked), which is admin only and takes effect at once.
+         *     (revoked), which takes effect at once. Turning it on or off needs `operate`, anything else `write`.
          */
         patch: operations["patch_project_trigger_repository_projects__project_id__repositories_triggers__repo_id__patch"];
         trace?: never;
@@ -1196,7 +1198,7 @@ export interface paths {
         };
         /**
          * Get Secrets
-         * @description GET /global/secrets — list the secrets. The values are never returned.
+         * @description GET /global/secrets — list the secrets the caller may read. The values are never returned.
          */
         get: operations["get_secrets_global_secrets_get"];
         put?: never;
@@ -1235,7 +1237,8 @@ export interface paths {
          *     resources, and delete the stored secret, from its namespace and from quarantine. Admin only. Refused
          *     with a 409 naming the enabled datasets and repositories that still use it: they have to be
          *     disabled first, unless ?force=true, which disables them and goes on. Disabled ones may stay
-         *     pointing at it, and can be repointed with their secret_label.
+         *     pointing at it, and can be repointed with their secret_label. The caller needs write on each project the
+         *     secret is assigned to and, with force, on each dataset and repository it disables.
          */
         delete: operations["delete_secret_global_secrets__label__delete"];
         options?: never;
@@ -1288,7 +1291,7 @@ export interface paths {
         };
         /**
          * Get Providers
-         * @description GET /global/providers/ — list the providers
+         * @description GET /global/providers/ — list the providers the caller may read
          */
         get: operations["get_providers_global_providers_get"];
         put?: never;
@@ -1366,7 +1369,7 @@ export interface paths {
         };
         /**
          * Get Repositories
-         * @description GET /global/repositories/results/ — list the repositories
+         * @description GET /global/repositories/results/ — list the repositories the caller may read
          */
         get: operations["get_repositories_global_repositories_results_get"];
         put?: never;
@@ -1399,7 +1402,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Repository
-         * @description DELETE /global/repositories/%s/<id> — soft delete the repository. A 409 names the projects it is assigned to, unless ?force=true, which also revokes and deletes their project resources.
+         * @description DELETE /global/repositories/%s/<id> — soft delete the repository. A 409 names the projects it is assigned to, unless ?force=true, which also revokes and deletes their project resources: the caller needs write on each of those projects.
          */
         delete: operations["delete_repository_global_repositories_results__repo_id__delete"];
         options?: never;
@@ -1570,9 +1573,406 @@ export interface paths {
          *         - status: one or more task statuses, comma separated (optional)
          *         - project_enabled: "true" keeps the tasks of enabled projects, as GET /projects?enabled=true
          *           lists them. A revoked project is still enabled, so its tasks stay.
+         *     Only the tasks of the projects the caller may read.
          */
         get: operations["get_all_tasks_tasks_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Grants
+         * @description The record's grants, oldest first.
+         */
+        get: operations["get_grants_projects__project_id__grants_get"];
+        put?: never;
+        /**
+         * Post Grant
+         * @description Adds a grant. Body: {"relation": "read", "subject_type": "group", "subject_id": "/studies/uc1",
+         *     "expires_at": "2027-01-01T00:00:00Z"}; expires_at is optional.
+         */
+        post: operations["post_grant_projects__project_id__grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/grants/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Grant
+         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         */
+        delete: operations["delete_grant_projects__project_id__grants__grant_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Owner
+         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
+         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
+         */
+        put: operations["put_owner_projects__project_id__owner_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/datasets/{dataset_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Grants
+         * @description The record's grants, oldest first.
+         */
+        get: operations["get_grants_global_datasets__dataset_id__grants_get"];
+        put?: never;
+        /**
+         * Post Grant
+         * @description Adds a grant. Body: {"relation": "read", "subject_type": "group", "subject_id": "/studies/uc1",
+         *     "expires_at": "2027-01-01T00:00:00Z"}; expires_at is optional.
+         */
+        post: operations["post_grant_global_datasets__dataset_id__grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/datasets/{dataset_id}/grants/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Grant
+         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         */
+        delete: operations["delete_grant_global_datasets__dataset_id__grants__grant_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/datasets/{dataset_id}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Owner
+         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
+         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
+         */
+        put: operations["put_owner_global_datasets__dataset_id__owner_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/providers/{provider_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Grants
+         * @description The record's grants, oldest first.
+         */
+        get: operations["get_grants_global_providers__provider_id__grants_get"];
+        put?: never;
+        /**
+         * Post Grant
+         * @description Adds a grant. Body: {"relation": "read", "subject_type": "group", "subject_id": "/studies/uc1",
+         *     "expires_at": "2027-01-01T00:00:00Z"}; expires_at is optional.
+         */
+        post: operations["post_grant_global_providers__provider_id__grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/providers/{provider_id}/grants/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Grant
+         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         */
+        delete: operations["delete_grant_global_providers__provider_id__grants__grant_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/providers/{provider_id}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Owner
+         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
+         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
+         */
+        put: operations["put_owner_global_providers__provider_id__owner_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/secrets/{label}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Grants
+         * @description The record's grants, oldest first.
+         */
+        get: operations["get_grants_global_secrets__label__grants_get"];
+        put?: never;
+        /**
+         * Post Grant
+         * @description Adds a grant. Body: {"relation": "read", "subject_type": "group", "subject_id": "/studies/uc1",
+         *     "expires_at": "2027-01-01T00:00:00Z"}; expires_at is optional.
+         */
+        post: operations["post_grant_global_secrets__label__grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/secrets/{label}/grants/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Grant
+         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         */
+        delete: operations["delete_grant_global_secrets__label__grants__grant_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/secrets/{label}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Owner
+         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
+         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
+         */
+        put: operations["put_owner_global_secrets__label__owner_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/repositories/triggers/{repo_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Grants
+         * @description The record's grants, oldest first.
+         */
+        get: operations["get_grants_global_repositories_triggers__repo_id__grants_get"];
+        put?: never;
+        /**
+         * Post Grant
+         * @description Adds a grant. Body: {"relation": "read", "subject_type": "group", "subject_id": "/studies/uc1",
+         *     "expires_at": "2027-01-01T00:00:00Z"}; expires_at is optional.
+         */
+        post: operations["post_grant_global_repositories_triggers__repo_id__grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/repositories/triggers/{repo_id}/grants/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Grant
+         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         */
+        delete: operations["delete_grant_global_repositories_triggers__repo_id__grants__grant_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/repositories/triggers/{repo_id}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Owner
+         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
+         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
+         */
+        put: operations["put_owner_global_repositories_triggers__repo_id__owner_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/repositories/results/{repo_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Grants
+         * @description The record's grants, oldest first.
+         */
+        get: operations["get_grants_global_repositories_results__repo_id__grants_get"];
+        put?: never;
+        /**
+         * Post Grant
+         * @description Adds a grant. Body: {"relation": "read", "subject_type": "group", "subject_id": "/studies/uc1",
+         *     "expires_at": "2027-01-01T00:00:00Z"}; expires_at is optional.
+         */
+        post: operations["post_grant_global_repositories_results__repo_id__grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/repositories/results/{repo_id}/grants/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Grant
+         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         */
+        delete: operations["delete_grant_global_repositories_results__repo_id__grants__grant_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/repositories/results/{repo_id}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Owner
+         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
+         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
+         */
+        put: operations["put_owner_global_repositories_results__repo_id__owner_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1632,7 +2032,8 @@ export interface components {
             slug: string;
             /** Url */
             url: string;
-            owner: components["schemas"]["UserRefDTO"] | null;
+            created_by: components["schemas"]["UserRefDTO"] | null;
+            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
          * DatasetHealthDTO
@@ -1732,7 +2133,8 @@ export interface components {
             created_at: string;
             /** Updated At */
             updated_at: string;
-            owner: components["schemas"]["UserRefDTO"] | null;
+            created_by: components["schemas"]["UserRefDTO"] | null;
+            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
          * GitProviderHealthDTO
@@ -1847,6 +2249,46 @@ export interface components {
             /** Results Repositories */
             results_repositories: components["schemas"]["RepositoryConnectionDTO"][];
         };
+        /**
+         * GrantDTO
+         * @description One grant on a record (ADR 0037). subject_id is a Keycloak user id or group path; created_by a user id.
+         */
+        GrantDTO: {
+            /** Id */
+            id: number;
+            /** Relation */
+            relation: string;
+            /** Subject Type */
+            subject_type: string;
+            /** Subject Id */
+            subject_id: string;
+            /** Expires At */
+            expires_at: string | null;
+            /** Created By */
+            created_by: string | null;
+            /** Created At */
+            created_at: string;
+        };
+        /**
+         * GrantRequest
+         * @description A grant to add. With no expires_at it never expires.
+         */
+        GrantRequest: {
+            /**
+             * Relation
+             * @enum {string}
+             */
+            relation: "read" | "assign" | "execute" | "operate" | "write" | "manage";
+            /**
+             * Subject Type
+             * @enum {string}
+             */
+            subject_type: "user" | "group";
+            /** Subject Id */
+            subject_id: string;
+            /** Expires At */
+            expires_at?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1904,6 +2346,14 @@ export interface components {
             status: string;
             /** Keycloak */
             keycloak: boolean;
+        };
+        /**
+         * OwnerRequest
+         * @description The new owner: a nexus-api user id. Leave it out to claim the record for the caller.
+         */
+        OwnerRequest: {
+            /** User Id */
+            user_id?: string | null;
         };
         /** Page[DatasetDTO] */
         Page_DatasetDTO_: {
@@ -2008,7 +2458,8 @@ export interface components {
             created_at: string;
             /** Updated At */
             updated_at: string;
-            owner: components["schemas"]["UserRefDTO"] | null;
+            created_by: components["schemas"]["UserRefDTO"] | null;
+            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
          * ProjectDatasetDTO
@@ -2024,7 +2475,7 @@ export interface components {
             revoked: boolean;
             /** Active */
             active: boolean;
-            owner: components["schemas"]["UserRefDTO"] | null;
+            created_by: components["schemas"]["UserRefDTO"] | null;
         };
         /** ProjectDatasetHealthDTO */
         ProjectDatasetHealthDTO: {
@@ -2120,7 +2571,7 @@ export interface components {
             revoked: boolean;
             /** Active */
             active: boolean;
-            owner: components["schemas"]["UserRefDTO"] | null;
+            created_by: components["schemas"]["UserRefDTO"] | null;
         };
         /** ProjectResultsRepositoryHealthDTO */
         ProjectResultsRepositoryHealthDTO: {
@@ -2190,7 +2641,7 @@ export interface components {
             revoked: boolean;
             /** Active */
             active: boolean;
-            owner: components["schemas"]["UserRefDTO"] | null;
+            created_by: components["schemas"]["UserRefDTO"] | null;
         };
         /** ProjectSecretHealthDTO */
         ProjectSecretHealthDTO: {
@@ -2228,7 +2679,7 @@ export interface components {
             revoked: boolean;
             /** Active */
             active: boolean;
-            owner: components["schemas"]["UserRefDTO"] | null;
+            created_by: components["schemas"]["UserRefDTO"] | null;
         };
         /** ProjectTriggerRepositoryHealthDTO */
         ProjectTriggerRepositoryHealthDTO: {
@@ -2562,7 +3013,8 @@ export interface components {
             enabled: boolean;
             /** Revoked */
             revoked: boolean;
-            owner: components["schemas"]["UserRefDTO"] | null;
+            created_by: components["schemas"]["UserRefDTO"] | null;
+            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /** ResultsRepositoryHealthDTO */
         ResultsRepositoryHealthDTO: {
@@ -2599,7 +3051,8 @@ export interface components {
             created_at: string;
             /** Updated At */
             updated_at: string;
-            owner: components["schemas"]["UserRefDTO"] | null;
+            created_by: components["schemas"]["UserRefDTO"] | null;
+            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
          * SecretHealthDTO
@@ -2890,7 +3343,8 @@ export interface components {
             revoked: boolean;
             /** Pr Cursor */
             pr_cursor: string;
-            owner: components["schemas"]["UserRefDTO"] | null;
+            created_by: components["schemas"]["UserRefDTO"] | null;
+            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
          * TriggerRepositoryRefDTO
@@ -2954,7 +3408,7 @@ export interface components {
         };
         /**
          * UserRefDTO
-         * @description A nexus-api user as a record names it, as its owner (ADR 0036).
+         * @description A nexus-api user as a record names it, as its creator or owner (ADR 0037).
          */
         UserRefDTO: {
             /** Id */
@@ -3353,8 +3807,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                project_id: number;
                 dataset_id: number;
+                project_id: number;
             };
             cookie?: never;
         };
@@ -3518,8 +3972,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                project_id: number;
                 label: string;
+                project_id: number;
             };
             cookie?: never;
         };
@@ -3683,8 +4137,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                project_id: number;
                 repository_id: number;
+                project_id: number;
             };
             cookie?: never;
         };
@@ -5130,8 +5584,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                project_id: number;
                 repo_id: number;
+                project_id: number;
             };
             cookie?: never;
         };
@@ -6173,6 +6627,792 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_TaskDTO_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_grants_projects__project_id__grants_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_grant_projects__project_id__grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_grant_projects__project_id__grants__grant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: number;
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_owner_projects__project_id__owner_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OwnerRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_grants_global_datasets__dataset_id__grants_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_grant_global_datasets__dataset_id__grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_grant_global_datasets__dataset_id__grants__grant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: number;
+                dataset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_owner_global_datasets__dataset_id__owner_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OwnerRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_grants_global_providers__provider_id__grants_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_grant_global_providers__provider_id__grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_grant_global_providers__provider_id__grants__grant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: number;
+                provider_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_owner_global_providers__provider_id__owner_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OwnerRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_grants_global_secrets__label__grants_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                label: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_grant_global_secrets__label__grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                label: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_grant_global_secrets__label__grants__grant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: number;
+                label: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_owner_global_secrets__label__owner_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                label: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OwnerRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_grants_global_repositories_triggers__repo_id__grants_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_grant_global_repositories_triggers__repo_id__grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_grant_global_repositories_triggers__repo_id__grants__grant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: number;
+                repo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_owner_global_repositories_triggers__repo_id__owner_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OwnerRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_grants_global_repositories_results__repo_id__grants_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_grant_global_repositories_results__repo_id__grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_grant_global_repositories_results__repo_id__grants__grant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: number;
+                repo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_owner_global_repositories_results__repo_id__owner_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OwnerRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"][];
                 };
             };
             /** @description Validation Error */
