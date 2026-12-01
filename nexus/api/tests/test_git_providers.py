@@ -34,9 +34,9 @@ def test_create_get_and_list(client, admin_headers):
     created = client.post(PROV, json=body(uri="https://GitHub.com/"), headers=admin_headers)
     assert created.status_code == 201, created.json()
     assert set(created.json()) == {
-        "id", "name", "type", "uri", "api_uri", "enabled", "revoked", "created_at", "updated_at", "owner",
+        "id", "name", "type", "uri", "api_uri", "enabled", "revoked", "created_at", "updated_at", "created_by", "owned_by",
     }
-    volatile = {"id": None, "created_at": None, "updated_at": None, "owner": None}
+    volatile = {"id": None, "created_at": None, "updated_at": None, "created_by": None, "owned_by": None}
     assert created.json() | volatile == {**body(), "enabled": True, "revoked": False, **volatile}  # the uri is kept normalised
 
     mirror = client.post(PROV, json=body(
@@ -244,7 +244,7 @@ def test_patch_revoked_must_be_a_boolean(client, admin_headers, git_provider, ch
 def test_patch_revoked_is_admin_only_shows_in_the_dtos_and_leaves_enabled_alone(
         client, admin_headers, post_json_user_header, git_provider, global_trigger_repo):
     url = f"{PROV}/{git_provider.id}"
-    assert client.patch(url, json={"revoked": True}, headers=post_json_user_header).status_code == 403
+    assert client.patch(url, json={"revoked": True}, headers=post_json_user_header).status_code == 409
     assert client.get(url, headers=admin_headers).json()["revoked"] is False
 
     revoked = client.patch(url, json={"revoked": True}, headers=admin_headers)
