@@ -28,6 +28,7 @@ from app.helpers.exceptions import InvalidRequest, UnauthorizedError
 from app.helpers.git import repository_token
 from app.rules.ownership import set_owner
 from app.database.soft_delete import delete_global
+from app.rules.authz import Access, Action, Global, SYSTEM_ONLY, require_each
 from app.helpers.wrappers import Caller, get_caller, system_only
 from app.models.git_provider import GitProvider
 from app.models.project_trigger_repository import ProjectTriggerRepository
@@ -85,7 +86,7 @@ def get_pull_requests(repo_id: int):
 
 @router.post(
     '/{repo_id}/pull_requests', status_code=HTTPStatus.CREATED, response_model=PullRequestBatchDTO,
-    dependencies=[Depends(system_only)]
+    dependencies=SYSTEM_ONLY
 )
 def post_pull_requests_batch(repo_id: int, req: PullRequestBatchRequest):
     """
@@ -107,7 +108,7 @@ def post_pull_requests_batch(repo_id: int, req: PullRequestBatchRequest):
     }
 
 
-@router.post('/{repo_id}/token', response_model=GitTokenDTO, dependencies=[Depends(system_only)])
+@router.post('/{repo_id}/token', response_model=GitTokenDTO, dependencies=SYSTEM_ONLY)
 def post_token(repo_id: int, req: GitTokenRequest = Body(default_factory=GitTokenRequest)):
     """
     POST /global/repositories/triggers/<id>/token — a short-lived read token for the repository, minted from the
@@ -128,15 +129,22 @@ def post_token(repo_id: int, req: GitTokenRequest = Body(default_factory=GitToke
 
 
 @router.delete('/{repo_id}', status_code=HTTPStatus.NO_CONTENT)
-def delete_repository(repo_id: int, force: bool = False):
+def delete_repository(
+    force: bool = False, *, repo: TriggerRepository = Depends(Access(model=TriggerRepository, action=Action.WRITE)),
+    caller: Caller = Depends(get_caller),
+):
     """
-    DELETE /global/repositories/triggers/<id> — soft delete the repository. A 409 names the projects it is assigned to, unless ?force=true, which also revokes and deletes their project resources.
+    DELETE /global/repositories/triggers/<id> — soft delete the repository. A 409 names the projects it is assigned to, unless ?force=true, which also revokes and deletes their project resources: the caller needs write on each of those projects.
     """
-    repo = TriggerRepository.get_by_id(repo_id)
+    if force:
+        require_each(caller, Action.WRITE, [assignment.project for assignment in repo.project_assignments])
     delete_global(repo, repo.project_assignments, force)
 
 
-@router.post('', status_code=HTTPStatus.CREATED, response_model=TriggerRepositoryDTO)
+@router.post(
+    '', status_code=HTTPStatus.CREATED, response_model=TriggerRepositoryDTO,
+    dependencies=[Depends(Access(model=Global, action=Action.WRITE))],
+)
 def post_repository(req: TriggerRepositoryRequest, caller: Caller = Depends(get_caller)):
     """
     POST /global/repositories/triggers/ — create a new repository, assigned to no project yet.
@@ -161,7 +169,10 @@ def post_repository(req: TriggerRepositoryRequest, caller: Caller = Depends(get_
 
 
 @router.patch('/{repo_id}', response_model=TriggerRepositoryDTO)
-def patch_repository(repo_id: int, req: RepositoryPatchRequest, caller: Caller = Depends(get_caller)):
+def patch_repository(
+    req: RepositoryPatchRequest, *,
+    repo: TriggerRepository = Depends(Access(model=TriggerRepository, action=Action.WRITE)),
+):
     """
     PATCH /global/repositories/triggers/<id> — update repository. The tasks created
     before are pinned to the old setup and fail instead of running against the new one. A disabled secret cannot be
@@ -169,13 +180,10 @@ def patch_repository(repo_id: int, req: RepositoryPatchRequest, caller: Caller =
     if secret_label is also sent) is disabled or deleted. `revoked` (a boolean) withdraws the repository from every
     project at once, or restores it, and does not change `enabled`: see Task.revoked_resources.
     """
-    repo = TriggerRepository.get_by_id(repo_id)
 
     sent = req.model_fields_set
     if not sent:
         raise InvalidRequest("No fields provided to update")
-    if 'revoked' in sent and not caller.is_admin:
-        raise UnauthorizedError("Only an admin can revoke or re-grant a trigger repository")
 
     secret = repo.secret
     if 'secret_label' in sent:

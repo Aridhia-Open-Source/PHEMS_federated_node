@@ -12,12 +12,12 @@ from app.models.grant import Grant
 from app.models.project import Project
 from app.models.project_dataset import ProjectDataset
 from app.models.user import User
-from tests.conftest import claims_for
+from tests.conftest import ADMIN_UUID, claims_for
 
 PROV = "/global/providers"
 # token -> the Keycloak user it verifies to, and its node role
 USERS = {
-    "admin_token": {"id": "id-admin", "username": "admin", "role": "Administrator"},
+    "admin_token": {"id": ADMIN_UUID, "username": "admin", "role": "Administrator"},
     "person_token": {"id": "id-person", "username": "person", "role": "Administrator"},
     "service_token": {"id": "id-svc", "username": "svc", "role": "Service"},
 }
@@ -187,7 +187,7 @@ GRANT_ROUTES = {
 
 
 def test_every_write_route_is_classed_as_owned_or_not():
-    """A new PUT, PATCH or DELETE route has to be added to one of the two lists, and tested if owned."""
+    """A new PUT, PATCH or DELETE route has to be added to one of the lists, and tested if owned."""
     routes = {
         (method.upper(), path) for path, operations in create_app().openapi()["paths"].items()
         for method in operations if method in ("put", "patch", "delete")
@@ -284,7 +284,7 @@ def test_a_read_without_a_grant_is_a_409(client, token_claims, every_owned_recor
     elif path.startswith("/global/repositories/triggers/"):
         params["repository_id"] = params["repo_id"]
 
-    response = client.request(method, path.format(**params), json=body, headers=as_("admin_token"))
+    response = client.get(path.format(**params), headers=as_("reader_token"))
 
     assert response.status_code == 409, response.json()
-    assert "owned by" in response.json()["error"]
+    assert "You cannot read" in response.json()["error"]
