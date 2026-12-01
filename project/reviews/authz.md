@@ -39,7 +39,7 @@ PRs: #785, #760, #684, #687, #685, #688, #733, #689. Format and statuses: see [R
 - **CodePint** `nexus/api/app/rules/authz.py:136`: `validate` more involved than expected, given cedarpy. Draft answer: cedarpy validation up to `validation_passed`; the rest probes that every action the code asks for is in the schema, so a typo fails at startup. Could be a schema lookup. Status: open
 - **CodePint** `nexus/api/app/rules/authz.py:158`: why are `validate` and `check` different. Draft answer: `validate` checks the Cedar files against the schema; `check_policies` checks our files (`@id` on every rule, `roles.yaml` matches the node roles and rule names). Could merge into one startup check. Status: open
 - **CodePint** `nexus/api/app/rules/authz.py:129`: would fit an OOP pattern. Draft answer: agreed; a `PolicySet` class (load, validate, check, decide) instead of loose functions. Status: open
-- **CodePint** `nexus/api/tests/authz/cases.yaml:3`: our own file or Cedar's?. Draft answer: ours; a test table (role, groups, grants, expected allow/deny) the policy tests run through Cedar. Status: open
+- **CodePint** `nexus/api/authz/cases.yaml:3`: our own file or Cedar's?. Draft answer: ours; a test table (role, groups, grants, expected allow/deny) the policy tests run through Cedar. Status: open
 - **CodePint** `nexus/api/authz/policies.cedar:1`: needs a fine tooth-comb review; functionally logical. Draft answer: agreed; include the #687 note (nothing caps normal users at read, execute, operate). Status: open
 
 ## #689 docs: auth docs and wiki (open)
