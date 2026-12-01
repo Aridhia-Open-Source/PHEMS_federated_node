@@ -82,7 +82,7 @@ class TestKeycloakMixin:
         rsps.add(
             responses.GET,
             URLS["roles"] + "/Users",
-            json=[{"name": "User"}],
+            json={"name": "Users"},
             status=200
         )
         yield rsps
