@@ -1,5 +1,6 @@
 # Releases Changelog
 ## Unreleased
+- Users created with `POST /global/users` join the Keycloak group of their node role (`/roles/users`, `/roles/admins`, ...), so grants to the group reach them; before, they only got the realm role.
 - Keycloak, nexus-api, Dagster and git provider clients are sessions that sign in and refresh their own access token (`fednode.http.BaseSession`, once on a 401), and nexus-api, Dagster and fncli build each client once instead of per request. Git provider tokens are kept in the repository's secret as before (`SecretTokenStore`) and are minted again when the provider refuses one. `keycloak.tokenCacheSeconds` is removed from the chart; `OAuthAdapter`, `BackendAdapter` and `PasswordFileAdapter` are replaced by `BackendSession`.
 - Added operator documentation for OIDC authentication, Keycloak roles, system accounts and token handling.
 - Added the shared FedNode package and fncli operator documentation, including the per-component PostgreSQL configuration.
@@ -36,6 +37,22 @@
   - Tokens are accepted from the Keycloak client and from any client in the chart's `nexus.api.allowedClients` (`SERVICES_KEYCLOAK_ALLOWED_CLIENTS`, for the operator's and Dagster's own clients).
   - The global client no longer uses Keycloak Authorization Services (removed from `realms.json`; no realm migration for existing realms).
 - kc-init (keycloak-realm-init) makes its Keycloak calls through fednode's Keycloak admin client, with its timeouts and 429 retry, and its realm migrations are one baseline (`fn_realm_version` 1): a realm set up by an earlier version reports itself up to date, so recreate it.
+- Grants on projects and global records, recorded but not yet enforced ([#684](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/684), ADR 0037):
+  - New tables `grants` (read, assign, execute, operate, write, manage, for a user or a group, optional expiry) and `policy_versions`, in the baseline migration.
+  - Records say `created_by` instead of `owner`; projects and global records also say `owned_by`. Creating one gives the creator `manage` on it (the operator's go to group `/roles/service`); deleting it deletes its grants.
+  - `GET/POST/DELETE <record path>/grants` on projects, datasets, git providers, secrets, trigger and results repositories: only a `manage` holder or the SuperUser changes them, and the owner's `manage` grant stays. `PUT <record path>/owner` lets the SuperUser claim a record or re-assign it.
+- The Cedar access engine, not yet called from the routes ([#687](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/687), ADR 0037):
+  - `nexus/api/authz/`: `policies.cedar` (the standard rules: grants, admins and the operator create global records, admins read and assign any global record, Dagster reads everything, SuperUser skips grants, no tasks on a revoked dataset), `schema.cedarschema` and `cases.yaml` (allow and deny cases run in pytest).
+  - nexus-api refuses to start if the policies fail the schema, and records each new policy hash in `policy_versions`.
+  - Grant changes are checked by Cedar's `manage` action instead of Python.
+- Write routes enforce grants through Cedar ([#685](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/685), ADR 0037):
+  - Every POST, PUT, PATCH and DELETE route declares an `Access` check; nexus-api refuses to start if one has none. A deny is a 409 naming the record's owner.
+  - Creating a global record or a project needs `write` on `Global` (admins and the operator). Changing or deleting one needs `write` on it. A project's resources need `write` on the project; turning the project, or its dataset, trigger or results repository assignments, on or off (and backfill) needs only `operate`. Assigning and unassigning also need `assign` on the global record (admins have it on every one).
+  - `revoked` is a plain `write`, no longer an admin role check.
+  - Tasks from the API need `execute` on the project and on the task's dataset; nobody, the SuperUser included, runs a task on a revoked dataset. Retry, cancel, approve and block need `write` on the project.
+  - Dagster may write only its pipeline state (the system-only routes). `POST /global/users` and the sensor switches need an admin role. fncli applies node files and sets state as the first admin.
+- Read routes and lists enforce grants too ([#688](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/688), ADR 0037): every GET checks `read` on its record, and lists show only what the caller may read (admins see every global record, the SuperUser everything).
+- Auth docs ([#689](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/689)): wiki pages [Sign-in and roles](docs/versions/2.x/docs/Sign-In-And-Roles.md), [Granting access](docs/versions/2.x/docs/Granting-Access.md) and [Auth setup](docs/versions/2.x/docs/Auth-Setup.md), and an Access section in the README.
 
 ## 1.17.0
 - Fix volume mount path for AWS EBS storage job in task controller

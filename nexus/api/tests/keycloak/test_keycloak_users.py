@@ -118,42 +118,67 @@ class TestKeycloakUsers(TestKeycloakMixin):
             kc_client.get_user(self.email)
         assert exc.value.description == 'Failed to fetch the user'
 
+    def mock_user_creation(self, mock, role, group_path):
+        """The calls a user's creation makes: the role, the user, its role assignment, its group and the join."""
+        group_id = "9a1f7c3e-6c0e-4b67-8d58-2f6b9b1d7a10"
+        mock.add(responses.GET, URLS["roles"] + f"/{role}", json={"name": role}, status=200)
+        mock.add(
+            responses.GET, URLS["user"], json=self.get_new_user_api_resp(),
+            match=[matchers.query_string_matcher(f"username={self.email_url}&exact=True")], status=200
+        )
+        mock.add(responses.POST, URLS["user_role"] % self.user_id, json=[{"name": role}], status=200)
+        mock.add(responses.POST, URLS["user"], json=self.common_error_response, status=200)
+        mock.add(responses.GET, URLS["group_by_path"] % group_path.lstrip("/"), json={"id": group_id}, status=200)
+        mock.add(responses.PUT, URLS["user_group"] % (self.user_id, group_id), status=204)
+        return group_id
+
+    def joined_group(self, mock, group_id) -> bool:
+        return any(
+            call.request.method == "PUT" and call.request.url == URLS["user_group"] % (self.user_id, group_id)
+            for call in mock.calls
+        )
+
     def test_create_user(
             self, keycloak_login_request_mock
     ):
         """
-        Test that the user is created
+        Test that the user is created, and joins the group of its role
         """
         kc_client = new_keycloak()
-        user_list = self.get_new_user_api_resp()
+        group_id = self.mock_user_creation(keycloak_login_request_mock, "Users", "/roles/users")
 
-        keycloak_login_request_mock.add(
-            responses.GET,
-            URLS["roles"] + "/Users",
-            json={"name": "Users"},
-            status=200
-        )
-        keycloak_login_request_mock.add(
-            responses.GET,
-            URLS["user"],
-            json=user_list,
-            match=[matchers.query_string_matcher(f"username={self.email_url}&exact=True")],
-            status=200
-        )
-        keycloak_login_request_mock.add(
-            responses.POST,
-            URLS["user_role"] % self.user_id,
-            json=[{"name": "User"}],
-            status=200
-        )
-        keycloak_login_request_mock.add(
-            responses.POST,
-            URLS["user"],
-            json=self.common_error_response,
-            status=200
-        )
         user_info = kc_client.create_user(**{'email': self.email})
+
         assert "password" in user_info
+        assert self.joined_group(keycloak_login_request_mock, group_id)
+
+    def test_create_administrator_joins_the_admins_group(
+            self, keycloak_login_request_mock
+    ):
+        """
+        Test that the group a user joins is the one of the role it was given
+        """
+        kc_client = new_keycloak()
+        group_id = self.mock_user_creation(keycloak_login_request_mock, "Administrator", "/roles/admins")
+
+        kc_client.create_user(**{'email': self.email, 'role': 'Administrator'})
+
+        assert self.joined_group(keycloak_login_request_mock, group_id)
+
+    def test_create_user_without_its_role_group_fails(
+            self, keycloak_login_request_mock
+    ):
+        """
+        Test that the proper exception is raised when the role's group does not exist in the realm
+        """
+        kc_client = new_keycloak()
+        self.mock_user_creation(keycloak_login_request_mock, "Users", "/roles/users")
+        keycloak_login_request_mock.replace(
+            responses.GET, URLS["group_by_path"] % "roles/users", json=self.common_error_response, status=404
+        )
+        with pytest.raises(KeycloakError) as exc:
+            kc_client.create_user(**{'email': self.email})
+        assert exc.value.description == 'Group /roles/users does not exist'
 
     def test_create_user_fails(
             self, keycloak_login_request_mock

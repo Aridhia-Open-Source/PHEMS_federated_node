@@ -3,7 +3,7 @@ Secret endpoints. The values only ever go to the secret store; the database keep
 reference so that repositories and datasets can share a secret. A secret belongs to no
 project and is addressed by its label, which is unique. A project is assigned one under
 /projects/<id>/secrets (see projects_api.py). Creating, editing and deleting are admin-only. A disabled
-secret's value is moved out of its namespace into a quarantine namespace (settings.namespaces.quarantine), so nothing
+secret's value is moved out of its namespace into a quarantine namespace, so nothing
 reading the secret where the row says it is can get it, and moved back when the secret is enabled again:
 - GET /global/secrets
 - GET /global/secrets/<label>
@@ -23,6 +23,7 @@ from app.database.base_model import db
 from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
 from app.helpers.secret_store import SecretProvider
 from app.rules.ownership import set_owner
+from app.rules.authz import Access, Action, Global, Listing, Readable, require_each
 from app.helpers.wrappers import Caller, get_caller
 from app.models.secret import Secret
 from app.dtos.healthcheck import SecretHealthDTO
@@ -39,22 +40,25 @@ def _get_secret(label: str) -> Secret:
 
 
 @router.get('', response_model=list[SecretDTO])
-def get_secrets():
+def get_secrets(*, listing: Listing = Depends(Readable(Secret))):
     """
-    GET /global/secrets — list the secrets. The values are never returned.
+    GET /global/secrets — list the secrets the caller may read. The values are never returned.
     """
-    return [SecretDTO.from_model(s) for s in Secret.query.order_by(Secret.id)]
+    return [SecretDTO.from_model(s) for s in listing.rows(Secret.query.order_by(Secret.id))]
 
 
 @router.get('/{label}', response_model=SecretDTO)
-def get_secret(label: str):
+def get_secret(*, secret: Secret = Depends(Access(model=Secret, action=Action.READ))):
     """
     GET /global/secrets/<label> — get a single secret. The values are never returned.
     """
-    return SecretDTO.from_model(_get_secret(label))
+    return SecretDTO.from_model(secret)
 
 
-@router.post('', status_code=HTTPStatus.CREATED, response_model=SecretDTO)
+@router.post(
+    '', status_code=HTTPStatus.CREATED, response_model=SecretDTO,
+    dependencies=[Depends(Access(model=Global, action=Action.WRITE))],
+)
 def post_secret(req: SecretRequest, caller: Caller = Depends(get_caller)):
     """
     POST /global/secrets — create the secret in its store and the reference to it. The label is
@@ -86,7 +90,7 @@ def post_secret(req: SecretRequest, caller: Caller = Depends(get_caller)):
 
 
 @router.patch('/{label}', response_model=SecretDTO)
-def patch_secret(label: str, req: SecretPatchRequest):
+def patch_secret(req: SecretPatchRequest, *, secret: Secret = Depends(Access(model=Secret, action=Action.WRITE))):
     """
     PATCH /global/secrets/<label> — replace the stored values, e.g. to rotate a token, and/or turn it on
     or off (enabled). The secret then holds exactly these keys, so send every key it needs: any other,
@@ -101,7 +105,6 @@ def patch_secret(label: str, req: SecretPatchRequest):
     when both are asked for.
     Body: {"values": {"KEY": "value", ...}, "enabled": true}, any of them.
     """
-    secret = _get_secret(label)
     if not req.model_fields_set:
         raise InvalidRequest("values or enabled is required")
     values = req.values
@@ -137,15 +140,18 @@ def patch_secret(label: str, req: SecretPatchRequest):
 
 
 @router.delete('/{label}', status_code=HTTPStatus.NO_CONTENT)
-def delete_secret(label: str, force: bool = False):
+def delete_secret(
+    force: bool = False, *, secret: Secret = Depends(Access(model=Secret, action=Action.WRITE)),
+    caller: Caller = Depends(get_caller),
+):
     """
     DELETE /global/secrets/<label> — soft delete the reference and revoke and delete its project
     resources, and delete the stored secret, from its namespace and from quarantine. Admin only. Refused
     with a 409 naming the enabled datasets and repositories that still use it: they have to be
     disabled first, unless ?force=true, which disables them and goes on. Disabled ones may stay
-    pointing at it, and can be repointed with their secret_label.
+    pointing at it, and can be repointed with their secret_label. The caller needs write on each project the
+    secret is assigned to and, with force, on each dataset and repository it disables.
     """
-    secret = _get_secret(label)
     enabled = [(dataset.name, dataset) for dataset in secret.datasets if dataset.enabled] + [
         (repository.uri, repository)
         for repository in (*secret.trigger_repositories, *secret.results_repositories) if repository.enabled
@@ -157,6 +163,9 @@ def delete_secret(label: str, force: bool = False):
             code=HTTPStatus.CONFLICT
         )
 
+    require_each(caller, Action.WRITE, [
+        *(assignment.project for assignment in secret.project_assignments), *(resource for _, resource in enabled),
+    ])
     # Staged, not committed: if the store delete fails the row has to come back, and a
     # rollback after a commit is a no-op.
     for _, resource in enabled:
@@ -179,9 +188,9 @@ def delete_secret(label: str, force: bool = False):
 
 
 @router.get('/{label}/healthcheck', response_model=SecretHealthDTO)
-def secret_healthcheck(label: str):
+def secret_healthcheck(*, secret: Secret = Depends(Access(model=Secret, action=Action.READ))):
     """
     GET /global/secrets/<label>/healthcheck endpoint. Whether the secret is in its store with the
     keys its datasets and repositories need. Never the values.
     """
-    return prepare_secret_health(_get_secret(label))()
+    return prepare_secret_health(secret)()

@@ -26,11 +26,11 @@ from app.dtos.trigger_repository import (
     PullRequestTaskRequest, PullRequestTriggerDTO, PullRequestTriggerPatchRequest,
 )
 from app.database.base_model import db
-from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest, UnauthorizedError
+from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
 from app.rules.ownership import set_owner
 from app.rules.project_state import require_accepts_tasks
 from app.helpers.git import normalise_dir
-from app.helpers.wrappers import Caller, get_caller, system_only
+from app.helpers.wrappers import Caller, get_caller
 from app.models.project import Project
 from app.models.project_trigger_repository import ProjectTriggerRepository
 from app.models.pull_request import PullRequest
@@ -40,11 +40,14 @@ from app.models.trigger_repository import TriggerRepository
 from app.models.trigger_state import TriggerState
 from app.dtos.healthcheck import ProjectTriggerRepositoryHealthDTO
 from app.health.repositories import prepare_trigger_resource_health
+from app.rules.authz import Access, Action, SYSTEM_ONLY, require
 
 router = APIRouter(
     prefix='/projects/{project_id}/repositories/triggers', tags=["project_trigger_repositories"]
 )
 session = db.session
+# A project resource's read checks the project
+READ_PROJECT = Depends(Access(model=Project, action=Action.READ))
 
 
 def _assignment(project_id: int, repo_id: int) -> ProjectTriggerRepository:
@@ -66,14 +69,13 @@ def _check_loop(assignment: ProjectTriggerRepository):
         raise
 
 
-@router.get('', response_model=list[ProjectTriggerRepositoryDTO])
+@router.get('', response_model=list[ProjectTriggerRepositoryDTO], dependencies=[READ_PROJECT])
 def list_project_trigger_repositories(project_id: int, active: str = ''):
     """
     GET /projects/<project_id>/repositories/triggers — the project's trigger repository
     resources, inactive ones included with their flags unless ?active=true, which returns only the
     active ones.
     """
-    Project.get_by_id(project_id)
     assignments = ProjectTriggerRepository.query.filter_by(project_id=project_id).order_by(ProjectTriggerRepository.id)
     if active.lower() == 'true':
         assignments = [a for a in assignments if a.active]
@@ -82,8 +84,8 @@ def list_project_trigger_repositories(project_id: int, active: str = ''):
 
 @router.put('/{repo_id}', response_model=ProjectTriggerRepositoryDTO)
 def put_project_trigger_repository(
-    project_id: int, repo_id: int, response: Response, req: ProjectTriggerRepositoryRequest,
-    caller: Caller = Depends(get_caller)
+    repo_id: int, response: Response, req: ProjectTriggerRepositoryRequest, *,
+    project: Project = Depends(Access(model=Project, action=Action.WRITE)), caller: Caller = Depends(get_caller),
 ):
     """
     PUT /projects/<project_id>/repositories/triggers/<repo_id> — assigns a global trigger
@@ -95,8 +97,8 @@ def put_project_trigger_repository(
     Body: {"watch_dir": "triggers", "base_branch": "main", "enabled": true}; watch_dir and
     base_branch are required, enabled is optional and defaults to true.
     """
-    project = Project.get_by_id(project_id)
     repo = TriggerRepository.get_by_id(repo_id)
+    require(caller, Action.ASSIGN, repo)
     watch_dir = normalise_dir(req.watch_dir)
     assignment = ProjectTriggerRepository.query.filter_by(project_id=project.id, trigger_repository_id=repo.id).one_or_none()
 
@@ -133,7 +135,7 @@ def put_project_trigger_repository(
     return ProjectTriggerRepositoryDTO.from_model(assignment)
 
 
-@router.get('/{repo_id}', response_model=ProjectTriggerRepositoryDTO)
+@router.get('/{repo_id}', response_model=ProjectTriggerRepositoryDTO, dependencies=[READ_PROJECT])
 def get_project_trigger_repository(project_id: int, repo_id: int):
     """
     GET /projects/<project_id>/repositories/triggers/<repo_id>
@@ -143,20 +145,21 @@ def get_project_trigger_repository(project_id: int, repo_id: int):
 
 @router.patch('/{repo_id}', response_model=ProjectTriggerRepositoryDTO)
 def patch_project_trigger_repository(
-    project_id: int, repo_id: int, req: ProjectTriggerRepositoryPatchRequest, caller: Caller = Depends(get_caller)
+    project_id: int, repo_id: int, req: ProjectTriggerRepositoryPatchRequest, *,
+    project: Project = Depends(Access(model=Project, action=Action.OPERATE)), caller: Caller = Depends(get_caller),
 ):
     """
     PATCH /projects/<project_id>/repositories/triggers/<repo_id> — changes what the
     project watches (watch_dir, base_branch), at any time, or turns the project resource on or off
     (enabled), or revokes and re-grants it
-    (revoked), which is admin only and takes effect at once.
+    (revoked), which takes effect at once. Turning it on or off needs `operate`, anything else `write`.
     """
     assignment = _assignment(project_id, repo_id)
     body = req.model_dump(exclude_unset=True)
     if not body:
         raise InvalidRequest(f"Provide any of: {', '.join(sorted(ProjectTriggerRepositoryPatchRequest.model_fields))}")
-    if "revoked" in body and not caller.is_admin:
-        raise UnauthorizedError("Only an admin can revoke or re-grant a trigger repository")
+    if set(body) - {"enabled"}:
+        require(caller, Action.WRITE, project)
 
     was_active = assignment.active
     if "base_branch" in body:
@@ -182,12 +185,16 @@ def patch_project_trigger_repository(
 
 
 @router.delete('/{repo_id}', status_code=HTTPStatus.NO_CONTENT)
-def delete_project_trigger_repository(project_id: int, repo_id: int):
+def delete_project_trigger_repository(
+    project_id: int, repo_id: int, *,
+    _project: Project = Depends(Access(model=Project, action=Action.WRITE)), caller: Caller = Depends(get_caller),
+):
     """
     DELETE /projects/<project_id>/repositories/triggers/<repo_id> — unassigns the
     repository, not the repository itself: a soft delete that also revokes the project resource.
     """
     assignment = _assignment(project_id, repo_id)
+    require(caller, Action.ASSIGN, assignment.trigger_repository)
     assignment.soft_delete()
     session.commit()
 
@@ -205,9 +212,9 @@ def _pull_request(project_id: int, repo_id: int, number: int) -> PullRequestTrig
     return pr
 
 
-# The pull_requests routes below are called by Dagster only. The writes are system user only; the reads are
-# still open to anyone with the scope, which should be restricted to internal callers too.
-@router.get('/{repo_id}/pull_requests', response_model=Page[PullRequestTriggerDTO])
+# The pull_requests routes below are called by Dagster. The writes are system user only; the reads check the
+# project like every other project read.
+@router.get('/{repo_id}/pull_requests', response_model=Page[PullRequestTriggerDTO], dependencies=[READ_PROJECT])
 def get_pull_requests(project_id: int, repo_id: int, state: str | None = None):
     """
     GET /projects/<project_id>/repositories/triggers/<repo_id>/pull_requests — list PRs
@@ -233,7 +240,7 @@ def get_pull_requests(project_id: int, repo_id: int, state: str | None = None):
     return page_of(query, PullRequestTriggerDTO)
 
 
-@router.get('/{repo_id}/pull_requests/{number}', response_model=PullRequestTriggerDTO)
+@router.get('/{repo_id}/pull_requests/{number}', response_model=PullRequestTriggerDTO, dependencies=[READ_PROJECT])
 def get_pull_request(project_id: int, repo_id: int, number: int):
     """
     GET /projects/<project_id>/repositories/triggers/<repo_id>/pull_requests/<number> — get a single PR
@@ -242,7 +249,7 @@ def get_pull_request(project_id: int, repo_id: int, number: int):
 
 
 @router.patch(
-    '/{repo_id}/pull_requests/{number}', response_model=PullRequestTriggerDTO, dependencies=[Depends(system_only)]
+    '/{repo_id}/pull_requests/{number}', response_model=PullRequestTriggerDTO, dependencies=SYSTEM_ONLY
 )
 def patch_pull_request(project_id: int, repo_id: int, number: int, req: PullRequestTriggerPatchRequest):
     """
@@ -259,7 +266,7 @@ def patch_pull_request(project_id: int, repo_id: int, number: int, req: PullRequ
 
 
 @router.post(
-    '/{repo_id}/pull_requests/{number}/task', response_model=TaskDTO, dependencies=[Depends(system_only)]
+    '/{repo_id}/pull_requests/{number}/task', response_model=TaskDTO, dependencies=SYSTEM_ONLY
 )
 def post_task(
     project_id: int, repo_id: int, number: int, response: Response, req: PullRequestTaskRequest
@@ -308,7 +315,9 @@ def post_task(
     return TaskDTO.from_model(task)
 
 
-@router.get('/{repository_id}/healthcheck', response_model=ProjectTriggerRepositoryHealthDTO)
+@router.get(
+    '/{repository_id}/healthcheck', response_model=ProjectTriggerRepositoryHealthDTO, dependencies=[READ_PROJECT]
+)
 def project_trigger_repository_healthcheck(project_id: int, repository_id: int):
     """
     GET /projects/<project_id>/repositories/triggers/<repository_id>/healthcheck endpoint. The

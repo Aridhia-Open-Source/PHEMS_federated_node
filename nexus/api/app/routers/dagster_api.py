@@ -11,8 +11,11 @@ from fastapi import APIRouter
 from app.clients.dagster import DAGSTER
 from app.dtos.sensor import SensorDTO, SensorsStatusRequest, SensorStatusRequest
 from app.helpers.exceptions import DBRecordNotFoundError
+from app.rules.authz import ADMIN_UNCHECKED
 
 router = APIRouter(prefix='/dagster', tags=["dagster"])
+
+# Unchecked: sensors are Dagster's, not records with grants; the admin roles gate them (ADMIN_UNCHECKED)
 
 
 def dto_of(sensors: list[dict]) -> list[SensorDTO]:
@@ -35,7 +38,7 @@ def apply_status(sensors: list[dict], status: str):
             DAGSTER.set_sensor_status(sensor, status)
 
 
-@router.get('/sensors', response_model=list[SensorDTO])
+@router.get('/sensors', response_model=list[SensorDTO], dependencies=ADMIN_UNCHECKED)
 def get_sensors():
     """
     GET /dagster/sensors — every sensor with its status and latest tick
@@ -43,7 +46,7 @@ def get_sensors():
     return dto_of(DAGSTER.list_sensors())
 
 
-@router.get('/sensors/{name}', response_model=SensorDTO)
+@router.get('/sensors/{name}', response_model=SensorDTO, dependencies=ADMIN_UNCHECKED)
 def get_one_sensor(name: str):
     """
     GET /dagster/sensors/<name> — a single sensor
@@ -51,7 +54,7 @@ def get_one_sensor(name: str):
     return dto_of([get_sensor(name)])[0]
 
 
-@router.patch('/sensors', response_model=list[SensorDTO])
+@router.patch('/sensors', response_model=list[SensorDTO], dependencies=ADMIN_UNCHECKED)
 def patch_sensors(req: SensorsStatusRequest):
     """
     PATCH /dagster/sensors — start or stop every sensor, or only those in `names`.
@@ -66,7 +69,7 @@ def patch_sensors(req: SensorsStatusRequest):
     return dto_of(DAGSTER.list_sensors())
 
 
-@router.patch('/sensors/{name}', response_model=SensorDTO)
+@router.patch('/sensors/{name}', response_model=SensorDTO, dependencies=ADMIN_UNCHECKED)
 def patch_sensor(name: str, req: SensorStatusRequest):
     """
     PATCH /dagster/sensors/<name> — start or stop a single sensor

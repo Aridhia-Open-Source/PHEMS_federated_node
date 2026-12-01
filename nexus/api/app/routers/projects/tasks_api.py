@@ -30,12 +30,12 @@ from app.helpers.exceptions import (
     DBRecordNotFoundError, InvalidDBEntry, InvalidRequest, NotImplementedException, TaskImageException,
     UnauthorizedError
 )
-from app.rules.ownership import does_user_own_task
 from app.rules.project_state import require_accepts_tasks
 from app.rules.state_rules import transition
 from app.helpers.run_resources import RunResources
 from app.dtos.task_spec import TaskSpecRequest
-from app.helpers.wrappers import Caller, get_caller, system_only
+from app.rules.authz import Access, Action, Listing, Readable, SYSTEM_ONLY, require
+from app.helpers.wrappers import Caller, get_caller
 from app.dtos.dataset import DatasetDTO
 from app.dtos.base import page_of
 from app.dtos.task import (
@@ -52,6 +52,8 @@ from app.models.trigger_state import TriggerState
 
 router = APIRouter(prefix='/projects/{project_id}/tasks', tags=["tasks"])
 all_router = APIRouter(prefix='/tasks', tags=["tasks"])
+# A task's read checks its project
+READ_PROJECT = Depends(Access(model=Project, action=Action.READ))
 
 # What a task request that fails validation raises. Such a request is kept, as REJECTED.
 VALIDATION_ERRORS = (
@@ -73,7 +75,7 @@ async def raw_body(request: Request) -> str:
     return (await request.body()).decode()
 
 
-@router.get('', response_model=Page[TaskDTO])
+@router.get('', response_model=Page[TaskDTO], dependencies=[READ_PROJECT])
 def get_tasks(project_id: int, status: str | None = None):
     """
     GET /projects/<project_id>/tasks endpoint. Gets the project's tasks with pagination, ordered by id
@@ -87,7 +89,10 @@ def get_tasks(project_id: int, status: str | None = None):
 
 
 @all_router.get('', response_model=Page[TaskDTO])
-def get_all_tasks(status: str | None = None, project_enabled: str | None = None):
+def get_all_tasks(
+    status: str | None = None, project_enabled: str | None = None, *,
+    listing: Listing = Depends(Readable(Project)),
+):
     """
     GET /tasks endpoint. Gets the tasks of all projects with pagination, ordered by id, in the shape of
     GET /projects/<project_id>/tasks. Query params:
@@ -95,8 +100,9 @@ def get_all_tasks(status: str | None = None, project_enabled: str | None = None)
         - status: one or more task statuses, comma separated (optional)
         - project_enabled: "true" keeps the tasks of enabled projects, as GET /projects?enabled=true
           lists them. A revoked project is still enabled, so its tasks stay.
+    Only the tasks of the projects the caller may read.
     """
-    query = Task.query
+    query = Task.query.filter(Task.project_id.in_(listing.filter(Project.query).with_entities(Project.id)))
     if project_enabled is not None:
         if project_enabled not in ('true', 'false'):
             raise InvalidRequest("project_enabled should be true or false")
@@ -124,8 +130,8 @@ def task_page(query, statuses: list[str] | None) -> Page[TaskDTO]:
     return page_of(query.order_by(Task.id), TaskDTO)
 
 
-@router.get('/{task_id}', response_model=TaskDTO)
-def get_task_id(project_id: int, task_id: int, caller: Caller = Depends(get_caller)):
+@router.get('/{task_id}', response_model=TaskDTO, dependencies=[READ_PROJECT])
+def get_task_id(project_id: int, task_id: int):
     """
     GET /projects/<project_id>/tasks/id endpoint. Gets a single task with status
     """
@@ -134,14 +140,13 @@ def get_task_id(project_id: int, task_id: int, caller: Caller = Depends(get_call
     if not task or task.project_id != project_id:
         raise DBRecordNotFoundError("Task not found")
 
-    does_user_own_task(task, caller)
 
     return TaskDTO.from_model(task)
 
 
 @router.patch(
     '/{task_id}', response_model=TaskDTO,
-    dependencies=[Depends(system_only)]
+    dependencies=SYSTEM_ONLY
 )
 def patch_task(project_id: int, task_id: int, req: TaskPatchRequest):
     """
@@ -172,12 +177,17 @@ def patch_task(project_id: int, task_id: int, req: TaskPatchRequest):
     return TaskDTO.from_model(task)
 
 
-@router.post('/{task_id}/retry', response_model=TaskDTO)
-def retry_task(project_id: int, task_id: int):
+@router.post(
+    '/{task_id}/retry', response_model=TaskDTO, dependencies=[Depends(Access(model=Project, action=Action.EXECUTE))]
+)
+def retry_task(project_id: int, task_id: int, caller: Caller = Depends(get_caller)):
     """
-    POST /projects/<project_id>/tasks/id/retry endpoint. Queues a failed or canceled task for another attempt
+    POST /projects/<project_id>/tasks/id/retry endpoint. Queues a failed or canceled task for another attempt.
+    Needs `execute` on the project and, as when the task was created, on the dataset it runs on.
     """
     task = get_project_task(project_id, task_id)
+    if task.spec.dataset:
+        require(caller, Action.EXECUTE, task.spec.dataset)
 
     if task.status not in RETRYABLE:
         raise InvalidRequest(f"Only a {TaskStatus.FAILED} or {TaskStatus.CANCELED} task can be retried")
@@ -194,7 +204,7 @@ def retry_task(project_id: int, task_id: int):
     return TaskDTO.from_model(task)
 
 
-@router.post('/{task_id}/cancel')
+@router.post('/{task_id}/cancel', dependencies=[Depends(Access(model=Project, action=Action.EXECUTE))])
 def cancel_tasks(project_id: int, task_id: int):
     """
     POST /projects/<project_id>/tasks/id/cancel endpoint. Cancels a task either scheduled or running one
@@ -204,15 +214,15 @@ def cancel_tasks(project_id: int, task_id: int):
 
 @router.post('', status_code=HTTPStatus.CREATED, response_model=TaskCreatedDTO)
 def post_tasks(
-    project_id: int, raw: str = Depends(raw_body), req_body: dict = Body(default_factory=dict),
-    caller: Caller = Depends(get_caller)
+    project_id: int, raw: str = Depends(raw_body), req_body: dict = Body(default_factory=dict), *,
+    project: Project = Depends(Access(model=Project, action=Action.EXECUTE)), caller: Caller = Depends(get_caller),
 ):
     """
-    POST /projects/<project_id>/tasks endpoint. Creates a new task from API request
+    POST /projects/<project_id>/tasks endpoint. Creates a new task from API request. Needs `execute` on the project
+    and on the dataset the task runs on (ADR 0037); a dataset denied, or revoked, rejects the request.
     """
     req_body["project_id"] = project_id
 
-    project = Project.get_by_id(project_id)
     require_accepts_tasks(project)
 
     # The request is recorded before it is evaluated. A rejected one is kept, with
@@ -229,6 +239,8 @@ def post_tasks(
         spec = TaskSpecRequest.from_api_body(req_body)
         req_body["docker_image"] = spec.image
         validated = Task.validate(req_body, caller.user_id)
+        if validated["dataset"]:
+            require(caller, Action.EXECUTE, validated["dataset"])
         spec.dataset = validated["dataset"].name if validated["dataset"] else None
         new_task = NewTaskDTO.from_spec(spec, api_request)
     except VALIDATION_ERRORS as error:
@@ -250,13 +262,15 @@ def post_tasks(
     }
 
 
-@router.post('/validate', response_class=PlainTextResponse)
+@router.post(
+    '/validate', response_class=PlainTextResponse,
+    dependencies=[Depends(Access(model=Project, action=Action.EXECUTE))],
+)
 def post_tasks_validate(project_id: int, req_body: dict = Body(default_factory=dict), caller: Caller = Depends(get_caller)):
     """
     POST /projects/<project_id>/tasks/validate endpoint.
-        Allows task definition validation without creating the task
+        Allows task definition validation without creating the task. Needs `execute` on the project.
     """
-    Project.get_by_id(project_id)
     req_body["project_id"] = project_id
     spec = TaskSpecRequest.from_api_body(req_body)
     req_body["docker_image"] = spec.image
@@ -264,21 +278,20 @@ def post_tasks_validate(project_id: int, req_body: dict = Body(default_factory=d
     return "Ok"
 
 
-@router.get('/{task_id}/trigger', response_model=TaskTriggerDTO)
-def get_task_trigger(project_id: int, task_id: int, caller: Caller = Depends(get_caller)):
+@router.get('/{task_id}/trigger', response_model=TaskTriggerDTO, dependencies=[READ_PROJECT])
+def get_task_trigger(project_id: int, task_id: int):
     """
     GET /projects/<project_id>/tasks/id/trigger endpoint. The pull request that yielded the task,
     with its trigger repository. A task created by hand has none: 404
     """
     task = get_project_task(project_id, task_id)
-    does_user_own_task(task, caller)
     if not isinstance(task.trigger, PullRequestTrigger):
         raise DBRecordNotFoundError(f"Task with id {task_id} has no pull request trigger")
     return TaskTriggerDTO.from_model(task.trigger)
 
 
-@router.get('/{task_id}/config', response_model=TaskConfigDTO)
-def get_task_config(project_id: int, task_id: int, caller: Caller = Depends(get_caller)):
+@router.get('/{task_id}/config', response_model=TaskConfigDTO, dependencies=[READ_PROJECT])
+def get_task_config(project_id: int, task_id: int):
     """
     GET /projects/<project_id>/tasks/id/config endpoint. Whether the configuration the task was created
     under (its results repository and target_dir, its dataset) is still the current one. If not, the task
@@ -290,7 +303,6 @@ def get_task_config(project_id: int, task_id: int, caller: Caller = Depends(get_
     Task.decide_launch for the rules and their order. Read-only, safe to call every tick.
     """
     task = get_project_task(project_id, task_id)
-    does_user_own_task(task, caller)
     decision = task.decide_launch()
     return {
         "outcome": decision.outcome, "cause": decision.cause,
@@ -301,9 +313,9 @@ def get_task_config(project_id: int, task_id: int, caller: Caller = Depends(get_
 
 @router.post(
     '/{task_id}/launch', response_model=TaskLaunchDTO,
-    dependencies=[Depends(system_only)]
+    dependencies=SYSTEM_ONLY
 )
-def launch_task(project_id: int, task_id: int, caller: Caller = Depends(get_caller)):
+def launch_task(project_id: int, task_id: int):
     """
     POST /projects/<project_id>/tasks/id/launch endpoint. The launcher's one call per PENDING task. It decides
     with Task.decide_launch, the same rules GET .../config reports, and answers:
@@ -314,7 +326,6 @@ def launch_task(project_id: int, task_id: int, caller: Caller = Depends(get_call
     A task that is no longer PENDING is a 409 and nothing changes, so a repeated call is safe.
     """
     task = get_project_task(project_id, task_id)
-    does_user_own_task(task, caller)
     if task.status != TaskStatus.PENDING.value:
         raise InvalidRequest(f"Task {task_id} is {task.status}, not {TaskStatus.PENDING.value}", HTTPStatus.CONFLICT)
 
@@ -335,9 +346,9 @@ def launch_task(project_id: int, task_id: int, caller: Caller = Depends(get_call
 
 @router.post(
     '/{task_id}/runs/{run_id}/resources', status_code=HTTPStatus.CREATED, response_model=TaskResourcesDTO,
-    dependencies=[Depends(system_only)]
+    dependencies=SYSTEM_ONLY
 )
-def post_run_resources(project_id: int, task_id: int, run_id: str, caller: Caller = Depends(get_caller)):
+def post_run_resources(project_id: int, task_id: int, run_id: str):
     """
     POST /projects/<project_id>/tasks/id/runs/<run_id>/resources endpoint. Called by the run before it starts the
     task pod. Creates, in the tasks namespace, the Secret of the task's dataset credentials (if it has a dataset)
@@ -347,24 +358,22 @@ def post_run_resources(project_id: int, task_id: int, run_id: str, caller: Calle
     that is taken is a 409. The credentials are read here and go to the Secret, not to the caller.
     """
     task = get_project_task(project_id, task_id)
-    does_user_own_task(task, caller)
     # It becomes part of the objects' names and label values
     validate_dns_label(run_id, "run_id")
     return RunResources(task, run_id).create()
 
 
-@router.get('/{task_id}/results', response_model=list[PullRequestResultDTO])
-def get_task_results(project_id: int, task_id: int, caller: Caller = Depends(get_caller)):
+@router.get('/{task_id}/results', response_model=list[PullRequestResultDTO], dependencies=[READ_PROJECT])
+def get_task_results(project_id: int, task_id: int):
     """
     GET /projects/<project_id>/tasks/id/results endpoint. Lists the delivery of the task's results
     to each of its destinations
     """
     task = get_project_task(project_id, task_id)
-    does_user_own_task(task, caller)
     return [dump_result(r) for r in task.results]
 
 
-@router.get('/{task_id}/logs')
+@router.get('/{task_id}/logs', dependencies=[READ_PROJECT])
 def get_tasks_logs(project_id: int, task_id: int):
     """
     From a given task, return its logs
@@ -372,7 +381,7 @@ def get_tasks_logs(project_id: int, task_id: int):
     raise NotImplementedException()
 
 
-@router.post('/{task_id}/results/approve')
+@router.post('/{task_id}/results/approve', dependencies=[Depends(Access(model=Project, action=Action.WRITE))])
 def approve_results(project_id: int, task_id: int):
     """
     POST /projects/<project_id>/tasks/id/results/approve endpoint.
@@ -382,7 +391,7 @@ def approve_results(project_id: int, task_id: int):
     raise NotImplementedException()
 
 
-@router.post('/{task_id}/results/block')
+@router.post('/{task_id}/results/block', dependencies=[Depends(Access(model=Project, action=Action.WRITE))])
 def block_results(project_id: int, task_id: int):
     """
     POST /projects/<project_id>/tasks/id/results/block endpoint.

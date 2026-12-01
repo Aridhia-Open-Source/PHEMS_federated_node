@@ -23,6 +23,16 @@ logger.setLevel(logging.INFO)
 
 PASS_GENERATOR_SET = string.ascii_letters + string.digits + "!$@#.-_"
 
+# The group each node role comes from (ADR 0036): a token carries it in its groups claim, and a grant to the group
+# reaches its members. The realm creates them (realms.json); kc-init puts its own users in them the same way.
+ROLE_GROUPS = {
+    "SuperUser": "/roles/superuser",
+    "Administrator": "/roles/admins",
+    "Service": "/roles/service",
+    "Users": "/roles/users",
+    "Dagster": "/roles/dagster",
+}
+
 
 def read_secret(settings: KeycloakSettings, name: str, fallback: str | None) -> str:
     """
@@ -211,6 +221,7 @@ class Keycloak:
 
         # Assign a role
         self.assign_role_to_user(user_info["id"], role)
+        self.join_group(user_info["id"], ROLE_GROUPS[role["name"]])
 
         user_info["password"] = random_password
 
@@ -230,6 +241,17 @@ class Keycloak:
         if not user_role_response.ok and user_role_response.status_code != 409:
             logger.info(user_role_response.text)
             raise KeycloakError("Failed to create the user")
+
+    def join_group(self, user_id: str, group_path: str):
+        """Add the user to the group at group_path (e.g. /roles/admins). Already a member is a no-op."""
+        group_response = self.admin.group_by_path(group_path)
+        if not group_response.ok:
+            logger.info(group_response.text)
+            raise KeycloakError(f"Group {group_path} does not exist", 400)
+        join_response = self.admin.join_group(user_id, group_response.json()["id"])
+        if not join_response.ok:
+            logger.info(join_response.text)
+            raise KeycloakError("Failed to add the user to its group")
 
     def list_users(self) -> list[dict]:
         """
