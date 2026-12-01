@@ -13,7 +13,7 @@ PRs: #785, #760, #684, #687, #685, #688, #733, #689. Format and statuses: see [R
 
 ## #684 feat(nexus-api): grants DB and API (closed)
 
-- **CodePint** `nexus/client/tests/contract/launch_response.json:10`: why are we only implementing owner_by now, why wasnt this after the initial db pr in this stack?. Status: open
+- **CodePint** `nexus/client/tests/contract/launch_response.json:10`: why are we only implementing owner_by now, why wasnt this after the initial db pr in this stack?. Status: deferred: drop `owned_by` after the stack merges (N-228, comment on #689)
 
 ## #687 feat(nexus-api): cedar setup (closed)
 
@@ -28,9 +28,19 @@ PRs: #785, #760, #684, #687, #685, #688, #733, #689. Format and statuses: see [R
 
 - No review comments.
 
-## #733 feat(authz): roles.yaml permissions, named Cedar rules, logged decisions (open)
+## #733 feat(authz): roles.yaml permissions, named Cedar rules, logged decisions (merged into #785)
 
-- No review comments.
+- **CodePint** `nexus/api/app/rules/authz.py:74`: why not use pydantic models (`Principal`). Draft answer: no strong reason; internal frozen values, never validated input. Switch for one style. Status: open
+- **CodePint** `nexus/api/app/rules/authz.py:107`: why not use pydantic models (`Decision`). Draft answer: as above. Status: open
+- **CodePint** `nexus/api/app/rules/authz.py:125`: hardcode the roles and policy files, or allow user config?. Draft answer: hardcoded on purpose for now (shipped in the image, checked at startup); site `.cedar` files are T-165 (#827). A small config object for the file names is a fair cleanup. Status: open
+- **CodePint** `nexus/api/app/rules/authz.py:131`: explain how the regex works. Draft answer: CamelCase to snake_case (`GitProvider` to `git_provider`); add a docstring example. Status: open
+- **CodePint** `nexus/api/app/rules/authz.py:32`: code smell (`ADMIN_ROLES`, `NodeRole`). Draft answer: agreed; `ADMIN_UNCHECKED` still guards some routes with the old role check beside Cedar. Give them Cedar rules and drop the import. Status: open
+- **CodePint** `nexus/api/app/rules/authz.py:33`: code smell (`GROUP`, `USER`). Draft answer: agreed; bare strings, make them an enum (grant subject type). Status: open
+- **CodePint** `nexus/api/app/rules/authz.py:136`: `validate` more involved than expected, given cedarpy. Draft answer: cedarpy validation up to `validation_passed`; the rest probes that every action the code asks for is in the schema, so a typo fails at startup. Could be a schema lookup. Status: open
+- **CodePint** `nexus/api/app/rules/authz.py:158`: why are `validate` and `check` different. Draft answer: `validate` checks the Cedar files against the schema; `check_policies` checks our files (`@id` on every rule, `roles.yaml` matches the node roles and rule names). Could merge into one startup check. Status: open
+- **CodePint** `nexus/api/app/rules/authz.py:129`: would fit an OOP pattern. Draft answer: agreed; a `PolicySet` class (load, validate, check, decide) instead of loose functions. Status: open
+- **CodePint** `nexus/api/tests/authz/cases.yaml:3`: our own file or Cedar's?. Draft answer: ours; a test table (role, groups, grants, expected allow/deny) the policy tests run through Cedar. Status: open
+- **CodePint** `nexus/api/authz/policies.cedar:1`: needs a fine tooth-comb review; functionally logical. Draft answer: agreed; include the #687 note (nothing caps normal users at read, execute, operate). Status: open
 
 ## #689 docs: auth docs and wiki (open)
 
