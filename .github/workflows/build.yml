@@ -403,6 +403,9 @@ jobs:
       - dagster-tests
     if: >-
       !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && needs.init.outputs.publish == 'true'
+    permissions:
+      contents: read
+      packages: write
     uses: Aridhia-Open-Source/pipelines/.github/workflows/build-docker.yml@main
     with:
       TAG: ${{ needs.init.outputs.tag }}
