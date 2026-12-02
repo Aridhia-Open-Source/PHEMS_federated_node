@@ -38,8 +38,8 @@ jobs:
         run: |
           git clone --branch master \
             "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki
-          # api/ is the MkDocs API reference page and does not belong in the wiki
-          rsync -a --delete --exclude .git --exclude api/ docs/versions/2.x/docs/ wiki/
+          # api/ and code-docs/ are MkDocs-only pages and do not belong in the wiki
+          rsync -a --delete --exclude .git --exclude api/ --exclude code-docs/ docs/versions/2.x/docs/ wiki/
           cd wiki
           git add --all
           if git diff --cached --quiet; then
