@@ -133,14 +133,14 @@ case "$usage_action" in
 esac
 '''
 
-# mise run gitea-bootstrap | flux publish VERSION | up | site-secrets | site-install | sops-key | status | down
+# mise run gitea-bootstrap | flux publish VERSION | up | site-secrets | site-install | sops-key | status | down | purge
 # Flux delivering the dev node from a test site repository in Gitea (scripts/flux.sh, Flux-Dev-Loop.md)
 [tasks.flux]
-description = "Flux in the dev cluster: publish VERSION, up, site-secrets, site-install (an existing site repository, see .flux.env), sops-key, status or down"
+description = "Flux in the dev cluster: publish VERSION, up, site-secrets, site-install (an existing site repository, see .flux.env), sops-key, status, down or purge"
 quiet = true
 usage = '''
-arg "<action>" help="publish, up, site-install, site-secrets, sops-key, status or down" {
-  choices "publish" "up" "site-install" "site-secrets" "sops-key" "status" "down"
+arg "<action>" help="publish, up, site-install, site-secrets, sops-key, status, down or purge" {
+  choices "publish" "up" "site-install" "site-secrets" "sops-key" "status" "down" "purge"
 }
 arg "[version]" help="publish: chart version, e.g. 0.0.1-dev"
 '''

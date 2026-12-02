@@ -14,6 +14,7 @@ set -euo pipefail
 #   ./scripts/flux.sh sops-key # make this cluster's age key (once) and load it into Flux, so it decrypts SOPS files
 #   ./scripts/flux.sh status   # Flux objects, and the release's helm history
 #   ./scripts/flux.sh down     # remove Flux and the fn-site repository; Docker Gitea is managed separately
+#   ./scripts/flux.sh purge    # down, then remove the releases (node and experiments), their data and PVCs (teardown.sh)
 #   ./scripts/flux.sh check    # fail if Flux manages the release (deploy.sh and teardown.sh call it)
 #
 # The loop (bump, revert, config edit) is in docs/versions/2.x/docs/Flux-Dev-Loop.md.
@@ -345,6 +346,19 @@ PY
     ;;
 
   ###############################################################################
+  # PURGE
+  ###############################################################################
+  purge)
+    "$0" down
+    echo
+    echo "=== Removing the Flux-installed releases ================================="
+    # down leaves them in place; the HelmRelease name differs from RELEASE_NAME, which teardown.sh removes
+    helm uninstall "$HR_NAME" -n "$NAMESPACE" --ignore-not-found || true
+    helm uninstall experiments -n experiments --ignore-not-found || true
+    ./scripts/teardown.sh
+    ;;
+
+  ###############################################################################
   # CHECK
   ###############################################################################
   check)
@@ -355,7 +369,7 @@ PY
     ;;
 
   *)
-    echo "usage: $0 publish VERSION|up|site-install|site-secrets|sops-key|status|down|check" >&2
+    echo "usage: $0 publish VERSION|up|site-install|site-secrets|sops-key|status|down|purge|check" >&2
     exit 2
     ;;
 esac
