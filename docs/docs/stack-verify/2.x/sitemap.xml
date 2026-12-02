@@ -49,10 +49,6 @@
          <lastmod>2026-12-02</lastmod>
     </url>
     <url>
-         <loc>https://aridhia-open-source.github.io/PHEMS_federated_node/docs/stack-verify/2.x/Experiments/</loc>
-         <lastmod>2026-12-02</lastmod>
-    </url>
-    <url>
          <loc>https://aridhia-open-source.github.io/PHEMS_federated_node/docs/stack-verify/2.x/FedNode/</loc>
          <lastmod>2026-12-02</lastmod>
     </url>
@@ -97,6 +93,10 @@
          <lastmod>2026-12-02</lastmod>
     </url>
     <url>
+         <loc>https://aridhia-open-source.github.io/PHEMS_federated_node/docs/stack-verify/2.x/Projects/</loc>
+         <lastmod>2026-12-02</lastmod>
+    </url>
+    <url>
          <loc>https://aridhia-open-source.github.io/PHEMS_federated_node/docs/stack-verify/2.x/Researcher-Guide/</loc>
          <lastmod>2026-12-02</lastmod>
     </url>
@@ -122,6 +122,10 @@
     </url>
     <url>
          <loc>https://aridhia-open-source.github.io/PHEMS_federated_node/docs/stack-verify/2.x/api/</loc>
+         <lastmod>2026-12-02</lastmod>
+    </url>
+    <url>
+         <loc>https://aridhia-open-source.github.io/PHEMS_federated_node/docs/stack-verify/2.x/code-docs/</loc>
          <lastmod>2026-12-02</lastmod>
     </url>
 </urlset>
