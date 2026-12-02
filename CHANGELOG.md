@@ -1,5 +1,6 @@
 # Releases Changelog
 ## Unreleased
+- `pulumi/bootstrap` also writes the deployment repository's pull request check (`.github/workflows/validate.yml`, `ci/`), an optional per-environment `notifications/` overlay, and takes a `chart_version` input.
 - The nexus-ui image job in the build workflow can write packages again: it had no `packages: write` permission, so its push to ghcr was denied and the chart was not published.
 - Users created with `POST /global/users` join the Keycloak group of their node role (`/roles/users`, `/roles/admins`, ...), so grants to the group reach them; before, they only got the realm role.
 - `site-example/notifications/` (optional): Flux reports each node reconcile as a commit status on the site repository; `ci/validate.sh` builds it too.

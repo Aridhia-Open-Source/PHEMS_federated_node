@@ -25,6 +25,11 @@ on:
         required: false
         default: false
         type: boolean
+      chart_version:
+        description: Federated Node chart version the environments pin (empty keeps the template default)
+        required: false
+        default: ""
+        type: string
       environments:
         description: Comma-separated deployment environments
         required: true
@@ -110,6 +115,7 @@ jobs:
       STACK: ${{ inputs.repository || vars.PULUMI_REPOSITORY || 'phems-deployment' }}
       ENVIRONMENTS: ${{ inputs.environments || vars.PULUMI_ENVIRONMENTS || 'develop' }}
       IMPORT_EXISTING: ${{ inputs.import_existing || 'false' }}
+      CHART_VERSION: ${{ inputs.chart_version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -167,6 +173,7 @@ jobs:
           pulumi config set repository "$REPOSITORY"
           pulumi config set environments "$ENVIRONMENTS"
           pulumi config set import-existing "$IMPORT_EXISTING"
+          if [ -n "$CHART_VERSION" ]; then pulumi config set chart-version "$CHART_VERSION"; fi
       - uses: pulumi/actions@8582a9e8cc630786854029b4e09281acd6794b58 # v6.6.1
         env:
           GITHUB_TOKEN: ${{ steps.github-app-token.outputs.token }}

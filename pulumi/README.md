@@ -70,6 +70,14 @@ gh workflow run pulumi-bootstrap.yml \
   -f environments='develop,qa'
 ```
 
+`chart_version` (for example `2.0.0-sandbox.117`) sets the chart version every listed
+environment pins; leave it empty for the template default. Besides
+`clusters/<environment>/`, the run writes `.github/workflows/validate.yml`, `ci/validate.sh` and
+`ci/install-tools.sh`: the pull request check, which builds and renders each cluster folder
+(`site-example/ci` is the source of the scripts). Each folder also gets an optional
+`notifications/` overlay that makes Flux report reconciles as commit statuses; its README is in
+the overlay's `kustomization.yaml`. The SOPS check is skipped in a folder without a `.sops.yaml`.
+
 Environments are trimmed, must use lowercase DNS-style names, and must be
 unique. The workflow rejects empty, duplicate, or invalid values before
 changing the stack. One Pulumi stack manages the target repository and all
