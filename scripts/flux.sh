@@ -9,6 +9,7 @@ set -euo pipefail
 # Usage:
 #   ./scripts/flux.sh publish 0.0.1-dev  # package this chart as that version, push it to the kind registry
 #   ./scripts/flux.sh up       # install Flux, create fn-site, and push the application as demo-install
+#   ./scripts/flux.sh site-install # existing site repository: take the cluster, remove the old Flux and release, then up
 #   ./scripts/flux.sh site-secrets # existing site repository (SITE_REPO_URL, SITE_REPO_PATH): open a PR with its encrypted Secrets
 #   ./scripts/flux.sh sops-key # make this cluster's age key (once) and load it into Flux, so it decrypts SOPS files
 #   ./scripts/flux.sh status   # Flux objects, and the release's helm history
@@ -283,6 +284,20 @@ PY
     ;;
 
   ###############################################################################
+  # SITE-INSTALL
+  ###############################################################################
+  site-install)
+    : "${SITE_REPO_URL:?set SITE_REPO_URL to the site repository}"
+    : "${SITE_REPO_TOKEN:?set SITE_REPO_TOKEN to a read token for SITE_REPO_URL}"
+    FORCE_OWNER=1 ./scripts/deploy_owner.sh claim
+    if kubectl get namespace "$FLUX_NS" >/dev/null 2>&1; then
+      "$0" down
+    fi
+    ./scripts/teardown.sh
+    "$0" up
+    ;;
+
+  ###############################################################################
   # STATUS
   ###############################################################################
   status)
@@ -337,7 +352,7 @@ PY
     ;;
 
   *)
-    echo "usage: $0 publish VERSION|up|site-secrets|sops-key|status|down|check" >&2
+    echo "usage: $0 publish VERSION|up|site-install|site-secrets|sops-key|status|down|check" >&2
     exit 2
     ;;
 esac

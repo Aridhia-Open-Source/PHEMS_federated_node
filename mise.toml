@@ -139,8 +139,8 @@ esac
 description = "Flux in the dev cluster: publish VERSION, up (install from the Gitea site repository), sops-key, status or down"
 quiet = true
 usage = '''
-arg "<action>" help="publish, up, site-secrets, sops-key, status or down" {
-  choices "publish" "up" "site-secrets" "sops-key" "status" "down"
+arg "<action>" help="publish, up, site-install, site-secrets, sops-key, status or down" {
+  choices "publish" "up" "site-install" "site-secrets" "sops-key" "status" "down"
 }
 arg "[version]" help="publish: chart version, e.g. 0.0.1-dev"
 '''
