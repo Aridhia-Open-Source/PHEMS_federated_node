@@ -1,6 +1,6 @@
 # Flux dev loop
 
-Flux delivering the dev node from a test site repository in the dev cluster's Gitea, to try upgrades, reverts and config changes ([ADR 0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0031-gitops-deployment-with-flux.md)). For a real site, see [Deploy with Flux](./Deploy-With-Flux).
+Flux delivering the dev node from a test site repository in the dev cluster's Gitea, to try upgrades, reverts and config changes ([ADR 0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0031-gitops-deployment-with-flux.md)). For a real site, see [Deploy with Flux](./Deploy-With-Flux).
 
 Needs a dev node from `mise run deploy` (it includes Gitea) owned by your worktree, and `mise run setup` for the pinned `flux` and `sops` CLIs. Don't run `tilt up` while Flux owns the release: it redeploys the dev images over it.
 

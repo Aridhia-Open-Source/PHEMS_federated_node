@@ -181,6 +181,10 @@ A task is **pinned** to the configuration it was created with. The dataset's hos
 
 To switch a dataset to another login, send a new `secret_label`. To rotate the password, write the secret again: `PATCH /global/secrets/<label>` with `{"values": {"USERNAME": "...", "PASSWORD": "..."}}`. It reaches work already running.
 
+### Example: a dataset moves while a task waits
+
+An admin moves the dataset `omop-cdm` to a new host while a task made against it is still `PENDING`. The task holds a copy of the old host, port, type and schemas from when it was made. Before launch, the node compares that copy with the dataset as it is now and finds the host changed. The task ends `FAILED` with a `state_cause` naming the host, and never connects to either database. The researcher's next pull request makes a new task against the new host.
+
 ### Switch it off
 
 | To stop | Do this |

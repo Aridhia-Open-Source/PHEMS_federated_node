@@ -2,7 +2,7 @@
 
 Who may see or change a project or global record (a dataset, git provider, secret, trigger repository or results repository) is a list of **grants** in nexus-api. This page is for the admin who sets that list. For how people sign in, see [Sign-in and roles](./Sign-In-And-Roles).
 
-The design is in [ADR 0037](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0037-cedar-authorization-grants-and-policies.md). The rules that apply to everyone are one reviewed file, `nexus/api/authz/policies.cedar`.
+The design is in [ADR 0037](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0037-cedar-authorization-grants-and-policies.md). The rules that apply to everyone are one reviewed file, `nexus/api/authz/policies.cedar`.
 
 
 ## What a grant is
@@ -76,4 +76,4 @@ curl -sS -X DELETE "$FN/projects/3/grants/<old-owner-grant-id>" "${AUTH[@]}"
 
 ## Not covered by grants yet
 
-Tasks started by a merged pull request are not checked against `execute`: the trigger repository's permissions and the review of the pull request are the gate ([ADR 0037](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0037-cedar-authorization-grants-and-policies.md)). `execute` is checked for tasks asked for through the API.
+Tasks started by a merged pull request are not checked against `execute`: the trigger repository's permissions and the review of the pull request are the gate ([ADR 0037](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0037-cedar-authorization-grants-and-policies.md)). `execute` is checked for tasks asked for through the API.

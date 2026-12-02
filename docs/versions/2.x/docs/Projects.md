@@ -46,6 +46,11 @@ fncli project run NAME --local
 
 It needs `fncli` directly. The results land under `projects/results/NAME/`.
 
+### Example: running uc1
+
+A developer changes the uc1 task image and wants to see it run on the dev node. `fncli project build uc1` pushes the image to the local registry, and `fncli project run uc1` opens and merges a pull request with `projects/uc1/trigger.json` in uc1's trigger repository. The node turns it into a task for uc1's project and starts the pod against its default dataset, `uc1-omop`. The command follows the task, and when it succeeds the results arrive as a pull request in uc1's results repository in Gitea.
+
+
 ## Post-install hooks
 
 A site that installs the `projects` release without `fncli` can have the chart seed a database and register its Gitea repositories. Set `dbs.<name>.bootstrap.enabled: true` (off by default, so `fncli project deploy` is unchanged; `projects/demo/values.yaml` holds the demo's `seedSql` and `gitea.config`). The chart then renders two `post-install,post-upgrade` hook Jobs per database, after `db-datasets-init`:

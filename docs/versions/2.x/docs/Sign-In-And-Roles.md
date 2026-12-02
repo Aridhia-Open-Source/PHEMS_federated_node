@@ -2,7 +2,7 @@
 
 How people and programs sign in to a Federated Node 2.x, and what each of the five roles is for. What a person may do to a project or dataset is a separate question: see [Granting access](./Granting-Access).
 
-The design is in [ADR 0035](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0035-api-authorization-oidc-authentication.md) and [ADR 0036](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0036-keycloak-authentication-roles-and-system-accounts.md).
+The design is in [ADR 0035](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0035-api-authorization-oidc-authentication.md) and [ADR 0036](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0036-keycloak-authentication-roles-and-system-accounts.md).
 
 
 ## How sign-in works

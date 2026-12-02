@@ -1,6 +1,6 @@
 # Flux secrets
 
-A site's Secrets come from one of two places ([ADR 0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0031-gitops-deployment-with-flux.md)), each a folder in the site repository that makes the same Secrets:
+A site's Secrets come from one of two places ([ADR 0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0031-gitops-deployment-with-flux.md)), each a folder in the site repository that makes the same Secrets:
 
 - `secrets/sops` (the default): committed encrypted with [SOPS](https://getsops.io) and an age key; Flux decrypts them when it applies them.
 - `secrets/vault`: kept in Azure Key Vault; the [External Secrets Operator](https://external-secrets.io) copies them into the cluster.
