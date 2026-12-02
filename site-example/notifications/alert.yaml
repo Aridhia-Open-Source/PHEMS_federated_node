@@ -1,0 +1,17 @@
+# The statuses: the HelmRelease's upgrade (the one that matters) and the Kustomization that applies the
+# repository. Commit statuses are set on the revision Flux applied, so they show on the merge commit.
+apiVersion: notification.toolkit.fluxcd.io/v1beta3
+kind: Alert
+metadata:
+  name: site-repository
+  namespace: flux-system
+spec:
+  providerRef:
+    name: site-repository
+  eventSeverity: info
+  eventSources:
+    - kind: HelmRelease
+      name: federated-node
+      namespace: fn
+    - kind: Kustomization
+      name: "*"
