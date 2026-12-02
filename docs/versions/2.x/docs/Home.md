@@ -34,7 +34,9 @@ You also need a git host for the trigger and results repositories: GitHub (with 
 
 ## Where to start
 
-**Understanding how it fits together:** [Architecture](./Architecture) covers the components, the flow, and the decisions you need to make yourself before production.
+**Understanding how it fits together:** [Architecture](./Architecture) covers the components, the flow, and the decisions you need to make yourself before production. [Design decisions](./Design-Decisions) indexes every architecture decision record, and [Security and governance](./Security-And-Governance) says what happens to data and who decides.
+
+**Seeing it work end to end:** [Demo walkthrough](./Demo-Walkthrough) deploys through Flux, sets a project up from node config, and follows one pull request to its reviewed results.
 
 **Trying it on your own machine first:** [Run locally](./Run-Locally) takes a Linux or WSL2 machine from nothing to a working demo, on a local cluster with a Gitea inside it.
 
