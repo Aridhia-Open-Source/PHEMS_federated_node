@@ -24,6 +24,17 @@ TEMPLATE_FILES = (
     "helmrelease.yaml",
     "values.yaml",
     "kustomizeconfig.yaml",
+    "notifications/kustomization.yaml",
+    "notifications/provider.yaml",
+    "notifications/alert.yaml",
+)
+# Repository-level files, written once whatever the environments: the pull request check and the scripts it
+# runs. The scripts are the site-example ones, so there is one copy to maintain.
+REPOSITORY_ROOT = ROOT.parents[1]
+REPOSITORY_FILES = (
+    (".github/workflows/validate.yml", ROOT / "files" / "repo" / "validate.yml"),
+    ("ci/validate.sh", REPOSITORY_ROOT / "site-example" / "ci" / "validate.sh"),
+    ("ci/install-tools.sh", REPOSITORY_ROOT / "site-example" / "ci" / "install-tools.sh"),
 )
 
 
@@ -61,6 +72,7 @@ def _render(
     namespace: str,
     chart_version: str,
     release_name: str,
+    repository_url: str = "https://github.com/OWNER/REPOSITORY",
 ) -> str:
     content = (ROOT / "files" / path).read_text(encoding="utf-8")
     rendered = (
@@ -68,6 +80,7 @@ def _render(
         .replace("{{NAMESPACE}}", namespace)
         .replace("{{CHART_VERSION}}", chart_version)
         .replace("{{RELEASE_NAME}}", release_name)
+        .replace("{{REPOSITORY_URL}}", repository_url)
     )
     unresolved = PLACEHOLDER.findall(rendered)
     if unresolved:
@@ -122,7 +135,26 @@ def create_deployment_repository() -> github.Repository:
                 namespace=namespace,
                 chart_version=chart_version,
                 release_name=release_name,
+                repository_url=f"https://github.com/{owner}/{repository_name}",
             ),
+            commit_message=f"Bootstrap {path}",
+            commit_author=commit_author,
+            commit_email=commit_email,
+            overwrite_on_create=True,
+            opts=pulumi.ResourceOptions(
+                provider=provider,
+                depends_on=[resource for resource in (repository, previous_file) if resource],
+            ),
+        )
+        previous_file = repository_file
+
+    for path, source in REPOSITORY_FILES:
+        repository_file = github.RepositoryFile(
+            f"deployment-file-{path.replace('/', '-')}",
+            repository=repository.name,
+            branch=default_branch,
+            file=path,
+            content=source.read_text(encoding="utf-8"),
             commit_message=f"Bootstrap {path}",
             commit_author=commit_author,
             commit_email=commit_email,
