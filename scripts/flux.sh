@@ -43,7 +43,7 @@ SITE_URL_IN_CLUSTER="${GITEA_SITE_URL:-http://gitea-bootstrap:3000}/$GITEA_ADMIN
 # read token) and Flux reads it directly. No Gitea is used and nothing is created or deleted in the repository.
 SITE_REPO_URL="${SITE_REPO_URL:-}"
 SITE_REPO_USER="${SITE_REPO_USER:-flux}"
-# The folder Flux applies. A repository holding several clusters (clusters/local, clusters/qa) points at one of them.
+# The folder Flux applies. A repository holding several clusters (clusters/sandbox, clusters/qa) points at one of them.
 SITE_REPO_PATH="${SITE_REPO_PATH:-./}"
 
 # Is a HelmRelease managing the dev release? Quiet when Flux is not installed.
