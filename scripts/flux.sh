@@ -83,7 +83,7 @@ age_public_key() {
 
 prepare_kind_storage() {
   while IFS= read -r node; do
-    docker exec "$node" mkdir -p /data/db /data/dagster/artifacts
+    docker exec "$node" sh -c 'mkdir -p /data/db /data/dagster/artifacts /data/gitea /data/experiments/datasets && chmod 777 /data/gitea'
   done < <(kind get nodes --name fn)
 }
 
