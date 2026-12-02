@@ -182,9 +182,9 @@ if [ "$RELEASE_EXISTS" = "true" ]; then
   echo "=== Restarting the app deployments ======================================"
   kubectl rollout restart -n "$NAMESPACE" \
     deployment/nexus-api \
-    "deployment/${RELEASE_NAME}-${DAGSTER_USER_DEPLOYMENT:-dagster-fn}" \
-    "deployment/${RELEASE_NAME}-dagster-daemon" \
-    "deployment/${RELEASE_NAME}-dagster-webserver"
+    "deployment/${DAGSTER_USER_DEPLOYMENT:-dagster-fn}" \
+    "deployment/dagster-daemon" \
+    "deployment/dagster-webserver"
   # Only with operator.enabled. It runs in its own namespace (global.namespaces.operator).
   OPERATOR_NAMESPACE="${OPERATOR_NAMESPACE:-fn-operator}"
   if kubectl get deployment nexus-operator -n "$OPERATOR_NAMESPACE" > /dev/null 2>&1; then

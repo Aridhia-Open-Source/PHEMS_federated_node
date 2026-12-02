@@ -258,7 +258,7 @@ status() {
   gitea_get "repos/gitea_admin/proxysim-results/pulls?state=all" | jq -r '.[] | "#\(.number) \(.state) \(.head.ref) \(.title)"'
   echo "--- certificate errors in nexus-api and the Dagster code server (last 30 min)"
   { kubectl logs deployment/nexus-api -n "$NAMESPACE" --since=30m
-    kubectl logs "deployment/${RELEASE_NAME}-${DAGSTER_USER_DEPLOYMENT:-dagster-fn}" -n "$NAMESPACE" --since=30m
+    kubectl logs "deployment/${DAGSTER_USER_DEPLOYMENT:-dagster-fn}" -n "$NAMESPACE" --since=30m
   } 2>&1 | grep -E "$TLS_ERRORS" | tail -n 5 || echo "none"
   echo "--- what crossed the proxy (requests and TLS failures)"
   kubectl logs deployment/proxysim -n "$NS_PROXY" | grep -v -E 'client (dis)?connect|server (dis)?connect' | tail -n 40

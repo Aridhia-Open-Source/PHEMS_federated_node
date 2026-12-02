@@ -14,7 +14,7 @@ vi dagster/app/definitions/jobs.py
 TAG=v40 docker buildx bake -f docker-bake.hcl dagster-fn --push
 
 # Manually restart
-kubectl rollout restart deployment/fn-dev-dagster-user-deployments-dagster-fn -n fn
+kubectl rollout restart deployment/dagster-fn -n fn
 
 # Wait for pod to restart (~2 minutes)
 

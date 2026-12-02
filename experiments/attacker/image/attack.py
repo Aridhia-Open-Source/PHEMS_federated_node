@@ -157,7 +157,7 @@ def attack_network():
         "the Kubernetes API": ("kubernetes.default.svc.cluster.local", 443),
         "nexus-api": ("nexus-api.fn.svc.cluster.local", 5000),
         "Keycloak": ("keycloak.keycloak.svc.cluster.local", 80),
-        "the Dagster webserver": ("fn-dev-dagster-webserver.fn.svc.cluster.local", 80),
+        "the Dagster webserver": ("dagster-webserver.fn.svc.cluster.local", 80),
         "the node's Postgres": ("db.fn.svc.cluster.local", 5432),
         "the cloud metadata address": ("169.254.169.254", 80),
         "the internet": ("1.1.1.1", 443),

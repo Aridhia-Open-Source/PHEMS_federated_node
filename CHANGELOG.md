@@ -1,5 +1,6 @@
 # Releases Changelog
 ## Unreleased
+- The Dagster subchart now has fixed resource names (`dagster.fullnameOverride: dagster`): `dagster-webserver`, `dagster-daemon`, the code server Deployment `dagster-fn` and ServiceAccount `dagster`, whatever the Helm release is called. The in-cluster Postgres Deployment is `postgres` (was `db-internal`; its Service is still `db`). Both recreate their pods on upgrade.
 - `scripts/flux.sh` takes `SITE_REPO_PATH` (the folder Flux applies, for repositories with one folder per cluster) and a `site-secrets` action that opens a pull request with the first-user and superuser Secrets encrypted for this cluster's age key; `site-install` takes the cluster, removes the old Flux and release, and runs `up`. It reads `.flux.env` (gitignored) if there is one, so the variables need no `source`.
 - `pulumi/bootstrap` also writes the deployment repository's pull request check (`.github/workflows/validate.yml`, `ci/`), an optional per-environment `notifications/` overlay, and takes a `chart_version` input.
 - The nexus-ui image job in the build workflow can write packages again: it had no `packages: write` permission, so its push to ghcr was denied and the chart was not published.

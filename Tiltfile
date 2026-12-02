@@ -35,10 +35,10 @@ NAMESPACE = os.getenv('NAMESPACE', 'fn')
 OPERATOR_NAMESPACE = os.getenv('OPERATOR_NAMESPACE', 'fn-operator')
 RELEASE_NAME = os.getenv('RELEASE_NAME', 'fn-dev')
 # The code server is part of the Federated Node chart (templates/dagster-code-server.yaml),
-# so it is <release>-<fnDagster.codeServer.name>, not the dagster subchart's
-# <release>-dagster-user-deployments-dagster-<name>.
+# so it is <fnDagster.codeServer.name>, not the dagster subchart's
+# dagster-user-deployments-dagster-<name>.
 DAGSTER_LOCATION = os.getenv('DAGSTER_USER_DEPLOYMENT', 'dagster-fn')
-DAGSTER_DEPLOYMENT = RELEASE_NAME + '-' + DAGSTER_LOCATION
+DAGSTER_DEPLOYMENT = DAGSTER_LOCATION
 
 # What is reachable on localhost while Tilt is up. A section that sets up a port-forward adds
 # one line next to it: DEV_URLS.append(('Name', 'http://localhost:PORT')). The dagster-reload
@@ -245,13 +245,13 @@ def port_forward_cmd(service, namespace, ports):
 # directly via kubectl instead.
 local_resource(
   'dagster-ui-port-forward',
-  serve_cmd=port_forward_cmd('fn-dev-dagster-webserver', NAMESPACE, '3000:80'),
+  serve_cmd=port_forward_cmd('dagster-webserver', NAMESPACE, '3000:80'),
   labels=['infrastructure'],
 )
 DEV_URLS.append(('Dagster', 'http://localhost:3000'))
 
 local_resource(
-  'db-internal-port-forward',
+  'postgres-port-forward',
   serve_cmd=port_forward_cmd('db', NAMESPACE, '5432:5432'),
   labels=['infrastructure'],
 )

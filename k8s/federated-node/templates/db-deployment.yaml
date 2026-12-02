@@ -2,7 +2,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: db-internal
+  name: postgres
   namespace: {{ .Release.Namespace }}
   labels:
     app: postgres
@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - image: postgres:17-alpine
-          name: db-internal
+          name: postgres
           env:
             - name: POSTGRES_DB
               value: postgres

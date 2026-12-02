@@ -469,6 +469,10 @@ fnDagster:
 dagster:
   enabled: false
 
+  # Fixed resource names (dagster-webserver, dagster-daemon, ServiceAccount dagster), whatever the release is
+  # called. dagsterWebserverUri and the scripts rely on it.
+  fullnameOverride: dagster
+
   # NB: there used to be a second, earlier `dagster:` block here holding `systemUser`. YAML
   # last-key-wins silently discarded it, so `dagster.systemUser.password` could never be read.
   # Merged into this block, and now actually honoured by keycloak-secrets.yaml.
