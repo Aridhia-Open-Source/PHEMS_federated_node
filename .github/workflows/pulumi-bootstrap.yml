@@ -20,6 +20,11 @@ on:
         required: true
         default: phems-deployment
         type: string
+      import_existing:
+        description: The repository already exists; adopt it instead of creating it
+        required: false
+        default: false
+        type: boolean
       environments:
         description: Comma-separated deployment environments
         required: true
@@ -104,6 +109,7 @@ jobs:
       REPOSITORY: ${{ inputs.repository || vars.PULUMI_REPOSITORY || 'phems-deployment' }}
       STACK: ${{ inputs.repository || vars.PULUMI_REPOSITORY || 'phems-deployment' }}
       ENVIRONMENTS: ${{ inputs.environments || vars.PULUMI_ENVIRONMENTS || 'develop' }}
+      IMPORT_EXISTING: ${{ inputs.import_existing || 'false' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -160,6 +166,7 @@ jobs:
           pulumi config set github:owner Aridhia-Open-Source
           pulumi config set repository "$REPOSITORY"
           pulumi config set environments "$ENVIRONMENTS"
+          pulumi config set import-existing "$IMPORT_EXISTING"
       - uses: pulumi/actions@8582a9e8cc630786854029b4e09281acd6794b58 # v6.6.1
         env:
           GITHUB_TOKEN: ${{ steps.github-app-token.outputs.token }}
