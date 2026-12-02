@@ -8,7 +8,7 @@ metadata:
   namespace: fn
 spec:
   releaseName: fn-dev
-  interval: 5m
+  interval: 1m
   # deploy.sh allows 30m; Flux also waits for the pods to be ready
   timeout: 30m
   chart:
