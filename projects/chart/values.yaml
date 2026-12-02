@@ -14,6 +14,8 @@ postgres:
 # databases with bootstrap.enabled. They refer to the node release by the names below, which are its chart defaults.
 bootstrap:
   # Any image with fncli: the node's Dagster image. Dev: repository localhost:5001/dagster-fn, tag latest.
+  # CI publishes version tags only (no ghcr latest), so a site set from CI images must pin tag to the
+  # node chart's appVersion (e.g. 2.0.0-sandbox.N).
   image:
     repository: ghcr.io/aridhia-open-source/dagster_fn
     tag: latest
