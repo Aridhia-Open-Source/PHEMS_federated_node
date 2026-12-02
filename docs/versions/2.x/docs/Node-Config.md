@@ -2,7 +2,7 @@
 
 A node's config is what it needs before it can run a task: git providers, secrets, trigger and results repositories, datasets, and projects with what they are assigned. With the **nexus operator** on, that config lives in git as Helm values, and the operator applies it to nexus-api. This page is for the admin who keeps that config. For the secrets, see [Node secrets](./Node-Secrets).
 
-The design is in [ADR 0032](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/716).
+The design is in [ADR 0032](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0032-declarative-node-config-through-an-operator.md).
 
 
 ## How it works
@@ -86,7 +86,7 @@ Projects and global records can also declare group access. The operator adds the
 
 | To | Do |
 |---|---|
-| Add or change | Edit the values, review and merge, `helm upgrade`. With Flux ([ADR 0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/701)), the merge is the upgrade |
+| Add or change | Edit the values, review and merge, `helm upgrade`. With Flux ([ADR 0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0031-gitops-deployment-with-flux.md)), the merge is the upgrade |
 | Remove | Delete the entry, or `git revert` the commit that added it, then upgrade. The operator soft-deletes the record |
 | See the state | `kubectl get fn -n fn-operator` |
 
@@ -111,7 +111,7 @@ nodeConfig:
 ```
 
 - `group` is the group's full path in Keycloak, starting with `/`. Membership stays in Keycloak or the hospital's directory; git names only groups.
-- `relation` is one of `read`, `assign`, `execute`, `operate`, `write` ([ADR 0037](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/694)). `manage` stays with the operator.
+- `relation` is one of `read`, `assign`, `execute`, `operate`, `write` ([ADR 0037](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0037-cedar-authorization-grants-and-policies.md)). `manage` stays with the operator.
 - The operator adds a group grant for each line, and removes a grant when its line is removed. Grants made at runtime, such as an approved data access request, are left alone.
 
 

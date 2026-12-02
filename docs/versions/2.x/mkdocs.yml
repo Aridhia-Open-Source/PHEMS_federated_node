@@ -75,6 +75,9 @@ nav:
   - Home: Home.md
   - Concepts:
       - Architecture overview: Architecture.md
+      - Design decisions: Design-Decisions.md
+      - Security and governance: Security-And-Governance.md
+      - Demo walkthrough: Demo-Walkthrough.md
   - Getting started:
       - Prerequisites: Prerequisites.md
       - "Deploy: Core": Deploy-Core.md

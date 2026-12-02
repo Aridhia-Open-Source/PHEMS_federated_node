@@ -1,6 +1,6 @@
 # Flux site repository mirror
 
-When the site repository lives outside the cluster (GitHub, the site's own git), the node's Gitea keeps a pull mirror of it and Flux pulls from the mirror ([ADR 0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0031-gitops-deployment-with-flux.md)). Commits land in the site repository; Gitea picks them up within 10 minutes.
+When the site repository lives outside the cluster (GitHub, the site's own git), the node's Gitea keeps a pull mirror of it and Flux pulls from the mirror ([ADR 0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0031-gitops-deployment-with-flux.md)). Commits land in the site repository; Gitea picks them up within 10 minutes.
 
 ```bash
 SITE_REPO_TOKEN=<read token> mise run mirror-to-gitea https://github.com/<org>/<site-repo>.git

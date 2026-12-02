@@ -52,7 +52,7 @@ What happens to work in flight:
 - A result for a revoked or deleted results repository is recorded as `REVOKED` and nothing is delivered.
 - A result for a disabled one is retried once it is switched back on.
 
-`DELETE` is a soft delete: the record leaves the API, its assignments go with it, and the name is free again. Deleting a dataset or repository that projects still use is a `409` listing them. The full table of what each state does is in the repo's [revoke-and-enabled.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/docs/architecture/revoke-and-enabled.md).
+`DELETE` is a soft delete: the record leaves the API, its assignments go with it, and the name is free again. Deleting a dataset or repository that projects still use is a `409` listing them. The full table of what each state does is in the repo's [revoke-and-enabled.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/revoke-and-enabled.md).
 
 
 ## Checking on it

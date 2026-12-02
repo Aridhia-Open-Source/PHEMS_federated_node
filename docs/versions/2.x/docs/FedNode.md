@@ -21,7 +21,7 @@ Apply is additive. Delete is a soft delete and reports resources that cannot be 
 
 The API, Dagster and fncli use the same nested settings model. Settings are grouped by concern (for example database, Keycloak, task isolation and git providers), are loaded from the component's supported environment/configuration sources, and are validated before startup. A setting that is not used by a component is not silently accepted as a second configuration path: use the owning component's documented group.
 
-The node target and defaults are separate from global resources. This lets one bootstrap file describe the node while project, repository, dataset and trigger files remain reusable. The file split and the additive/delete rules are recorded in [ADR 0025](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0025-fncli-bootstrap-files-diff-apply-delete.md), [ADR 0026](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0026-apply-is-additive-delete-is-a-soft-delete.md) and [ADR 0027](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0027-bootstrap-files-split-by-stage-of-use.md).
+The node target and defaults are separate from global resources. This lets one bootstrap file describe the node while project, repository, dataset and trigger files remain reusable. The file split and the additive/delete rules are recorded in [ADR 0025](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0025-fncli-bootstrap-files-diff-apply-delete.md), [ADR 0026](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0026-apply-is-additive-delete-is-a-soft-delete.md) and [ADR 0027](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0027-bootstrap-files-split-by-stage-of-use.md).
 
 ## Database layout
 
@@ -34,4 +34,4 @@ For an external PostgreSQL server, provide the administrator secret when the cha
 - [Deploy: Core](Deploy-Core.md) for chart installation and database setup.
 - [Operations](Operations.md) for health checks, upgrades and recovery.
 - [fncli README](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/fednode/cli) for command details.
-- [ADR 0039](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0039-fednode-shared-package.md) for the shared package boundary.
+- [ADR 0039](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0039-fednode-shared-package.md) for the shared package boundary.

@@ -137,7 +137,7 @@ The pod runs next to your data and runs an image the node's operators did not wr
 | **CPU and memory** | The node's defaults, or what the spec's `compute` asks for, up to the node's maximum. |
 | **Image** | Pulled on every run, so a re-pushed tag is picked up. The spec has no field for registry credentials: use an image the cluster can pull as it is, and ask your admin if you need a private one. |
 
-The design is [ADR 0022](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0022-task-isolation.md). The dataset database is only reachable if the operator has listed it in the chart's `taskNetworkPolicy.datasetEgress`: if your container hangs on connecting, start there ([Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset)).
+The design is [ADR 0022](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0022-task-isolation.md). The dataset database is only reachable if the operator has listed it in the chart's `taskNetworkPolicy.datasetEgress`: if your container hangs on connecting, start there ([Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset)).
 
 
 ## Container requirements
