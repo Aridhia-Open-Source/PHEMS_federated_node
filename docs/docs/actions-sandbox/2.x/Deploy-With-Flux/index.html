@@ -1750,7 +1750,7 @@ flux<span class="w"> </span>create<span class="w"> </span>kustomization<span cla
 <ol>
 <li>Make the repository from <code>site-example/</code>. Its <code>.github/workflows/validate.yml</code> runs the pull request checks in GitHub (<a href="#pull-request-checks">Pull request checks</a>).</li>
 <li>Make a read-only token for it (a GitHub fine-grained token with <code>Contents: read</code>). Keep it out of the repository.</li>
-<li>Point Flux at it: <code>SITE_REPO_URL=https://github.com/&lt;org&gt;/&lt;site&gt; SITE_REPO_TOKEN=&lt;token&gt; ./scripts/flux.sh up</code>. This installs Flux, stores the token as a Secret in <code>flux-system</code> and creates the Flux source and Kustomization with a one-minute poll. The same <code>flux create secret git</code> and <code>flux create source git</code> commands do it on a real site.</li>
+<li>Point Flux at it: <code>SITE_REPO_URL=https://github.com/&lt;org&gt;/&lt;site&gt; SITE_REPO_TOKEN=&lt;token&gt; ./scripts/flux.sh up</code>. If the repository has one folder per cluster, add <code>SITE_REPO_PATH=clusters/&lt;name&gt;</code>. To add encrypted first-user and superuser Secrets for the cluster, run <code>SITE_REPO_URL=... SITE_REPO_PATH=clusters/&lt;name&gt; ./scripts/flux.sh site-secrets</code> first: it opens a pull request. This installs Flux, stores the token as a Secret in <code>flux-system</code> and creates the Flux source and Kustomization with a one-minute poll. The same <code>flux create secret git</code> and <code>flux create source git</code> commands do it on a real site.</li>
 </ol>
 <p><code>flux.sh down</code> removes Flux and leaves the repository alone.</p>
 <h2 id="run-it">Run it<a class="headerlink" href="#run-it" title="Permanent link">&para;</a></h2>
