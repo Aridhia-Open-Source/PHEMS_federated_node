@@ -14,7 +14,7 @@ set -euo pipefail
 #   ./scripts/flux.sh down     # remove Flux and the fn-site repository; Docker Gitea is managed separately
 #   ./scripts/flux.sh check    # fail if Flux manages the release (deploy.sh and teardown.sh call it)
 #
-# The loop (bump, revert, config edit) is in docs/versions/2.x/docs/GitOps-Delivery.md.
+# The loop (bump, revert, config edit) is in docs/versions/2.x/docs/Flux-Dev-Loop.md.
 ###############################################################################
 
 COMMAND="${1:-}"
@@ -34,6 +34,10 @@ FLUX_NS=flux-system
 SOPS_SECRET=sops-age
 # Docker-backed Gitea joins the kind network as gitea-bootstrap. Override this for a real site.
 SITE_URL_IN_CLUSTER="${GITEA_SITE_URL:-http://gitea-bootstrap:3000}/$GITEA_ADMIN_USER/$SITE_REPO.git"
+# An existing site repository on any git host (GitHub, GitLab, ...): set SITE_REPO_URL and SITE_REPO_TOKEN (a
+# read token) and Flux reads it directly. No Gitea is used and nothing is created or deleted in the repository.
+SITE_REPO_URL="${SITE_REPO_URL:-}"
+SITE_REPO_USER="${SITE_REPO_USER:-flux}"
 
 # Is a HelmRelease managing the dev release? Quiet when Flux is not installed.
 flux_manages_release() {
@@ -110,33 +114,34 @@ case "$COMMAND" in
     flux install
     load_sops_key
 
-    echo
-    echo "=== Site repository $GITEA_ADMIN_USER/$SITE_REPO =========================="
-    gitea_connect
-    if [ "$(gitea_ensure_repo "$SITE_REPO")" = created ]; then
-      # Seed only the validation workflow on main. The application is installed by the first PR.
-      rm -rf "$LOCAL_SITE_DIR"
-      mkdir -p "$(dirname "$LOCAL_SITE_DIR")"
-      mkdir -p "$LOCAL_SITE_DIR/.gitea" "$LOCAL_SITE_DIR/ci"
-      cp -r "$SITE_DIR/.gitea/." "$LOCAL_SITE_DIR/.gitea/"
-      cp -r "$SITE_DIR/ci/." "$LOCAL_SITE_DIR/ci/"
-      [ ! -e "$SITE_DIR/README.md" ] || cp "$SITE_DIR/README.md" "$LOCAL_SITE_DIR/README.md"
-      cat > "$LOCAL_SITE_DIR/kustomization.yaml" <<'YAML'
+    if [ -z "$SITE_REPO_URL" ]; then
+      echo
+      echo "=== Site repository $GITEA_ADMIN_USER/$SITE_REPO =========================="
+      gitea_connect
+      if [ "$(gitea_ensure_repo "$SITE_REPO")" = created ]; then
+        # Seed only the validation workflow on main. The application is installed by the first PR.
+        rm -rf "$LOCAL_SITE_DIR"
+        mkdir -p "$(dirname "$LOCAL_SITE_DIR")"
+        mkdir -p "$LOCAL_SITE_DIR/.gitea" "$LOCAL_SITE_DIR/ci"
+        cp -r "$SITE_DIR/.gitea/." "$LOCAL_SITE_DIR/.gitea/"
+        cp -r "$SITE_DIR/ci/." "$LOCAL_SITE_DIR/ci/"
+        [ ! -e "$SITE_DIR/README.md" ] || cp "$SITE_DIR/README.md" "$LOCAL_SITE_DIR/README.md"
+        cat > "$LOCAL_SITE_DIR/kustomization.yaml" <<'YAML'
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources: []
 YAML
-      git -C "$LOCAL_SITE_DIR" init -q -b main
-      git -C "$LOCAL_SITE_DIR" remote add origin "$LOCAL_SITE_URL/$GITEA_ADMIN_USER/$SITE_REPO.git"
-      git -C "$LOCAL_SITE_DIR" add .
-      git -C "$LOCAL_SITE_DIR" -c user.name=fn-dev -c user.email=fn-dev@example.org commit -q -m "Site: enable pull request validation"
-      gitea_git -C "$LOCAL_SITE_DIR" push -q origin main
+        git -C "$LOCAL_SITE_DIR" init -q -b main
+        git -C "$LOCAL_SITE_DIR" remote add origin "$LOCAL_SITE_URL/$GITEA_ADMIN_USER/$SITE_REPO.git"
+        git -C "$LOCAL_SITE_DIR" add .
+        git -C "$LOCAL_SITE_DIR" -c user.name=fn-dev -c user.email=fn-dev@example.org commit -q -m "Site: enable pull request validation"
+        gitea_git -C "$LOCAL_SITE_DIR" push -q origin main
 
-      # Prepare the complete application as a candidate branch; merging this PR is the first install.
-      git -C "$LOCAL_SITE_DIR" checkout -q -b demo-install
-      cp -r "$SITE_DIR"/. "$LOCAL_SITE_DIR"/
-      sed -i "s/AGE_PUBLIC_KEY/$(age_public_key)/" "$LOCAL_SITE_DIR"/.sops.yaml
-      EMAIL="$KEYCLOAK_FIRST_USER_EMAIL" PASSWORD="$KEYCLOAK_FIRST_USER_PASSWORD" python3 - "$LOCAL_SITE_DIR"/secrets/sops/first-user-secret.yaml <<'PY'
+        # Prepare the complete application as a candidate branch; merging this PR is the first install.
+        git -C "$LOCAL_SITE_DIR" checkout -q -b demo-install
+        cp -r "$SITE_DIR"/. "$LOCAL_SITE_DIR"/
+        sed -i "s/AGE_PUBLIC_KEY/$(age_public_key)/" "$LOCAL_SITE_DIR"/.sops.yaml
+        EMAIL="$KEYCLOAK_FIRST_USER_EMAIL" PASSWORD="$KEYCLOAK_FIRST_USER_PASSWORD" python3 - "$LOCAL_SITE_DIR"/secrets/sops/first-user-secret.yaml <<'PY'
 import json
 import os
 import sys
@@ -147,36 +152,48 @@ for placeholder, variable in (("FIRST_USER_EMAIL", "EMAIL"), ("FIRST_USER_PASSWO
     text = text.replace(f": {placeholder}\n", f": {json.dumps(os.environ[variable])}\n")
 open(path, "w", encoding="utf-8").write(text)
 PY
-      sops --config "$LOCAL_SITE_DIR/.sops.yaml" encrypt -i "$LOCAL_SITE_DIR/secrets/sops/first-user-secret.yaml"
-      sed -i -e "s|SUPERUSER_USERNAME|${KEYCLOAK_SUPERUSER_USERNAME:-}|" -e "s|SUPERUSER_PASSWORD|${KEYCLOAK_SUPERUSER_PASSWORD:-}|" \
-        "$LOCAL_SITE_DIR"/secrets/sops/superuser-secret.yaml
-      sops --config "$LOCAL_SITE_DIR/.sops.yaml" encrypt -i "$LOCAL_SITE_DIR/secrets/sops/superuser-secret.yaml"
-      git -C "$LOCAL_SITE_DIR" add .
-      git -C "$LOCAL_SITE_DIR" -c user.name=fn-dev -c user.email=fn-dev@example.org commit -q -m "Site: install Federated Node through Flux"
-      gitea_git -C "$LOCAL_SITE_DIR" push -q -u origin demo-install
-      git -C "$LOCAL_SITE_DIR" checkout -q main
-      echo "Seeded main and pushed application candidate branch demo-install"
-      echo "Local site checkout: $LOCAL_SITE_DIR"
-    else
-      if [ ! -d "$LOCAL_SITE_DIR/.git" ]; then
-        mkdir -p "$(dirname "$LOCAL_SITE_DIR")"
-        gitea_git clone -q "$(gitea_repo_url "$SITE_REPO")" "$LOCAL_SITE_DIR"
-        git -C "$LOCAL_SITE_DIR" remote set-url origin "$LOCAL_SITE_URL/$GITEA_ADMIN_USER/$SITE_REPO.git"
+        sops --config "$LOCAL_SITE_DIR/.sops.yaml" encrypt -i "$LOCAL_SITE_DIR/secrets/sops/first-user-secret.yaml"
+        sed -i -e "s|SUPERUSER_USERNAME|${KEYCLOAK_SUPERUSER_USERNAME:-}|" -e "s|SUPERUSER_PASSWORD|${KEYCLOAK_SUPERUSER_PASSWORD:-}|" \
+          "$LOCAL_SITE_DIR"/secrets/sops/superuser-secret.yaml
+        sops --config "$LOCAL_SITE_DIR/.sops.yaml" encrypt -i "$LOCAL_SITE_DIR/secrets/sops/superuser-secret.yaml"
+        git -C "$LOCAL_SITE_DIR" add .
+        git -C "$LOCAL_SITE_DIR" -c user.name=fn-dev -c user.email=fn-dev@example.org commit -q -m "Site: install Federated Node through Flux"
+        gitea_git -C "$LOCAL_SITE_DIR" push -q -u origin demo-install
+        git -C "$LOCAL_SITE_DIR" checkout -q main
+        echo "Seeded main and pushed application candidate branch demo-install"
+        echo "Local site checkout: $LOCAL_SITE_DIR"
+      else
+        if [ ! -d "$LOCAL_SITE_DIR/.git" ]; then
+          mkdir -p "$(dirname "$LOCAL_SITE_DIR")"
+          gitea_git clone -q "$(gitea_repo_url "$SITE_REPO")" "$LOCAL_SITE_DIR"
+          git -C "$LOCAL_SITE_DIR" remote set-url origin "$LOCAL_SITE_URL/$GITEA_ADMIN_USER/$SITE_REPO.git"
+        fi
+        echo "Using local site checkout: $LOCAL_SITE_DIR"
       fi
-      echo "Using local site checkout: $LOCAL_SITE_DIR"
     fi
 
     echo
     echo "=== Pointing Flux at the site repository ================================"
+    if [ -n "$SITE_REPO_URL" ]; then
+      FLUX_SITE_URL=$SITE_REPO_URL
+      FLUX_SITE_USER=$SITE_REPO_USER
+      FLUX_SITE_PASSWORD=${SITE_REPO_TOKEN:?set SITE_REPO_TOKEN to a read token for SITE_REPO_URL}
+      FLUX_SITE_INTERVAL=1m
+    else
+      FLUX_SITE_URL=$SITE_URL_IN_CLUSTER
+      FLUX_SITE_USER=$GITEA_ADMIN_USER
+      FLUX_SITE_PASSWORD=$GITEA_ADMIN_PASSWORD
+      FLUX_SITE_INTERVAL=5s
+    fi
     flux create secret git "$SITE_REPO-auth" -n "$FLUX_NS" \
-      --url="$SITE_URL_IN_CLUSTER" \
-      --username="$GITEA_ADMIN_USER" \
-      --password="$GITEA_ADMIN_PASSWORD"
+      --url="$FLUX_SITE_URL" \
+      --username="$FLUX_SITE_USER" \
+      --password="$FLUX_SITE_PASSWORD"
     flux create source git "$SITE_REPO" -n "$FLUX_NS" \
-      --url="$SITE_URL_IN_CLUSTER" \
+      --url="$FLUX_SITE_URL" \
       --branch=main \
       --secret-ref="$SITE_REPO-auth" \
-      --interval=5s
+      --interval="$FLUX_SITE_INTERVAL"
     flux create kustomization "$SITE_REPO" -n "$FLUX_NS" \
       --source="GitRepository/$SITE_REPO" \
       --path=./ \
@@ -193,9 +210,13 @@ PY
 
     echo
     echo "=== Flux Ready ==========================================================="
-    echo "Flux is watching main. Merge the demo-install PR to install $RELEASE_NAME."
-    echo "Site repository: $GITEA_URL/$GITEA_ADMIN_USER/$SITE_REPO"
-    echo "The loop: docs/versions/2.x/docs/GitOps-Delivery.md"
+    if [ -n "$SITE_REPO_URL" ]; then
+      echo "Flux is watching main of $SITE_REPO_URL. Merge a pull request there to change $RELEASE_NAME."
+    else
+      echo "Flux is watching main. Merge the demo-install PR to install $RELEASE_NAME."
+      echo "Site repository: $GITEA_URL/$GITEA_ADMIN_USER/$SITE_REPO"
+    fi
+    echo "The loop: docs/versions/2.x/docs/Flux-Dev-Loop.md"
     ;;
 
   ###############################################################################
@@ -236,12 +257,14 @@ PY
     flux uninstall --silent
     kubectl delete configmap -n "$NAMESPACE" -l "kustomize.toolkit.fluxcd.io/name=$SITE_REPO" --ignore-not-found
 
-    echo
-    echo "=== Deleting the site repository ========================================="
-    gitea_connect
-    gitea_api DELETE "/repos/$GITEA_ADMIN_USER/$SITE_REPO" >/dev/null 2>&1 || true
-    echo "Deleted $GITEA_ADMIN_USER/$SITE_REPO (if it was there)"
-    echo "Kept local site checkout at $LOCAL_SITE_DIR"
+    if [ -z "$SITE_REPO_URL" ]; then
+      echo
+      echo "=== Deleting the site repository ========================================="
+      gitea_connect
+      gitea_api DELETE "/repos/$GITEA_ADMIN_USER/$SITE_REPO" >/dev/null 2>&1 || true
+      echo "Deleted $GITEA_ADMIN_USER/$SITE_REPO (if it was there)"
+      echo "Kept local site checkout at $LOCAL_SITE_DIR"
+    fi
 
     echo
     echo "Release $RELEASE_NAME kept at its current version; mise run deploy takes it back to the dev images."
