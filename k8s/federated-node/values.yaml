@@ -469,10 +469,6 @@ fnDagster:
 dagster:
   enabled: false
 
-  # Fixed resource names (dagster-webserver, dagster-daemon, ServiceAccount dagster), whatever the release is
-  # called. dagsterWebserverUri and the scripts rely on it.
-  fullnameOverride: dagster
-
   # NB: there used to be a second, earlier `dagster:` block here holding `systemUser`. YAML
   # last-key-wins silently discarded it, so `dagster.systemUser.password` could never be read.
   # Merged into this block, and now actually honoured by keycloak-secrets.yaml.
@@ -492,6 +488,10 @@ dagster:
   # instance config in a different directory to the user-code server.
   global:
     dagsterHome: /opt/dagster/home
+    # Fixed resource names (dagster-webserver, dagster-daemon, ServiceAccount dagster), whatever the release is
+    # called. dagsterWebserverUri and the scripts rely on it. The subchart reads global.fullnameOverride, not
+    # its top-level fullnameOverride.
+    fullnameOverride: dagster
 
   # The single source of truth for Dagster's database: the subchart reads these keys
   # itself, and this chart reads them back.
