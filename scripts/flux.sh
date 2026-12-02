@@ -32,7 +32,7 @@ SITE_DIR=site-example
 SITE_REPO=fn-site
 LOCAL_SITE_DIR=.local/fn-site
 LOCAL_SITE_URL="${GITEA_LOCAL_URL:-http://localhost:4000}"
-HR_NAME=federated-node
+HR_NAME=fn
 # Flux's own objects (the site repository and its Kustomization) live with Flux
 FLUX_NS=flux-system
 # SOPS: the age key Flux decrypts the site repository's encrypted files with. Its private half stays out of
