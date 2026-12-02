@@ -29,6 +29,16 @@ A site's node is installed, upgraded, reverted and configured from a git reposit
 
    The URL inside the cluster is `http://gitea.<namespace>.svc:4000/<owner>/<repo>.git`.
 
+## Use a site repository on GitHub
+
+A site repository on GitHub (or any git host) needs no Gitea and no mirror. Flux polls it outbound, so the node needs no inbound route.
+
+1. Make the repository from `site-example/`. Its `.github/workflows/validate.yml` runs the pull request checks in GitHub ([Pull request checks](#pull-request-checks)).
+2. Make a read-only token for it (a GitHub fine-grained token with `Contents: read`). Keep it out of the repository.
+3. Point Flux at it: `SITE_REPO_URL=https://github.com/<org>/<site> SITE_REPO_TOKEN=<token> ./scripts/flux.sh up`. This installs Flux, stores the token as a Secret in `flux-system` and creates the Flux source and Kustomization with a one-minute poll. The same `flux create secret git` and `flux create source git` commands do it on a real site.
+
+`flux.sh down` removes Flux and leaves the repository alone.
+
 ## Run it
 
 - **Upgrade:** bump `version` in `helmrelease.yaml` and merge. A failed upgrade is retried twice, then rolled back.
