@@ -31,6 +31,8 @@ fncli project seed demo          # cdm.person with three rows, and an empty resu
 fncli project setup demo         # waits for the Dataset demo-db to sync to the node
 ```
 
+With `dbs.demo.bootstrap.enabled: true` in the projects release's values (a site's, not the dev default), the seed and the Gitea setup of section 3a run by themselves as Helm hooks: see `projects/README.md`.
+
 ## 3a. Gitea demo
 
 Everything lives in the cluster's Gitea, so nothing outside is needed.

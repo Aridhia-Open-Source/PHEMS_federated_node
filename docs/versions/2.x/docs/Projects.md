@@ -46,6 +46,15 @@ fncli project run NAME --local
 
 It needs `fncli` directly. The results land under `projects/results/NAME/`.
 
+## Post-install hooks
+
+A site that installs the `projects` release without `fncli` can have the chart seed a database and register its Gitea repositories. Set `dbs.<name>.bootstrap.enabled: true` (off by default, so `fncli project deploy` is unchanged; `projects/demo/values.yaml` holds the demo's `seedSql` and `gitea.config`). The chart then renders two `post-install,post-upgrade` hook Jobs per database, after `db-datasets-init`:
+
+- `bootstrap-seed-<name>` (weight 5) waits for Postgres and loads `seedSql` once. A marker table, `public.fn_project_seed`, makes later runs do nothing, so an upgrade never wipes the data.
+- `bootstrap-gitea-setup-<name>` (weight 10), if `gitea.config` is set: retries until Gitea and its admin user are up, then runs `fncli gitea setup` on the config, which makes the repositories and the OAuth Secrets of its NodeSecrets (an existing Secret is kept).
+
+Both rerun on every upgrade and are safe to repeat; they retry rather than fail while the node is still starting. The image is `bootstrap.image` (the node's Dagster image, which has `fncli`). The Gitea Job reads the `gitea-admin` Secret in `bootstrap.nodeNamespace` and writes the OAuth Secrets in `bootstrap.operatorNamespace`, so the node release must be installed first. The Repository and NodeSecret resources themselves are still applied by the site (`kubectl apply`, or Flux). Set the release timeout (Flux `spec.timeout`) to cover the Jobs. See `projects/README.md` for the details.
+
 
 ## Add a project
 

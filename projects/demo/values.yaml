@@ -10,3 +10,67 @@ dbs:
       key: password
     readSchema: cdm             # the dataset's schemas: what tasks read, and write to
     writeSchema: results
+
+    # Post-install hooks (chart templates/bootstrap.yaml) that do what `fncli project seed demo` and
+    # `fncli gitea setup -f config/gitea.yaml -f config/demo.yaml` do. Off here so that `fncli project deploy` is
+    # unchanged; a site turns them on (dbs.demo.bootstrap.enabled: true). Keep seedSql the same as seed.sh, and
+    # the resources the same as the Repository and NodeSecret ones in config/demo.yaml (the uris are immutable).
+    bootstrap:
+      enabled: false
+      seedSql: |
+        DROP SCHEMA IF EXISTS cdm CASCADE;
+        DROP SCHEMA IF EXISTS results CASCADE;
+        CREATE SCHEMA cdm;
+        CREATE SCHEMA results;
+        CREATE TABLE cdm.person (person_id integer PRIMARY KEY, year_of_birth integer);
+        INSERT INTO cdm.person VALUES (1, 1970), (2, 1985), (3, 2001);
+        GRANT USAGE ON SCHEMA cdm TO demo_user;
+        GRANT SELECT ON ALL TABLES IN SCHEMA cdm TO demo_user;
+        GRANT USAGE, CREATE ON SCHEMA results TO demo_user;
+      gitea:
+        config: |
+          apiVersion: fn.aridhia.com/v1alpha1
+          kind: GitProvider
+          metadata:
+            name: gitea-local
+            namespace: fn-operator
+          spec:
+            type: gitea
+            uri: http://gitea.fn.svc:4000
+            apiUri: http://gitea.fn.svc:4000/api/v1
+          ---
+          apiVersion: fn.aridhia.com/v1alpha1
+          kind: NodeSecret
+          metadata:
+            name: demo-trigger-repo-creds
+            namespace: fn-operator
+          spec:
+            fromSecret: {name: demo-trigger-repo-creds}
+          ---
+          apiVersion: fn.aridhia.com/v1alpha1
+          kind: NodeSecret
+          metadata:
+            name: demo-results-repo-creds
+            namespace: fn-operator
+          spec:
+            fromSecret: {name: demo-results-repo-creds}
+          ---
+          apiVersion: fn.aridhia.com/v1alpha1
+          kind: Repository
+          metadata:
+            name: demo-trigger-repo
+            namespace: fn-operator
+          spec:
+            type: trigger
+            uri: http://gitea.fn.svc:4000/gitea_admin/demo-trigger-repo
+            secret: demo-trigger-repo-creds
+          ---
+          apiVersion: fn.aridhia.com/v1alpha1
+          kind: Repository
+          metadata:
+            name: demo-results-repo
+            namespace: fn-operator
+          spec:
+            type: results
+            uri: http://gitea.fn.svc:4000/gitea_admin/demo-results-repo
+            secret: demo-results-repo-creds

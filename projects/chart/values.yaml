@@ -10,6 +10,29 @@ postgres:
     name: db-datasets-superuser
     key: password
 
+# Post-install hooks that seed a database and register its Gitea repositories (templates/bootstrap.yaml), for the
+# databases with bootstrap.enabled. They refer to the node release by the names below, which are its chart defaults.
+bootstrap:
+  # Any image with fncli: the node's Dagster image. Dev: repository localhost:5001/dagster-fn, tag latest.
+  image:
+    repository: ghcr.io/aridhia-open-source/dagster_fn
+    tag: latest
+    pullPolicy: IfNotPresent
+  # The node release's namespace (global namespaces.release): where its Gitea and its gitea-admin Secret are
+  nodeNamespace: fn
+  # Where the NodeSecrets of the Gitea config are (global.namespaces.operator): `gitea setup` writes their Secrets here
+  operatorNamespace: fn-operator
+  gitea:
+    url: http://gitea.fn.svc:4000
+    adminUser: gitea_admin
+  # The Jobs wait for the services of the node, which come up after these hooks start (installs do not wait), so
+  # they retry: `attempts` tries of `retrySeconds` for the Gitea setup, backoffLimit for the pod, and a deadline.
+  # Helm waits for hooks, so the release timeout (Flux spec.timeout) must be longer than the Jobs need.
+  attempts: 60
+  retrySeconds: 10
+  backoffLimit: 3
+  activeDeadlineSeconds: 1200
+
 # One entry per project, from projects/<name>/values.yaml:
 #   study:
 #     name: study-omop          database, and the dataset's name in the node
@@ -19,4 +42,11 @@ postgres:
 #       key: password
 #     readSchema: cdm           the dataset's schemas
 #     writeSchema: results
+#     bootstrap:                optional, off unless enabled
+#       enabled: true
+#       seedSql: |              loaded once (a marker table, public.fn_project_seed, says it was)
+#         CREATE SCHEMA ...
+#       gitea:
+#         config: |             the Repository and NodeSecret (and GitProvider) resources for `fncli gitea setup`
+#           ...
 dbs: {}

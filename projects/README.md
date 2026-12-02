@@ -57,6 +57,37 @@ from `trigger.json`. `kubectl get fn -A` shows each resource's Synced and Messag
 of the trigger file. A project can use it for a quick dev run (see its README). With no `DEV_ENV`, or with
 `FULL=1`, `run` is the whole thing.
 
+## Post-install hooks (bootstrap)
+
+`seed` and `setup`'s Gitea step can run by themselves as Helm hooks of the chart, for a site that installs the
+`projects` release without `fncli` (a Flux sandbox, say). Per database with `dbs.NAME.bootstrap.enabled: true` the
+chart renders, as `post-install,post-upgrade` hooks that run after `db-datasets-init` (weight 0):
+
+| Weight | Job | What it does |
+|---|---|---|
+| 5 | `bootstrap-seed-NAME` | Waits for Postgres, then loads `bootstrap.seedSql` as the project's role, in one transaction with a marker table `public.fn_project_seed`. A database with the marker is left alone, so an upgrade never wipes the data (`fncli project seed` still recreates it). |
+| 10 | `bootstrap-gitea-setup-NAME` | Only if `bootstrap.gitea.config` is set. Retries until Gitea and its admin user answer, then runs `fncli gitea setup` on that config: the Gitea repositories and the OAuth Secrets its NodeSecrets read. A Secret that exists is kept. |
+
+Both are idempotent and rerun on every `helm upgrade`. They are off by default (`fncli project deploy` is unchanged);
+`projects/demo/values.yaml` carries the demo's seed and Gitea config, with `enabled: false`, so a site turns them on
+with `dbs.demo.bootstrap.enabled: true`.
+
+- **Input.** Helm cannot read files outside the chart, so the SQL and the Gitea config are values (a ConfigMap
+  `bootstrap-NAME` holds them). `seedSql` must match `NAME/seed.sh`, and the config the Repository and NodeSecret
+  resources of `config/projects/NAME.yaml` (or `config/demo.yaml`): the Repository `uri`s are immutable. The hook
+  only makes what those resources need; the site still applies them (`kubectl apply`, or Flux).
+- **Image.** `bootstrap.image` (default `ghcr.io/aridhia-open-source/dagster_fn:latest`): the node's Dagster image, which has
+  `fncli`. In dev, `localhost:5001/dagster-fn`.
+- **Node release.** The Gitea Job runs in `projects`, reaches Gitea at `bootstrap.gitea.url` (`gitea.fn.svc:4000`) and
+  reads the `gitea-admin` Secret of `bootstrap.nodeNamespace` (`fn`); the OAuth Secrets go to
+  `bootstrap.operatorNamespace` (`fn-operator`, where the NodeSecrets are). The chart adds the ServiceAccount, the Roles
+  in those two namespaces and a ClusterRole to list `gitproviders`, so both namespaces must exist: install the node
+  release first. The node chart needs no change: its ingress policy admits every namespace but the tasks one, and
+  `operator.watchNamespaces` already lists `projects` for the datasets.
+- **Time.** Installs do not wait for pods, so the Jobs retry (`bootstrap.attempts`, `retrySeconds`, `backoffLimit`,
+  `activeDeadlineSeconds` of 20 minutes). Helm waits for hooks, so the release timeout (Flux `spec.timeout`) must be
+  at least as long as the Jobs need.
+
 ## Add a project
 
 1. Put the source in `sources/NAME`. Its image reads the task contract: `CONNECTION_STRING`

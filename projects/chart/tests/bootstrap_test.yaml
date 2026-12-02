@@ -1,0 +1,151 @@
+suite: project bootstrap hooks
+templates:
+  - templates/bootstrap.yaml
+release:
+  name: projects
+  namespace: projects
+set:
+  dbs:
+    demo:
+      name: demo-db
+      user: demo_user
+      secret: {name: db-datasets-demo, key: password}
+      readSchema: cdm
+      writeSchema: results
+tests:
+  - it: renders nothing unless a database has bootstrap.enabled
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders nothing when bootstrap is switched off
+    set:
+      dbs.demo.bootstrap: {enabled: false, seedSql: "SELECT 1;"}
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: seeds once, as a post-install and post-upgrade hook after db-datasets-init (weight 0)
+    set:
+      dbs.demo.bootstrap: {enabled: true, seedSql: "CREATE SCHEMA cdm;"}
+    documentSelector:
+      path: metadata.name
+      value: bootstrap-seed-demo
+    asserts:
+      - equal:
+          path: kind
+          value: Job
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: post-install,post-upgrade
+      - equal:
+          path: metadata.annotations["helm.sh/hook-weight"]
+          value: "5"
+      - equal:
+          path: metadata.annotations["helm.sh/hook-delete-policy"]
+          value: before-hook-creation
+      - equal:
+          path: spec.activeDeadlineSeconds
+          value: 1200
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: pg_isready
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: fn_project_seed
+      - equal:
+          path: spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef.name
+          value: db-datasets-demo
+
+  - it: puts the seed in a ConfigMap, and the Gitea config only when it is set
+    set:
+      dbs.demo.bootstrap: {enabled: true, seedSql: "CREATE SCHEMA cdm;"}
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - equal:
+          path: data["seed.sql"]
+          value: "CREATE SCHEMA cdm;\n"
+      - notExists:
+          path: data["gitea.yaml"]
+
+  - it: has no Gitea Job or RBAC without a Gitea config
+    set:
+      dbs.demo.bootstrap: {enabled: true, seedSql: "CREATE SCHEMA cdm;"}
+    asserts:
+      - hasDocuments:
+          count: 2
+
+  - it: registers the Gitea repositories after the seed (weight 10), with the node chart's names
+    set:
+      dbs.demo.bootstrap:
+        enabled: true
+        seedSql: "CREATE SCHEMA cdm;"
+        gitea:
+          config: |
+            kind: Repository
+    documentSelector:
+      path: metadata.name
+      value: bootstrap-gitea-setup-demo
+    asserts:
+      - equal:
+          path: kind
+          value: Job
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: post-install,post-upgrade
+      - equal:
+          path: metadata.annotations["helm.sh/hook-weight"]
+          value: "10"
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: projects-bootstrap
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/aridhia-open-source/dagster_fn:latest
+      - equal:
+          path: spec.template.spec.containers[0].env[0]
+          value: {name: NAMESPACE, value: fn}
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: fncli gitea setup --context /bootstrap/context.yaml -f /bootstrap/gitea.yaml
+
+  - it: writes the Gitea Secrets in the operator's namespace and reads the admin Secret in the node's
+    set:
+      dbs.demo.bootstrap:
+        enabled: true
+        gitea:
+          config: |
+            kind: Repository
+      bootstrap.operatorNamespace: ops
+      bootstrap.nodeNamespace: node
+    documentSelector:
+      path: kind
+      value: Role
+      matchMany: true
+    asserts:
+      - isNotEmpty:
+          path: rules
+      - matchRegex:
+          path: metadata.namespace
+          pattern: ^(ops|node)$
+
+  - it: takes the image from bootstrap.image
+    set:
+      dbs.demo.bootstrap:
+        enabled: true
+        gitea:
+          config: |
+            kind: Repository
+      bootstrap.image: {repository: localhost:5001/dagster-fn, tag: dev, pullPolicy: Always}
+    documentSelector:
+      path: metadata.name
+      value: bootstrap-gitea-setup-demo
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: localhost:5001/dagster-fn:dev
+      - equal:
+          path: spec.template.spec.containers[0].imagePullPolicy
+          value: Always
