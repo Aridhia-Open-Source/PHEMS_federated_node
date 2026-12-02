@@ -28,6 +28,18 @@ TEMPLATE_FILES = (
     "notifications/provider.yaml",
     "notifications/alert.yaml",
 )
+# The sandbox environment (the laptop cluster, first in the promotion path) adds the per-project chart and
+# node config overlays, and overrides the shared templates it changes with its own in files/sandbox/: the
+# HelmRelease is named fn and does not wait, so the in-cluster Postgres role hooks can run. Secrets are
+# never generated; they are supplied separately, SOPS-encrypted.
+SANDBOX_TEMPLATE_FILES = (
+    "node-config/gitea.yaml",
+    "node-config/demo-project.yaml",
+    "node-config/kustomization.yaml",
+    "projects/gitrepository.yaml",
+    "projects/helmrelease.yaml",
+    "projects/kustomization.yaml",
+)
 # Repository-level files, written once whatever the environments: the pull request check and the scripts it
 # runs. The scripts are the site-example ones, so there is one copy to maintain.
 REPOSITORY_ROOT = ROOT.parents[1]
@@ -55,14 +67,32 @@ def parse_environments(value: str) -> tuple[str, ...]:
     return environments
 
 
+def template_files(environment: str) -> tuple[str, ...]:
+    """Return the templates an environment renders; sandbox adds the node config and project overlays."""
+
+    if environment == "sandbox":
+        return TEMPLATE_FILES + SANDBOX_TEMPLATE_FILES
+    return TEMPLATE_FILES
+
+
 def deployment_files(environments: tuple[str, ...]) -> tuple[tuple[str, str], ...]:
     """Return repository paths and their source templates."""
 
     return tuple(
         (f"clusters/{environment}/{template}", template)
         for environment in environments
-        for template in TEMPLATE_FILES
+        for template in template_files(environment)
     )
+
+
+def _template_path(path: str, environment: str) -> Path:
+    """Sandbox replaces the shared templates it changes with same-named ones in files/sandbox/."""
+
+    if environment == "sandbox":
+        override = ROOT / "files" / "sandbox" / path
+        if override.is_file():
+            return override
+    return ROOT / "files" / path
 
 
 def _render(
@@ -74,7 +104,7 @@ def _render(
     release_name: str,
     repository_url: str = "https://github.com/OWNER/REPOSITORY",
 ) -> str:
-    content = (ROOT / "files" / path).read_text(encoding="utf-8")
+    content = _template_path(path, environment).read_text(encoding="utf-8")
     rendered = (
         content.replace("{{ENVIRONMENT}}", environment)
         .replace("{{NAMESPACE}}", namespace)

@@ -1,0 +1,76 @@
+global:
+  createNamespaces: false
+  namespaces:
+    keycloak: keycloak
+    tasks: tasks
+    operator: fn-operator
+    secrets: fn-secrets
+    quarantine: fn-quarantine
+
+# The laptop cluster (kind), the first environment in the promotion path sandbox -> develop -> qa.
+# It runs the same chart and the same features as qa; only what is Azure-specific is swapped:
+#   qa: Azure Postgres, Azure Files, cert-manager with Azure DNS, on_aks   sandbox: in-cluster Postgres,
+#   a local volume, no TLS issuer. Images are the chart's own (ghcr, at its appVersion), as in qa.
+host: &host phems-federatednode.net
+nodeId: local-node
+
+local_development: true
+
+create_db_deployment: true
+db:
+  host: &dbHost db.fn.svc
+
+dagster:
+  enabled: true
+  postgresql:
+    postgresqlHost: *dbHost
+
+fnDagster:
+  createDB: true
+
+storage:
+  capacity: 1Gi
+  local:
+    dbpath: /data/db
+    artifacts: /data/dagster/artifacts
+
+# Both Secrets are added separately, SOPS-encrypted to the laptop cluster's age key (not in this change). The
+# email is also here because the chart schema requires it.
+firstUserSecret:
+  name: keycloak-first-user
+  passKey: PASSWORD
+  email: dev.user+admin@example.org
+  firstName: Local
+  lastName: Admin
+
+superuserSecret:
+  name: keycloak-superuser
+  userKey: USERNAME
+  passKey: PASSWORD
+
+integrations:
+  domains:
+    - http://localhost:8088
+    - https://phems-federatednode.net
+
+nexus:
+  ui:
+    enabled: true
+
+operator:
+  enabled: true
+  # The projects release's Datasets and NodeSecrets live in this namespace.
+  watchNamespaces: [projects]
+
+# In-cluster Gitea, the git host for the demo project's trigger and results repositories. The admin password is
+# generated into the gitea-admin Secret.
+gitea:
+  enabled: true
+  image:
+    tag: "1.27.0"
+  admin:
+    user: gitea_admin
+    email: admin@example.com
+    secret:
+      name: gitea-admin
+      key: password

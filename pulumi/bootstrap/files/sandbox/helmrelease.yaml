@@ -1,0 +1,36 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: fn
+  namespace: {{NAMESPACE}}
+spec:
+  interval: 1m
+  timeout: 30m
+  chart:
+    spec:
+      chart: federated-node
+      version: "{{CHART_VERSION}}"
+      sourceRef:
+        kind: HelmRepository
+        name: fn-charts
+      interval: 1m
+  install:
+    crds: CreateReplace
+    # The in-cluster Postgres role jobs are post-install hooks: do not wait for pods before they run.
+    disableWait: true
+    remediation:
+      retries: 2
+  upgrade:
+    crds: CreateReplace
+    # Same reason as install: the in-cluster Postgres role jobs are post-install/post-upgrade hooks, and Helm
+    # waits for the pods (which need those roles) before running them, so an upgrade that adds a component
+    # (Gitea) deadlocks.
+    disableWait: true
+    remediation:
+      retries: 2
+      strategy: rollback
+      remediateLastFailure: true
+  valuesFrom:
+    - kind: ConfigMap
+      name: federated-node-values
+      valuesKey: values.yaml
