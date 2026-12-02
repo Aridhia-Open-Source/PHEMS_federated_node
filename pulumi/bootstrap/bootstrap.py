@@ -88,6 +88,8 @@ def create_deployment_repository() -> github.Repository:
     commit_author = config.get("commit-author") or "Pulumi"
     commit_email = config.get("commit-email") or "pulumi@aridhia.com"
     default_branch = "main"
+    # An existing repository is adopted instead of created: the workflow starts every run with empty state.
+    import_existing = config.get_bool("import-existing") or False
 
     provider = github.Provider("github", owner=owner)
     repository = github.Repository(
@@ -100,7 +102,7 @@ def create_deployment_repository() -> github.Repository:
         has_projects=False,
         has_wiki=False,
         delete_branch_on_merge=True,
-        opts=pulumi.ResourceOptions(provider=provider),
+        opts=pulumi.ResourceOptions(provider=provider, import_=repository_name if import_existing else None),
     )
 
     # auto_init gives both a new repository and an imported empty repository a
