@@ -22,6 +22,9 @@ set -euo pipefail
 COMMAND="${1:-}"
 
 source scripts/load_env.sh
+# Optional: SITE_REPO_URL, SITE_REPO_PATH and SITE_REPO_TOKEN for an existing site repository (gitignored via *.env)
+# shellcheck disable=SC1091
+[ ! -f .flux.env ] || source .flux.env
 source scripts/gitea_lib.sh
 
 SITE_DIR=site-example
