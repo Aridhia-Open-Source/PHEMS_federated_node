@@ -1,8 +1,8 @@
 {{/*
-Creates the role and database of each experiment. Copied from fn.dbInitJob in the
+Creates the role and database of each project. Copied from fn.dbInitJob in the
 federated-node chart: passwords reach psql via --set and every statement goes through
 format(%I/%L) + \gexec. post-install/post-upgrade because the Postgres it talks to is part
-of this release, and on upgrade so a new experiment can be added to a running cluster.
+of this release, and on upgrade so a new project can be added to a running cluster.
 */}}
 {{- if .Values.dbs }}
 apiVersion: batch/v1

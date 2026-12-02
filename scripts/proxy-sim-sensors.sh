@@ -228,7 +228,7 @@ deploy() {
 }
 
 # The project, its repositories and secrets, and the Gitea repos and OAuth apps behind them. The demo's
-# dataset (fncli experiment setup demo) is already on the node.
+# dataset (fncli project setup demo) is already on the node.
 setup() {
   fncli gitea setup -f "$CONFIG_FILE"
   kubectl apply -f "$CONFIG_FILE"

@@ -1,4 +1,4 @@
-# UC1's database in the experiments chart. The name is also the dataset's name in the node,
+# UC1's database in the projects chart. The name is also the dataset's name in the node,
 # whose secret label is <name>-dataset-creds - a DNS name, so '-' rather than '_'.
 dbs:
   uc1:

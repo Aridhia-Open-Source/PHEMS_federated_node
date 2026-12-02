@@ -40,18 +40,18 @@ metadata:
   name: db-datasets
   namespace: {{ .Release.Namespace }}
   labels:
-    app: experiments-postgres
+    app: projects-postgres
 spec:
   # Two Postgres on one data directory corrupt it.
   strategy:
     type: Recreate
   selector:
     matchLabels:
-      app: experiments-postgres
+      app: projects-postgres
   template:
     metadata:
       labels:
-        app: experiments-postgres
+        app: projects-postgres
     spec:
       containers:
         - image: {{ .Values.postgres.image }}
@@ -94,4 +94,4 @@ spec:
       targetPort: 5432
       protocol: TCP
   selector:
-    app: experiments-postgres
+    app: projects-postgres

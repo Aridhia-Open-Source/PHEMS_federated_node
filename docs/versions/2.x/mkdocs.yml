@@ -89,6 +89,6 @@ nav:
       - Using fncli: Using-fncli.md
       - FedNode tooling: FedNode.md
       - CI: CI.md
-      - Experiments: Experiments.md
+      - Projects: Projects.md
       - Flux dev loop: Flux-Dev-Loop.md
   - API reference: api/index.md

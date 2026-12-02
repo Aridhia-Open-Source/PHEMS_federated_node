@@ -105,7 +105,7 @@ echo "=== Creating Namespaces ==================================================
 # in the Keycloak namespace go in before the release, as Flux does on a site.
 KEYCLOAK_NAMESPACE="${KEYCLOAK_NAMESPACE:-keycloak}"
 TASK_NAMESPACE="${TASK_NAMESPACE:-tasks}"
-# The operator's Role in experiments (dev values operator.watchNamespaces) needs the namespace to exist.
+# The operator's Role in projects (dev values operator.watchNamespaces) needs the namespace to exist.
 
 # A release from before the switch owns them, and the upgrade below would delete them.
 if helm get manifest "$RELEASE_NAME" --namespace "$NAMESPACE" 2>/dev/null | grep -q '^kind: Namespace'; then
@@ -113,7 +113,7 @@ if helm get manifest "$RELEASE_NAME" --namespace "$NAMESPACE" 2>/dev/null | grep
   exit 1
 fi
 
-for ns in "$NAMESPACE" "$KEYCLOAK_NAMESPACE" "$TASK_NAMESPACE" experiments; do
+for ns in "$NAMESPACE" "$KEYCLOAK_NAMESPACE" "$TASK_NAMESPACE" projects; do
   kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f -
 done
 
@@ -196,9 +196,9 @@ kubectl config set-context \
   --current --namespace="$NAMESPACE"
 
 echo
-echo "=== Experiments Release ================================================="
-# The demo and experiment databases, in their own release so they outlive a teardown
-fncli experiment deploy
+echo "=== Projects Release ================================================="
+# The demo and project databases, in their own release so they outlive a teardown
+fncli project deploy
 
 echo
 echo "=== Helm Deployment Complete ==========================================="

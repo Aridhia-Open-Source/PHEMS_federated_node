@@ -37,7 +37,7 @@
 **Development**
 - [Using fncli](./Using-fncli)
 - [FedNode tooling](./FedNode)
-- [Experiments](./Experiments)
+- [Projects](./Projects)
 - [Flux dev loop](./Flux-Dev-Loop)
 
 - [Continuous integration](./CI)

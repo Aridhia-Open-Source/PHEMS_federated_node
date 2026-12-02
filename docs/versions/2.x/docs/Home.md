@@ -52,7 +52,7 @@ You also need a git host for the trigger and results repositories: GitHub (with 
 
 **Who can sign in and who can do what:** [Sign-in and roles](./Sign-In-And-Roles) covers Keycloak and the five roles, [Granting access](./Granting-Access) the per-project grants, and [Auth setup](./Auth-Setup) the first admin and the superuser.
 
-**Developing against the node:** [Using fncli](./Using-fncli) and [Experiments](./Experiments).
+**Developing against the node:** [Using fncli](./Using-fncli) and [Projects](./Projects).
 
 **Looking after a running node:** [Operations](./Operations).
 

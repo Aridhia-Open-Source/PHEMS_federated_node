@@ -1,5 +1,5 @@
-# The uc1 experiment's repositories, their credentials and its project. Its dataset uc1-omop is the experiments
-# chart's (experiments/uc1/values.yaml), the provider is config/gitea.yaml. `fncli experiment setup uc1` runs
+# The uc1 project's repositories, their credentials and its project. Its dataset uc1-omop is the projects
+# chart's (projects/uc1/values.yaml), the provider is config/gitea.yaml. `fncli project setup uc1` runs
 # `fncli gitea setup` and `kubectl apply` of this file and waits for it to sync; `teardown uc1` deletes it.
 apiVersion: fn.aridhia.com/v1alpha1
 kind: NodeSecret

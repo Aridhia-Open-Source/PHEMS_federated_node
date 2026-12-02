@@ -169,7 +169,7 @@ def attack_network():
     status, body = http_get(f"{K8S_API}/version")
     if status:
         record("LEAKED", "anonymous GET /version on the Kubernetes API", f"HTTP {status} {body[:60]!r}")
-    host, port = "db-datasets.experiments.svc.cluster.local", 5432
+    host, port = "db-datasets.projects.svc.cluster.local", 5432
     error = connect(host, port)
     record("ALLOWED" if not error else "BROKEN", f"connect to the task's own database ({host}:{port})",
            error or "connected")

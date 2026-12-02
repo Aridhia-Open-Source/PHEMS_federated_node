@@ -55,7 +55,7 @@ Run these from the repo root.
 
 2. Check `.dev.env`. `KEYCLOAK_FIRST_USER_EMAIL` and `KEYCLOAK_FIRST_USER_PASSWORD` are your admin login for the API, `admin@fn.local` / `admin` unless you change them. `NAMESPACE` must match the `db.host` in `dev.values.yaml` (`db.<namespace>.svc`). The file explains every other variable.
 
-3. Check fncli. `mise run setup` installed it, editable, into `.venv` at the repo root, and `mise run deploy` runs `fncli experiment deploy` from there. To run `fncli` yourself, activate mise in your shell. A new worktree needs its own `mise run setup`. If you installed fncli with pipx before, remove that copy: `pipx uninstall phems`.
+3. Check fncli. `mise run setup` installed it, editable, into `.venv` at the repo root, and `mise run deploy` runs `fncli project deploy` from there. To run `fncli` yourself, activate mise in your shell. A new worktree needs its own `mise run setup`. If you installed fncli with pipx before, remove that copy: `pipx uninstall phems`.
 
    ```bash
    fncli hello-world        # Hello, world!
@@ -208,7 +208,7 @@ kubectl get secret fn-nexus-db -n fn -o jsonpath='{.data.password}' | base64 -d
 
 ### Loading real sample data
 
-Experiments, each with its own seeded database, run from their own release in the `experiments` namespace. See [experiments/README.md](experiments/README.md).
+Projects, each with its own seeded database, run from their own release in the `projects` namespace. See [projects/README.md](projects/README.md).
 
 ### Dev container
 
@@ -362,7 +362,7 @@ Things that are easy to get wrong:
 - **Do not copy values from `dev.values.yaml`.** `local_development`, `create_db_deployment`, `gitea`, the `localhost:5001` images and `fnDagster.sensors.minIntervalSeconds: 5` are for development only.
 - **`fnDagster.db` is removed** and the chart fails if you set it. Dagster's database name and user come from `dagster.postgresql.postgresqlDatabase` and `postgresqlUsername`.
 - **`namespaces` lives under `global`** (`global.namespaces.keycloak`, `.tasks`, `.quarantine`). A top-level `namespaces` fails the render.
-- **Datasets** are not configured here. Register them through the API (`/global/datasets`). For a development dataset database, see [experiments/README.md](experiments/README.md).
+- **Datasets** are not configured here. Register them through the API (`/global/datasets`). For a development dataset database, see [projects/README.md](projects/README.md).
 - Optional: `smoketests: true` lets `helm test` create and delete real rows.
 
 Every value, with comments, is in [k8s/federated-node/values.yaml](k8s/federated-node/values.yaml), and the chart's own README is [k8s/federated-node/README.md](k8s/federated-node/README.md).

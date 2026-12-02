@@ -263,19 +263,19 @@ local_resource(
 )
 DEV_URLS.append(('Gitea', 'http://localhost:4000'))
 
-# The experiments chart's database, in its own namespace and release rather than the node's.
-# Waits quietly until `fncli experiment deploy` (run by `mise run deploy`) has created it.
+# The projects chart's database, in its own namespace and release rather than the node's.
+# Waits quietly until `fncli project deploy` (run by `mise run deploy`) has created it.
 local_resource(
   'db-datasets-port-forward',
-  serve_cmd='while true; do kubectl get svc db-datasets -n experiments >/dev/null 2>&1 && ' +
-            'kubectl port-forward svc/db-datasets -n experiments 5433:5432; sleep 5; done',
+  serve_cmd='while true; do kubectl get svc db-datasets -n projects >/dev/null 2>&1 && ' +
+            'kubectl port-forward svc/db-datasets -n projects 5433:5432; sleep 5; done',
   labels=['infrastructure'],
 )
 
-# `mise run deploy` installs it; rerun this after adding an experiment to experiments/
+# `mise run deploy` installs it; rerun this after adding a project to projects/
 local_resource(
-  'experiments-deploy',
-  cmd='fncli experiment deploy',
+  'projects-deploy',
+  cmd='fncli project deploy',
   trigger_mode=TRIGGER_MODE_MANUAL,
   auto_init=False,
   labels=['infrastructure'],

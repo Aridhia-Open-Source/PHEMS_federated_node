@@ -26,9 +26,9 @@ If `start-sensor` says a sensor is not found, Dagster is still loading its code:
 ## 2. The demo database
 
 ```bash
-fncli experiment deploy                 # the experiments release: demo-db, its role and secret, and its Dataset resource
-fncli experiment seed demo          # cdm.person with three rows, and an empty results schema
-fncli experiment setup demo         # waits for the Dataset demo-db to sync to the node
+fncli project deploy                 # the projects release: demo-db, its role and secret, and its Dataset resource
+fncli project seed demo          # cdm.person with three rows, and an empty results schema
+fncli project setup demo         # waits for the Dataset demo-db to sync to the node
 ```
 
 ## 3a. Gitea demo
@@ -76,4 +76,4 @@ The operator deletes them from the node too, and skips anything another project 
 | `is for kubectl context X, but the current one is Y` | `kubectl config use-context kind-fn` |
 | `demo` says the Project is not synced yet | `kubectl get fn -n fn-operator` shows which resource is stuck and its Message; fix it and `kubectl apply -f config/` again |
 | `Dataset demo-db is not on the node` | step 2 was skipped |
-| the dataset login check fails | `fncli experiment seed demo`, then check `kubectl get pods -n experiments` |
+| the dataset login check fails | `fncli project seed demo`, then check `kubectl get pods -n projects` |
