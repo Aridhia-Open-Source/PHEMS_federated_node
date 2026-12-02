@@ -1,5 +1,6 @@
 # Releases Changelog
 ## Unreleased
+- The docs site builds generated Python code docs (mkdocstrings, "Code docs" section) from the docstrings of `fednode`, `nexus/api` and `dagster`; the wiki sync skips them.
 - Users created with `POST /global/users` join the Keycloak group of their node role (`/roles/users`, `/roles/admins`, ...), so grants to the group reach them; before, they only got the realm role.
 - Keycloak, nexus-api, Dagster and git provider clients are sessions that sign in and refresh their own access token (`fednode.http.BaseSession`, once on a 401), and nexus-api, Dagster and fncli build each client once instead of per request. Git provider tokens are kept in the repository's secret as before (`SecretTokenStore`) and are minted again when the provider refuses one. `keycloak.tokenCacheSeconds` is removed from the chart; `OAuthAdapter`, `BackendAdapter` and `PasswordFileAdapter` are replaced by `BackendSession`.
 - Added operator documentation for OIDC authentication, Keycloak roles, system accounts and token handling.

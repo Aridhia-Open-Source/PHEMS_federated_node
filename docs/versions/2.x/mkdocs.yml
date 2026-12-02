@@ -45,6 +45,21 @@ markdown_extensions:
 plugins:
   - search
   - swagger-ui-tag
+  - mkdocstrings:
+      handlers:
+        python:
+          # Paths are relative to this file. Source is parsed statically; nothing is imported.
+          paths:
+            - ../../..  # repo root, for the fednode package
+            - ../../../nexus/api
+            - ../../../dagster
+          options:
+            docstring_style: google
+            show_source: false
+            heading_level: 2
+            members_order: source
+            show_root_heading: true
+            merge_init_into_class: true
 
 extra:
   version:
@@ -92,3 +107,5 @@ nav:
       - Experiments: Experiments.md
       - Flux dev loop: Flux-Dev-Loop.md
   - API reference: api/index.md
+  - Code docs:
+      - code-docs/index.md
