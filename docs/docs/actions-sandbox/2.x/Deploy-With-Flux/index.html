@@ -51,6 +51,8 @@
       
     
     
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -338,6 +340,26 @@
 
       </a>
     </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../code-docs/" class="md-tabs__link">
+          
+  
+  
+  Code docs
+
+        </a>
+      </li>
+    
   
 
       
@@ -1523,14 +1545,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../Experiments/" class="md-nav__link">
+      <a href="../Projects/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Experiments
+    Projects
   
 
     
@@ -1602,6 +1624,93 @@
   
 
       </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code docs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Code docs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1760,7 +1869,7 @@ flux<span class="w"> </span>create<span class="w"> </span>kustomization<span cla
 <li><strong>Config:</strong> edit <code>values.yaml</code> and merge. The values ConfigMap's name carries a hash of its content, so every values change upgrades the release.</li>
 <li><strong>Check:</strong> <code>flux get helmreleases -n &lt;namespace&gt;</code> and <code>helm history &lt;release&gt; -n &lt;namespace&gt;</code>.</li>
 <li><strong>Status on the merge commit (optional):</strong> add <code>notifications</code> to <code>resources</code> in <code>kustomization.yaml</code>, set the repository URL in <code>notifications/provider.yaml</code>, and SOPS-encrypt the token in <code>notifications/git-token-secret.yaml</code> (a token that may write commit statuses). Flux's notification controller then sets a commit status on the merge commit when the <code>HelmRelease</code> upgrade succeeds or fails. It only calls out to the git host, so it works with outbound access alone. It reports after the merge; the pull request check above is what blocks a bad one. Sites that skip it delete <code>notifications/</code>.</li>
-<li><strong>Recover:</strong> an upgrade that breaks Gitea also stops Flux pulling the fix. By hand: <code>flux suspend helmrelease federated-node -n &lt;namespace&gt;</code>, <code>helm rollback &lt;release&gt; &lt;last good revision&gt; -n &lt;namespace&gt;</code>, push the fix to the site repository, <code>flux resume helmrelease federated-node -n &lt;namespace&gt;</code>.</li>
+<li><strong>Recover:</strong> an upgrade that breaks Gitea also stops Flux pulling the fix. By hand: <code>flux suspend helmrelease fn -n &lt;namespace&gt;</code>, <code>helm rollback &lt;release&gt; &lt;last good revision&gt; -n &lt;namespace&gt;</code>, push the fix to the site repository, <code>flux resume helmrelease fn -n &lt;namespace&gt;</code>.</li>
 </ul>
 <h2 id="pull-request-checks">Pull request checks<a class="headerlink" href="#pull-request-checks" title="Permanent link">&para;</a></h2>
 <p><code>site-example/</code> carries one check for the site repository's pull requests, with a pipeline for each CI system: <code>.github/workflows/validate.yml</code> (GitHub Actions), <code>azure-pipelines.yml</code> (Azure DevOps) and <code>.gitea/workflows/validate.yml</code> (Gitea Actions). Keep the one for the site's CI system and delete the others. All three run <code>ci/install-tools.sh</code> (pinned helm, kustomize and yq, fetched with curl) and then <code>ci/validate.sh</code>, which fails the pull request when:</p>

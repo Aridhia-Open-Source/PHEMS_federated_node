@@ -51,6 +51,8 @@
       
     
     
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -338,6 +340,26 @@
 
       </a>
     </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../code-docs/" class="md-tabs__link">
+          
+  
+  
+  Code docs
+
+        </a>
+      </li>
+    
   
 
       
@@ -1491,10 +1513,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#experiments" class="md-nav__link">
+  <a href="#projects" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Experiments
+        Projects
       
     </span>
   </a>
@@ -1584,14 +1606,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../Experiments/" class="md-nav__link">
+      <a href="../Projects/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Experiments
+    Projects
   
 
     
@@ -1663,6 +1685,93 @@
   
 
       </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code docs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Code docs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1799,10 +1908,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#experiments" class="md-nav__link">
+  <a href="#projects" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Experiments
+        Projects
       
     </span>
   </a>
@@ -1878,8 +1987,8 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 <td>Yes</td>
 </tr>
 <tr>
-<td><code>experiments/&lt;name&gt;/values.yaml</code></td>
-<td>An experiment's database, and (rendered by the chart) its dataset and its secret</td>
+<td><code>projects/&lt;name&gt;/values.yaml</code></td>
+<td>A project's database, and (rendered by the chart) its dataset and its secret</td>
 <td>Yes</td>
 </tr>
 </tbody>
@@ -1909,7 +2018,7 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 <span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">demo-gitea</span>
 <span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fn-operator</span>
 <span class="nt">spec</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">datasets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">demo-db</span><span class="p p-Indicator">]</span><span class="w">                  </span><span class="c1"># the experiments chart's</span>
+<span class="w">  </span><span class="nt">datasets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">demo-db</span><span class="p p-Indicator">]</span><span class="w">                  </span><span class="c1"># the projects chart's</span>
 <span class="w">  </span><span class="nt">repositories</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">triggers</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://gitea.fn.svc:4000/gitea_admin/demo-trigger-repo</span>
@@ -2028,8 +2137,8 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 </tbody>
 </table>
 <p><code>KIND</code> is <code>trigger</code>, <code>results</code>, <code>dataset</code> or <code>secret</code>. The <code>--revoked</code> options need an Administrator login (<code>FN_USERNAME</code>).</p>
-<h2 id="experiments">Experiments<a class="headerlink" href="#experiments" title="Permanent link">&para;</a></h2>
-<p><code>fncli experiment</code> runs a real experiment image against the development node: see <a href="../Experiments/">Experiments</a>.</p>
+<h2 id="projects">Projects<a class="headerlink" href="#projects" title="Permanent link">&para;</a></h2>
+<p><code>fncli project</code> runs a real project image against the development node: see <a href="../Projects/">Projects</a>.</p>
 <h2 id="more-detail">More detail<a class="headerlink" href="#more-detail" title="Permanent link">&para;</a></h2>
 <p>The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/fednode/cli/README.md">fncli README</a> has every command and option. The design is in the decision records <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0032-declarative-node-config-through-an-operator.md">0032</a> (node config as Kubernetes resources) and, for history, <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0025-fncli-bootstrap-files-diff-apply-delete.md">0025</a> to <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0030-fncli-demo-only-walks-the-pull-request-process.md">0030</a>.</p>
 
