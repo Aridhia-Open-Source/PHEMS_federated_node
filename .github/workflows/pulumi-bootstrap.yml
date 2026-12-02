@@ -143,6 +143,8 @@ jobs:
           # apply creates the deployment repository and writes its files
           permission-administration: write
           permission-contents: write
+          # the generated pull request check is a workflow file
+          permission-workflows: write
       - name: Configure ephemeral Pulumi passphrase
         run: |
           set -euo pipefail
