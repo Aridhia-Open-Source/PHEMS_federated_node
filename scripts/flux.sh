@@ -9,6 +9,7 @@ set -euo pipefail
 # Usage:
 #   ./scripts/flux.sh publish 0.0.1-dev  # package this chart as that version, push it to the kind registry
 #   ./scripts/flux.sh up       # install Flux, create fn-site, and push the application as demo-install
+#   ./scripts/flux.sh site-secrets # existing site repository (SITE_REPO_URL, SITE_REPO_PATH): open a PR with its encrypted Secrets
 #   ./scripts/flux.sh sops-key # make this cluster's age key (once) and load it into Flux, so it decrypts SOPS files
 #   ./scripts/flux.sh status   # Flux objects, and the release's helm history
 #   ./scripts/flux.sh down     # remove Flux and the fn-site repository; Docker Gitea is managed separately
@@ -38,6 +39,8 @@ SITE_URL_IN_CLUSTER="${GITEA_SITE_URL:-http://gitea-bootstrap:3000}/$GITEA_ADMIN
 # read token) and Flux reads it directly. No Gitea is used and nothing is created or deleted in the repository.
 SITE_REPO_URL="${SITE_REPO_URL:-}"
 SITE_REPO_USER="${SITE_REPO_USER:-flux}"
+# The folder Flux applies. A repository holding several clusters (clusters/local, clusters/qa) points at one of them.
+SITE_REPO_PATH="${SITE_REPO_PATH:-./}"
 
 # Is a HelmRelease managing the dev release? Quiet when Flux is not installed.
 flux_manages_release() {
@@ -52,13 +55,17 @@ age_key_file() {
   echo "bootstrap/sops/${context//[^A-Za-z0-9._-]/_}.agekey"
 }
 
-# Make this cluster's age key if there is none, and load its private half as the Secret Flux decrypts with
-load_sops_key() {
+ensure_age_key() {
   AGE_KEY_FILE="$(age_key_file)"
   if [ ! -f "$AGE_KEY_FILE" ]; then
     mkdir -p "$(dirname "$AGE_KEY_FILE")"
     age-keygen -o "$AGE_KEY_FILE"
   fi
+}
+
+# Make this cluster's age key if there is none, and load its private half as the Secret Flux decrypts with
+load_sops_key() {
+  ensure_age_key
   kubectl create secret generic "$SOPS_SECRET" -n "$FLUX_NS" \
     --from-file=age.agekey="$AGE_KEY_FILE" \
     --dry-run=client -o yaml | kubectl apply -f -
@@ -196,7 +203,7 @@ PY
       --interval="$FLUX_SITE_INTERVAL"
     flux create kustomization "$SITE_REPO" -n "$FLUX_NS" \
       --source="GitRepository/$SITE_REPO" \
-      --path=./ \
+      --path="$SITE_REPO_PATH" \
       --prune=true \
       --decryption-provider=sops \
       --decryption-secret="$SOPS_SECRET" \
@@ -224,6 +231,55 @@ PY
   ###############################################################################
   sops-key)
     load_sops_key
+    ;;
+
+  ###############################################################################
+  # SITE-SECRETS
+  ###############################################################################
+  site-secrets)
+    : "${SITE_REPO_URL:?set SITE_REPO_URL to the site repository}"
+    folder="${SITE_REPO_PATH%/}"
+    ensure_age_key
+    slug="${SITE_REPO_URL#https://github.com/}"
+    slug="${slug%.git}"
+    branch="local-secrets-$(date +%Y%m%d%H%M%S)"
+    checkout=".local/site-secrets"
+    target="$checkout/${folder#.}"
+    target="${target%/}"
+
+    rm -rf "$checkout"
+    mkdir -p "$(dirname "$checkout")"
+    gh repo clone "$slug" "$checkout" -- -q
+    git -C "$checkout" checkout -q -b "$branch"
+
+    mkdir -p "$target/secrets/sops"
+    cp "$SITE_DIR/.sops.yaml" "$target/.sops.yaml"
+    cp "$SITE_DIR"/secrets/sops/{kustomization,first-user-secret,superuser-secret}.yaml "$target/secrets/sops/"
+    sed -i "s/AGE_PUBLIC_KEY/$(age_public_key)/" "$target/.sops.yaml"
+    EMAIL="$KEYCLOAK_FIRST_USER_EMAIL" PASSWORD="$KEYCLOAK_FIRST_USER_PASSWORD" python3 - "$target"/secrets/sops/first-user-secret.yaml <<'PY'
+import json
+import os
+import sys
+
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+for placeholder, variable in (("FIRST_USER_EMAIL", "EMAIL"), ("FIRST_USER_PASSWORD", "PASSWORD")):
+    text = text.replace(f": {placeholder}\n", f": {json.dumps(os.environ[variable])}\n")
+open(path, "w", encoding="utf-8").write(text)
+PY
+    sed -i -e "s|SUPERUSER_USERNAME|${KEYCLOAK_SUPERUSER_USERNAME:-}|" -e "s|SUPERUSER_PASSWORD|${KEYCLOAK_SUPERUSER_PASSWORD:-}|" \
+      "$target/secrets/sops/superuser-secret.yaml"
+    sops --config "$target/.sops.yaml" encrypt -i "$target/secrets/sops/first-user-secret.yaml"
+    sops --config "$target/.sops.yaml" encrypt -i "$target/secrets/sops/superuser-secret.yaml"
+    grep -q "secrets/sops" "$target/kustomization.yaml" ||
+      sed -i '0,/^resources:/s|^resources:|resources:\n  - secrets/sops|' "$target/kustomization.yaml"
+
+    git -C "$checkout" add .
+    git -C "$checkout" -c user.name=fn-dev -c user.email=fn-dev@example.org commit -q \
+      -m "feat(secrets): encrypted first-user and superuser Secrets for ${folder:-the site}"
+    git -C "$checkout" push -q -u origin "$branch"
+    (cd "$checkout" && gh pr create --fill --head "$branch")
+    echo "Merge that PR, then: ./scripts/flux.sh up"
     ;;
 
   ###############################################################################
@@ -281,7 +337,7 @@ PY
     ;;
 
   *)
-    echo "usage: $0 publish VERSION|up|sops-key|status|down|check" >&2
+    echo "usage: $0 publish VERSION|up|site-secrets|sops-key|status|down|check" >&2
     exit 2
     ;;
 esac
