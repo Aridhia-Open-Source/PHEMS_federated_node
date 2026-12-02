@@ -15,9 +15,7 @@ if pgrep -f "kubectl port-forward" > /dev/null; then
   sleep 0.5
 fi
 
-# The release name differs: fn-dev with mise run deploy, federated-node with Flux.
-DAGSTER_SVC=$(kubectl get -n fn svc -o name | grep -m1 'dagster-webserver$')
-kubectl port-forward -n fn "${DAGSTER_SVC:-svc/fn-dev-dagster-webserver}" 3000:80 & \
+kubectl port-forward -n fn svc/fn-dev-dagster-webserver 3000:80 & \
 kubectl port-forward -n fn svc/nexus-api 5000:5000 & \
 kubectl port-forward -n fn svc/nexus-ui 8088:80 & \
 kubectl port-forward -n fn svc/db 5432:5432 & \
