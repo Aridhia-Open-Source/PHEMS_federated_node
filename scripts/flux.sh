@@ -148,8 +148,18 @@ for placeholder, variable in (("FIRST_USER_EMAIL", "EMAIL"), ("FIRST_USER_PASSWO
 open(path, "w", encoding="utf-8").write(text)
 PY
       sops --config "$LOCAL_SITE_DIR/.sops.yaml" encrypt -i "$LOCAL_SITE_DIR/secrets/sops/first-user-secret.yaml"
-      sed -i -e "s|SUPERUSER_USERNAME|${KEYCLOAK_SUPERUSER_USERNAME:-}|" -e "s|SUPERUSER_PASSWORD|${KEYCLOAK_SUPERUSER_PASSWORD:-}|" \
-        "$LOCAL_SITE_DIR"/secrets/sops/superuser-secret.yaml
+      USERNAME="${KEYCLOAK_SUPERUSER_USERNAME:-}" PASSWORD="${KEYCLOAK_SUPERUSER_PASSWORD:-}" python3 - "$LOCAL_SITE_DIR"/secrets/sops/superuser-secret.yaml <<'PY'
+import json
+import os
+import sys
+
+# JSON-quoted, as for the first user: a password may hold any character (sed broke on & | \\)
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+for placeholder, variable in (("SUPERUSER_USERNAME", "USERNAME"), ("SUPERUSER_PASSWORD", "PASSWORD")):
+    text = text.replace(f": {placeholder}\n", f": {json.dumps(os.environ[variable])}\n")
+open(path, "w", encoding="utf-8").write(text)
+PY
       sops --config "$LOCAL_SITE_DIR/.sops.yaml" encrypt -i "$LOCAL_SITE_DIR/secrets/sops/superuser-secret.yaml"
       git -C "$LOCAL_SITE_DIR" add .
       git -C "$LOCAL_SITE_DIR" -c user.name=fn-dev -c user.email=fn-dev@example.org commit -q -m "Site: install Federated Node through Flux"
