@@ -136,30 +136,11 @@ YAML
       git -C "$LOCAL_SITE_DIR" checkout -q -b demo-install
       cp -r "$SITE_DIR"/. "$LOCAL_SITE_DIR"/
       sed -i "s/AGE_PUBLIC_KEY/$(age_public_key)/" "$LOCAL_SITE_DIR"/.sops.yaml
-      EMAIL="$KEYCLOAK_FIRST_USER_EMAIL" PASSWORD="$KEYCLOAK_FIRST_USER_PASSWORD" python3 - "$LOCAL_SITE_DIR"/secrets/sops/first-user-secret.yaml <<'PY'
-import json
-import os
-import sys
-
-path = sys.argv[1]
-text = open(path, encoding="utf-8").read()
-for placeholder, variable in (("FIRST_USER_EMAIL", "EMAIL"), ("FIRST_USER_PASSWORD", "PASSWORD")):
-    text = text.replace(f": {placeholder}\n", f": {json.dumps(os.environ[variable])}\n")
-open(path, "w", encoding="utf-8").write(text)
-PY
+      EMAIL="$KEYCLOAK_FIRST_USER_EMAIL" PASSWORD="$KEYCLOAK_FIRST_USER_PASSWORD" \
+        yq -i '.stringData.EMAIL = strenv(EMAIL) | .stringData.PASSWORD = strenv(PASSWORD)' "$LOCAL_SITE_DIR"/secrets/sops/first-user-secret.yaml
       sops --config "$LOCAL_SITE_DIR/.sops.yaml" encrypt -i "$LOCAL_SITE_DIR/secrets/sops/first-user-secret.yaml"
-      USERNAME="${KEYCLOAK_SUPERUSER_USERNAME:-}" PASSWORD="${KEYCLOAK_SUPERUSER_PASSWORD:-}" python3 - "$LOCAL_SITE_DIR"/secrets/sops/superuser-secret.yaml <<'PY'
-import json
-import os
-import sys
-
-# JSON-quoted, as for the first user: a password may hold any character (sed broke on & | \\)
-path = sys.argv[1]
-text = open(path, encoding="utf-8").read()
-for placeholder, variable in (("SUPERUSER_USERNAME", "USERNAME"), ("SUPERUSER_PASSWORD", "PASSWORD")):
-    text = text.replace(f": {placeholder}\n", f": {json.dumps(os.environ[variable])}\n")
-open(path, "w", encoding="utf-8").write(text)
-PY
+      USERNAME="${KEYCLOAK_SUPERUSER_USERNAME:-}" PASSWORD="${KEYCLOAK_SUPERUSER_PASSWORD:-}" \
+        yq -i '.stringData.USERNAME = strenv(USERNAME) | .stringData.PASSWORD = strenv(PASSWORD)' "$LOCAL_SITE_DIR"/secrets/sops/superuser-secret.yaml
       sops --config "$LOCAL_SITE_DIR/.sops.yaml" encrypt -i "$LOCAL_SITE_DIR/secrets/sops/superuser-secret.yaml"
       git -C "$LOCAL_SITE_DIR" add .
       git -C "$LOCAL_SITE_DIR" -c user.name=fn-dev -c user.email=fn-dev@example.org commit -q -m "Site: install Federated Node through Flux"
