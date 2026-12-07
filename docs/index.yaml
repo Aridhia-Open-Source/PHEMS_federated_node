@@ -3,7 +3,7 @@ entries:
   federated-node:
   - apiVersion: v2
     appVersion: 2.0.0-pr.547.gd84afc
-    created: "2026-12-07T11:25:13.736114096Z"
+    created: "2026-12-07T11:27:18.153024117Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -26,7 +26,7 @@ entries:
     version: 2.0.0-pr.547.gd84afc
   - apiVersion: v2
     appVersion: 2.0.0-pr.547.g41f45d
-    created: "2026-12-07T11:25:13.716291544Z"
+    created: "2026-12-07T11:27:18.129861092Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -49,7 +49,7 @@ entries:
     version: 2.0.0-pr.547.g41f45d
   - apiVersion: v2
     appVersion: 2.0.0-pr.546.ge6e999
-    created: "2026-12-07T11:25:13.694486879Z"
+    created: "2026-12-07T11:27:18.10570135Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -72,7 +72,7 @@ entries:
     version: 2.0.0-pr.546.ge6e999
   - apiVersion: v2
     appVersion: 2.0.0-pr.545.gb50051
-    created: "2026-12-07T11:25:13.673778586Z"
+    created: "2026-12-07T11:27:18.085325196Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -95,7 +95,7 @@ entries:
     version: 2.0.0-pr.545.gb50051
   - apiVersion: v2
     appVersion: 2.0.0-pr.545.ga31fac
-    created: "2026-12-07T11:25:13.652940783Z"
+    created: "2026-12-07T11:27:18.064887879Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -118,7 +118,7 @@ entries:
     version: 2.0.0-pr.545.ga31fac
   - apiVersion: v2
     appVersion: 2.0.0-pr.545.g6f4acd
-    created: "2026-12-07T11:25:13.631979169Z"
+    created: "2026-12-07T11:27:18.043058043Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -141,7 +141,7 @@ entries:
     version: 2.0.0-pr.545.g6f4acd
   - apiVersion: v2
     appVersion: 2.0.0-pr.544.gb601cd
-    created: "2026-12-07T11:25:13.609860893Z"
+    created: "2026-12-07T11:27:18.019547551Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -164,7 +164,7 @@ entries:
     version: 2.0.0-pr.544.gb601cd
   - apiVersion: v2
     appVersion: 2.0.0-pr.543.g85d85f
-    created: "2026-12-07T11:25:13.587936336Z"
+    created: "2026-12-07T11:27:17.993956349Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -187,7 +187,7 @@ entries:
     version: 2.0.0-pr.543.g85d85f
   - apiVersion: v2
     appVersion: 2.0.0-pr.534.ga4ca36
-    created: "2026-12-07T11:25:13.56797766Z"
+    created: "2026-12-07T11:27:17.971918553Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -210,7 +210,7 @@ entries:
     version: 2.0.0-pr.534.ga4ca36
   - apiVersion: v2
     appVersion: 2.0.0-pr.534.g9a101c
-    created: "2026-12-07T11:25:13.547128566Z"
+    created: "2026-12-07T11:27:17.949551698Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -233,7 +233,7 @@ entries:
     version: 2.0.0-pr.534.g9a101c
   - apiVersion: v2
     appVersion: 2.0.0-pr.533.g2374e8
-    created: "2026-12-07T11:25:13.526168504Z"
+    created: "2026-12-07T11:27:17.921873662Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -256,7 +256,7 @@ entries:
     version: 2.0.0-pr.533.g2374e8
   - apiVersion: v2
     appVersion: 2.0.0-pr.532.ge5b1bd
-    created: "2026-12-07T11:25:13.505519936Z"
+    created: "2026-12-07T11:27:17.898522211Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -279,7 +279,7 @@ entries:
     version: 2.0.0-pr.532.ge5b1bd
   - apiVersion: v2
     appVersion: 2.0.0-pr.531.g5399cc
-    created: "2026-12-07T11:25:13.483933098Z"
+    created: "2026-12-07T11:27:17.875038557Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -302,7 +302,7 @@ entries:
     version: 2.0.0-pr.531.g5399cc
   - apiVersion: v2
     appVersion: 2.0.0-pr.530.gec1049
-    created: "2026-12-07T11:25:13.462414036Z"
+    created: "2026-12-07T11:27:17.848256157Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -325,7 +325,7 @@ entries:
     version: 2.0.0-pr.530.gec1049
   - apiVersion: v2
     appVersion: 2.0.0-pr.529.ge9f959
-    created: "2026-12-07T11:25:13.440936427Z"
+    created: "2026-12-07T11:27:17.827476713Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -348,7 +348,7 @@ entries:
     version: 2.0.0-pr.529.ge9f959
   - apiVersion: v2
     appVersion: 2.0.0-pr.529.gb5ccc1
-    created: "2026-12-07T11:25:13.420051799Z"
+    created: "2026-12-07T11:27:17.806463288Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -371,7 +371,7 @@ entries:
     version: 2.0.0-pr.529.gb5ccc1
   - apiVersion: v2
     appVersion: 2.0.0-pr.529.g097276
-    created: "2026-12-07T11:25:13.398427635Z"
+    created: "2026-12-07T11:27:17.782914706Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -394,7 +394,7 @@ entries:
     version: 2.0.0-pr.529.g097276
   - apiVersion: v2
     appVersion: 2.0.0-pr.528.g34ab10
-    created: "2026-12-07T11:25:13.376159222Z"
+    created: "2026-12-07T11:27:17.762225449Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -417,7 +417,7 @@ entries:
     version: 2.0.0-pr.528.g34ab10
   - apiVersion: v2
     appVersion: 2.0.0-pr.527.gf9839e
-    created: "2026-12-07T11:25:13.355597499Z"
+    created: "2026-12-07T11:27:17.738687342Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -440,7 +440,7 @@ entries:
     version: 2.0.0-pr.527.gf9839e
   - apiVersion: v2
     appVersion: 2.0.0-pr.526.gcc703e
-    created: "2026-12-07T11:25:13.335279853Z"
+    created: "2026-12-07T11:27:17.717591306Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -463,7 +463,7 @@ entries:
     version: 2.0.0-pr.526.gcc703e
   - apiVersion: v2
     appVersion: 2.0.0-pr.518.gb667fa
-    created: "2026-12-07T11:25:13.314242712Z"
+    created: "2026-12-07T11:27:17.698069277Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -486,7 +486,7 @@ entries:
     version: 2.0.0-pr.518.gb667fa
   - apiVersion: v2
     appVersion: 2.0.0-pr.518.g3d415a
-    created: "2026-12-07T11:25:13.293391499Z"
+    created: "2026-12-07T11:27:17.672517914Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -509,7 +509,7 @@ entries:
     version: 2.0.0-pr.518.g3d415a
   - apiVersion: v2
     appVersion: 2.0.0-dagster-alpha.1
-    created: "2026-12-07T11:25:13.272844584Z"
+    created: "2026-12-07T11:27:17.648400175Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -532,7 +532,7 @@ entries:
     version: 2.0.0-dagster-alpha.1
   - apiVersion: v2
     appVersion: 1.23.0-v98fc07
-    created: "2026-12-07T11:25:13.154193811Z"
+    created: "2026-12-07T11:27:17.523289317Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -555,7 +555,7 @@ entries:
     version: 1.23.0-v98fc07
   - apiVersion: v2
     appVersion: 1.22.0
-    created: "2026-12-07T11:25:13.139797003Z"
+    created: "2026-12-07T11:27:17.50704612Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -578,7 +578,7 @@ entries:
     version: 1.22.0
   - apiVersion: v2
     appVersion: 1.22.0-vef0a07
-    created: "2026-12-07T11:25:13.125842641Z"
+    created: "2026-12-07T11:27:17.49292588Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -601,7 +601,7 @@ entries:
     version: 1.22.0-vef0a07
   - apiVersion: v2
     appVersion: 1.22.0-ve3f230
-    created: "2026-12-07T11:25:13.112323458Z"
+    created: "2026-12-07T11:27:17.478203041Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -624,7 +624,7 @@ entries:
     version: 1.22.0-ve3f230
   - apiVersion: v2
     appVersion: 1.22.0-ve3b971
-    created: "2026-12-07T11:25:13.097881623Z"
+    created: "2026-12-07T11:27:17.464719261Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -647,7 +647,7 @@ entries:
     version: 1.22.0-ve3b971
   - apiVersion: v2
     appVersion: 1.22.0-vc8d7aa
-    created: "2026-12-07T11:25:13.083996815Z"
+    created: "2026-12-07T11:27:17.450515354Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -670,7 +670,7 @@ entries:
     version: 1.22.0-vc8d7aa
   - apiVersion: v2
     appVersion: 1.22.0-vbebc19
-    created: "2026-12-07T11:25:13.069288204Z"
+    created: "2026-12-07T11:27:17.437098762Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -693,7 +693,7 @@ entries:
     version: 1.22.0-vbebc19
   - apiVersion: v2
     appVersion: 1.22.0-vadb674
-    created: "2026-12-07T11:25:13.055688104Z"
+    created: "2026-12-07T11:27:17.420497757Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -716,7 +716,7 @@ entries:
     version: 1.22.0-vadb674
   - apiVersion: v2
     appVersion: 1.22.0-va3c362
-    created: "2026-12-07T11:25:13.042804686Z"
+    created: "2026-12-07T11:27:17.406551769Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -739,7 +739,7 @@ entries:
     version: 1.22.0-va3c362
   - apiVersion: v2
     appVersion: 1.22.0-va123e0
-    created: "2026-12-07T11:25:13.029291076Z"
+    created: "2026-12-07T11:27:17.394050954Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -762,7 +762,7 @@ entries:
     version: 1.22.0-va123e0
   - apiVersion: v2
     appVersion: 1.22.0-v8fe5d8
-    created: "2026-12-07T11:25:13.015653435Z"
+    created: "2026-12-07T11:27:17.377324719Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -785,7 +785,7 @@ entries:
     version: 1.22.0-v8fe5d8
   - apiVersion: v2
     appVersion: 1.22.0-v8f88c5
-    created: "2026-12-07T11:25:13.001786344Z"
+    created: "2026-12-07T11:27:17.362042551Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -808,7 +808,7 @@ entries:
     version: 1.22.0-v8f88c5
   - apiVersion: v2
     appVersion: 1.22.0-v832536
-    created: "2026-12-07T11:25:12.986447465Z"
+    created: "2026-12-07T11:27:17.347443018Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -831,7 +831,7 @@ entries:
     version: 1.22.0-v832536
   - apiVersion: v2
     appVersion: 1.22.0-v80c03f
-    created: "2026-12-07T11:25:12.972517369Z"
+    created: "2026-12-07T11:27:17.331971Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -854,7 +854,7 @@ entries:
     version: 1.22.0-v80c03f
   - apiVersion: v2
     appVersion: 1.22.0-v564e3a
-    created: "2026-12-07T11:25:12.9602509Z"
+    created: "2026-12-07T11:27:17.31866485Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -877,7 +877,7 @@ entries:
     version: 1.22.0-v564e3a
   - apiVersion: v2
     appVersion: 1.22.0-v48ee1d
-    created: "2026-12-07T11:25:12.946412997Z"
+    created: "2026-12-07T11:27:17.303353823Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -900,7 +900,7 @@ entries:
     version: 1.22.0-v48ee1d
   - apiVersion: v2
     appVersion: 1.22.0-v45324e
-    created: "2026-12-07T11:25:12.93171031Z"
+    created: "2026-12-07T11:27:17.287870304Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -923,7 +923,7 @@ entries:
     version: 1.22.0-v45324e
   - apiVersion: v2
     appVersion: 1.22.0-v3f9dbe
-    created: "2026-12-07T11:25:12.917563789Z"
+    created: "2026-12-07T11:27:17.275427633Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -945,8 +945,31 @@ entries:
     - federated-node-1.22.0-v3f9dbe.tgz
     version: 1.22.0-v3f9dbe
   - apiVersion: v2
+    appVersion: 1.22.0-v3e825e
+    created: "2026-12-07T11:27:17.259422287Z"
+    dependencies:
+    - condition: outboundMode
+      name: fn-task-controller
+      repository: https://aridhia-open-source.github.io/federated-node-task-controller
+      version: 1.17.0
+    - condition: cert-manager.enabled
+      name: cert-manager
+      repository: https://charts.jetstack.io
+      version: v1.17.1
+    - condition: traefik.enabled
+      name: traefik
+      repository: https://traefik.github.io/charts
+      version: 37.3.0
+    description: A Helm chart for deploying the Federated Node on Kubernetes
+    digest: 7247744ed9385a1975cfff0a651604e00768acdfcedb2dcbf872e690a081d72b
+    name: federated-node
+    type: application
+    urls:
+    - federated-node-1.22.0-v3e825e.tgz
+    version: 1.22.0-v3e825e
+  - apiVersion: v2
     appVersion: 1.22.0-v35be20
-    created: "2026-12-07T11:25:12.903051588Z"
+    created: "2026-12-07T11:27:17.242727392Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -969,7 +992,7 @@ entries:
     version: 1.22.0-v35be20
   - apiVersion: v2
     appVersion: 1.22.0-v2c7e2c
-    created: "2026-12-07T11:25:12.888833535Z"
+    created: "2026-12-07T11:27:17.229565903Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -992,7 +1015,7 @@ entries:
     version: 1.22.0-v2c7e2c
   - apiVersion: v2
     appVersion: 1.22.0-v291bff
-    created: "2026-12-07T11:25:12.875346569Z"
+    created: "2026-12-07T11:27:17.215481552Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1015,7 +1038,7 @@ entries:
     version: 1.22.0-v291bff
   - apiVersion: v2
     appVersion: 1.22.0-v26947d
-    created: "2026-12-07T11:25:12.861605769Z"
+    created: "2026-12-07T11:27:17.198794325Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1038,7 +1061,7 @@ entries:
     version: 1.22.0-v26947d
   - apiVersion: v2
     appVersion: 1.22.0-v0ce454
-    created: "2026-12-07T11:25:12.84658958Z"
+    created: "2026-12-07T11:27:17.18388559Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1061,7 +1084,7 @@ entries:
     version: 1.22.0-v0ce454
   - apiVersion: v2
     appVersion: 1.22.0-v084831
-    created: "2026-12-07T11:25:12.832598813Z"
+    created: "2026-12-07T11:27:17.169729165Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1084,7 +1107,7 @@ entries:
     version: 1.22.0-v084831
   - apiVersion: v2
     appVersion: 1.21.0
-    created: "2026-12-07T11:25:12.818289618Z"
+    created: "2026-12-07T11:27:17.155137095Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1107,7 +1130,7 @@ entries:
     version: 1.21.0
   - apiVersion: v2
     appVersion: 1.21.0-vec0bfd
-    created: "2026-12-07T11:25:12.804228345Z"
+    created: "2026-12-07T11:27:17.141796272Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1130,7 +1153,7 @@ entries:
     version: 1.21.0-vec0bfd
   - apiVersion: v2
     appVersion: 1.21.0-vdf845b
-    created: "2026-12-07T11:25:12.790516973Z"
+    created: "2026-12-07T11:27:17.126444172Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1153,7 +1176,7 @@ entries:
     version: 1.21.0-vdf845b
   - apiVersion: v2
     appVersion: 1.21.0-vd6ef88
-    created: "2026-12-07T11:25:12.777423599Z"
+    created: "2026-12-07T11:27:17.111548124Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1176,7 +1199,7 @@ entries:
     version: 1.21.0-vd6ef88
   - apiVersion: v2
     appVersion: 1.21.0-vc6558c
-    created: "2026-12-07T11:25:12.762963277Z"
+    created: "2026-12-07T11:27:17.097422955Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1199,7 +1222,7 @@ entries:
     version: 1.21.0-vc6558c
   - apiVersion: v2
     appVersion: 1.21.0-va6f7ff
-    created: "2026-12-07T11:25:12.748530225Z"
+    created: "2026-12-07T11:27:17.082948453Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1222,7 +1245,7 @@ entries:
     version: 1.21.0-va6f7ff
   - apiVersion: v2
     appVersion: 1.21.0-v93a7be
-    created: "2026-12-07T11:25:12.736328817Z"
+    created: "2026-12-07T11:27:17.068354739Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1245,7 +1268,7 @@ entries:
     version: 1.21.0-v93a7be
   - apiVersion: v2
     appVersion: 1.21.0-v5f13dd
-    created: "2026-12-07T11:25:12.721124131Z"
+    created: "2026-12-07T11:27:17.052339635Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1268,7 +1291,7 @@ entries:
     version: 1.21.0-v5f13dd
   - apiVersion: v2
     appVersion: 1.21.0-v46e3ef
-    created: "2026-12-07T11:25:12.70585015Z"
+    created: "2026-12-07T11:27:17.037574246Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1291,7 +1314,7 @@ entries:
     version: 1.21.0-v46e3ef
   - apiVersion: v2
     appVersion: 1.20.0
-    created: "2026-12-07T11:25:12.692069568Z"
+    created: "2026-12-07T11:27:17.021259717Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1314,7 +1337,7 @@ entries:
     version: 1.20.0
   - apiVersion: v2
     appVersion: 1.20.0-v4289a2
-    created: "2026-12-07T11:25:12.678201776Z"
+    created: "2026-12-07T11:27:17.008162515Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1337,7 +1360,7 @@ entries:
     version: 1.20.0-v4289a2
   - apiVersion: v2
     appVersion: 1.20.0-v3b67a0
-    created: "2026-12-07T11:25:12.664398341Z"
+    created: "2026-12-07T11:27:16.994484649Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1360,7 +1383,7 @@ entries:
     version: 1.20.0-v3b67a0
   - apiVersion: v2
     appVersion: 1.20.0-v1a992f
-    created: "2026-12-07T11:25:12.651095568Z"
+    created: "2026-12-07T11:27:16.977440706Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1383,7 +1406,7 @@ entries:
     version: 1.20.0-v1a992f
   - apiVersion: v2
     appVersion: 1.19.0
-    created: "2026-12-07T11:25:12.629531169Z"
+    created: "2026-12-07T11:27:16.951180982Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1406,7 +1429,7 @@ entries:
     version: 1.19.0
   - apiVersion: v2
     appVersion: 1.19.0-vb99929
-    created: "2026-12-07T11:25:12.615269494Z"
+    created: "2026-12-07T11:27:16.936948129Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1429,7 +1452,7 @@ entries:
     version: 1.19.0-vb99929
   - apiVersion: v2
     appVersion: 1.19.0-va0aa77
-    created: "2026-12-07T11:25:12.60154031Z"
+    created: "2026-12-07T11:27:16.923926261Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1452,7 +1475,7 @@ entries:
     version: 1.19.0-va0aa77
   - apiVersion: v2
     appVersion: 1.19.0-v3ab1c9
-    created: "2026-12-07T11:25:12.588543246Z"
+    created: "2026-12-07T11:27:16.909542971Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1475,7 +1498,7 @@ entries:
     version: 1.19.0-v3ab1c9
   - apiVersion: v2
     appVersion: 1.19.0-v3379da
-    created: "2026-12-07T11:25:12.575744206Z"
+    created: "2026-12-07T11:27:16.894764484Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1498,7 +1521,7 @@ entries:
     version: 1.19.0-v3379da
   - apiVersion: v2
     appVersion: 1.19.0-v25b166
-    created: "2026-12-07T11:25:12.562388464Z"
+    created: "2026-12-07T11:27:16.880349267Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1521,7 +1544,7 @@ entries:
     version: 1.19.0-v25b166
   - apiVersion: v2
     appVersion: 1.19.0-v20a529
-    created: "2026-12-07T11:25:12.549307754Z"
+    created: "2026-12-07T11:27:16.864973939Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1544,7 +1567,7 @@ entries:
     version: 1.19.0-v20a529
   - apiVersion: v2
     appVersion: 1.19.0-v18dfe7
-    created: "2026-12-07T11:25:12.53486332Z"
+    created: "2026-12-07T11:27:16.84952424Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1567,7 +1590,7 @@ entries:
     version: 1.19.0-v18dfe7
   - apiVersion: v2
     appVersion: 1.18.0
-    created: "2026-12-07T11:25:12.520982749Z"
+    created: "2026-12-07T11:27:16.834014675Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1590,7 +1613,7 @@ entries:
     version: 1.18.0
   - apiVersion: v2
     appVersion: 1.18.0-vf996a7
-    created: "2026-12-07T11:25:12.507175157Z"
+    created: "2026-12-07T11:27:16.821945465Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1613,7 +1636,7 @@ entries:
     version: 1.18.0-vf996a7
   - apiVersion: v2
     appVersion: 1.18.0-vf45e12
-    created: "2026-12-07T11:25:12.493784612Z"
+    created: "2026-12-07T11:27:16.809361225Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1636,7 +1659,7 @@ entries:
     version: 1.18.0-vf45e12
   - apiVersion: v2
     appVersion: 1.18.0-ve99332
-    created: "2026-12-07T11:25:12.480375439Z"
+    created: "2026-12-07T11:27:16.796013849Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1663,7 +1686,7 @@ entries:
     version: 1.18.0-ve99332
   - apiVersion: v2
     appVersion: 1.18.0-ve0bfa3
-    created: "2026-12-07T11:25:12.459242638Z"
+    created: "2026-12-07T11:27:16.771104098Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1686,7 +1709,7 @@ entries:
     version: 1.18.0-ve0bfa3
   - apiVersion: v2
     appVersion: 1.18.0-vdf89c4
-    created: "2026-12-07T11:25:12.445591547Z"
+    created: "2026-12-07T11:27:16.753812515Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1709,7 +1732,7 @@ entries:
     version: 1.18.0-vdf89c4
   - apiVersion: v2
     appVersion: 1.18.0-vd1cabf
-    created: "2026-12-07T11:25:12.43179037Z"
+    created: "2026-12-07T11:27:16.73788875Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1732,7 +1755,7 @@ entries:
     version: 1.18.0-vd1cabf
   - apiVersion: v2
     appVersion: 1.18.0-vcc0745
-    created: "2026-12-07T11:25:12.418401502Z"
+    created: "2026-12-07T11:27:16.725260415Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1755,7 +1778,7 @@ entries:
     version: 1.18.0-vcc0745
   - apiVersion: v2
     appVersion: 1.18.0-vb5f0e6
-    created: "2026-12-07T11:25:12.405147693Z"
+    created: "2026-12-07T11:27:16.711086395Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1782,7 +1805,7 @@ entries:
     version: 1.18.0-vb5f0e6
   - apiVersion: v2
     appVersion: 1.18.0-vb18642
-    created: "2026-12-07T11:25:12.384634588Z"
+    created: "2026-12-07T11:27:16.688883188Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1805,7 +1828,7 @@ entries:
     version: 1.18.0-vb18642
   - apiVersion: v2
     appVersion: 1.18.0-vb17eff
-    created: "2026-12-07T11:25:12.370914437Z"
+    created: "2026-12-07T11:27:16.674711919Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1828,7 +1851,7 @@ entries:
     version: 1.18.0-vb17eff
   - apiVersion: v2
     appVersion: 1.18.0-vac88f4
-    created: "2026-12-07T11:25:12.356300745Z"
+    created: "2026-12-07T11:27:16.662291159Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1851,7 +1874,7 @@ entries:
     version: 1.18.0-vac88f4
   - apiVersion: v2
     appVersion: 1.18.0-va5270e
-    created: "2026-12-07T11:25:12.344252973Z"
+    created: "2026-12-07T11:27:16.649378048Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -1874,7 +1897,7 @@ entries:
     version: 1.18.0-va5270e
   - apiVersion: v2
     appVersion: 1.18.0-va4690f
-    created: "2026-12-07T11:25:12.322622919Z"
+    created: "2026-12-07T11:27:16.628615481Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1901,7 +1924,7 @@ entries:
     version: 1.18.0-va4690f
   - apiVersion: v2
     appVersion: 1.18.0-va33dd0
-    created: "2026-12-07T11:25:12.300418889Z"
+    created: "2026-12-07T11:27:16.608287277Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1924,7 +1947,7 @@ entries:
     version: 1.18.0-va33dd0
   - apiVersion: v2
     appVersion: 1.18.0-va05a96
-    created: "2026-12-07T11:25:12.28562879Z"
+    created: "2026-12-07T11:27:16.594891482Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1947,7 +1970,7 @@ entries:
     version: 1.18.0-va05a96
   - apiVersion: v2
     appVersion: 1.18.0-v982aa6
-    created: "2026-12-07T11:25:12.271953938Z"
+    created: "2026-12-07T11:27:16.581655759Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1970,7 +1993,7 @@ entries:
     version: 1.18.0-v982aa6
   - apiVersion: v2
     appVersion: 1.18.0-v94cfea
-    created: "2026-12-07T11:25:12.259760538Z"
+    created: "2026-12-07T11:27:16.568532128Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -1993,7 +2016,7 @@ entries:
     version: 1.18.0-v94cfea
   - apiVersion: v2
     appVersion: 1.18.0-v8b712a
-    created: "2026-12-07T11:25:12.245044355Z"
+    created: "2026-12-07T11:27:16.554911611Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2016,7 +2039,7 @@ entries:
     version: 1.18.0-v8b712a
   - apiVersion: v2
     appVersion: 1.18.0-v7e8d24
-    created: "2026-12-07T11:25:12.232939257Z"
+    created: "2026-12-07T11:27:16.541838575Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2039,7 +2062,7 @@ entries:
     version: 1.18.0-v7e8d24
   - apiVersion: v2
     appVersion: 1.18.0-v70baad
-    created: "2026-12-07T11:25:12.219081385Z"
+    created: "2026-12-07T11:27:16.529137979Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2062,7 +2085,7 @@ entries:
     version: 1.18.0-v70baad
   - apiVersion: v2
     appVersion: 1.18.0-v70a11f
-    created: "2026-12-07T11:25:12.203863844Z"
+    created: "2026-12-07T11:27:16.514609989Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2085,7 +2108,7 @@ entries:
     version: 1.18.0-v70a11f
   - apiVersion: v2
     appVersion: 1.18.0-v6ef72e
-    created: "2026-12-07T11:25:12.190433289Z"
+    created: "2026-12-07T11:27:16.501660013Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2108,7 +2131,7 @@ entries:
     version: 1.18.0-v6ef72e
   - apiVersion: v2
     appVersion: 1.18.0-v666fd4
-    created: "2026-12-07T11:25:12.176925813Z"
+    created: "2026-12-07T11:27:16.488819964Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2131,7 +2154,7 @@ entries:
     version: 1.18.0-v666fd4
   - apiVersion: v2
     appVersion: 1.18.0-v63751c
-    created: "2026-12-07T11:25:12.163322774Z"
+    created: "2026-12-07T11:27:16.47577998Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -2154,7 +2177,7 @@ entries:
     version: 1.18.0-v63751c
   - apiVersion: v2
     appVersion: 1.18.0-v5fbfa2
-    created: "2026-12-07T11:25:12.141976708Z"
+    created: "2026-12-07T11:27:16.45365429Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2181,7 +2204,7 @@ entries:
     version: 1.18.0-v5fbfa2
   - apiVersion: v2
     appVersion: 1.18.0-v54468c
-    created: "2026-12-07T11:25:12.120392633Z"
+    created: "2026-12-07T11:27:16.432301881Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2204,7 +2227,7 @@ entries:
     version: 1.18.0-v54468c
   - apiVersion: v2
     appVersion: 1.18.0-v526d12
-    created: "2026-12-07T11:25:12.106179842Z"
+    created: "2026-12-07T11:27:16.418672149Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2231,7 +2254,7 @@ entries:
     version: 1.18.0-v526d12
   - apiVersion: v2
     appVersion: 1.18.0-v524121
-    created: "2026-12-07T11:25:12.084499208Z"
+    created: "2026-12-07T11:27:16.39725634Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2254,7 +2277,7 @@ entries:
     version: 1.18.0-v524121
   - apiVersion: v2
     appVersion: 1.18.0-v4c4a1e
-    created: "2026-12-07T11:25:12.071050551Z"
+    created: "2026-12-07T11:27:16.383470644Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2277,7 +2300,7 @@ entries:
     version: 1.18.0-v4c4a1e
   - apiVersion: v2
     appVersion: 1.18.0-v469b77
-    created: "2026-12-07T11:25:12.057908163Z"
+    created: "2026-12-07T11:27:16.370375816Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2300,7 +2323,7 @@ entries:
     version: 1.18.0-v469b77
   - apiVersion: v2
     appVersion: 1.18.0-v442d98
-    created: "2026-12-07T11:25:12.044367473Z"
+    created: "2026-12-07T11:27:16.356007348Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2323,7 +2346,7 @@ entries:
     version: 1.18.0-v442d98
   - apiVersion: v2
     appVersion: 1.18.0-v3fbfb7
-    created: "2026-12-07T11:25:12.030366126Z"
+    created: "2026-12-07T11:27:16.341481935Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2346,7 +2369,7 @@ entries:
     version: 1.18.0-v3fbfb7
   - apiVersion: v2
     appVersion: 1.18.0-v3c50b6
-    created: "2026-12-07T11:25:12.015680469Z"
+    created: "2026-12-07T11:27:16.328994344Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2369,7 +2392,7 @@ entries:
     version: 1.18.0-v3c50b6
   - apiVersion: v2
     appVersion: 1.18.0-v38efc8
-    created: "2026-12-07T11:25:12.002085492Z"
+    created: "2026-12-07T11:27:16.316374315Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2392,7 +2415,7 @@ entries:
     version: 1.18.0-v38efc8
   - apiVersion: v2
     appVersion: 1.18.0-v3707ea
-    created: "2026-12-07T11:25:11.989167853Z"
+    created: "2026-12-07T11:27:16.30241163Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2419,7 +2442,7 @@ entries:
     version: 1.18.0-v3707ea
   - apiVersion: v2
     appVersion: 1.18.0-v1b4b61
-    created: "2026-12-07T11:25:11.967937495Z"
+    created: "2026-12-07T11:27:16.28232276Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2446,7 +2469,7 @@ entries:
     version: 1.18.0-v1b4b61
   - apiVersion: v2
     appVersion: 1.18.0-v1b3913
-    created: "2026-12-07T11:25:11.946036465Z"
+    created: "2026-12-07T11:27:16.260382922Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2469,7 +2492,7 @@ entries:
     version: 1.18.0-v1b3913
   - apiVersion: v2
     appVersion: 1.18.0-v16edf6
-    created: "2026-12-07T11:25:11.932804703Z"
+    created: "2026-12-07T11:27:16.246973568Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2492,7 +2515,7 @@ entries:
     version: 1.18.0-v16edf6
   - apiVersion: v2
     appVersion: 1.18.0-v14b546
-    created: "2026-12-07T11:25:11.918338667Z"
+    created: "2026-12-07T11:27:16.2330601Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2515,7 +2538,7 @@ entries:
     version: 1.18.0-v14b546
   - apiVersion: v2
     appVersion: 1.18.0-v132143
-    created: "2026-12-07T11:25:11.90468688Z"
+    created: "2026-12-07T11:27:16.220226874Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2542,7 +2565,7 @@ entries:
     version: 1.18.0-v132143
   - apiVersion: v2
     appVersion: 1.18.0-v0e3ed4
-    created: "2026-12-07T11:25:11.884326844Z"
+    created: "2026-12-07T11:27:16.200119802Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -2565,7 +2588,7 @@ entries:
     version: 1.18.0-v0e3ed4
   - apiVersion: v2
     appVersion: 1.18.0-v092635
-    created: "2026-12-07T11:25:11.862222149Z"
+    created: "2026-12-07T11:27:16.178885607Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2588,7 +2611,7 @@ entries:
     version: 1.18.0-v092635
   - apiVersion: v2
     appVersion: 1.18.0-v04e90b
-    created: "2026-12-07T11:25:11.84906187Z"
+    created: "2026-12-07T11:27:16.166143865Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2611,7 +2634,7 @@ entries:
     version: 1.18.0-v04e90b
   - apiVersion: v2
     appVersion: 1.18.0-dagster-v649a3c
-    created: "2026-12-07T11:25:11.835029544Z"
+    created: "2026-12-07T11:27:16.1528543Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -2634,7 +2657,7 @@ entries:
     version: 1.18.0-dagster-v649a3c
   - apiVersion: v2
     appVersion: 1.17.0
-    created: "2026-12-07T11:25:11.813718987Z"
+    created: "2026-12-07T11:27:16.132924925Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2657,7 +2680,7 @@ entries:
     version: 1.17.0
   - apiVersion: v2
     appVersion: 1.17.0-ve4e46d
-    created: "2026-12-07T11:25:11.800090344Z"
+    created: "2026-12-07T11:27:16.120101712Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2680,7 +2703,7 @@ entries:
     version: 1.17.0-ve4e46d
   - apiVersion: v2
     appVersion: 1.17.0-vd25a20
-    created: "2026-12-07T11:25:11.782532356Z"
+    created: "2026-12-07T11:27:16.107202664Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2703,7 +2726,7 @@ entries:
     version: 1.17.0-vd25a20
   - apiVersion: v2
     appVersion: 1.17.0-va815ba
-    created: "2026-12-07T11:25:11.765404043Z"
+    created: "2026-12-07T11:27:16.093983826Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2726,7 +2749,7 @@ entries:
     version: 1.17.0-va815ba
   - apiVersion: v2
     appVersion: 1.17.0-v4b9277
-    created: "2026-12-07T11:25:11.74798932Z"
+    created: "2026-12-07T11:27:16.081450888Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2749,7 +2772,7 @@ entries:
     version: 1.17.0-v4b9277
   - apiVersion: v2
     appVersion: 1.17.0-v464d93
-    created: "2026-12-07T11:25:11.734241128Z"
+    created: "2026-12-07T11:27:16.067867117Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2772,7 +2795,7 @@ entries:
     version: 1.17.0-v464d93
   - apiVersion: v2
     appVersion: 1.17.0-v335744
-    created: "2026-12-07T11:25:11.721018255Z"
+    created: "2026-12-07T11:27:16.05435097Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2795,7 +2818,7 @@ entries:
     version: 1.17.0-v335744
   - apiVersion: v2
     appVersion: 1.16.0
-    created: "2026-12-07T11:25:11.707701226Z"
+    created: "2026-12-07T11:27:16.041302384Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2818,7 +2841,7 @@ entries:
     version: 1.16.0
   - apiVersion: v2
     appVersion: 1.16.0-vfe798d
-    created: "2026-12-07T11:25:11.693968921Z"
+    created: "2026-12-07T11:27:16.02811618Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2841,7 +2864,7 @@ entries:
     version: 1.16.0-vfe798d
   - apiVersion: v2
     appVersion: 1.16.0-vedba00
-    created: "2026-12-07T11:25:11.67939599Z"
+    created: "2026-12-07T11:27:16.014409543Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2864,7 +2887,7 @@ entries:
     version: 1.16.0-vedba00
   - apiVersion: v2
     appVersion: 1.16.0-va20c96
-    created: "2026-12-07T11:25:11.666139496Z"
+    created: "2026-12-07T11:27:16.000253964Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2887,7 +2910,7 @@ entries:
     version: 1.16.0-va20c96
   - apiVersion: v2
     appVersion: 1.16.0-v6c01b3
-    created: "2026-12-07T11:25:11.652613338Z"
+    created: "2026-12-07T11:27:15.98581556Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2910,7 +2933,7 @@ entries:
     version: 1.16.0-v6c01b3
   - apiVersion: v2
     appVersion: 1.16.0-v65b55b
-    created: "2026-12-07T11:25:11.639272567Z"
+    created: "2026-12-07T11:27:15.972848271Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2933,7 +2956,7 @@ entries:
     version: 1.16.0-v65b55b
   - apiVersion: v2
     appVersion: 1.16.0-v51a22c
-    created: "2026-12-07T11:25:11.62530179Z"
+    created: "2026-12-07T11:27:15.958607461Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2956,7 +2979,7 @@ entries:
     version: 1.16.0-v51a22c
   - apiVersion: v2
     appVersion: 1.16.0-v4b7b86
-    created: "2026-12-07T11:25:11.612347771Z"
+    created: "2026-12-07T11:27:15.946182252Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -2979,7 +3002,7 @@ entries:
     version: 1.16.0-v4b7b86
   - apiVersion: v2
     appVersion: 1.16.0-v1ee241
-    created: "2026-12-07T11:25:11.599082154Z"
+    created: "2026-12-07T11:27:15.933243651Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3002,7 +3025,7 @@ entries:
     version: 1.16.0-v1ee241
   - apiVersion: v2
     appVersion: 1.16.0-v19de0f
-    created: "2026-12-07T11:25:11.584313554Z"
+    created: "2026-12-07T11:27:15.920725029Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3025,7 +3048,7 @@ entries:
     version: 1.16.0-v19de0f
   - apiVersion: v2
     appVersion: 1.16.0-v05e401
-    created: "2026-12-07T11:25:11.570880479Z"
+    created: "2026-12-07T11:27:15.907925262Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3048,7 +3071,7 @@ entries:
     version: 1.16.0-v05e401
   - apiVersion: v2
     appVersion: 1.15.0
-    created: "2026-12-07T11:25:11.557917953Z"
+    created: "2026-12-07T11:27:15.895328289Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3071,7 +3094,7 @@ entries:
     version: 1.15.0
   - apiVersion: v2
     appVersion: 1.15.0-v9caf4f
-    created: "2026-12-07T11:25:11.542974138Z"
+    created: "2026-12-07T11:27:15.882027586Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3094,7 +3117,7 @@ entries:
     version: 1.15.0-v9caf4f
   - apiVersion: v2
     appVersion: 1.15.0-v93227c
-    created: "2026-12-07T11:25:11.528468538Z"
+    created: "2026-12-07T11:27:15.868263407Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3117,7 +3140,7 @@ entries:
     version: 1.15.0-v93227c
   - apiVersion: v2
     appVersion: 1.15.0-v6ff68a
-    created: "2026-12-07T11:25:11.515461409Z"
+    created: "2026-12-07T11:27:15.855122938Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3140,7 +3163,7 @@ entries:
     version: 1.15.0-v6ff68a
   - apiVersion: v2
     appVersion: 1.15.0-v60832c
-    created: "2026-12-07T11:25:11.500978908Z"
+    created: "2026-12-07T11:27:15.842434119Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3163,7 +3186,7 @@ entries:
     version: 1.15.0-v60832c
   - apiVersion: v2
     appVersion: 1.15.0-v263d86
-    created: "2026-12-07T11:25:11.486883829Z"
+    created: "2026-12-07T11:27:15.828730476Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3186,7 +3209,7 @@ entries:
     version: 1.15.0-v263d86
   - apiVersion: v2
     appVersion: 1.14.0
-    created: "2026-12-07T11:25:11.472637738Z"
+    created: "2026-12-07T11:27:15.815954111Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3209,7 +3232,7 @@ entries:
     version: 1.14.0
   - apiVersion: v2
     appVersion: 1.14.0-ve14475
-    created: "2026-12-07T11:25:11.459336337Z"
+    created: "2026-12-07T11:27:15.802171397Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3232,7 +3255,7 @@ entries:
     version: 1.14.0-ve14475
   - apiVersion: v2
     appVersion: 1.14.0-v61fca5
-    created: "2026-12-07T11:25:11.445387954Z"
+    created: "2026-12-07T11:27:15.787964831Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3255,7 +3278,7 @@ entries:
     version: 1.14.0-v61fca5
   - apiVersion: v2
     appVersion: 1.14.0-v1ed252
-    created: "2026-12-07T11:25:11.43271001Z"
+    created: "2026-12-07T11:27:15.774971258Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3278,7 +3301,7 @@ entries:
     version: 1.14.0-v1ed252
   - apiVersion: v2
     appVersion: 1.13.0
-    created: "2026-12-07T11:25:11.418574711Z"
+    created: "2026-12-07T11:27:15.762185234Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3301,7 +3324,7 @@ entries:
     version: 1.13.0
   - apiVersion: v2
     appVersion: 1.13.0-vf719fd
-    created: "2026-12-07T11:25:11.405216094Z"
+    created: "2026-12-07T11:27:15.750180396Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3324,7 +3347,7 @@ entries:
     version: 1.13.0-vf719fd
   - apiVersion: v2
     appVersion: 1.13.0-vea2fc2
-    created: "2026-12-07T11:25:11.391146123Z"
+    created: "2026-12-07T11:27:15.736409352Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3347,7 +3370,7 @@ entries:
     version: 1.13.0-vea2fc2
   - apiVersion: v2
     appVersion: 1.13.0-vc2e21b
-    created: "2026-12-07T11:25:11.37751106Z"
+    created: "2026-12-07T11:27:15.724079943Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3370,7 +3393,7 @@ entries:
     version: 1.13.0-vc2e21b
   - apiVersion: v2
     appVersion: 1.13.0-v92b836
-    created: "2026-12-07T11:25:11.364566956Z"
+    created: "2026-12-07T11:27:15.711193978Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3393,7 +3416,7 @@ entries:
     version: 1.13.0-v92b836
   - apiVersion: v2
     appVersion: 1.13.0-v6d2105
-    created: "2026-12-07T11:25:11.351519863Z"
+    created: "2026-12-07T11:27:15.698834232Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3416,7 +3439,7 @@ entries:
     version: 1.13.0-v6d2105
   - apiVersion: v2
     appVersion: 1.13.0-v39978e
-    created: "2026-12-07T11:25:11.338291827Z"
+    created: "2026-12-07T11:27:15.685936779Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3439,7 +3462,7 @@ entries:
     version: 1.13.0-v39978e
   - apiVersion: v2
     appVersion: 1.13.0-v34bee1
-    created: "2026-12-07T11:25:11.323781429Z"
+    created: "2026-12-07T11:27:15.670982159Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3462,7 +3485,7 @@ entries:
     version: 1.13.0-v34bee1
   - apiVersion: v2
     appVersion: 1.13.0-v1297e6
-    created: "2026-12-07T11:25:11.308835672Z"
+    created: "2026-12-07T11:27:15.658262018Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3485,7 +3508,7 @@ entries:
     version: 1.13.0-v1297e6
   - apiVersion: v2
     appVersion: 1.13.0-v0ce5df
-    created: "2026-12-07T11:25:11.296647278Z"
+    created: "2026-12-07T11:27:15.64488395Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3508,7 +3531,7 @@ entries:
     version: 1.13.0-v0ce5df
   - apiVersion: v2
     appVersion: 1.12.0
-    created: "2026-12-07T11:25:11.282567498Z"
+    created: "2026-12-07T11:27:15.631600515Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3531,7 +3554,7 @@ entries:
     version: 1.12.0
   - apiVersion: v2
     appVersion: 1.12.0-vfe3835
-    created: "2026-12-07T11:25:11.268165182Z"
+    created: "2026-12-07T11:27:15.618193894Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3554,7 +3577,7 @@ entries:
     version: 1.12.0-vfe3835
   - apiVersion: v2
     appVersion: 1.12.0-vb7974f
-    created: "2026-12-07T11:25:11.254080264Z"
+    created: "2026-12-07T11:27:15.6060068Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3577,7 +3600,7 @@ entries:
     version: 1.12.0-vb7974f
   - apiVersion: v2
     appVersion: 1.12.0-v9b3b6c
-    created: "2026-12-07T11:25:11.240496524Z"
+    created: "2026-12-07T11:27:15.593197032Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3600,7 +3623,7 @@ entries:
     version: 1.12.0-v9b3b6c
   - apiVersion: v2
     appVersion: 1.12.0-v6dae9e
-    created: "2026-12-07T11:25:11.228809193Z"
+    created: "2026-12-07T11:27:15.5799591Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3623,7 +3646,7 @@ entries:
     version: 1.12.0-v6dae9e
   - apiVersion: v2
     appVersion: 1.12.0-v1922b9
-    created: "2026-12-07T11:25:11.215322644Z"
+    created: "2026-12-07T11:27:15.566349973Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3646,7 +3669,7 @@ entries:
     version: 1.12.0-v1922b9
   - apiVersion: v2
     appVersion: 1.12.0-v14dd22
-    created: "2026-12-07T11:25:11.200798891Z"
+    created: "2026-12-07T11:27:15.553234127Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3669,7 +3692,7 @@ entries:
     version: 1.12.0-v14dd22
   - apiVersion: v2
     appVersion: 1.12.0-v0c386b
-    created: "2026-12-07T11:25:11.185986234Z"
+    created: "2026-12-07T11:27:15.539461687Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3692,7 +3715,7 @@ entries:
     version: 1.12.0-v0c386b
   - apiVersion: v2
     appVersion: 1.12.0-v053214
-    created: "2026-12-07T11:25:11.172547737Z"
+    created: "2026-12-07T11:27:15.526235857Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3715,7 +3738,7 @@ entries:
     version: 1.12.0-v053214
   - apiVersion: v2
     appVersion: 1.11.0
-    created: "2026-12-07T11:25:11.160638427Z"
+    created: "2026-12-07T11:27:15.513759765Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3738,7 +3761,7 @@ entries:
     version: 1.11.0
   - apiVersion: v2
     appVersion: 1.11.0-vf59051
-    created: "2026-12-07T11:25:11.146690175Z"
+    created: "2026-12-07T11:27:15.500829135Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3761,7 +3784,7 @@ entries:
     version: 1.11.0-vf59051
   - apiVersion: v2
     appVersion: 1.11.0-veef7f8
-    created: "2026-12-07T11:25:11.13345289Z"
+    created: "2026-12-07T11:27:15.488943849Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3784,7 +3807,7 @@ entries:
     version: 1.11.0-veef7f8
   - apiVersion: v2
     appVersion: 1.11.0-vbdad3d
-    created: "2026-12-07T11:25:11.119833211Z"
+    created: "2026-12-07T11:27:15.475362577Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3807,7 +3830,7 @@ entries:
     version: 1.11.0-vbdad3d
   - apiVersion: v2
     appVersion: 1.11.0-vb9c0ed
-    created: "2026-12-07T11:25:11.105322998Z"
+    created: "2026-12-07T11:27:15.462284886Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3830,7 +3853,7 @@ entries:
     version: 1.11.0-vb9c0ed
   - apiVersion: v2
     appVersion: 1.11.0-vb98498
-    created: "2026-12-07T11:25:11.092522084Z"
+    created: "2026-12-07T11:27:15.448119909Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3853,7 +3876,7 @@ entries:
     version: 1.11.0-vb98498
   - apiVersion: v2
     appVersion: 1.11.0-vb8bfe7
-    created: "2026-12-07T11:25:11.079348645Z"
+    created: "2026-12-07T11:27:15.435026539Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3876,7 +3899,7 @@ entries:
     version: 1.11.0-vb8bfe7
   - apiVersion: v2
     appVersion: 1.11.0-vaf43db
-    created: "2026-12-07T11:25:11.06628675Z"
+    created: "2026-12-07T11:27:15.421823501Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3899,7 +3922,7 @@ entries:
     version: 1.11.0-vaf43db
   - apiVersion: v2
     appVersion: 1.11.0-v85f52a
-    created: "2026-12-07T11:25:11.053813293Z"
+    created: "2026-12-07T11:27:15.408185214Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3922,7 +3945,7 @@ entries:
     version: 1.11.0-v85f52a
   - apiVersion: v2
     appVersion: 1.11.0-v5c1f75
-    created: "2026-12-07T11:25:11.041130747Z"
+    created: "2026-12-07T11:27:15.394911267Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3945,7 +3968,7 @@ entries:
     version: 1.11.0-v5c1f75
   - apiVersion: v2
     appVersion: 1.11.0-v51f21c
-    created: "2026-12-07T11:25:10.931001541Z"
+    created: "2026-12-07T11:27:15.381607868Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3968,7 +3991,7 @@ entries:
     version: 1.11.0-v51f21c
   - apiVersion: v2
     appVersion: 1.11.0-v2fde8d
-    created: "2026-12-07T11:25:10.917252313Z"
+    created: "2026-12-07T11:27:15.368162061Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -3991,7 +4014,7 @@ entries:
     version: 1.11.0-v2fde8d
   - apiVersion: v2
     appVersion: 1.10.0
-    created: "2026-12-07T11:25:10.903597745Z"
+    created: "2026-12-07T11:27:15.356032905Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4014,7 +4037,7 @@ entries:
     version: 1.10.0
   - apiVersion: v2
     appVersion: 1.10.0-vfd3343
-    created: "2026-12-07T11:25:10.89070584Z"
+    created: "2026-12-07T11:27:15.343853886Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4037,7 +4060,7 @@ entries:
     version: 1.10.0-vfd3343
   - apiVersion: v2
     appVersion: 1.10.0-vf9433d
-    created: "2026-12-07T11:25:10.877590434Z"
+    created: "2026-12-07T11:27:15.330754391Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4060,7 +4083,7 @@ entries:
     version: 1.10.0-vf9433d
   - apiVersion: v2
     appVersion: 1.10.0-vf6281a
-    created: "2026-12-07T11:25:10.864231441Z"
+    created: "2026-12-07T11:27:15.316976574Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4083,7 +4106,7 @@ entries:
     version: 1.10.0-vf6281a
   - apiVersion: v2
     appVersion: 1.10.0-vebe2c0
-    created: "2026-12-07T11:25:10.850821463Z"
+    created: "2026-12-07T11:27:15.303638883Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4106,7 +4129,7 @@ entries:
     version: 1.10.0-vebe2c0
   - apiVersion: v2
     appVersion: 1.10.0-veac764
-    created: "2026-12-07T11:25:10.837345484Z"
+    created: "2026-12-07T11:27:15.290654664Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4129,7 +4152,7 @@ entries:
     version: 1.10.0-veac764
   - apiVersion: v2
     appVersion: 1.10.0-ve4e3a4
-    created: "2026-12-07T11:25:10.824297359Z"
+    created: "2026-12-07T11:27:15.278037798Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4152,7 +4175,7 @@ entries:
     version: 1.10.0-ve4e3a4
   - apiVersion: v2
     appVersion: 1.10.0-ve4506b
-    created: "2026-12-07T11:25:10.80958025Z"
+    created: "2026-12-07T11:27:15.265060302Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4175,7 +4198,7 @@ entries:
     version: 1.10.0-ve4506b
   - apiVersion: v2
     appVersion: 1.10.0-vdf3a20
-    created: "2026-12-07T11:25:10.794239494Z"
+    created: "2026-12-07T11:27:15.250935298Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4198,7 +4221,7 @@ entries:
     version: 1.10.0-vdf3a20
   - apiVersion: v2
     appVersion: 1.10.0-vdcf2ba
-    created: "2026-12-07T11:25:10.781528796Z"
+    created: "2026-12-07T11:27:15.237649566Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4221,7 +4244,7 @@ entries:
     version: 1.10.0-vdcf2ba
   - apiVersion: v2
     appVersion: 1.10.0-vc944c1
-    created: "2026-12-07T11:25:10.767434072Z"
+    created: "2026-12-07T11:27:15.224292214Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4244,7 +4267,7 @@ entries:
     version: 1.10.0-vc944c1
   - apiVersion: v2
     appVersion: 1.10.0-vc54739
-    created: "2026-12-07T11:25:10.752816153Z"
+    created: "2026-12-07T11:27:15.211268441Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4267,7 +4290,7 @@ entries:
     version: 1.10.0-vc54739
   - apiVersion: v2
     appVersion: 1.10.0-vc35f7c
-    created: "2026-12-07T11:25:10.740074994Z"
+    created: "2026-12-07T11:27:15.19838942Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4290,7 +4313,7 @@ entries:
     version: 1.10.0-vc35f7c
   - apiVersion: v2
     appVersion: 1.10.0-vc2dbe6
-    created: "2026-12-07T11:25:10.727145211Z"
+    created: "2026-12-07T11:27:15.185653234Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4313,7 +4336,7 @@ entries:
     version: 1.10.0-vc2dbe6
   - apiVersion: v2
     appVersion: 1.10.0-vc17ce9
-    created: "2026-12-07T11:25:10.713431426Z"
+    created: "2026-12-07T11:27:15.172913266Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4336,7 +4359,7 @@ entries:
     version: 1.10.0-vc17ce9
   - apiVersion: v2
     appVersion: 1.10.0-vbcace5
-    created: "2026-12-07T11:25:10.699389492Z"
+    created: "2026-12-07T11:27:15.159338606Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4359,7 +4382,7 @@ entries:
     version: 1.10.0-vbcace5
   - apiVersion: v2
     appVersion: 1.10.0-vbb8946
-    created: "2026-12-07T11:25:10.685719612Z"
+    created: "2026-12-07T11:27:15.145891366Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4382,7 +4405,7 @@ entries:
     version: 1.10.0-vbb8946
   - apiVersion: v2
     appVersion: 1.10.0-vba9c51
-    created: "2026-12-07T11:25:10.672866645Z"
+    created: "2026-12-07T11:27:15.13228803Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4405,7 +4428,7 @@ entries:
     version: 1.10.0-vba9c51
   - apiVersion: v2
     appVersion: 1.10.0-vb709af
-    created: "2026-12-07T11:25:10.659200326Z"
+    created: "2026-12-07T11:27:15.119187787Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4428,7 +4451,7 @@ entries:
     version: 1.10.0-vb709af
   - apiVersion: v2
     appVersion: 1.10.0-vb5ff41
-    created: "2026-12-07T11:25:10.645644742Z"
+    created: "2026-12-07T11:27:15.107100294Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4451,7 +4474,7 @@ entries:
     version: 1.10.0-vb5ff41
   - apiVersion: v2
     appVersion: 1.10.0-vabc77c
-    created: "2026-12-07T11:25:10.632159401Z"
+    created: "2026-12-07T11:27:15.094041569Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4474,7 +4497,7 @@ entries:
     version: 1.10.0-vabc77c
   - apiVersion: v2
     appVersion: 1.10.0-v9ff032
-    created: "2026-12-07T11:25:10.618064261Z"
+    created: "2026-12-07T11:27:15.080766969Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4497,7 +4520,7 @@ entries:
     version: 1.10.0-v9ff032
   - apiVersion: v2
     appVersion: 1.10.0-v9f58dc
-    created: "2026-12-07T11:25:10.604677387Z"
+    created: "2026-12-07T11:27:15.06800412Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4520,7 +4543,7 @@ entries:
     version: 1.10.0-v9f58dc
   - apiVersion: v2
     appVersion: 1.10.0-v9132d1
-    created: "2026-12-07T11:25:10.591859688Z"
+    created: "2026-12-07T11:27:15.054916654Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4543,7 +4566,7 @@ entries:
     version: 1.10.0-v9132d1
   - apiVersion: v2
     appVersion: 1.10.0-v89783a
-    created: "2026-12-07T11:25:10.577101663Z"
+    created: "2026-12-07T11:27:15.041542481Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4566,7 +4589,7 @@ entries:
     version: 1.10.0-v89783a
   - apiVersion: v2
     appVersion: 1.10.0-v871466
-    created: "2026-12-07T11:25:10.564140438Z"
+    created: "2026-12-07T11:27:15.028277764Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4589,7 +4612,7 @@ entries:
     version: 1.10.0-v871466
   - apiVersion: v2
     appVersion: 1.10.0-v740cbe
-    created: "2026-12-07T11:25:10.550962002Z"
+    created: "2026-12-07T11:27:15.014959112Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4612,7 +4635,7 @@ entries:
     version: 1.10.0-v740cbe
   - apiVersion: v2
     appVersion: 1.10.0-v6e9647
-    created: "2026-12-07T11:25:10.537123028Z"
+    created: "2026-12-07T11:27:15.002070081Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4635,7 +4658,7 @@ entries:
     version: 1.10.0-v6e9647
   - apiVersion: v2
     appVersion: 1.10.0-v6e41d6
-    created: "2026-12-07T11:25:10.523348801Z"
+    created: "2026-12-07T11:27:14.987989421Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4658,7 +4681,7 @@ entries:
     version: 1.10.0-v6e41d6
   - apiVersion: v2
     appVersion: 1.10.0-v672b0a
-    created: "2026-12-07T11:25:10.510966351Z"
+    created: "2026-12-07T11:27:14.974924477Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4681,7 +4704,7 @@ entries:
     version: 1.10.0-v672b0a
   - apiVersion: v2
     appVersion: 1.10.0-v5c2c0b
-    created: "2026-12-07T11:25:10.497496207Z"
+    created: "2026-12-07T11:27:14.96222081Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4704,7 +4727,7 @@ entries:
     version: 1.10.0-v5c2c0b
   - apiVersion: v2
     appVersion: 1.10.0-v568361
-    created: "2026-12-07T11:25:10.484130139Z"
+    created: "2026-12-07T11:27:14.949392664Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4727,7 +4750,7 @@ entries:
     version: 1.10.0-v568361
   - apiVersion: v2
     appVersion: 1.10.0-v53389f
-    created: "2026-12-07T11:25:10.47035806Z"
+    created: "2026-12-07T11:27:14.936468703Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4750,7 +4773,7 @@ entries:
     version: 1.10.0-v53389f
   - apiVersion: v2
     appVersion: 1.10.0-v51630f
-    created: "2026-12-07T11:25:10.458462212Z"
+    created: "2026-12-07T11:27:14.923549408Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4773,7 +4796,7 @@ entries:
     version: 1.10.0-v51630f
   - apiVersion: v2
     appVersion: 1.10.0-v5156be
-    created: "2026-12-07T11:25:10.444415801Z"
+    created: "2026-12-07T11:27:14.910324776Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4796,7 +4819,7 @@ entries:
     version: 1.10.0-v5156be
   - apiVersion: v2
     appVersion: 1.10.0-v435f90
-    created: "2026-12-07T11:25:10.431339258Z"
+    created: "2026-12-07T11:27:14.897569639Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4819,7 +4842,7 @@ entries:
     version: 1.10.0-v435f90
   - apiVersion: v2
     appVersion: 1.10.0-v3a472d
-    created: "2026-12-07T11:25:10.418227342Z"
+    created: "2026-12-07T11:27:14.883129341Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4842,7 +4865,7 @@ entries:
     version: 1.10.0-v3a472d
   - apiVersion: v2
     appVersion: 1.10.0-v396d5b
-    created: "2026-12-07T11:25:10.403815497Z"
+    created: "2026-12-07T11:27:14.869502129Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4865,7 +4888,7 @@ entries:
     version: 1.10.0-v396d5b
   - apiVersion: v2
     appVersion: 1.10.0-v2ed321
-    created: "2026-12-07T11:25:10.389816563Z"
+    created: "2026-12-07T11:27:14.856792995Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4888,7 +4911,7 @@ entries:
     version: 1.10.0-v2ed321
   - apiVersion: v2
     appVersion: 1.10.0-v2c7b32
-    created: "2026-12-07T11:25:10.376485037Z"
+    created: "2026-12-07T11:27:14.842466216Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4911,7 +4934,7 @@ entries:
     version: 1.10.0-v2c7b32
   - apiVersion: v2
     appVersion: 1.10.0-v24ee54
-    created: "2026-12-07T11:25:10.362005104Z"
+    created: "2026-12-07T11:27:14.829171324Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4934,7 +4957,7 @@ entries:
     version: 1.10.0-v24ee54
   - apiVersion: v2
     appVersion: 1.10.0-v14c26d
-    created: "2026-12-07T11:25:10.348133326Z"
+    created: "2026-12-07T11:27:14.81671627Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4957,7 +4980,7 @@ entries:
     version: 1.10.0-v14c26d
   - apiVersion: v2
     appVersion: 1.10.0-v123456
-    created: "2026-12-07T11:25:10.334685175Z"
+    created: "2026-12-07T11:27:14.802777314Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -4980,7 +5003,7 @@ entries:
     version: 1.10.0-v123456
   - apiVersion: v2
     appVersion: 1.10.0-v043bff
-    created: "2026-12-07T11:25:10.320300265Z"
+    created: "2026-12-07T11:27:14.789304156Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -5003,7 +5026,7 @@ entries:
     version: 1.10.0-v043bff
   - apiVersion: v2
     appVersion: 1.9.0
-    created: "2026-12-07T11:25:13.251688442Z"
+    created: "2026-12-07T11:27:17.627708776Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -5026,7 +5049,7 @@ entries:
     version: 1.9.0
   - apiVersion: v2
     appVersion: 1.9.0-v2200aa
-    created: "2026-12-07T11:25:13.238169114Z"
+    created: "2026-12-07T11:27:17.61465017Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -5053,7 +5076,7 @@ entries:
     version: 1.9.0-v2200aa
   - apiVersion: v2
     appVersion: 1.8.0
-    created: "2026-12-07T11:25:13.21692139Z"
+    created: "2026-12-07T11:27:17.593540875Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -5076,7 +5099,7 @@ entries:
     version: 1.8.0
   - apiVersion: v2
     appVersion: 1.7.1
-    created: "2026-12-07T11:25:13.203831176Z"
+    created: "2026-12-07T11:27:17.579587087Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -5099,7 +5122,7 @@ entries:
     version: 1.7.1
   - apiVersion: v2
     appVersion: 1.7.0
-    created: "2026-12-07T11:25:13.195152543Z"
+    created: "2026-12-07T11:27:17.57042699Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -5122,7 +5145,7 @@ entries:
     version: 1.7.0
   - apiVersion: v2
     appVersion: 1.6.0
-    created: "2026-12-07T11:25:13.187569161Z"
+    created: "2026-12-07T11:27:17.561259847Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -5145,7 +5168,7 @@ entries:
     version: 1.6.0
   - apiVersion: v2
     appVersion: 1.5.0
-    created: "2026-12-07T11:25:13.179433499Z"
+    created: "2026-12-07T11:27:17.552819168Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -5168,7 +5191,7 @@ entries:
     version: 1.5.0
   - apiVersion: v2
     appVersion: 1.4.0
-    created: "2026-12-07T11:25:13.171675118Z"
+    created: "2026-12-07T11:27:17.544003352Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -5191,7 +5214,7 @@ entries:
     version: 1.4.0
   - apiVersion: v2
     appVersion: 1.3.0
-    created: "2026-12-07T11:25:13.163213657Z"
+    created: "2026-12-07T11:27:17.534643601Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -5214,7 +5237,7 @@ entries:
     version: 1.3.0
   - apiVersion: v2
     appVersion: 1.2.0
-    created: "2026-12-07T11:25:12.637213384Z"
+    created: "2026-12-07T11:27:16.959571511Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -5237,7 +5260,7 @@ entries:
     version: 1.2.0
   - apiVersion: v2
     appVersion: 1.1.0
-    created: "2026-12-07T11:25:10.306863086Z"
+    created: "2026-12-07T11:27:14.775837012Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -5260,7 +5283,7 @@ entries:
     version: 1.1.0
   - apiVersion: v2
     appVersion: 1.0.0
-    created: "2026-12-07T11:25:10.298225594Z"
+    created: "2026-12-07T11:27:14.768001762Z"
     dependencies:
     - condition: outboundMode
       name: fn-task-controller
@@ -5283,7 +5306,7 @@ entries:
     version: 1.0.0
   - apiVersion: v2
     appVersion: 0.11.0
-    created: "2026-12-07T11:25:10.281782416Z"
+    created: "2026-12-07T11:27:14.75310893Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -5302,7 +5325,7 @@ entries:
     version: 0.11.0
   - apiVersion: v2
     appVersion: 0.10.0
-    created: "2026-12-07T11:25:10.273010688Z"
+    created: "2026-12-07T11:27:14.744637445Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -5321,7 +5344,7 @@ entries:
     version: 0.10.0
   - apiVersion: v2
     appVersion: 0.9.0
-    created: "2026-12-07T11:25:10.289876791Z"
+    created: "2026-12-07T11:27:14.76022724Z"
     description: A Helm chart for deploying the Federated Node on Kubernetes
     digest: 85fe6f19dc4656ea1103459bd6b98a17031ac1998ec795bd24f90c7c1b0dd628
     name: federated-node
@@ -5331,7 +5354,7 @@ entries:
     version: 0.9.0
   - apiVersion: v2
     appVersion: 0.8.0
-    created: "2026-12-07T11:25:10.288525049Z"
+    created: "2026-12-07T11:27:14.759315008Z"
     description: A Helm chart for deploying the Federated Node on Kubernetes
     digest: aeecd07885d82c0ccd868efc825f25cac5a4abbe929fd7d4a6c998159f14a8c4
     name: federated-node
@@ -5341,7 +5364,7 @@ entries:
     version: 0.8.0
   - apiVersion: v2
     appVersion: 0.7.2
-    created: "2026-12-07T11:25:10.287947091Z"
+    created: "2026-12-07T11:27:14.758307602Z"
     description: A Helm chart for deploying the Federated Node on Kubernetes
     digest: 3a014bdb4a3e32dafa41eed45b0bf65b5adfe267166ce76256e29ba65fe75fef
     name: federated-node
@@ -5351,7 +5374,7 @@ entries:
     version: 0.7.2
   - apiVersion: v2
     appVersion: 0.7.1
-    created: "2026-12-07T11:25:10.287428121Z"
+    created: "2026-12-07T11:27:14.757861051Z"
     description: A Helm chart for deploying the Federated Node on Kubernetes
     digest: 1a2d73756ad6ea89635947806583e3915993ead86d8b1fa100613e2623f89a25
     name: federated-node
@@ -5361,7 +5384,7 @@ entries:
     version: 0.7.1
   - apiVersion: v2
     appVersion: 0.7.0
-    created: "2026-12-07T11:25:10.286905345Z"
+    created: "2026-12-07T11:27:14.757385978Z"
     description: A Helm chart for deploying the Federated Node on Kubernetes
     digest: 067ab01cefa677aa42b7f9edbc28686757fb36b4356603df6768e12b99b20acd
     name: federated-node
@@ -5371,7 +5394,7 @@ entries:
     version: 0.7.0
   - apiVersion: v2
     appVersion: 0.6.0
-    created: "2026-12-07T11:25:10.286310361Z"
+    created: "2026-12-07T11:27:14.756898628Z"
     description: A Helm chart for deploying the Federated Node on Kubernetes
     digest: 467148745f33e38330f265100c3af90b0e397638c44bfb641ab24e2a4551d2ee
     name: federated-node
@@ -5381,7 +5404,7 @@ entries:
     version: 0.6.2
   - apiVersion: v2
     appVersion: 0.6.0
-    created: "2026-12-07T11:25:10.285682337Z"
+    created: "2026-12-07T11:27:14.756421065Z"
     description: A Helm chart for deploying the Federated Node on Kubernetes
     digest: 596199213abfacdbe3d1e8c5fdd5e21c561f03fe74e02b3d9e08dd4a319ff838
     name: federated-node
@@ -5391,7 +5414,7 @@ entries:
     version: 0.6.1
   - apiVersion: v2
     appVersion: 0.6.0
-    created: "2026-12-07T11:25:10.285026591Z"
+    created: "2026-12-07T11:27:14.755963096Z"
     description: A Helm chart for deploying the Federated Node on Kubernetes
     digest: b8d6f93816bf6545558425dd4c4c44bf2d66913edf4388d83dfdfd73b5737a24
     name: federated-node
@@ -5401,7 +5424,7 @@ entries:
     version: 0.6.0
   - apiVersion: v2
     appVersion: 0.5.2
-    created: "2026-12-07T11:25:10.284455864Z"
+    created: "2026-12-07T11:27:14.755486943Z"
     description: A Helm chart for deploying the Federated Node on Kubernetes
     digest: dfac3d66dfe4f2fd66d9454c3826056862f15b69768a0ba3a435510ef9acca27
     name: federated-node
@@ -5411,7 +5434,7 @@ entries:
     version: 0.5.2
   - apiVersion: v2
     appVersion: 0.5.0
-    created: "2026-12-07T11:25:10.283815451Z"
+    created: "2026-12-07T11:27:14.754917841Z"
     description: A Helm chart for deploying the Federated Node on Kubernetes
     digest: 3e4044c1858f934a6854d9911f8dfcb9953a605734e8f31c7be18187b6687784
     name: federated-node
@@ -5421,7 +5444,7 @@ entries:
     version: 0.5.1
   - apiVersion: v2
     appVersion: 0.5.0
-    created: "2026-12-07T11:25:10.283143631Z"
+    created: "2026-12-07T11:27:14.754324997Z"
     description: A Helm chart for deploying the Federated Node on Kubernetes
     digest: cf9cf58397f4ec70503ce4ec64b07d874acc4044f352a184c8e3c139aa189ba7
     name: federated-node
@@ -5431,7 +5454,7 @@ entries:
     version: 0.5.0
   - apiVersion: v2
     appVersion: 0.5.0
-    created: "2026-12-07T11:25:10.282519433Z"
+    created: "2026-12-07T11:27:14.753756825Z"
     description: A Helm chart for deploying the Federated Node on Kubernetes
     digest: 8adbc4b385b1aada1b87af9a662d9b0d81085715cbe749a94d81617ddcf7c150
     name: federated-node
@@ -5441,7 +5464,7 @@ entries:
     version: 0.4.1
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-07T11:25:10.258482343Z"
+    created: "2026-12-07T11:27:14.736667998Z"
     description: A Helm chart for deploying the Federated Node on Kubernetes
     digest: 8d8270f81a89ac5f14f6e6eb7c4fa46a92b460460e41ee86e31aa8346a150d28
     name: federated-node
@@ -5451,7 +5474,7 @@ entries:
     version: 0.1.0
   - apiVersion: v2
     appVersion: 0.0.7
-    created: "2026-12-07T11:25:10.257801059Z"
+    created: "2026-12-07T11:27:14.736041812Z"
     description: A Helm chart for deploying the Federated Node on Kubernetes
     digest: 39039263a7379f3e92b9a1555cb894a9bd0454564f44b3f18448427051d55714
     name: federated-node
@@ -5461,7 +5484,7 @@ entries:
     version: 0.0.7
   - apiVersion: v2
     appVersion: 0.0.6
-    created: "2026-12-07T11:25:10.257088789Z"
+    created: "2026-12-07T11:27:14.735409582Z"
     description: A Helm chart for deploying the Federated Node on Kubernetes
     digest: afe7f4df04bcd392c42d052d51f3e5d713e04ab7f167491189b50c928acb0729
     name: federated-node
@@ -5469,4 +5492,4 @@ entries:
     urls:
     - federated-node-0.0.6.tgz
     version: 0.0.6
-generated: "2026-12-07T11:25:10.256231651Z"
+generated: "2026-12-07T11:27:14.734530299Z"
