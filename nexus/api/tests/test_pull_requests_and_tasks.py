@@ -699,12 +699,11 @@ def test_bad_task_patches_are_422_and_change_nothing(client, admin_headers, syst
     assert client.get(f"/projects/{project.id}/tasks/{tid}", headers=admin_headers).json()["status"] == "PENDING"
 
 
-def test_retry_resets_a_failed_task_only(client, admin_headers, system_headers, project, tid):
-    assert client.post(f"/projects/{project.id}/tasks/{tid}/retry", json={}, headers=admin_headers).status_code == 400  # not failed yet
+def test_retry_is_not_implemented_and_leaves_the_task_alone(client, admin_headers, system_headers, project, tid):
     patch_task(client, system_headers, project, tid, {"status": "FAILED", "executor_run_id": "r", "exit_code": 1})
-    retry = client.post(f"/projects/{project.id}/tasks/{tid}/retry", json={}, headers=admin_headers)
-    assert retry.status_code == 200 and retry.json()["status"] == "PENDING"
-    assert retry.json()["executor_run_id"] is None and retry.json()["exit_code"] is None
+    response = client.post(f"/projects/{project.id}/tasks/{tid}/retry", json={}, headers=admin_headers)
+    assert response.status_code == 501
+    assert client.get(f"/projects/{project.id}/tasks/{tid}", headers=admin_headers).json()["status"] == "FAILED"
 
 
 def test_task_results_list_the_delivery(client, admin_headers, system_headers, project, assigned_results_repo, global_results_repo,
@@ -749,7 +748,6 @@ def test_a_task_of_another_project_is_a_404(client, admin_headers, system_header
     assert client.get(url, headers=admin_headers).status_code == 404
     assert client.get(f"{url}/results", headers=admin_headers).status_code == 404
     assert client.patch(url, json={"status": "RUNNING"}, headers=system_headers).status_code == 404
-    assert client.post(f"{url}/retry", json={}, headers=admin_headers).status_code == 404
     assert client.get("/projects/99999/tasks", headers=admin_headers).status_code == 404
 
 

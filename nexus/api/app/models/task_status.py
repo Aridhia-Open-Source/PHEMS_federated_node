@@ -22,7 +22,7 @@ class TaskStatus(str, Enum):
 
 # The moves allowed from each status. Forward only: the run-status sensors can see a run start
 # before it is queued, and a task can finish from any unfinished status. SUCCESS, FAILED and
-# CANCELED are final, only a retry (RETRYABLE) queues the task again.
+# CANCELED are final.
 TASK_MOVES = {
     TaskStatus.PENDING.value: {
         TaskStatus.QUEUED.value, TaskStatus.RUNNING.value, TaskStatus.SUCCESS.value,
@@ -36,7 +36,6 @@ TASK_MOVES = {
     TaskStatus.FAILED.value: set(),
     TaskStatus.CANCELED.value: set(),
 }
-RETRYABLE = {TaskStatus.FAILED.value, TaskStatus.CANCELED.value}
 
 
 class TriggerSource(str, Enum):
