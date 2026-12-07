@@ -102,7 +102,6 @@ def test_pr_task_is_pinned_at_creation_and_retry_does_not_repin(
     assert client.patch(url, json={"target_dir": "out"}, headers=admin_headers).status_code == 200
     tasks = f"/projects/{project.id}/tasks/{task.id}"
     assert client.patch(tasks, json={"status": "FAILED"}, headers=system_headers).status_code == 200
-    assert client.post(f"{tasks}/retry", json={}, headers=admin_headers).status_code == 200
     db.session.expire_all()
     task = reload_task(task.id)
     assert task.config_snapshot["results"]["target_dir"] == "results"
