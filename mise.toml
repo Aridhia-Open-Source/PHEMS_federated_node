@@ -16,6 +16,8 @@ flux2 = "2.9.6"
 # SOPS-encrypted secrets in the site repository (`mise run flux sops-key`, GitOps-Delivery.md)
 sops = "3.13.3"
 age = "1.3.2"
+# YAML edits in scripts/flux.sh and site-example/ci/validate.sh
+yq = "4.54.3"
 # scripts/devcontainer_check.sh: builds and starts the dev container without VS Code
 "npm:@devcontainers/cli" = "0.90.0"
 

@@ -111,18 +111,9 @@ case "$COMMAND" in
       # Encrypt the example Secret for this cluster's age key, as a site does before it commits one
       sed -i "s/AGE_PUBLIC_KEY/$(age_public_key)/" "$SEED"/.sops.yaml
       # The first user's login from .dev.env (scripts/load_env.sh), as a site writes its own
-      # (written as JSON strings, which are YAML, so no character in them needs escaping)
-      EMAIL="$KEYCLOAK_FIRST_USER_EMAIL" PASSWORD="$KEYCLOAK_FIRST_USER_PASSWORD" python3 - "$SEED"/secrets/sops/first-user-secret.yaml <<'PY'
-import json
-import os
-import sys
-
-path = sys.argv[1]
-text = open(path, encoding="utf-8").read()
-for placeholder, variable in (("FIRST_USER_EMAIL", "EMAIL"), ("FIRST_USER_PASSWORD", "PASSWORD")):
-    text = text.replace(f": {placeholder}\n", f": {json.dumps(os.environ[variable])}\n")
-open(path, "w", encoding="utf-8").write(text)
-PY
+      # (yq sets them as YAML strings, quoted as needed, so any character is safe)
+      EMAIL="$KEYCLOAK_FIRST_USER_EMAIL" PASSWORD="$KEYCLOAK_FIRST_USER_PASSWORD" \
+        yq -i '.stringData.EMAIL = strenv(EMAIL) | .stringData.PASSWORD = strenv(PASSWORD)' "$SEED"/secrets/sops/first-user-secret.yaml
       # From the repo root, so a mise shim still finds the sops version mise.toml pins
       sops --config "$SEED/.sops.yaml" encrypt -i "$SEED/secrets/sops/first-user-secret.yaml"
       git -C "$SEED" init -q -b main
