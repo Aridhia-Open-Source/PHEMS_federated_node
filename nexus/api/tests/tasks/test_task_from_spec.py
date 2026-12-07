@@ -178,8 +178,8 @@ class TestPostTasks:
         # The spec is its own row, normalised; the API request keeps the raw body
         spec = TaskSpec.query.one()
         assert task.spec is spec
-        assert spec.image == task_body["executors"][0]["image"]
-        assert spec.env == task_body["executors"][0]["env"]
+        assert spec.image == task_body["image"]
+        assert spec.env == task_body["env"]
         assert spec.dataset is dataset
         assert json.loads(api_request.spec_raw) == task_body
         assert response.json().keys().isdisjoint({"spec_raw", "payload"})
@@ -201,8 +201,8 @@ class TestPostTasks:
         response = client.get(f"/projects/{project.id}/tasks/{created.json()['id']}", headers=post_json_admin_header)
         assert response.status_code == 200
         assert response.json()["spec"] == {
-            "image": task_body["executors"][0]["image"], "dataset_id": dataset.id,
-            "env": task_body["executors"][0]["env"], "compute": {}, "tags": {}, "config": None, "metadata": None,
+            "image": task_body["image"], "dataset_id": dataset.id,
+            "env": task_body["env"], "compute": {}, "tags": {}, "config": None, "metadata": None,
         }
         assert (response.json()["project_name"], response.json()["dataset_name"]) == (project.name, dataset.name)
         assert "spec_raw" not in response.json()
@@ -218,8 +218,7 @@ class TestPostTasks:
     def test_a_task_without_a_dataset_is_created(
             self, client, post_json_admin_header, task_body, other_project
         ):
-        task_body["tags"].pop("dataset_id")
-        task_body["project_id"] = other_project.id
+        task_body.pop("dataset")
         response = self.post(client, post_json_admin_header, other_project, task_body)
         assert response.status_code == 201, response.json()
         assert Task.query.one().spec.dataset_id is None
@@ -228,7 +227,7 @@ class TestPostTasks:
     def test_invalid_env_keeps_a_rejected_request_with_the_raw_body(
             self, client, post_json_admin_header, task_body, project, env
         ):
-        task_body["executors"][0]["env"] = env
+        task_body["env"] = env
         response = self.post(client, post_json_admin_header, project, task_body)
         assert response.status_code == 422
         assert Task.query.count() == 0
@@ -314,15 +313,11 @@ class TestPostTasks:
         assert "does not belong to project" in api_request.state_cause
         assert api_request.project_id == other_project.id
 
-    @pytest.mark.parametrize("executors", ["missing", []])
-    def test_no_executors_fails(self, client, post_json_admin_header, task_body, project, executors):
-        if executors == "missing":
-            task_body.pop("executors")
-        else:
-            task_body["executors"] = executors
+    def test_the_old_executors_body_fails(self, client, post_json_admin_header, task_body, project):
+        task_body["executors"] = [{"image": task_body.pop("image")}]
         response = self.post(client, post_json_admin_header, project, task_body)
         assert response.status_code == 422
-        assert response.json()["error"] == "executors must be a non-empty list of objects"
+        assert "executors" in response.json()["error"]
         assert Task.query.count() == 0
         assert ApiRequestTrigger.query.one().state == TriggerState.REJECTED.value
 
