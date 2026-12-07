@@ -36,15 +36,21 @@ api = BackendAPI(BackendSession(
 
 
 def read_secret(namespace: str, name: str) -> tuple[dict[str, str], str]:
-    """A source Secret in the resource's own namespace: its decoded data and resourceVersion"""
+    """
+    A source Secret in the resource's own namespace (made by hand, SOPS or External Secrets): its decoded data and
+    resourceVersion. No error carries a value: the ApiException body and the decode error are never chained.
+    """
     try:
         secret = KubernetesClient(in_cluster=env.in_cluster).read_secret(name, namespace)
     except KubernetesError as error:
         if error.code == 404:
-            raise kopf.TemporaryError(f"waiting for Secret {name}") from error
-        raise
-    data = {key: KubernetesClient.decode_secret_value(value) for key, value in (secret.data or {}).items()}
-    return data, secret.metadata.resource_version
+            raise kopf.TemporaryError(f"waiting for Secret {name}") from None
+        if error.code == 403:
+            raise kopf.TemporaryError(
+                f"may not read Secret {name}: add it to the chart's operator.sourceSecrets"
+            ) from None
+        raise kopf.TemporaryError(f"reading Secret {name}: {error.code}") from None
+    return sync.decode_secret(name, secret.data), secret.metadata.resource_version
 
 
 # plural -> (sync(api, name, spec), delete(api, name, spec)); a NodeSecret's sync also reads its source Secrets
@@ -91,6 +97,10 @@ def reconcile(plural, body, name, namespace, spec, status, meta, patch, logger, 
     """Sync one resource and write its status; a wait or an API error is retried after retry_delay_seconds"""
     try:
         result = sync_one(plural, name, spec, namespace, status, meta)
+        access_changed, access = sync.sync_access(
+            api, sync.record_path(plural, name, spec, result.nexus_id), spec.get("access", []),
+            status.get("access") or [],
+        )
     except kopf.TemporaryError as error:
         patch.status.update(synced=False, message=str(error))
         raise kopf.TemporaryError(str(error), delay=env.retry_delay_seconds) from error
@@ -98,9 +108,10 @@ def reconcile(plural, body, name, namespace, spec, status, meta, patch, logger, 
         patch.status.update(synced=False, message=describe(error))
         raise kopf.TemporaryError(describe(error), delay=env.retry_delay_seconds) from error
     patch.status.update(
-        synced=True, nexusId=result.nexus_id, message="", observedGeneration=meta.get("generation"), **result.status,
+        synced=True, nexusId=result.nexus_id, message="", observedGeneration=meta.get("generation"), access=access,
+        **result.status,
     )
-    if result.changed:
+    if result.changed or access_changed:
         attribution = flux_annotations(meta)
         logger.info(f"Synced {plural}/{name} to nexus-api {attribution}")
         kopf.info(body, reason="Synced", message=f"Synced to nexus-api {attribution}".strip())
