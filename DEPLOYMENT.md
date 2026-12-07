@@ -4,7 +4,7 @@ How to run the Federated Node (FN) on your own machine, and how to deploy it to 
 
 This guide is for the 2.x chart (the Dagster line). Once the node is up, set up your first project with [MANAGEMENT.md](MANAGEMENT.md).
 
-The [wiki](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki) has a deploy page per platform: [Azure](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Deploy-Azure), [AWS](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Deploy-AWS), [GCP](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Deploy-GCP) and [On-Premises](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Deploy-On-Premises). Follow the page for your provider together with [Deploy-Core](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Deploy-Core). The platform pages are marked untested; where one disagrees with this page, follow this page.
+The [2.x docs](docs/versions/2.x/docs/) have a deploy page per platform: [Azure](docs/versions/2.x/docs/Deploy-Azure.md), [AWS](docs/versions/2.x/docs/Deploy-AWS.md), [GCP](docs/versions/2.x/docs/Deploy-GCP.md) and [On-Premises](docs/versions/2.x/docs/Deploy-On-Premises.md). Follow the page for your provider together with [Deploy-Core](docs/versions/2.x/docs/Deploy-Core.md). The platform pages are marked untested; where one disagrees with this page, follow this page.
 
 - [What gets deployed](#what-gets-deployed)
 - [Run it locally](#run-it-locally)
@@ -230,7 +230,7 @@ Production is the same chart with different values: an external Postgres, Traefi
 
 ### 1. You need
 
-- A Kubernetes cluster, with a node pool sized for the base pods plus the analytics task pods. The wiki's baseline is 4 vCPU / 8 GB per node, and Dagster adds to it. Tested on AKS, EKS, GKE and RKE2.
+- A Kubernetes cluster, with a node pool sized for the base pods plus the analytics task pods. The docs' baseline is 4 vCPU / 8 GB per node, and Dagster adds to it. Tested on AKS, EKS, GKE and RKE2.
 - `kubectl` and `helm` (v3) pointing at it, and `jq`.
 - A PostgreSQL server the cluster can reach, with an admin login. The FN needs its own databases on it, not your research data. The chart creates them (see [Databases](#databases)).
 - A hostname for the node, and a TLS certificate for it (or cert-manager).
@@ -374,7 +374,7 @@ Set exactly one backend under `storage`. The same volume class is used for task 
 | NFS | `storage.nfs.url`, `.path`, `.provisioner` | The export is writable by uid 1000: `chown 1000:1000` and `chmod 775` |
 | Local path | `storage.local.path`, `.dbpath`, `.artifacts` | Single node only; the pods are pinned to the node that holds the data |
 
-Set `storage.nfs.provisioner` (for example `nfs.csi.k8s.io`) even without that driver installed: the chart writes it into the artifacts StorageClass, which is invalid empty. The wiki has a full walk-through per platform: [Azure](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Deploy-Azure), [AWS](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Deploy-AWS), [GCP](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Deploy-GCP) and [on-premises](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Deploy-On-Premises) (MetalLB or NodePort for Traefik, an existing ingress controller, pod security labels). Follow the page for your provider together with [Deploy-Core](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Deploy-Core).
+Set `storage.nfs.provisioner` (for example `nfs.csi.k8s.io`) even without that driver installed: the chart writes it into the artifacts StorageClass, which is invalid empty. The 2.x docs have a full walk-through per platform: [Azure](docs/versions/2.x/docs/Deploy-Azure.md), [AWS](docs/versions/2.x/docs/Deploy-AWS.md), [GCP](docs/versions/2.x/docs/Deploy-GCP.md) and [on-premises](docs/versions/2.x/docs/Deploy-On-Premises.md) (MetalLB or NodePort for Traefik, an existing ingress controller, pod security labels). Follow the page for your provider together with [Deploy-Core](docs/versions/2.x/docs/Deploy-Core.md).
 
 #### TLS
 
