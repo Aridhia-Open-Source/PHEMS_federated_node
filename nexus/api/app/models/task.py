@@ -152,11 +152,10 @@ class Task(db.Model, BaseModel):
         data["project_id"] = project.id
 
         # Dataset validation
-        ds_id = data.get("tags", {}).get("dataset_id")
-        ds_name = data.get("tags", {}).get("dataset_name")
+        ds_name = data.get("dataset")
         requested_ds = None
-        if ds_name or ds_id:
-            requested_ds = Models.Dataset.get_dataset_by_name_or_id(name=ds_name, id=ds_id)
+        if ds_name:
+            requested_ds = Models.Dataset.get_dataset_by_name_or_id(name=ds_name)
 
         # The named dataset if the spec has one, otherwise the project's default. Either has
         # to be an active assignment of the project. A task may have none.

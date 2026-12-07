@@ -385,4 +385,4 @@ A pull request was merged and nothing happened:
 | It was merged before the trigger repository was assigned or the project enabled | Skipped by design. Enable with `backfill`, or merge a new one |
 | The spec is not valid | The trigger is `REJECTED` and `state_cause` says why |
 | A token is wrong or expired | The resource's healthcheck fails and names it. Rotate it with `PATCH /global/secrets/<label>` |
-| The task stays pending | `state_cause` on the task: usually the dataset resource is inactive or its secret is disabled. Fix the cause, then `POST /projects/<id>/tasks/<task_id>/retry` |
+| The task stays pending | `state_cause` on the task: usually the dataset resource is inactive or its secret is disabled. Fix the cause, then run the task again with a new pull request (task retry is not implemented) |
