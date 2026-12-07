@@ -11,7 +11,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import ProgrammingError, OperationalError, InternalError
 
-from app.database.uri import build_sql_uri
+from app.database.uri import MSSQL_TLS_ARGS, build_sql_uri
 from app.models.dataset import Dataset
 from app.helpers.exceptions import DBError
 
@@ -39,7 +39,7 @@ def connect_to_dataset(dataset:Dataset) -> sessionmaker:
         )
         return session()
     elif dataset.type == "mssql":
-        conn = pymssql.connect(host=dataset.host, user=user, password=passw, database=dataset.name, port=dataset.port)
+        conn = pymssql.connect(host=dataset.host, user=user, password=passw, database=dataset.name, port=dataset.port, **MSSQL_TLS_ARGS)
         return conn.cursor(as_dict=True)
 
 def validate(query:str, dataset:Dataset) -> bool:
