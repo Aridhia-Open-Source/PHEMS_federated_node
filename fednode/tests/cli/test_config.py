@@ -139,7 +139,7 @@ def test_get_repository_names_the_command_that_registers_a_missing_repository():
     backend_api = MagicMock()
     backend_api.find_trigger_repository.return_value = None
 
-    with pytest.raises(click.ClickException, match="fncli apply"):
+    with pytest.raises(click.ClickException, match="kubectl apply -f config/"):
         get_repository(trigger_config(), backend_api)
 
 
@@ -198,16 +198,6 @@ def test_the_git_api_of_a_github_repo_is_a_github_client(backend_api):
 
 # fncli's logins on nexus-api
 
-@pytest.fixture
-def k8s_secrets(monkeypatch):
-    """The Kubernetes secrets fncli reads its logins from, keyed by (secret, namespace, key)"""
-    values = {}
-    monkeypatch.setattr(
-        common, "get_k8s_secret", lambda secret_name, namespace, key: values[(secret_name, namespace, key)]
-    )
-    return values
-
-
 def login_of(api):
     """The form the session posts to sign in, and the session's token"""
     answer = MagicMock()
@@ -217,31 +207,19 @@ def login_of(api):
     return request.call_args, token
 
 
-def test_the_backend_api_signs_in_as_the_dagster_system_user_on_the_nodes_url(k8s_secrets):
-    k8s_secrets[("dagster-keycloak-creds", "keycloak", "DAGSTER_KC_USER")] = "dagster"
-    k8s_secrets[("dagster-keycloak-creds", "keycloak", "DAGSTER_KC_PASSWORD")] = "dagster-pw"
+def test_the_backend_api_signs_in_as_the_user_login_gives_on_the_nodes_url(monkeypatch):
+    monkeypatch.setenv("FN_USERNAME", "admin@fn.local")
+    monkeypatch.setenv("FN_PASSWORD", "admin-pw")
 
     api = common.build_backend_api(trigger_config())
 
     assert isinstance(api.session, BackendSession)
     assert api.session.base_url == NODE.url
-    assert api.session.username == "dagster"
+    assert api.session.username == "admin@fn.local"
     call, token = login_of(api)
     assert call.args == ("POST", f"{NODE.url}/login")
-    assert call.kwargs["data"] == {"username": "dagster", "password": "dagster-pw"}
-    assert token == "t1"
-
-
-def test_the_admin_backend_api_signs_in_as_the_first_keycloak_user(k8s_secrets):
-    k8s_secrets[("keycloak-first-user", "keycloak", "EMAIL")] = "admin@fn.local"
-    k8s_secrets[("keycloak-first-user", "keycloak", "PASSWORD")] = "admin-pw"
-
-    api = common.build_admin_backend_api(trigger_config())
-
-    assert isinstance(api.session, BackendSession)
-    assert api.session.username == "admin@fn.local"
-    call, _ = login_of(api)
     assert call.kwargs["data"] == {"username": "admin@fn.local", "password": "admin-pw"}
+    assert token == "t1"
 
 
 # The researcher's writes to the trigger repo
