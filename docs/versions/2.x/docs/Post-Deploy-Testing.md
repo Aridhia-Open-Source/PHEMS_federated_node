@@ -60,10 +60,10 @@ TOKEN=$(curl --silent "$FN_HOST/login" \
 
 The token lasts 8 hours (`POST /refresh_token` renews it). The Keycloak admin password, if you need it, is in the `kc-secrets` secret in the `keycloak` namespace.
 
-Then check the node as a whole:
+Then check a resource, for example a dataset:
 
 ```sh
-curl -sS "$FN_HOST/global/healthcheck" -H "Authorization: Bearer $TOKEN" | jq
+curl -sS "$FN_HOST/global/datasets/<id>/healthcheck" -H "Authorization: Bearer $TOKEN" | jq
 ```
 
 A failing check shows in the body with a status of 200, never a 500, and never contains a secret value. On a new node with nothing registered yet, it has little to check.

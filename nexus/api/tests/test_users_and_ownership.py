@@ -263,7 +263,7 @@ LIST_ROUTES = {
 }
 # No record: probes, and the admin-only routes (tests/test_unchecked_routes.py)
 UNCHECKED_READ_ROUTES = {
-    "/ready_check", "/health_check", "/global/users", "/global/healthcheck", "/dagster/sensors",
+    "/ready_check", "/health_check", "/global/users", "/dagster/sensors",
     "/dagster/sensors/{name}",
 }
 

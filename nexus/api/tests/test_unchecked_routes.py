@@ -22,7 +22,6 @@ UNCHECKED_ROUTES = {
     # Dagster's sensors, not records; admin roles only
     "GET /dagster/sensors", "GET /dagster/sensors/{name}", "PATCH /dagster/sensors", "PATCH /dagster/sensors/{name}",
     # every global record's health at once; admin roles only
-    "GET /global/healthcheck",
     # Dagster's pipeline state writes and token mints (SYSTEM_ONLY)
     "POST /global/repositories/triggers/{repo_id}/pull_requests",
     "POST /global/repositories/triggers/{repo_id}/token",

@@ -11,7 +11,7 @@ Status: complete. URLs do not change.
 | `healthcheck_api.py`: check functions (`prepare_*_health`) | to `app/health/` (`datasets.py`, `secrets.py`, `providers.py`, `repositories.py`) |
 | `healthcheck_api.py`: `_run_all` (parallel threads) | to `app/health/run.py` |
 | per-resource health routes (global and project) | into each resource's router, calling `app/health/*` |
-| `/global/healthcheck`, `/projects/{id}/healthcheck` | stay in `healthcheck_api.py` (signed-in router), built from `app/health/*` |
+| `/projects/{id}/healthcheck` | stay in `healthcheck_api.py` (signed-in router), built from `app/health/*` |
 | every router | grouped by URL scope: `app/globals/` (datasets, secrets, providers, repositories, users) and `app/projects/` (projects, tasks, results, repositories); `_api.py` names kept |
 | `OPEN_ROUTERS` | `healthcheck_api.probes_router`, `auth_api.router` |
 

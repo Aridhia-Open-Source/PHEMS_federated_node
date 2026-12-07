@@ -5,8 +5,7 @@ On probes_router, which needs no token (OPEN_ROUTERS):
 - GET /, redirects to /health_check
 - GET /ready_check, the server has started
 - GET /health_check, can the node reach Keycloak
-The roll-ups, built from the same per-resource checks:
-- GET /global/healthcheck, every global resource of the four kinds
+The roll-up, built from the same per-resource checks:
 - GET /projects/<project_id>/healthcheck, the project's trigger and results repository resources
 """
 # pylint: disable=no-member
@@ -19,20 +18,12 @@ from fednode.clients.keycloak.login import KeycloakLogin
 from fednode.http import ClientError
 
 from app.settings import settings
-from app.rules.authz import ADMIN_UNCHECKED, Access, Action
+from app.rules.authz import Access, Action
 from app.dtos import healthcheck
 from app.dtos import project as project_dtos
-from app.health.datasets import prepare_dataset_health
-from app.health.repositories import (
-    prepare_repository_health, prepare_results_resource_health, prepare_trigger_resource_health
-)
+from app.health.repositories import prepare_results_resource_health, prepare_trigger_resource_health
 from app.health.run import is_ok, run_all
-from app.health.secrets import prepare_secret_health
-from app.models.dataset import Dataset
 from app.models.project import Project
-from app.models.results_repository import ResultsRepository
-from app.models.secret import Secret
-from app.models.trigger_repository import TriggerRepository
 
 # Unchecked: the probes need no token and no record
 probes_router = APIRouter(tags=["healthcheck"], dependencies=[Depends(Access(action=Action.UNCHECKED))])
@@ -82,33 +73,6 @@ def health_check():
         code = HTTPStatus.BAD_GATEWAY
 
     return JSONResponse({"status": status_text, "keycloak": kc_status}, status_code=code)
-
-
-# Unchecked: every global record at once, for the node's admins; the admin roles gate it
-@router.get('/global/healthcheck', response_model=healthcheck.GlobalHealthDTO, dependencies=ADMIN_UNCHECKED)
-def global_healthcheck():
-    """
-    GET /global/healthcheck endpoint. Checks every global dataset, secret, trigger repository
-    and results repository, in parallel. For development: it is as slow as the slowest of
-    them, and lists them all.
-    """
-    datasets = [prepare_dataset_health(d) for d in Dataset.query.order_by(Dataset.id)]
-    secrets = [prepare_secret_health(s) for s in Secret.query.order_by(Secret.id)]
-    triggers = [prepare_repository_health(r) for r in TriggerRepository.query.order_by(TriggerRepository.id)]
-    results_repositories = [prepare_repository_health(r) for r in ResultsRepository.query.order_by(ResultsRepository.id)]
-    results = run_all(datasets + secrets + triggers + results_repositories)
-
-    end_datasets = len(datasets)
-    end_secrets = end_datasets + len(secrets)
-    end_triggers = end_secrets + len(triggers)
-    health = healthcheck.GlobalHealthDTO(
-        status="ok" if is_ok(results) else "error",
-        datasets=results[:end_datasets],
-        secrets=results[end_datasets:end_secrets],
-        trigger_repositories=results[end_secrets:end_triggers],
-        results_repositories=results[end_triggers:],
-    )
-    return health
 
 
 @router.get('/projects/{project_id}/healthcheck', response_model=project_dtos.ProjectHealthDTO)

@@ -287,4 +287,3 @@ def test_the_healthcheck_of_a_disabled_secret_reports_it_unreadable_without_read
         assert health.json()["enabled"] is False and health.json()["status"] == "secret_missing"
         assert "disabled" in health.json()["health_check"]["message"] and health.json()["keys"] == []
     assert not k8s_client["read_namespaced_secret_mock"].called
-    assert client.get("/global/healthcheck", headers=admin_headers, json={}).status_code == 200

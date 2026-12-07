@@ -92,11 +92,3 @@ class ProjectResultsRepositoryHealthDTO(DTO):
     active: bool
     results_repository: RepositoryConnectionDTO
 
-
-class GlobalHealthDTO(DTO):
-    # ok only when every global resource of the four kinds is
-    status: str
-    datasets: list[DatasetHealthDTO]
-    secrets: list[SecretHealthDTO]
-    trigger_repositories: list[RepositoryConnectionDTO]
-    results_repositories: list[RepositoryConnectionDTO]

@@ -186,7 +186,6 @@ curl -sS -X PUT "$FN/projects/$PROJECT_ID/repositories/results/$RESULTS_ID" "${A
 
 ```bash
 curl -sS "$FN/projects/$PROJECT_ID/healthcheck" "${AUTH[@]}" | jq      # can every resource be reached with its token?
-curl -sS "$FN/global/healthcheck" "${AUTH[@]}" | jq                     # the whole node
 ```
 
 A failing check (a wrong token, an unreachable database or git host) shows in the body with status 200, never a 500, and never contains a secret value. Fix what it names, then:
@@ -369,7 +368,7 @@ A merged pull request is stored once, whatever the number of projects watching t
 
 | Question | Where to look |
 |---|---|
-| Can everything be reached? | `GET /global/healthcheck`, `GET /projects/<id>/healthcheck`, and per resource `GET /global/datasets/<id>/healthcheck`, `/global/secrets/<label>/healthcheck`, `/global/providers/<id>/healthcheck`, `/global/repositories/triggers/<id>/healthcheck`, `/global/repositories/results/<id>/healthcheck` |
+| Can everything be reached? | `GET /projects/<id>/healthcheck`, and per resource `GET /global/datasets/<id>/healthcheck`, `/global/secrets/<label>/healthcheck`, `/global/providers/<id>/healthcheck`, `/global/repositories/triggers/<id>/healthcheck`, `/global/repositories/results/<id>/healthcheck` |
 | What is this project doing? | `fncli project-show --project NAME`, or `GET /projects/<id>/tasks` |
 | Is a run stuck or failing? | Dagster UI, **Runs**, for the logs of each step |
 | Are the sensors running? | `fncli sensor-status`, or the Dagster UI **Automation** page |

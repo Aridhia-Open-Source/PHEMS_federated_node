@@ -185,7 +185,6 @@ curl -sS -X PUT "$FN/projects/$PROJECT_ID/repositories/results/$RESULTS_ID" "${A
 
 ```sh
 curl -sS "$FN/projects/$PROJECT_ID/healthcheck" "${AUTH[@]}" | jq      # can every resource be reached with its token?
-curl -sS "$FN/global/healthcheck" "${AUTH[@]}" | jq                     # the whole node
 ```
 
 A failing check (a wrong token, an unreachable database or git host) shows in the body, never as a 500, and never contains a secret value. Fix what it names, then:
