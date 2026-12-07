@@ -15,9 +15,31 @@ spec:
       labels:
         app: postgres
     spec:
+      initContainers:
+        # Postgres refuses a key that is not 0600 and owned by postgres (uid 70 in the alpine image).
+        - name: tls-key
+          image: postgres:17-alpine
+          command:
+            - sh
+            - -c
+            - cp /tls-src/tls.crt /tls-src/tls.key /tls/ && chown 70:70 /tls/tls.crt /tls/tls.key && chmod 600 /tls/tls.key
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: tls-src
+              mountPath: /tls-src
+            - name: tls
+              mountPath: /tls
       containers:
         - image: postgres:17-alpine
           name: db-internal
+          args:
+            - -c
+            - ssl=on
+            - -c
+            - ssl_cert_file=/tls/tls.crt
+            - -c
+            - ssl_key_file=/tls/tls.key
           env:
             - name: POSTGRES_DB
               value: postgres
@@ -55,7 +77,14 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
+            - name: tls
+              mountPath: /tls
       volumes:
+        - name: tls-src
+          secret:
+            secretName: db-internal-tls
+        - name: tls
+          emptyDir: {}
         - name: data
           persistentVolumeClaim:
             claimName: db-volclaim

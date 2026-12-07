@@ -31,7 +31,6 @@ class DatabaseSettings(shared.DatabaseSettings):
     name: str
     user: str
     password: str
-    ssl: str = ""
 
 
 class KeycloakSettings(shared.KeycloakSettings):
