@@ -543,7 +543,7 @@ export interface paths {
          * Patch Task
          * @description PATCH /projects/<project_id>/tasks/id endpoint. Records the progress of a task's run.
          *     A move not in TASK_MOVES is a 409, e.g. out of SUCCESS, FAILED or CANCELED; setting the same
-         *     status again is allowed. Only POST /projects/<project_id>/tasks/id/retry moves it back to PENDING.
+         *     status again is allowed.
          *     A task that reaches SUCCESS, FAILED or CANCELED has the Secret and ConfigMap of its run deleted (see
          *     RunResources.delete): before the status is saved, so that a failed delete leaves the task as it was and
          *     the next PATCH retries it.
@@ -562,8 +562,7 @@ export interface paths {
         put?: never;
         /**
          * Retry Task
-         * @description POST /projects/<project_id>/tasks/id/retry endpoint. Queues a failed or canceled task for another attempt.
-         *     Needs `execute` on the project and, as when the task was created, on the dataset it runs on.
+         * @description POST /projects/<project_id>/tasks/id/retry endpoint. Not implemented: a retry waits until tasks keep a run history
          */
         post: operations["retry_task_projects__project_id__tasks__task_id__retry_post"];
         delete?: never;
@@ -4638,7 +4637,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TaskDTO"];
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

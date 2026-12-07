@@ -7,7 +7,7 @@ import pytest
 from app.helpers.exceptions import InvalidRequest
 from app.rules.state_rules import forward_only, transition
 from app.models.pull_request_result_step import RESULT_ORDER
-from app.models.task_status import RETRYABLE, TASK_MOVES, TaskStatus
+from app.models.task_status import TASK_MOVES, TaskStatus
 from app.models.trigger_state import TRIGGER_MOVES
 
 
@@ -44,7 +44,6 @@ def test_task_moves(current, new):
 def test_task_moves_are_forward_only():
     order = [s.value for s in TaskStatus]
     assert all(order.index(new) > order.index(current) for current, news in TASK_MOVES.items() for new in news)
-    assert RETRYABLE == {"FAILED", "CANCELED"}
 
 
 @pytest.mark.parametrize("current,new", pairs(RESULT_ORDER))
