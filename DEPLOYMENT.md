@@ -308,7 +308,6 @@ db:
   # The admin login the *-db-init jobs use to create each database and role.
   # Managed Postgres has no role called "postgres" (Azure, RDS, Cloud SQL): set yours.
   superuser: fn_admin
-  enforceSSL: true
   secret:
     name: postgres-superuser     # the secret from step 4
     key: password
@@ -348,9 +347,6 @@ dagster:
     # Must equal db.host. Helm cannot template a subchart value, so it is written
     # twice (the anchor keeps them together). The chart fails to render if they differ.
     postgresqlHost: *dbHost
-    # Needed when db.enforceSSL is true, and the chart insists on it:
-    postgresqlParams:
-      sslmode: require
 ```
 
 Things that are easy to get wrong:

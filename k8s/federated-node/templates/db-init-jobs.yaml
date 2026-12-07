@@ -73,6 +73,8 @@ spec:
                   name: {{ $role.secret.name }}
                   key: {{ $role.secret.key }}
             {{- end }}
+            - name: PGSSLMODE
+              value: require
 {{- end -}}
 
 {{/*
@@ -134,10 +136,6 @@ spec:
               SQL
               {{- end }}
           env:
-            {{- if $ctx.Values.db.enforceSSL }}
-            - name: PGSSLMODE
-              value: require
-            {{- end }}
             {{- range $i, $role := .roles }}
             - name: ROLE_PASSWORD_{{ $i }}
               valueFrom:
@@ -145,6 +143,8 @@ spec:
                   name: {{ $role.secret.name }}
                   key: {{ $role.secret.key }}
             {{- end }}
+            - name: PGSSLMODE
+              value: require
 {{- end -}}
 
 {{- $superuserSecret := dict "name" .Values.db.secret.name "key" .Values.db.secret.key -}}

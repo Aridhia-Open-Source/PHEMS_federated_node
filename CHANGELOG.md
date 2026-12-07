@@ -1,5 +1,6 @@
 # Releases Changelog
 ## Unreleased
+- The database URL escapes the user name and password, and every database connection requires TLS: nexus-api, Dagster, Keycloak, the db-init jobs and dataset connections. `db.enforceSSL` and `DATABASE_SSL` are removed. The dev database serves a self-signed certificate.
 - The nexus-ui image job in the build workflow can write packages again: it had no `packages: write` permission, so its push to ghcr was denied and the chart was not published.
 - Users created with `POST /global/users` join the Keycloak group of their node role (`/roles/users`, `/roles/admins`, ...), so grants to the group reach them; before, they only got the realm role.
 - Keycloak, nexus-api, Dagster and git provider clients are sessions that sign in and refresh their own access token (`fednode.http.BaseSession`, once on a 401), and nexus-api, Dagster and fncli build each client once instead of per request. Git provider tokens are kept in the repository's secret as before (`SecretTokenStore`) and are minted again when the provider refuses one. `keycloak.tokenCacheSeconds` is removed from the chart; `OAuthAdapter`, `BackendAdapter` and `PasswordFileAdapter` are replaced by `BackendSession`.

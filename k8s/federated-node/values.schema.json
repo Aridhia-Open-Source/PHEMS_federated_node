@@ -325,10 +325,6 @@
                 "host"
             ],
             "properties": {
-                "enforceSSL": {
-                    "type": "boolean",
-                    "default": false
-                },
                 "port": {
                     "type": "integer",
                     "default": 5432
