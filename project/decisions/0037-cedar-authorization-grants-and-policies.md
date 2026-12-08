@@ -95,8 +95,8 @@ Normal users get at most `read`, `execute` and `operate` on a project; `write` a
   ```yaml
   # nexus/api/authz/roles.yaml: node role (0036) -> permissions
   SuperUser:     ["*.all.superuser"]
-  Administrator: [global.write.all, global.read.all, global.assign.all]
-  Service:       [global.write.all]
+  Administrator: [global.write.all, setting.read.all, global.read.all, global.assign.all]
+  Service:       [global.write.all, setting.write.all]
   Dagster:       ["*.read.all"]
   Users:         []          # grants only
   ```
@@ -146,10 +146,18 @@ Normal users get at most `read`, `execute` and `operate` on a project; `write` a
   permit (principal in Permission::"global.read.all", action in Action::"read", resource in Global::"0");
   @id("global.assign.all")
   permit (principal in Permission::"global.assign.all", action in Action::"assign", resource in Global::"0");
+  @id("setting.read.all")       // node settings, by group: read
+  permit (principal in Permission::"setting.read.all", action in Action::"read", resource is Setting);
+  @id("setting.write.all")      // read, operate (on or off, values) and write (add, remove settings)
+  permit (principal in Permission::"setting.write.all", action in [Action::"read", Action::"operate", Action::"write"], resource is Setting);
+  @id("setting.manage.all")     // everything on a group, grants included
+  permit (principal in Permission::"setting.manage.all", action, resource is Setting);
   @id("*.read.all")             // Dagster reads every record
   permit (principal in Permission::"*.read.all", action in Action::"read", resource);
   @id("*.all.superuser")        // SuperUser may do anything a forbid does not stop
   permit (principal in Permission::"*.all.superuser", action, resource);
+
+  Node settings are checked on their group, the `Setting` record type: the part of a setting's name before its first dot (`sensor` in `sensor.task_launcher_sensor`), a row in `setting_groups` that is a global record with grants like any other. The levels are the project ones: `read`; `operate` (a setting on or off, its value); `write` (add or remove settings, rename a custom group); `manage` (grants, deleting the group). The built-in groups (`sensor`, `results`, `tasks`) are never renamed or deleted (409). An administrator reads every group and changes one only with a grant, the operator holds `setting.write.all`, and whoever creates a custom group manages it.
 
   // Refusals. A forbid always wins, SuperUser included.
   @id("dataset.execute.revoked")  // nobody runs tasks on a revoked dataset

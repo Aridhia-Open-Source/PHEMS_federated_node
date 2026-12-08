@@ -27,6 +27,7 @@ from app.models.node_role import NodeRole
 from app.models.project import Project
 from app.models.results_repository import ResultsRepository
 from app.models.secret import Secret
+from app.models.setting_group import SettingGroup
 from app.models.trigger_repository import TriggerRepository
 from app.models.user import OwnedMixin, User
 
@@ -99,4 +100,5 @@ routers = (
     _grants_router('/global/secrets/{label}', 'secrets', Secret),
     _grants_router('/global/repositories/triggers/{repo_id}', 'trigger_repositories', TriggerRepository),
     _grants_router('/global/repositories/results/{repo_id}', 'results_repositories', ResultsRepository),
+    _grants_router('/global/setting-groups/{group_id}', 'setting_groups', SettingGroup),
 )

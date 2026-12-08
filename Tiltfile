@@ -136,8 +136,8 @@ DAGSTER_BUILD_IGNORE = [
 DAGSTER_BUILD_CMD = ' '.join(
   ['docker buildx build --load --build-context fednode=fednode'] + BUILD_SECRET + ['-t {ref} dagster'])
 
-# The image has no ENTRYPOINT or CMD: the chart passes the whole gRPC command as the
-# container args (templates/dagster-code-server.yaml). With an empty entrypoint Tilt's
+# The image has no ENTRYPOINT or CMD: the chart passes the whole `dagster code-server start`
+# command as the container args (templates/dagster-code-server.yaml). With an empty entrypoint Tilt's
 # command is just the restart wrapper, and Kubernetes appends those args to it, so the
 # wrapper runs the chart's own command. Don't set an entrypoint here and don't clear the
 # args: either one doubles the command or leaves the wrapper with nothing to run.

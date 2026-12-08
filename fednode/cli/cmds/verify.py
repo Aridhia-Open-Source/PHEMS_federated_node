@@ -14,7 +14,7 @@ from fednode.cli.cmds.node_project import find_project
 from fednode.cli.cmds.repository import step_repo_config
 from fednode.cli.cmds.sensor import RESULTS_PR_SYNC_SENSOR
 from fednode.clients.nexus.models import TriggerState
-from fednode.clients.dagster.client import DagsterClient
+from fednode.clients.dagster.client import DagsterClient, sensor_setting
 
 # The task status the run-status sensors give each Dagster run status.
 # NOT_STARTED and STARTING come before the run is picked up, so the task is still QUEUED.
@@ -33,8 +33,9 @@ PAST_PUSHED = ["OPENED", "MERGED", "CLOSED"]
 
 
 def is_push_only(backend_api) -> bool:
-    """Whether the node is push-only: the results PR sensor is stopped, so no results PR is opened."""
-    return backend_api.get_sensor_status(RESULTS_PR_SYNC_SENSOR) == "STOPPED"
+    """Whether the node is push-only: the results PR sensor is turned off, so no results PR is opened."""
+    setting = backend_api.get_setting(sensor_setting(RESULTS_PR_SYNC_SENSOR))
+    return setting is not None and not setting["enabled"]
 
 
 def delivered(result, push_only: bool) -> bool:

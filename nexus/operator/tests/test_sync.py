@@ -398,3 +398,44 @@ def test_access_already_removed_by_hand(api):
 ])
 def test_record_path(plural, name, spec, nexus_id, path):
     assert sync.record_path(plural, name, spec, nexus_id) == path
+
+
+SETTING = {"name": "sensor.task_launcher_sensor", "value": {"enabled": False, "interval_seconds": 10}}
+
+
+def test_setting_written_when_missing(api):
+    api.get_setting.return_value = None
+
+    result = sync.sync_setting(api, "launcher", SETTING)
+
+    api.get_setting.assert_called_once_with("sensor.task_launcher_sensor")
+    api.put_setting.assert_called_once_with("sensor.task_launcher_sensor", SETTING["value"])
+    assert (result.nexus_id, result.changed) == (None, True)
+
+
+def test_setting_left_alone_when_it_already_has_its_value(api):
+    api.get_setting.return_value = dict(SETTING)
+
+    assert not sync.sync_setting(api, "launcher", SETTING).changed
+    api.put_setting.assert_not_called()
+
+
+def test_setting_written_when_its_value_differs(api):
+    api.get_setting.return_value = {"name": SETTING["name"], "value": {"enabled": True, "interval_seconds": 10}}
+
+    assert sync.sync_setting(api, "launcher", SETTING).changed
+    api.put_setting.assert_called_once_with("sensor.task_launcher_sensor", SETTING["value"])
+
+
+def test_setting_deleted_only_when_it_exists(api):
+    api.get_setting.return_value = None
+    sync.delete_setting(api, "launcher", SETTING)
+    api.delete_setting.assert_not_called()
+
+    api.get_setting.return_value = dict(SETTING)
+    sync.delete_setting(api, "launcher", SETTING)
+    api.delete_setting.assert_called_once_with("sensor.task_launcher_sensor")
+
+
+def test_setting_record_path_is_its_name():
+    assert sync.record_path("settings", "launcher", SETTING, None) == "/global/settings/sensor.task_launcher_sensor"

@@ -638,10 +638,32 @@ class BackendAPI:
             return repo
         return self.create_results_repository(provider_id, repo_path_of(uri), secret_label)
 
-    def get_sensor_status(self, name: str) -> str:
-        """The sensor's status on the node, RUNNING or STOPPED: nexus-api's GET /dagster/sensors/<name>"""
-        self.logger.info(f"Fetching the status of sensor {name}")
-        return self.session.get(f"/dagster/sensors/{name}").json()["status"]
+    def list_settings(self) -> list[dict]:
+        """Every node setting row (name, value, enabled, updated_by, updated_at), disabled ones included"""
+        return self.session.get("/global/settings").json()
+
+    def get_settings(self) -> dict:
+        """The node settings, name -> value. A disabled setting is left out: it is unset for whoever reads it."""
+        return {setting["name"]: setting["value"] for setting in self.list_settings() if setting["enabled"]}
+
+    def get_setting(self, name: str) -> dict | None:
+        """The node setting (name, value, enabled, updated_by, updated_at), or None if there is none"""
+        response = self.session.get(f"/global/settings/{name}", raise_for_status=False)
+        if response.status_code == HTTPStatus.NOT_FOUND:
+            return None
+        response.raise_for_status()
+        return response.json()
+
+    def put_setting(self, name: str, value, enabled: bool | None = None) -> None:
+        """Create the node setting or replace its value (any JSON value); enabled is changed only when given"""
+        self.logger.info(f"Setting {name} to {value!r}" + ("" if enabled is None else f", enabled {enabled}"))
+        body = {"value": value} if enabled is None else {"value": value, "enabled": enabled}
+        self.session.put(f"/global/settings/{name}", json=body)
+
+    def delete_setting(self, name: str) -> None:
+        """Remove the node setting; whoever reads it then uses its own default"""
+        self.logger.info(f"Removing setting {name}")
+        self.session.delete(f"/global/settings/{name}")
 
     def get_project_results_repositories(self, project_id: int) -> list[ProjectResultsRepository]:
         """The project's results repositories (it has at most one), inactive ones included"""

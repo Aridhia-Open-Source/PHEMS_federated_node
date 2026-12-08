@@ -267,7 +267,7 @@ def run_command(ctx, name, context, local):
     api = open_target(context)
     if api.find_project(project) is None:
         raise click.ClickException(f"Project {project} is not on the node: run `fncli project setup {name}` first")
-    ctx.invoke(start_sensor_command, group="all", name=None)
+    ctx.invoke(start_sensor_command, group="all", name=None, context=context)
     env = task_env(config)
     logger.info(f"Task env: {json.dumps(env)}")
     trigger["spec"]["env"] = {**trigger["spec"].get("env", {}), **env}

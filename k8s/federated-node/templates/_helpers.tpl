@@ -225,8 +225,8 @@ http://nexus-api.{{ .Release.Namespace }}.svc:{{ .Values.nexus.api.port }}
 {{- end }}
 
 {{/*
-The in-cluster URL of the Dagster webserver, which serves the GraphQL API the FN API uses
-to read and toggle sensors. Defaults to the dagster subchart's service in the release
+The in-cluster URL of the Dagster webserver, which serves the GraphQL API the settings_sync
+sensor uses to start and stop the other sensors. Defaults to the dagster subchart's service in the release
 namespace; set fnDagster.webserver.uri explicitly to override.
 */}}
 {{- define "dagsterWebserverUri" -}}

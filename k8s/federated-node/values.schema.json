@@ -935,7 +935,7 @@
                                 "string",
                                 "null"
                             ],
-                            "description": "In-cluster URL of the Dagster webserver, used by the API to read and toggle sensors. Empty derives it from the release name and namespace"
+                            "description": "In-cluster URL of the Dagster webserver, used by the settings_sync sensor to start and stop the other sensors. Empty derives it from the release name and namespace"
                         }
                     }
                 },
@@ -972,7 +972,7 @@
                         "module": {
                             "type": "string",
                             "default": "app.definitions",
-                            "description": "Python module passed to `dagster api grpc -m`"
+                            "description": "Python module passed to `dagster code-server start -m`"
                         },
                         "resources": {
                             "type": "object"
@@ -1067,6 +1067,16 @@
                 },
                 "resources": {
                     "type": "object"
+                }
+            }
+        },
+        "settings": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "seed": {
+                    "type": "object",
+                    "description": "Node settings (nexus-api /global/settings), name -> any JSON value, inserted after the migrations when missing and never overwritten. A sensor's is sensor.<name>: {interval_seconds}, switched on or off by the row's own enabled flag"
                 }
             }
         },

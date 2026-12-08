@@ -6,12 +6,12 @@ Sensor `results_pull_request_sync_sensor` and its jobs `open_results_pull_reques
 
 Opens the pull request of each pushed result, and records what the git provider says of it: opened, merged or closed. Delivery stops at the push (the result is `PUSHED` and `DELIVERED`); this sensor owns the pull request from there. A pull request that already exists for the result's branch (opened by hand, or by an earlier run whose patch failed) is recorded, not opened again. A failed push is not retried here; see [results delivery](results-delivery.md).
 
-Push-only: a node that wants no results pull requests stops this sensor (Dagster UI, or `PATCH /dagster/sensors/<name>`), and its results stay at `PUSHED`. A result is always a pull request result: stopping the sensor pauses that step, it is not a product mode, and the results PR is the review gate.
+Push-only: a node that wants no results pull requests turns this sensor off (node setting `sensor.results_pull_request_sync_sensor` with `"enabled": false`, `fncli stop-sensor --name results_pull_request_sync_sensor`), and its results stay at `PUSHED`. A result is always a pull request result: stopping the sensor pauses that step, it is not a product mode, and the results PR is the review gate.
 
 ## 2. When it runs
 
 - Interval sensor, at most once per `DAGSTER_SENSORS_MIN_INTERVAL_SECONDS` (default 30 s).
-- Starts `STOPPED` (`DAGSTER_SENSORS_INITIAL_STATUS`).
+- On unless the node setting `sensor.<name>` is disabled (`enabled: false`) ([settings-sync](settings-sync.md)).
 - The sensor reads the provider once per results repository per tick, whatever the number of results, and launches a run only for a result with no pull request yet or whose pull request differs from what the result records. An unchanged open pull request starts no run.
 - Run key slot: `DAGSTER_SENSORS_RETRY_INTERVAL_SECONDS` (default 60 s). A change launches at once; a failed run is retried once per interval.
 

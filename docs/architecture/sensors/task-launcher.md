@@ -9,7 +9,7 @@ Launches a run of `k8s_pipes_job` for each PENDING task of an enabled project, w
 ## 2. When it runs
 
 - Interval sensor, at most once per `DAGSTER_SENSORS_MIN_INTERVAL_SECONDS` (default 30 s).
-- Starts `STOPPED` (`DAGSTER_SENSORS_INITIAL_STATUS`).
+- On unless the node setting `sensor.<name>` is disabled (`enabled: false`) ([settings-sync](settings-sync.md)).
 - Its run key has no retry slot: `task/<task id>/<attempt>`. See [base](base.md).
 
 ## 3. What it calls

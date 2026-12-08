@@ -20,18 +20,52 @@ def test_the_reconcile_sensor_is_selectable_and_in_all():
 
 
 def test_all_covers_the_twelve_sensors_once_each():
+    assert "settings_sync" not in ALL_SENSORS
     assert len(ALL_SENSORS) == len(set(ALL_SENSORS)) == 12
     assert set(ALL_SENSORS) >= {*RUN_STATUS_SENSORS, "task_launcher_sensor", "task_reconcile_sensor"}
 
 
-def run_command(command, group=None, name=None):
-    api = MagicMock()
-    calls = []
-    api.start_sensor.side_effect = lambda name: calls.append(("start", name)) or "RUNNING"
-    api.stop_sensor.side_effect = lambda name: calls.append(("stop", name)) or "STOPPED"
-    with patch("fednode.cli.cmds.sensor.DagsterClient", return_value=api), patch("fednode.cli.cmds.sensor.DagsterConfig"):
-        command.callback(group=group, name=name)
-    return calls
+class Node:
+    """nexus-api's settings and Dagster's sensors; a sensor takes its setting after `lag` status reads."""
+
+    def __init__(self, lag=1):
+        self.calls = []
+        self.status = {}
+        self.reads = {}
+        self.lag = lag
+        self.enabled = {}
+        self.settings = {"sensor.task_reconcile_sensor": {"interval_seconds": 30}}
+        self.backend_api = MagicMock()
+        self.backend_api.list_settings.side_effect = lambda: [
+            {"name": name, "value": value, "enabled": self.enabled.get(name, True)} for name, value in self.settings.items()
+        ]
+        self.backend_api.put_setting.side_effect = self.put_setting
+        self.dagster_api = MagicMock()
+        self.dagster_api.get_sensor_state.side_effect = self.get_sensor_state
+
+    def put_setting(self, name, value, enabled):
+        sensor = name.removeprefix("sensor.")
+        self.settings[name] = value
+        self.enabled[name] = enabled
+        self.calls.append(("start" if enabled else "stop", sensor))
+        self.status[sensor] = "RUNNING" if enabled else "STOPPED"
+        self.reads[sensor] = 0
+
+    def get_sensor_state(self, name):
+        self.reads[name] += 1
+        return {"status": self.status[name] if self.reads[name] > self.lag else "PENDING"}
+
+
+def run_command(command, group=None, name=None, node=None):
+    node = node or Node()
+    with (
+        patch("fednode.cli.cmds.sensor.open_target", return_value=node.backend_api),
+        patch("fednode.cli.cmds.sensor.DagsterClient", return_value=node.dagster_api),
+        patch("fednode.cli.cmds.sensor.DagsterConfig"),
+        patch("fednode.cli.cmds.sensor.time.sleep"),
+    ):
+        command.callback(group=group, name=name, context=None)
+    return node.calls
 
 
 def test_start_sensor_all_starts_every_sensor():
@@ -60,3 +94,25 @@ def test_a_sensor_can_be_picked_by_name_and_the_reconcile_sensor_is_one_of_them(
 def test_exactly_one_of_group_and_name_is_needed(group, name):
     with pytest.raises(click.UsageError):
         run_command(start_sensor_command, group=group, name=name)
+
+
+def test_the_command_waits_until_dagster_shows_the_new_status():
+    node = Node(lag=3)
+    run_command(start_sensor_command, name="task_reconcile_sensor", node=node)
+    assert node.reads["task_reconcile_sensor"] == 4
+
+
+def test_a_sensor_that_never_switches_fails_the_command(monkeypatch):
+    monkeypatch.setattr("fednode.cli.cmds.sensor.WAIT_SECONDS", -1)
+    with pytest.raises(click.ClickException, match="task_reconcile_sensor"):
+        run_command(stop_sensor_command, name="task_reconcile_sensor", node=Node(lag=99))
+
+
+def test_switching_a_sensor_keeps_the_rest_of_its_setting():
+    node = Node()
+    run_command(stop_sensor_command, name="task_reconcile_sensor", node=node)
+    assert node.settings["sensor.task_reconcile_sensor"] == {"interval_seconds": 30}
+    assert node.enabled["sensor.task_reconcile_sensor"] is False
+    run_command(start_sensor_command, name="task_launcher_sensor", node=node)
+    assert node.settings["sensor.task_launcher_sensor"] == {}
+    assert node.enabled["sensor.task_launcher_sensor"] is True

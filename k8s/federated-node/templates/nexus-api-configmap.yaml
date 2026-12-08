@@ -25,7 +25,6 @@ data:
   NAMESPACES_TASKS: {{ include "tasks_namespace" . }}
   NAMESPACES_QUARANTINE: {{ include "quarantine_namespace" . }}
   NAMESPACES_SECRETS: {{ include "secrets_namespace" . }}
-  SERVICES_DAGSTER_URI: {{ include "dagsterWebserverUri" . | quote }}
   NODE_HOSTNAME: {{ .Values.host | default "" | quote }}
   TASKS_LIMITS_MAX_CPU: {{ .Values.taskCompute.max.cpu | quote }}
   TASKS_LIMITS_MAX_MEMORY: {{ .Values.taskCompute.max.memory | quote }}

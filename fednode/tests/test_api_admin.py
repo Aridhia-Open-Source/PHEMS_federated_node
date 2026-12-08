@@ -249,11 +249,29 @@ def test_get_task_results_lists_the_tasks_deliveries(api, session):
     assert [(r.id, r.step, r.state, r.commit_sha) for r in results] == [(4, "OPENED", "DELIVERED", "abc")]
 
 
-def test_get_sensor_status_reads_the_sensor_from_nexus_api(api, session):
-    session.get.return_value = response({"name": "s", "status": "STOPPED", "last_tick": None, "error": False})
+def test_settings_routes(api, session):
+    session.get.return_value = response([
+        {"name": "a", "value": False, "enabled": True}, {"name": "b", "value": {"x": 1}, "enabled": True},
+        {"name": "c", "value": 1, "enabled": False},
+    ])
 
-    assert api.get_sensor_status("s") == "STOPPED"
-    session.get.assert_called_once_with("/dagster/sensors/s")
+    assert api.get_settings() == {"a": False, "b": {"x": 1}}
+    session.get.assert_called_once_with("/global/settings")
+
+    api.put_setting("a", True)
+    session.put.assert_called_once_with("/global/settings/a", json={"value": True})
+
+    api.delete_setting("a")
+    session.delete.assert_called_once_with("/global/settings/a")
+
+
+def test_get_setting_is_none_when_missing(api, session):
+    session.get.return_value = response({"error": "Setting a does not exist"}, status_code=404)
+    assert api.get_setting("a") is None
+
+    session.get.return_value = response({"name": "a", "value": 1, "enabled": True})
+    assert api.get_setting("a")["enabled"] is True
+    session.get.assert_called_with("/global/settings/a", raise_for_status=False)
 
 
 def test_grants_routes(api, session):
