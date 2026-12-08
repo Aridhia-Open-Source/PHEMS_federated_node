@@ -409,7 +409,7 @@ def test_setting_written_when_missing(api):
     result = sync.sync_setting(api, "launcher", SETTING)
 
     api.get_setting.assert_called_once_with("sensor.task_launcher_sensor")
-    api.put_setting.assert_called_once_with("sensor.task_launcher_sensor", SETTING["value"])
+    api.put_setting.assert_called_once_with("sensor.task_launcher_sensor", value=SETTING["value"])
     assert (result.nexus_id, result.changed) == (None, True)
 
 
@@ -424,7 +424,27 @@ def test_setting_written_when_its_value_differs(api):
     api.get_setting.return_value = {"name": SETTING["name"], "value": {"enabled": True, "interval_seconds": 10}}
 
     assert sync.sync_setting(api, "launcher", SETTING).changed
-    api.put_setting.assert_called_once_with("sensor.task_launcher_sensor", SETTING["value"])
+    api.put_setting.assert_called_once_with("sensor.task_launcher_sensor", value=SETTING["value"])
+
+
+def test_setting_sends_enabled_when_the_resource_sets_it(api):
+    api.get_setting.return_value = {"name": SETTING["name"], "value": SETTING["value"], "enabled": True}
+
+    assert sync.sync_setting(api, "launcher", {**SETTING, "enabled": False}).changed
+    api.put_setting.assert_called_once_with("sensor.task_launcher_sensor", value=SETTING["value"], enabled=False)
+
+
+def test_setting_with_only_enabled_leaves_the_value_alone(api):
+    spec = {"name": SETTING["name"], "enabled": False}
+    api.get_setting.return_value = {"name": SETTING["name"], "value": {"x": 1}, "enabled": True}
+
+    assert sync.sync_setting(api, "launcher", spec).changed
+    api.put_setting.assert_called_once_with("sensor.task_launcher_sensor", enabled=False)
+
+    api.put_setting.reset_mock()
+    api.get_setting.return_value = {"name": SETTING["name"], "value": {"x": 1}, "enabled": False}
+    assert not sync.sync_setting(api, "launcher", spec).changed
+    api.put_setting.assert_not_called()
 
 
 def test_setting_deleted_only_when_it_exists(api):
