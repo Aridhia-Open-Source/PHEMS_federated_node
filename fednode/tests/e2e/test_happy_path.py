@@ -33,10 +33,9 @@ from fednode.tests.e2e.conftest import (
     TEARDOWN_STEPS,
     pull_requests,
     reached,
-    teardown_step,
 )
 
-pytestmark = [pytest.mark.e2e, pytest.mark.e2e_success]
+pytestmark = [pytest.mark.e2e, pytest.mark.e2e_success, pytest.mark.usefixtures("final_teardown")]
 
 TASK_TIMEOUT = 600
 STEP_TIMEOUT = 300
@@ -187,8 +186,3 @@ def test_verify_project_at_end(fncli):
 
 def test_verify_repo(fncli):
     fncli.run("verify-repo", "--tail", "1", *fncli.step_args)
-
-
-@pytest.mark.parametrize("step", TEARDOWN_STEPS)
-def test_teardown_final(fncli, step):
-    teardown_step(fncli, step, final=True)

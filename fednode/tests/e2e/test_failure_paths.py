@@ -79,12 +79,11 @@ from fednode.tests.e2e.conftest import (
     set_spec,
     stored_without_a_trigger,
     summary,
-    teardown_step,
     trigger_resource,
 )
 from fednode.cli.k8s import get_k8s_secret, remove_k8s_secret_keys
 
-pytestmark = [pytest.mark.e2e, pytest.mark.e2e_failure]
+pytestmark = [pytest.mark.e2e, pytest.mark.e2e_failure, pytest.mark.usefixtures("final_teardown")]
 
 
 @pytest.fixture(scope="module")
@@ -119,7 +118,7 @@ def test_teardown_leftover_second_project(fncli):
 
 @pytest.mark.parametrize("step", TEARDOWN_STEPS)
 def test_teardown_leftovers(fncli, step):
-    teardown_step(fncli, step)
+    step(fncli)
 
 
 @pytest.mark.parametrize("step", SETUP_STEPS)
@@ -531,11 +530,3 @@ def test_concurrent_refresh_secret_still_holds_valid_credentials(fncli, flow):
     for key in OAUTH_KEYS:
         assert get_k8s_secret(secret.key, secret.namespace, key)
     assert_gitea_accepts(fncli, get_k8s_secret(secret.key, secret.namespace, flow["refresh_cache_key"]))
-
-
-# --- Teardown ---------------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("step", TEARDOWN_STEPS)
-def test_teardown_final(fncli, step):
-    teardown_step(fncli, step, final=True)

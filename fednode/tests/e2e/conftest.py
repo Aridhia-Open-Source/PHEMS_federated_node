@@ -234,11 +234,6 @@ def summary(snapshot: dict) -> dict:
     }
 
 
-def teardown_step(fncli, step, final: bool = False):
-    """One teardown step; the final teardown only runs with E2E_TEARDOWN=1."""
-    if final and os.environ.get("E2E_TEARDOWN") != "1":
-        pytest.skip("the project is kept for inspection: set E2E_TEARDOWN=1 to tear it down at the end")
-    step(fncli)
 
 
 # The chart's fnDagster.sensors: SENSORS_CONFIG is the JSON of its defaults and per-sensor overrides
@@ -524,6 +519,15 @@ class Fncli:
 @pytest.fixture(scope="module")
 def fncli():
     return Fncli()
+
+
+@pytest.fixture(scope="module")
+def final_teardown(fncli):
+    """After a suite's tests, tears the project down with E2E_TEARDOWN=1; otherwise it is kept for inspection."""
+    yield
+    if os.environ.get("E2E_TEARDOWN") == "1":
+        for step in TEARDOWN_STEPS:
+            step.values[0](fncli)
 
 
 # --- Shared by the failure-path suites (test_failure_paths.py and test_failure_paths_long.py) ---------------
