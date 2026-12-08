@@ -64,13 +64,13 @@ Testing and open items:
 - [fednode/tests/e2e/README.md](../fednode/tests/e2e/README.md): how to run the live-cluster end-to-end suites.
 - The mirror service is developed on branch `moonshot/gitea-mirror`.
 
-Wiki ([docs/versions/2.x/docs](versions/2.x/docs/)):
+2.x user and operator docs ([docs/versions/2.x/docs](versions/2.x/docs/)):
 
 - [Authentication](versions/2.x/docs/Authentication.md): Keycloak, OIDC tokens, roles and system accounts.
 - [FedNode tooling](versions/2.x/docs/FedNode.md): fncli, shared settings and component databases.
 - [Continuous integration](versions/2.x/docs/CI.md): workflow triggers, area checks and merge-queue behavior.
 
-- The GitHub wiki pages live here, file names the same as on the wiki. Edit them in a pull request. The `Wiki sync` workflow copies this folder to the wiki when a change to it reaches `main`, so an edit made in the wiki itself is overwritten by the next sync.
+- These pages are published with MkDocs to GitHub Pages, per branch and version (`docs.yml`). The GitHub wiki is the frozen 1.x docs and nothing syncs to it.
 
 Operations:
 
