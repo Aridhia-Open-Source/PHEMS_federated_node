@@ -3,11 +3,11 @@ Setting groups (ADR 0037): the area a node setting's name starts with. A group i
 checked on: grants on it give read, operate (a setting on or off, its value), write (add or remove settings, rename
 the group) or manage (its grants, deleting it). The built-in groups (sensor, results, tasks) are never renamed or
 deleted (409); a group with settings is not deleted (409). Whoever creates a group manages it.
-- GET /global/setting-groups
-- GET /global/setting-groups/<id>
-- POST /global/setting-groups
-- PATCH /global/setting-groups/<id>
-- DELETE /global/setting-groups/<id>
+- GET /global/settings/groups
+- GET /global/settings/groups/<id>
+- POST /global/settings/groups
+- PATCH /global/settings/groups/<id>
+- DELETE /global/settings/groups/<id>
 """
 from http import HTTPStatus
 
@@ -24,7 +24,7 @@ from app.rules.authz import Access, Action, Global, Listing, Readable
 from app.rules.ownership import set_owner
 from app.rules.state_rules import not_builtin
 
-router = APIRouter(prefix='/global/setting-groups', tags=["setting_groups"])
+router = APIRouter(prefix='/global/settings/groups', tags=["setting_groups"])
 session = db.session
 
 
@@ -40,7 +40,7 @@ def _check_unique(name: str):
 @router.get('', response_model=list[SettingGroupDTO])
 def get_groups(*, listing: Listing = Depends(Readable(SettingGroup))):
     """
-    GET /global/setting-groups — the groups the caller may read, by name
+    GET /global/settings/groups — the groups the caller may read, by name
     """
     return [SettingGroupDTO.from_model(g) for g in listing.rows(SettingGroup.query.order_by(SettingGroup.name))]
 
@@ -48,7 +48,7 @@ def get_groups(*, listing: Listing = Depends(Readable(SettingGroup))):
 @router.get('/{group_id}', response_model=SettingGroupDTO)
 def get_group(*, group: SettingGroup = Depends(Access(model=SettingGroup, action=Action.READ))):
     """
-    GET /global/setting-groups/<id> — one group
+    GET /global/settings/groups/<id> — one group
     """
     return SettingGroupDTO.from_model(group)
 
@@ -59,7 +59,7 @@ def get_group(*, group: SettingGroup = Depends(Access(model=SettingGroup, action
 )
 def post_group(req: SettingGroupRequest, caller: Caller = Depends(get_caller)):
     """
-    POST /global/setting-groups — create a custom group; the name is unique (409). The creator manages it.
+    POST /global/settings/groups — create a custom group; the name is unique (409). The creator manages it.
     Body: {"name": "lab"}: lower case letters, digits, "_" and "-", no dot.
     """
     _check_unique(req.name)
@@ -74,7 +74,7 @@ def patch_group(
     req: SettingGroupRequest, *, group: SettingGroup = Depends(Access(model=SettingGroup, action=Action.WRITE)),
 ):
     """
-    PATCH /global/setting-groups/<id> — rename a custom group, and the settings in it with it. A built-in group is
+    PATCH /global/settings/groups/<id> — rename a custom group, and the settings in it with it. A built-in group is
     refused (409), so is a name in use (409).
     """
     not_builtin(group.name, group.builtin, "renamed")
@@ -90,7 +90,7 @@ def patch_group(
 @router.delete('/{group_id}', status_code=HTTPStatus.NO_CONTENT)
 def delete_group(*, group: SettingGroup = Depends(Access(model=SettingGroup, action=Action.MANAGE))):
     """
-    DELETE /global/setting-groups/<id> — delete a custom group and its grants. A built-in group is refused (409),
+    DELETE /global/settings/groups/<id> — delete a custom group and its grants. A built-in group is refused (409),
     so is one that still has settings (409).
     """
     not_builtin(group.name, group.builtin, "deleted")

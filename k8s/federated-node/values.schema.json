@@ -907,11 +907,40 @@
                             "default": "STOPPED",
                             "description": "Status every Dagster sensor starts in. Only applies to a sensor Dagster has not seen before"
                         },
-                        "minIntervalSeconds": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "default": 30,
-                            "description": "Minimum seconds between ticks of every Dagster sensor"
+                        "defaults": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "description": "What every Dagster sensor uses unless sensors names it. Fixed when the code location loads",
+                            "properties": {
+                                "enabled": {
+                                    "type": "boolean",
+                                    "default": true,
+                                    "description": "Whether the sensor's setting row is created enabled, when settings_sync first registers it"
+                                },
+                                "minIntervalSeconds": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "default": 30,
+                                    "description": "Minimum seconds between ticks of the sensor"
+                                }
+                            }
+                        },
+                        "sensors": {
+                            "type": "object",
+                            "description": "Per sensor name, what it changes from defaults; a sensor left out uses defaults",
+                            "additionalProperties": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "enabled": {
+                                        "type": "boolean"
+                                    },
+                                    "minIntervalSeconds": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                }
+                            }
                         },
                         "retryIntervalSeconds": {
                             "type": "integer",
@@ -1076,7 +1105,7 @@
             "properties": {
                 "seed": {
                     "type": "object",
-                    "description": "Node settings (nexus-api /global/settings), name -> any JSON value, inserted after the migrations when missing and never overwritten. A sensor's is sensor.<name>: {interval_seconds}, switched on or off by the row's own enabled flag"
+                    "description": "Node settings (nexus-api /global/settings), name -> any JSON value, inserted after the migrations when missing and never overwritten. Dagster registers its sensors' rows (sensor.<name>) itself"
                 }
             }
         },

@@ -73,7 +73,7 @@ def selected_sensors(group: str | None, name: str | None) -> list[str]:
     return [name] if name else SENSORS[group]
 
 
-# settings_sync applies a setting on its next tick: the sensor interval (SENSORS_MIN_INTERVAL_SECONDS, 30 s by default)
+# settings_sync applies a setting on its next tick: the interval of settings_sync (fnDagster.sensors, 30 s by default)
 WAIT_SECONDS = 120
 POLL_SECONDS = 2
 

@@ -1,7 +1,7 @@
 # Node settings managed in git (ADR 0032): the operator writes each into nexus-api's /global/settings as managed by the
 # operator, so an admin cannot change it from the API; change it here. Deleting the resource deletes the setting, and
-# a sensor with no setting is on at the interval in code. A sensor's value is {"enabled": bool, "interval_seconds": int};
-# with no interval_seconds it keeps the interval in code (SENSORS_MIN_INTERVAL_SECONDS).
+# Dagster registers the sensor's row again. A sensor's value is {}; its enabled flag is the switch. The interval is
+# not a setting: it comes from the chart (fnDagster.sensors).
 #   kubectl apply -f config/settings.yaml
 apiVersion: fn.aridhia.com/v1alpha1
 kind: Setting
@@ -10,5 +10,4 @@ metadata:
   namespace: fn-operator
 spec:
   name: sensor.results_pull_request_sync_sensor
-  value:
-    enabled: true
+  value: {}

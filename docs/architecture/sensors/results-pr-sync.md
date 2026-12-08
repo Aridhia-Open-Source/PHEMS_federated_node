@@ -10,7 +10,7 @@ Push-only: a node that wants no results pull requests turns this sensor off (nod
 
 ## 2. When it runs
 
-- Interval sensor, at most once per `DAGSTER_SENSORS_MIN_INTERVAL_SECONDS` (default 30 s).
+- Interval sensor, at most once per its minimum interval, from the chart (`fnDagster.sensors`, 30 s by default).
 - On unless the node setting `sensor.<name>` is disabled (`enabled: false`) ([settings-sync](settings-sync.md)).
 - The sensor reads the provider once per results repository per tick, whatever the number of results, and launches a run only for a result with no pull request yet or whose pull request differs from what the result records. An unchanged open pull request starts no run.
 - Run key slot: `DAGSTER_SENSORS_RETRY_INTERVAL_SECONDS` (default 60 s). A change launches at once; a failed run is retried once per interval.

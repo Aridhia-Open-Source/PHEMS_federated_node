@@ -1,85 +1,88 @@
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import dagster as dg
 
 from fednode.clients.dagster.client import LOCATION
+from app.definitions.sensors import settings_sync
 from app.definitions.sensors.settings_sync import SettingsSyncSensor
+from app.settings.groups import SensorsConfig, SensorsSettings
 
 
-def sensor(name, status, location=LOCATION, interval=30):
-    return {"name": name, "status": status, "interval_seconds": interval, "state_id": f"id-{name}", "selector": {
+def sensor(name, status, location=LOCATION):
+    return {"name": name, "status": status, "interval_seconds": 30, "state_id": f"id-{name}", "selector": {
         "repositoryLocationName": location, "repositoryName": "__repository__", "sensorName": name,
     }}
 
 
-def row(value=None, enabled=True):
-    return {"value": value or {}, "enabled": enabled}
+def row(enabled=True):
+    return {"value": {}, "enabled": enabled}
 
 
-def tick(node_settings, sensors):
-    """node_settings: setting name -> row (see row())"""
+def tick(node_settings, sensors, chart=None, created=True):
+    """node_settings: setting name -> row (see row()); chart: the chart's sensors block, as SENSORS_CONFIG has it"""
     backend_api = MagicMock()
     backend_api.list_settings.return_value = [{"name": name, **setting} for name, setting in node_settings.items()]
+    backend_api.create_setting.return_value = created
     dagster_api = MagicMock()
     dagster_api.list_sensors.return_value = sensors
-    result = list(SettingsSyncSensor(SimpleNamespace(log=MagicMock()), backend_api, dagster_api)())
+    config = SensorsSettings(config=SensorsConfig.model_validate(chart or {}))
+    with patch.object(settings_sync.settings, "sensors", config):
+        result = list(SettingsSyncSensor(SimpleNamespace(log=MagicMock()), backend_api, dagster_api)())
     changes = [(call.args[0]["name"], call.args[1]) for call in dagster_api.set_sensor_status.call_args_list]
-    changes += [("reload", None)] * dagster_api.reload_location.call_count
-    return result, changes
+    return result, changes, backend_api
+
+
+def test_the_sensor_settings_are_read_by_group():
+    _, _, backend_api = tick({}, [])
+    backend_api.list_settings.assert_called_once_with(group="sensor")
 
 
 def test_a_sensor_follows_its_setting():
-    result, changes = tick(
-        {"sensor.a": row(enabled=False), "sensor.b": row({"interval_seconds": 30})},
-        [sensor("a", "RUNNING"), sensor("b", "STOPPED")],
-    )
+    result, changes, _ = tick({"sensor.a": row(enabled=False), "sensor.b": row()}, [sensor("a", "RUNNING"), sensor("b", "STOPPED")])
     assert changes == [("a", "STOPPED"), ("b", "RUNNING")]
-    assert result == [dg.SkipReason("Started: b. Stopped: a. Reloaded for the intervals of: none.")]
+    assert result == [dg.SkipReason("Registered: none. Started: b. Stopped: a.")]
 
 
-def test_a_sensor_with_no_setting_or_an_enabled_one_is_started():
-    _, changes = tick({"sensor.b": row({"interval_seconds": 30})}, [sensor("a", "STOPPED"), sensor("b", "STOPPED")])
-    assert changes == [("a", "RUNNING"), ("b", "RUNNING")]
+def test_a_missing_sensor_is_registered_with_the_chart_default_and_started():
+    result, changes, backend_api = tick({}, [sensor("a", "STOPPED")])
+    backend_api.create_setting.assert_called_once_with("sensor.a", {}, True)
+    assert changes == [("a", "RUNNING")]
+    assert result == [dg.SkipReason("Registered: a. Started: a. Stopped: none.")]
+
+
+def test_a_missing_sensor_is_registered_as_the_chart_says_and_stopped():
+    chart = {"defaults": {"enabled": True}, "sensors": {"a": {"enabled": False}}}
+    _, changes, backend_api = tick({}, [sensor("a", "RUNNING"), sensor("b", "STOPPED")], chart)
+    assert [call.args for call in backend_api.create_setting.call_args_list] == [("sensor.a", {}, False), ("sensor.b", {}, True)]
+    assert changes == [("a", "STOPPED"), ("b", "RUNNING")]
+
+
+def test_an_existing_setting_is_left_alone_whatever_the_chart_says():
+    chart = {"defaults": {"enabled": False}}
+    _, changes, backend_api = tick({"sensor.a": row()}, [sensor("a", "RUNNING")], chart)
+    backend_api.create_setting.assert_not_called()
+    assert changes == []
+
+
+def test_a_setting_created_meanwhile_is_not_touched_until_the_next_tick():
+    result, changes, _ = tick({}, [sensor("a", "STOPPED")], created=False)
+    assert changes == []
+    assert result == [dg.SkipReason("Registered: none. Started: none. Stopped: none.")]
 
 
 def test_a_sensor_that_matches_is_left_alone():
-    result, changes = tick({"sensor.a": row(enabled=False)}, [sensor("a", "STOPPED"), sensor("b", "RUNNING")])
+    _, changes, _ = tick({"sensor.a": row(enabled=False), "sensor.b": row()}, [sensor("a", "STOPPED"), sensor("b", "RUNNING")])
     assert changes == []
-    assert result == [dg.SkipReason("Every sensor matches its setting.")]
 
 
-def test_settings_sync_never_changes_itself():
-    _, changes = tick(
-        {"sensor.settings_sync": row({"interval_seconds": 5}, enabled=False)}, [sensor("settings_sync", "RUNNING")]
-    )
+def test_settings_sync_never_registers_or_changes_itself():
+    _, changes, backend_api = tick({}, [sensor("settings_sync", "STOPPED")])
+    backend_api.create_setting.assert_not_called()
     assert changes == []
 
 
 def test_another_code_location_is_left_alone():
-    _, changes = tick({"sensor.a": row({"interval_seconds": 5}, enabled=False)}, [sensor("a", "RUNNING", location="other")])
+    _, changes, backend_api = tick({"sensor.a": row(enabled=False)}, [sensor("a", "RUNNING", location="other")])
+    backend_api.create_setting.assert_not_called()
     assert changes == []
-
-
-def test_other_settings_are_ignored():
-    _, changes = tick({"anything": row(enabled=False), "results.a": row(enabled=False)}, [sensor("a", "RUNNING")])
-    assert changes == []
-
-
-def test_a_changed_interval_reloads_the_code_location_once():
-    result, changes = tick(
-        {"sensor.a": row({"interval_seconds": 5}), "sensor.b": row({"interval_seconds": 10})},
-        [sensor("a", "RUNNING"), sensor("b", "RUNNING")],
-    )
-    assert changes == [("reload", None)]
-    assert result == [dg.SkipReason("Started: none. Stopped: none. Reloaded for the intervals of: a, b.")]
-
-
-def test_an_interval_that_matches_reloads_nothing():
-    _, changes = tick({"sensor.a": row({"interval_seconds": 5})}, [sensor("a", "RUNNING", interval=5)])
-    assert changes == []
-
-
-def test_a_disabled_setting_stops_the_sensor_and_does_not_fall_back_to_on():
-    _, changes = tick({"sensor.x": row({"interval_seconds": 5}, enabled=False)}, [sensor("x", "RUNNING")])
-    assert changes == [("x", "STOPPED")]

@@ -1,54 +1,64 @@
 # Settings sync
 
-Sensor `settings_sync` (`SettingsSyncSensor`). Code: `dagster/app/definitions/sensors/settings_sync.py`, and `intervals.py` beside it. Index: [README](README.md).
+Sensor `settings_sync` (`SettingsSyncSensor`). Code: `dagster/app/definitions/sensors/settings_sync.py`. Index: [README](README.md).
 
 ## 1. Purpose
 
-Applies the node settings to the other sensors, so nexus-api never calls Dagster. Each sensor has the node setting `sensor.<name>` = `{"interval_seconds": int}` (optional), and the setting's own `enabled` flag switches the sensor. This sensor gives each sensor of the code location the Dagster status that flag asks for (no setting is on, a disabled setting is stopped), and reloads the code location when an enabled sensor's `interval_seconds` differs from the interval Dagster loaded. A sensor with no `interval_seconds` it keeps the interval in code (`SENSORS_MIN_INTERVAL_SECONDS`). nexus-api stores the settings and never reads their names.
+Registers each sensor's node setting and switches the sensors from it, so nexus-api never calls Dagster. Each sensor has the setting `sensor.<name>` with the value `{}`. The setting's `enabled` flag is the switch.
 
-Where the settings come from:
+- A sensor with no setting gets one, created with `enabled` from the chart (`fnDagster.sensors`: the sensor's own entry, else `defaults.enabled`).
+- Each sensor of the code location gets the Dagster status its setting asks for: enabled is `RUNNING`, disabled is `STOPPED`.
+- An existing setting is never changed by the chart. nexus-api stores the settings and never reads their names.
 
-- The chart seeds one per sensor (`settings.seed` in values.yaml): nexus-api's `db-migrations` init container inserts each missing one after the migrations and never overwrites one.
-- An admin with an `operate` grant on the `sensor` setting group changes one: `PUT /global/settings/sensor.<name>`, or `fncli start-sensor` / `stop-sensor`, which set `enabled` and keep the rest.
-- A `Setting` resource in git (`config/settings.yaml`): the nexus operator writes it (the Operator role may change every setting group). Deleting the resource deletes the setting.
+Who changes a setting afterwards:
+
+- An admin with an `operate` grant on the `sensor` setting group: `PUT /global/settings/sensor.<name>`, or `fncli start-sensor` / `stop-sensor`, which set `enabled` and keep the value.
+- A `Setting` resource in git (`config/settings.yaml`): the nexus operator writes it (the Operator role may change every setting group). Deleting the resource deletes the setting; the next tick registers it again.
+
+Dagster itself may write only the `sensor` group (the `setting.write.sensor` rule, ADR 0037).
 
 ## 2. When it runs
 
-- Interval sensor, at most once per `SENSORS_MIN_INTERVAL_SECONDS` (default 30 s). A change takes effect on its next tick.
-- Always on: its default status is `RUNNING`, whatever `SENSORS_INITIAL_STATUS` says, and it never changes its own status or interval.
-- It launches nothing: it ends every tick with a skip reason naming the sensors it started, stopped and reloaded for.
+- Interval sensor, at most once per its minimum interval, from the chart (30 s by default). A change takes effect on its next tick.
+- Always on: its default status is `RUNNING`, whatever `SENSORS_INITIAL_STATUS` says, and it never registers or changes itself.
+- It launches nothing: it ends every tick with a skip reason naming the sensors it registered, started and stopped.
 - A sensor switched in the Dagster UI is switched back on its next tick: the setting is the record.
 
 ## 3. Intervals
 
-A sensor's `minimum_interval_seconds` is fixed when the code location loads, so `intervals.py` reads the settings from nexus-api once then (one `GET /global/settings`); if nexus-api cannot be read, every sensor keeps the interval in code and the warning is logged. When a setting's `interval_seconds` differs from the interval the webserver shows, this sensor calls `reloadRepositoryLocation`, at most once a tick. The code server runs `dagster code-server start`, which loads the definitions in a subprocess it restarts on a reload, so the new intervals are read with no pod restart. A reload while nexus-api is down keeps the code intervals, and the next tick tries again.
+Intervals are not settings. A sensor's `minimum_interval_seconds` is fixed when the code location loads, from the chart's `fnDagster.sensors` (the `SENSORS_CONFIG` environment variable): `defaults.minIntervalSeconds`, or the sensor's own entry under `sensors`. Nothing is read from nexus-api at load. Changing an interval is a chart change.
+
+```yaml
+fnDagster:
+  sensors:
+    defaults: {enabled: true, minIntervalSeconds: 30}
+    sensors:
+      task_reconcile_sensor: {minIntervalSeconds: 120, enabled: false}
+```
 
 ## 4. What it reads and writes
 
 | Who | Call | Note |
 |---|---|---|
-| nexus-api | `GET /global/settings` | Every setting; Dagster reads them through `*.read.all` on `Global` |
-| Dagster webserver | GraphQL `repositoriesOrError` (`SERVICES_DAGSTER_URI`) | Every sensor with its status and interval; only the `dagster-fn` code location's are changed |
+| nexus-api | `GET /global/settings?group=sensor` | Only the sensor group; Dagster reads it through `*.read.all` |
+| nexus-api | `POST /global/settings` | One per sensor with no setting, `{"name": "sensor.<name>", "value": {}, "enabled": ...}`; a 409 (created meanwhile) is skipped |
+| Dagster webserver | GraphQL `repositoriesOrError` (`SERVICES_DAGSTER_URI`) | Every sensor with its status; only the `dagster-fn` code location's are changed |
 | Dagster webserver | GraphQL `startSensor` / `stopSensor` | Only for a sensor whose status differs from its setting |
-| Dagster webserver | GraphQL `reloadRepositoryLocation` | When an interval differs, once a tick |
 
 ## 5. Flow chart
 
 ```mermaid
 flowchart TD
-    A([Tick]) --> B["GET /global/settings"]
-    B --> C["List the sensors (GraphQL)"]
+    A([Tick]) --> B["List the sensors (GraphQL)"]
+    B --> C["GET /global/settings?group=sensor"]
     C --> D{"Next sensor?"}
     D -->|"settings_sync, or another code location"| D
-    D -->|yes| E{"enabled (missing = true) matches its status?"}
-    E -->|no| F["startSensor or stopSensor"]
-    E -->|yes| G{"interval_seconds differs from the loaded interval?"}
+    D -->|yes| E{"Has a setting?"}
+    E -->|no| F["POST /global/settings, enabled from the chart"]
     F --> G
-    G -->|yes| H["Note it for a reload"]
-    G -->|no| D
+    E -->|yes| G{"enabled matches its status?"}
+    G -->|no| H["startSensor or stopSensor"]
+    G -->|yes| D
     H --> D
-    D -->|"none left"| I{"Any interval differs?"}
-    I -->|yes| J["reloadRepositoryLocation dagster-fn"]
-    I -->|no| Z(["Skip reason: started, stopped, reloaded for"])
-    J --> Z
+    D -->|"none left"| Z(["Skip reason: registered, started, stopped"])
 ```

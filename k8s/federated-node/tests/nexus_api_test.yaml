@@ -161,30 +161,22 @@ tests:
           path: data.DATABASE_HOST
           value: db.default.svc
 
-  - it: seeds an entry per Dagster sensor at its interval
-    template: nexus-settings-seed.yaml
-    asserts:
-      - matchRegex:
-          path: data["settings.json"]
-          pattern: '"sensor.task_launcher_sensor":\{"interval_seconds":30\}'
-
-  - it: gives a seeded sensor fnDagster.sensors.minIntervalSeconds unless it sets its own
+  - it: seeds the entries of settings.seed as they are, and none for the sensors
     template: nexus-settings-seed.yaml
     set:
-      fnDagster.sensors.minIntervalSeconds: 5
       settings.seed:
-        sensor.task_launcher_sensor: {interval_seconds: 60}
         results.other: 1
     asserts:
-      - matchRegex:
+      - equal:
           path: data["settings.json"]
-          pattern: '"sensor.task_reconcile_sensor":\{"interval_seconds":5\}'
-      - matchRegex:
+          value: '{"results.other":1}'
+
+  - it: seeds nothing by default
+    template: nexus-settings-seed.yaml
+    asserts:
+      - equal:
           path: data["settings.json"]
-          pattern: '"sensor.task_launcher_sensor":\{"interval_seconds":60\}'
-      - matchRegex:
-          path: data["settings.json"]
-          pattern: '"results.other":1'
+          value: "{}"
 
   - it: seeds nothing with an empty settings.seed
     template: nexus-settings-seed.yaml

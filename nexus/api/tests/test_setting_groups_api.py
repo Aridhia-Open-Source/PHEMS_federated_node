@@ -1,9 +1,9 @@
-"""/global/setting-groups: the groups node settings are checked on; built-in ones are never renamed or deleted."""
+"""/global/settings/groups: the groups node settings are checked on; built-in ones are never renamed or deleted."""
 import pytest
 
 from tests.conftest import claims_for
 
-URL = "/global/setting-groups"
+URL = "/global/settings/groups"
 
 
 @pytest.fixture
