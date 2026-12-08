@@ -62,12 +62,11 @@ from fednode.tests.e2e.conftest import (
     summary,
     task_has_status,
     tasks_finished,
-    teardown_step,
     trigger_resource,
     yielded_with_task,
 )
 
-pytestmark = [pytest.mark.e2e, pytest.mark.e2e_failure_long]
+pytestmark = [pytest.mark.e2e, pytest.mark.e2e_failure_long, pytest.mark.usefixtures("final_teardown")]
 
 
 @pytest.fixture(scope="module")
@@ -102,7 +101,7 @@ def test_teardown_leftover_second_project(fncli):
 
 @pytest.mark.parametrize("step", TEARDOWN_STEPS)
 def test_teardown_leftovers(fncli, step):
-    teardown_step(fncli, step)
+    step(fncli)
 
 
 @pytest.mark.parametrize("step", SETUP_STEPS)
@@ -415,11 +414,3 @@ def test_switched_off_results_resource_retry_sensor_delivers(fncli, flow):
 
     result = fncli.wait_for_state("the held result DELIVERED by the retry sensor", TASK_TIMEOUT, delivered)
     assert result["number"] and result["url"], f"delivered without a results PR: {result}"
-
-
-# --- Teardown ---------------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("step", TEARDOWN_STEPS)
-def test_teardown_final(fncli, step):
-    teardown_step(fncli, step, final=True)
