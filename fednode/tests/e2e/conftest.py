@@ -2,7 +2,14 @@
 Fixtures and helpers for the end-to-end tests. Run against a live dev cluster with `.dev.env` present and the
 experiments release deployed (`fncli experiment deploy`: the stand-in dataset logs in with the demo database's role).
 The node is bootstrap/examples/context.yaml, the project fn-dev of config/e2e/fn-dev.yaml, whatever
-bootstrap/context.yaml says. Its node config is applied with kubectl and synced by the nexus operator (ADR 0032):
+bootstrap/context.yaml says. Its node config is applied with kubectl and synced by the nexus operator (ADR 0032).
+
+With E2E_DEPLOY=flux the node is deployed the way a site deploys it (ADR 0031): `scripts/e2e_flux.sh deploy` starts
+Docker Gitea, installs Flux and merges the installation PR of the site repository (unless the HelmRelease is already
+Ready) and deploys the experiments database; the node config is committed to the site repository (node-config/e2e) instead of applied with kubectl, with the
+repository URIs on Docker Gitea (gitea-bootstrap). Build the images first (`mise run images`):
+
+    E2E_DEPLOY=flux pytest fednode --e2e success -v
 
     pytest fednode --e2e -v               # all of them: the happy path, the failure paths, the long failure paths
     pytest fednode --e2e success -v       # the happy path only
@@ -14,10 +21,13 @@ down at the end. Nothing here runs at import time, so a normal test run
 collects and skips these tests without a cluster.
 """
 
+import http.client
 import json
 import logging
 import os
+import subprocess
 import time
+from urllib.parse import urlparse
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -74,7 +84,16 @@ def reached(order: list[str], value: str, minimum: str) -> bool:
 # repositories, on the node of the example context
 REPO_ROOT = Path(__file__).parents[3]
 CONTEXT_FILE = REPO_ROOT / "bootstrap" / "examples" / "context.yaml"
-CONFIG = REPO_ROOT / "config"
+SOURCE_CONFIG = REPO_ROOT / "config"
+# E2E_DEPLOY=flux: the node is installed by Flux from the site repository, and the node config is committed there
+FLUX = os.environ.get("E2E_DEPLOY") == "flux"
+# Under Flux the repositories are on Docker Gitea, which the node reaches as gitea-bootstrap: the suites use a copy of
+# config/ with those URIs (render_flux_config), generated and gitignored
+CONFIG = REPO_ROOT / ".local" / "e2e-config" if FLUX else SOURCE_CONFIG
+CHART_GITEA_URI = "http://gitea.fn.svc:4000"
+DOCKER_GITEA_URI = "http://gitea-bootstrap:3000"
+DOCKER_GITEA_LOCAL_URL = "http://localhost:4000"
+E2E_FLUX = REPO_ROOT / "scripts" / "e2e_flux.sh"
 GITEA_FILE = CONFIG / "gitea.yaml"
 DATASET_FILE = CONFIG / "e2e" / "dev-dataset.yaml"
 PROJECT_FILE = CONFIG / "e2e" / "fn-dev.yaml"
@@ -91,18 +110,26 @@ def project_resources() -> list[dict]:
 
 
 def apply_node(fncli):
-    """`fncli gitea setup` of the dev project (Gitea repositories, OAuth-app Secrets), then kubectl apply of its node
-    config with the provider and the stand-in dataset, and a wait until the operator has synced them all."""
+    """`fncli gitea setup` of the dev project (Gitea repositories, OAuth-app Secrets), then its node config with the
+    provider and the stand-in dataset (kubectl apply, or under Flux a merged site PR), and a wait until the operator has
+    synced them all."""
     fncli.run("gitea", "setup", "-f", str(GITEA_FILE), "-f", str(PROJECT_FILE), "--context", str(CONTEXT_FILE))
     files = [GITEA_FILE, DATASET_FILE, PROJECT_FILE]
-    node_config.apply(files)
+    if FLUX:
+        subprocess.run([str(E2E_FLUX), "node-config", *map(str, files)], cwd=REPO_ROOT, check=True)
+    else:
+        node_config.apply(files)
     node_config.wait_synced(*node_config.file_args(files))
 
 
 def delete_node(fncli):
     """kubectl delete of the dev project's node config and its stand-in dataset. The Gitea provider stays: the
-    demos are on it too."""
-    node_config.delete([PROJECT_FILE, DATASET_FILE])
+    demos are on it too. Under Flux, a merged site PR removes all of it (Flux prunes it) and the wait is until it is gone."""
+    if FLUX:
+        subprocess.run([str(E2E_FLUX), "node-config"], cwd=REPO_ROOT, check=True)
+        node_config.kubectl("wait", "--for=delete", "--timeout=180s", *node_config.file_args([PROJECT_FILE, DATASET_FILE]))
+    else:
+        node_config.delete([PROJECT_FILE, DATASET_FILE])
 
 
 def delete_gitea_leftovers(fncli):
@@ -214,33 +241,42 @@ def teardown_step(fncli, step, final: bool = False):
     step(fncli)
 
 
-INTERVAL_KEY = "DAGSTER_SENSORS_MIN_INTERVAL_SECONDS"
-RETRY_INTERVAL_KEY = "DAGSTER_SENSORS_RETRY_INTERVAL_SECONDS"
-APP_DEFAULT_INTERVAL = 30  # seconds: what the sensors use when the cluster's config does not set the interval
+# The chart's fnDagster.sensors: SENSORS_CONFIG is the JSON of its defaults and per-sensor overrides
+SENSORS_KEY = "SENSORS_CONFIG"
+RETRY_INTERVAL_KEY = "SENSORS_RETRY_INTERVAL_SECONDS"
 
 
 def tick_seconds() -> float:
-    """The shortest interval of a sensor tick, as the cluster has it configured."""
+    """The shortest interval of a sensor tick of the quiet-wait sensors, as the cluster has it configured."""
     load_dotenv(find_dotenv(".dev.env", usecwd=True))
-    value = get_configmap_value(ENV_CONFIGMAP, NamespaceConfig().namespace, INTERVAL_KEY)
-    return float(value) if value else APP_DEFAULT_INTERVAL
+    sensors = json.loads(get_configmap_value(ENV_CONFIGMAP, NamespaceConfig().namespace, SENSORS_KEY))
+    default = sensors["defaults"]["minIntervalSeconds"]
+    return float(min(sensors["sensors"].get(name, {}).get("minIntervalSeconds", default) for name in QUIET_SENSORS))
 
 
-def set_sensor_interval(seconds: int, retry_seconds: int) -> tuple[str | None, str | None]:
-    """Patch the sensor interval and the retry interval in the cluster's Dagster config and restart the code server so they take effect.
+def set_sensor_interval(seconds: int, retry_seconds: int) -> tuple[str, str]:
+    """Patch the default sensor interval and the retry interval in the cluster's Dagster config and restart the code
+    server so they take effect.
 
-    Returns the previous values, to restore them with the same call. After the restart the settings_sync sensor sets each
-    sensor from its node setting again (sensor.<name>, on when unset) on its next tick.
+    Returns the previous values (the SENSORS_CONFIG JSON and the retry interval), to restore them with restore_sensor_config.
+    After the restart the settings_sync sensor sets each sensor from its node setting again (sensor.<name>) on its next tick.
     """
     load_dotenv(find_dotenv(".dev.env", usecwd=True))  # the autouse fast_sensors fixture runs before the fncli fixture loads it
     namespace = NamespaceConfig().namespace
-    previous = get_configmap_value(ENV_CONFIGMAP, namespace, INTERVAL_KEY)
-    logger.info(f"Setting the sensor interval to {seconds}s (was {previous}) and restarting the code server")
+    previous = get_configmap_value(ENV_CONFIGMAP, namespace, SENSORS_KEY)
     previous_retry = get_configmap_value(ENV_CONFIGMAP, namespace, RETRY_INTERVAL_KEY)
-    set_configmap_value(ENV_CONFIGMAP, namespace, INTERVAL_KEY, str(seconds))
-    set_configmap_value(ENV_CONFIGMAP, namespace, RETRY_INTERVAL_KEY, str(retry_seconds))
-    restart_code_server(namespace)
+    logger.info(f"Setting the default sensor interval to {seconds}s (was {previous}) and restarting the code server")
+    sensors = json.loads(previous)
+    sensors["defaults"]["minIntervalSeconds"] = seconds
+    restore_sensor_config(json.dumps(sensors), str(retry_seconds))
     return previous, previous_retry
+
+
+def restore_sensor_config(sensors_json: str, retry_seconds: str):
+    namespace = NamespaceConfig().namespace
+    set_configmap_value(ENV_CONFIGMAP, namespace, SENSORS_KEY, sensors_json)
+    set_configmap_value(ENV_CONFIGMAP, namespace, RETRY_INTERVAL_KEY, retry_seconds)
+    restart_code_server(namespace)
 
 
 QUIET_SENSORS = ["git_pull_request_ingest_sensor", "git_pull_request_evaluate_sensor", "task_launcher_sensor"]
@@ -268,8 +304,7 @@ def fast_sensors(request):
     previous, previous_retry = set_sensor_interval(SENSOR_INTERVAL, RETRY_INTERVAL)
 
     def restore():
-        if previous is not None:
-            set_sensor_interval(int(previous), int(previous_retry))
+        restore_sensor_config(previous, previous_retry)
 
     request.addfinalizer(restore)
     yield
@@ -289,6 +324,63 @@ def quiet_wait(ticks: int = 3, sensors: list[str] = QUIET_SENSORS):
     # A tick can take several times the minimum interval when the daemon is busy
     interval = tick_seconds()
     wait_for(ticked, max(60, ticks * interval * 15), f"{ticks} new ticks of {sensors}", interval=max(1, interval))
+
+
+def render_flux_config():
+    """config/gitea.yaml and config/e2e/ copied to CONFIG with the repository URIs on Docker Gitea"""
+    for source in [SOURCE_CONFIG / "gitea.yaml", *sorted((SOURCE_CONFIG / "e2e").glob("*.yaml"))]:
+        target = CONFIG / source.relative_to(SOURCE_CONFIG)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        text = source.read_text(encoding="utf-8").replace(f"{CHART_GITEA_URI}/api/v1", f"{DOCKER_GITEA_URI}/api/v1")
+        target.write_text(text.replace(CHART_GITEA_URI, DOCKER_GITEA_URI), encoding="utf-8")
+
+
+def answers(url: str) -> bool:
+    """Whether anything answers on url over HTTP, whatever the status (a redirect is not followed)"""
+    parts = urlparse(url)
+    connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=2)
+    try:
+        connection.request("GET", parts.path or "/")
+        connection.getresponse()
+        return True
+    except OSError:
+        return False
+    finally:
+        connection.close()
+
+
+def port_forward(forwards: list, namespace: str, service: str, ports: str, url: str):
+    """A kubectl port-forward, added to forwards to stop when the session ends, unless url already answers"""
+    if answers(url):
+        return
+    forwards.append(subprocess.Popen(
+        ["kubectl", "port-forward", "-n", namespace, f"svc/{service}", ports], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    ))
+    wait_for(lambda: answers(url), 30, f"port-forward of {service} on {url}", interval=1)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def flux_node():
+    """E2E_DEPLOY=flux: the node deployed through Flux (`scripts/e2e_flux.sh deploy`, which skips the install when the
+    HelmRelease is already Ready), the e2e config rendered for Docker Gitea, and the port-forwards the suites use (nexus-api, Dagster,
+    Keycloak), unless they already answer. Without it, nothing: the cluster is the one `mise run deploy` made."""
+    if not FLUX:
+        yield
+        return
+    load_dotenv(find_dotenv(".dev.env", usecwd=True))
+    os.environ["GITEA_LOCAL_URL"] = DOCKER_GITEA_LOCAL_URL
+    subprocess.run([str(E2E_FLUX), "deploy"], cwd=REPO_ROOT, check=True)
+    render_flux_config()
+    release, namespace = os.environ["RELEASE_NAME"], NamespaceConfig().namespace
+    forwards = []
+    try:
+        port_forward(forwards, namespace, "nexus-api", "5000:5000", "http://localhost:5000/health_check")
+        port_forward(forwards, namespace, f"{release}-dagster-webserver", "3000:80", "http://localhost:3000")
+        port_forward(forwards, "keycloak", "keycloak", "8080:80", "http://localhost:8080")
+        yield
+    finally:
+        for process in forwards:
+            process.terminate()
 
 
 @pytest.fixture(autouse=True)
