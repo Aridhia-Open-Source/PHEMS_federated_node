@@ -53,7 +53,7 @@ flowchart LR
 | **nexus-api** | release namespace | The FN API (FastAPI, port 5000). It is the record and the rules: projects, datasets, repositories, tasks and results live in its database, and it decides whether a task may run. It also mints short-lived git tokens for the repositories. |
 | **Dagster** (webserver, daemon, code server) | release namespace | Runs the sensors that poll git, and the jobs that start task pods and deliver results. A sensor is a check Dagster runs on an interval that starts a job when it finds work. Dagster asks nexus-api what to do and does it. The Dagster UI has no login. |
 | **nexus operator** | `fn-operator` | Optional (`operator.enabled`). Turns the node config in the Helm values into records in nexus-api ([Node config](./Node-Config)). |
-| **Keycloak** | `keycloak` | Accounts, logins and the five node roles. Reached at `https://<host>/keycloak`. |
+| **Keycloak** | `keycloak` | Accounts, logins and the six node roles. Reached at `https://<host>/keycloak`. |
 | **PostgreSQL** | release namespace | Only if you let the chart run one (development). In production you bring your own server. |
 | **Traefik** | release namespace | Optional subchart. Reverse proxy and ingress for nexus-api and Keycloak, using Gateway API routes. |
 | **cert-manager** | `fn-certmanager` | Optional subchart. Renews TLS certificates. |
@@ -128,11 +128,9 @@ stateDiagram-v2
     RUNNING --> SUCCESS: run succeeded
     RUNNING --> FAILED: run failed
     RUNNING --> CANCELED: run canceled
-    FAILED --> PENDING: retried
-    CANCELED --> PENDING: retried
 ```
 
-A task can also go from `PENDING` or `QUEUED` straight to a finished status (`SUCCESS`, `FAILED` or `CANCELED`), which the diagram leaves out. The finished statuses have no moves. A retry, which needs `FAILED` or `CANCELED`, sets the task back to `PENDING` and counts a new attempt.
+A task can also go from `PENDING` or `QUEUED` straight to a finished status (`SUCCESS`, `FAILED` or `CANCELED`), which the diagram leaves out. `SUCCESS`, `FAILED` and `CANCELED` are final: they have no moves.
 
 The state of a trigger:
 
@@ -152,15 +150,15 @@ stateDiagram-v2
     PUSHED --> OPENED: pull request opened
     OPENED --> MERGED: reviewer merged
     OPENED --> CLOSED: reviewer closed
-    UNKNOWN --> REVOKED: results assignment revoked
-    UNKNOWN --> STALE: task configuration changed
+    UNKNOWN --> REVOKED: results assignment revoked (from any earlier step)
+    UNKNOWN --> STALE: task configuration changed (from any earlier step)
 ```
 
 A step only moves forward, and may skip a step. `MERGED`, `CLOSED`, `REVOKED` and `STALE` are final. Whether the delivery is under way, done or failed is a separate field, the result's state (`IN_PROGRESS`, `DELIVERED`, `FAILED`), so a failure never moves the step back.
 
 ### Starting the sensors
 
-Every Dagster sensor starts **stopped**, and nothing runs until an admin starts them ([Operations](./Operations#start-the-sensors)). A failed task delivers nothing.
+Sensors run from the chart's defaults (on, checking every 30 seconds), so nothing needs starting after an install. A node admin can override a sensor, by a setting in the node config or through the API, to stop it or change its interval ([Operations](./Operations#start-the-sensors)). A failed task delivers nothing.
 
 ### Read more
 
@@ -168,8 +166,8 @@ Every Dagster sensor starts **stopped**, and nothing runs until an admin starts 
 - [ADR 0013](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0013-results-delivered-as-branch-and-pull-request.md): why results come back as a branch and a pull request.
 - [entities.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/entities.md): the schema and every state machine.
 - [flows.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/flows.md): the detailed flow of a task, sensor by sensor.
-- [nexus-api state rules](https://aridhia-open-source.github.io/PHEMS_federated_node/docs/main/2.x/code-docs/nexus-api-state-rules/): Code docs, generated from the docstrings, of the functions that check a move.
-- [Task launcher sensor](https://aridhia-open-source.github.io/PHEMS_federated_node/docs/main/2.x/code-docs/dagster-task-launcher/): Code docs of the sensor that launches pending tasks.
+- [nexus-api state rules](./code-docs/nexus-api-state-rules): Code docs, generated from the docstrings, of the functions that check a move.
+- [Task launcher sensor](./code-docs/dagster-task-launcher): Code docs of the sensor that launches pending tasks.
 - [Demo walkthrough](./Demo-Walkthrough): the same path on a dev cluster, step by step.
 
 
@@ -203,16 +201,16 @@ Every resource has an **enabled** flag, which an admin of the resource can flip,
 A researcher never talks to the FN to start a task: they talk to git. The FN's own calls go out, not in, so the node needs no inbound route for tasks.
 
 - **Dagster to git.** The sensors and run pods call your git host (`api.github.com` for GitHub) to read merged pull requests and to push and open results.
-- **Dagster to nexus-api.** Every decision goes through nexus-api. Dagster signs in with its own `Dagster` account.
+- **Dagster to nexus-api.** Every decision goes through nexus-api. Dagster signs in with its own account, which holds the `System` role.
 - **nexus-api to Keycloak.** nexus-api checks logins and tokens against Keycloak.
-- **Task pods to the dataset.** A task pod can reach DNS and the dataset database, and nothing else. It does not talk to nexus-api, Dagster, git or the Kubernetes API.
+- **Task pods to the dataset.** A task pod can reach DNS and the dataset database (and other private addresses), and nothing else. It does not talk to nexus-api, Dagster, git or the Kubernetes API.
 
 Admins and researchers who use the API reach it over HTTPS through Traefik. The Dagster UI is never exposed: reach it with a port-forward.
 
 ### Read more
 
 - [ADR 0010](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0010-git-api-protocol-and-factory.md) and [0024](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0024-github-app-tokens-minted-by-the-backend.md): one git interface over GitHub and Gitea, and short-lived tokens minted by nexus-api.
-- [fednode token stores](https://aridhia-open-source.github.io/PHEMS_federated_node/docs/main/2.x/code-docs/fednode-tokens/): Code docs of where a session keeps its access token.
+- [fednode token stores](./code-docs/fednode-tokens): Code docs of where a session keeps its access token.
 
 
 ## Task isolation
@@ -224,12 +222,12 @@ A task runs an image that you did not write, next to your data. Four limits keep
 | **Storage** | The pod mounts only its own run's folder on the shared volume, not the volume. Delivery skips symbolic links. |
 | **Secrets** | The pod gets one dataset's login in a Secret made for that task, and deleted when it ends. It has no Kubernetes token, and no git credentials. |
 | **Namespace** | All tasks run in the `tasks` namespace, apart from nexus-api, Dagster and Keycloak. |
-| **Network** | A NetworkPolicy denies all traffic in and out of the namespace, except DNS and the dataset databases you list in `taskNetworkPolicy.datasetEgress`. |
+| **Network** | A NetworkPolicy denies all traffic in and out of the namespace, except DNS, the private address ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) and the dataset databases you list in `taskNetworkPolicy.datasetEgress`. |
 
 ### What the limits depend on
 
 - The network rule only works if your cluster's network plugin enforces NetworkPolicy (Calico, Cilium, or your cloud's add-on). On one that ignores it, the rule does nothing.
-- `datasetEgress` is empty by default. A task whose dataset database is not listed there will time out when it connects. [Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset) shows the value.
+- `datasetEgress` is empty by default. A task whose dataset database is on a public address and not listed there will time out when it connects. [Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset) shows the value.
 
 None of this limits what a task does with the dataset it was given. What leaves the node is the zip in the results pull request, and a person reads it first.
 
@@ -241,7 +239,7 @@ None of this limits what a task does with the dataset it was given. What leaves 
 
 ## Access
 
-Every person and program signs in through Keycloak and holds exactly one of five node roles: `SuperUser`, `Administrator`, `Service` (the operator), `Users` and `Dagster`. What a role may do to a given project or dataset is then decided by nexus-api from grants in its own database, so a site can hand sign-in to its own directory without changing who may do what ([Design decisions: access and authorization](./Design-Decisions#access-and-authorization)). Researchers do not need a login for the common case: they work in git.
+Every person and program signs in through Keycloak and holds exactly one of six node roles: `SuperUser`, `NodeAdmin`, `Administrator`, `Operator` (the GitOps account), `Users` and `System` (the Dagster account). What a role may do to a given project or dataset is then decided by nexus-api from grants in its own database, so a site can hand sign-in to its own directory without changing who may do what ([Design decisions: access and authorization](./Design-Decisions#access-and-authorization)). Researchers do not need a login for the common case: they work in git.
 
 ### Read more
 
@@ -290,7 +288,7 @@ Some choices are the site's, not the chart's. Each is cheap to get right before 
 
 **Shared storage.** Task results and Dagster's artifacts need `ReadWriteMany` storage: Azure Files, AWS EFS, NFS, or a local path on a single node. The choice is made at install time and is awkward to change later, because it means recreating the volumes. The per-run folders are not removed after delivery, so size it for every run you keep. [Deploy: Core](./Deploy-Core#shared-storage) has the details.
 
-**Is the database connection encrypted?** Set `db.enforceSSL: true`, with `dagster.postgresql.postgresqlParams.sslmode: require`. It is off by default. Turn it on unless the database is on the same host. Managed services such as Azure require it.
+**Is the database connection encrypted?** Always: nexus-api, Dagster, Keycloak and the dataset connections all require TLS to the database. The database must serve a certificate.
 
 **What do you back up?** nexus-api's database and Keycloak's, which are separate databases on the same server. Restoring only nexus-api's gives you a node that knows its datasets and projects but has lost every login.
 

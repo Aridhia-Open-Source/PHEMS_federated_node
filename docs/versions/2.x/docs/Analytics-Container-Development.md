@@ -131,13 +131,13 @@ The pod runs next to your data and runs an image the node's operators did not wr
 |---|---|
 | **User** | Runs non-root as uid and gid 1001 by default, whatever the image's `USER` says. No privilege escalation, all Linux capabilities dropped. Do not write anywhere but `ARTIFACT_PATH` and temporary folders. |
 | **Storage** | Only its own run's folder is mounted. It cannot see other runs' results. |
-| **Network** | DNS and the dataset database only. No internet, no other services, no node API, no git. |
+| **Network** | DNS and databases on private addresses or listed by the operator. No internet, no other services, no node API, no git. |
 | **Kubernetes** | No service account token and no access to the Kubernetes API or any other secret. |
 | **Time** | A pod is stopped after a deadline (6 hours by default). It then gets 300 seconds to exit, so flush your files when you receive the termination signal. |
 | **CPU and memory** | The node's defaults, or what the spec's `compute` asks for, up to the node's maximum. |
 | **Image** | Pulled on every run, so a re-pushed tag is picked up. The spec has no field for registry credentials: use an image the cluster can pull as it is, and ask your admin if you need a private one. |
 
-The design is [ADR 0022](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0022-task-isolation.md). The dataset database is only reachable if the operator has listed it in the chart's `taskNetworkPolicy.datasetEgress`: if your container hangs on connecting, start there ([Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset)).
+The design is [ADR 0022](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0022-task-isolation.md). The dataset database is reachable if it is on a private address (`10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16`) or the operator has listed it in the chart's `taskNetworkPolicy.datasetEgress`: if your container hangs on connecting, start there ([Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset)).
 
 
 ## Container requirements

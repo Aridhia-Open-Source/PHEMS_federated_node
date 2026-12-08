@@ -55,7 +55,7 @@ Any other field, at either level, makes the pull request `REJECTED`.
 
 **`compute`:** values are Kubernetes quantities (`500m`, `2`, `512Mi`, `4Gi`). A limit cannot be lower than its request, and nothing can be over the node's maximum. A request with no limit of its own cannot be over the node's default limit. Without `compute`, the node's defaults apply. Ask your admin for the numbers (`taskCompute` in the chart).
 
-The whole file is at most 64 KiB. The exact rules are in the [spec schema](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/docs/schemas/spec.schema.json), which your editor can use to check the file.
+The whole file is at most 64 KiB. The exact rules are in the [spec schema](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/schemas/spec.schema.json), which your editor can use to check the file.
 
 
 ## 2. Open and merge the pull request
@@ -83,7 +83,7 @@ The task is named `<project name>:PR#<pull request number>`.
 
 The node checks for new pull requests every 30 seconds or so, then queues the task and starts a pod. The task goes through `PENDING`, `QUEUED`, `RUNNING` and then `SUCCESS` or `FAILED` (`CANCELED` if it is stopped). Your admin can see the run and its logs in Dagster, and can read the task through the API (`GET /projects/<id>/tasks`).
 
-If nothing seems to happen after a few minutes, the usual causes are on the admin's side: the sensors are stopped, the project or one of its resources is switched off, or your pull request was one of the ignored kinds above. A rejected pull request or a task that cannot start has its reason in `state_cause`.
+If nothing seems to happen after a few minutes, the usual causes are on the admin's side: a sensor has been switched off, the project or one of its resources is switched off, or your pull request was one of the ignored kinds above. A rejected pull request or a task that cannot start has its reason in `state_cause`.
 
 A task that **fails** delivers nothing. The container must exit with status 0 to succeed.
 
@@ -101,7 +101,7 @@ When the task succeeds, the node pushes the results to the project's results rep
 
 The branch is named `<target_dir>/<trigger repository name>/<pr number>/<task id>-<merge commit sha, first 7>`.
 
-The `results.zip` can be at most 10 MiB (the node's setting `fnDagster.results.maxZipBytes`). Over that, the delivery fails. Symbolic links in your output are skipped. The structure of `run.json` is in the [run schema](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/docs/schemas/run.schema.json).
+The `results.zip` can be at most 10 MiB (the node's setting `fnDagster.results.maxZipBytes`). Over that, the delivery fails. Symbolic links in your output are skipped. The structure of `run.json` is in the [run schema](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/schemas/run.schema.json).
 
 The results pull request is the review step. Someone at the institution reads it, and merging it releases the results. Closing it without merging does not. The node records which happened.
 

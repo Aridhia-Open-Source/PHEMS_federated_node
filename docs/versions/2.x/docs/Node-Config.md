@@ -11,7 +11,7 @@ The design is in [ADR 0032](https://github.com/Aridhia-Open-Source/PHEMS_federat
 - They live in the operator's own namespace, `fn-operator` (`global.namespaces.operator`), never the release namespace.
 - The operator watches them. For each one it creates or updates the record in nexus-api, and on removal soft-deletes it.
 - It logs in to nexus-api as its own Keycloak user, `fn-operator`, with the `Operator` role. The chart generates its password, and the credential rotation job rotates it.
-- The records it creates are managed by the group `/roles/operator`, so only the operator (and the superuser) may change them. Admins can still read them and assign them to projects.
+- The records it creates are managed by the group `/roles/operator`, so only the operator, a NodeAdmin and the superuser may change them. Administrators can still read them and assign them to projects.
 - Without the operator, set the node up through the API instead: [Set up a project](./Set-Up-A-Project). Do not mix the two for the same record.
 
 
@@ -92,9 +92,11 @@ Projects and global records can also declare group access. The operator adds the
 
 Flux is optional: `helm upgrade` by hand with the same values does the same.
 
+The operator applies a resource when it changes and when the operator restarts. The one timer is for NodeSecrets: it re-reads each source Kubernetes Secret about every minute, to catch a rotated value.
+
 Removal is never forced. A global record that a project still uses is refused by nexus-api; its resource stays `Terminating`, with the reason in `Message`, and the operator retries every minute. Remove the project's use of it first.
 
-An edit in the UI or the API to a record the operator manages is refused (409): change it in git. A record someone made by hand before is theirs, so the operator cannot adopt it until the superuser re-assigns it to the operator's account (`PUT <record path>/owner`); until then the resource shows the 409 in `Message`.
+An edit in the UI or the API to a record the operator manages is refused (409): change it in git. A record someone made by hand is theirs, so the operator cannot take it over: the resource shows the 409 in `Message`. Delete the hand-made record and the operator creates it from git.
 
 
 ## Who may use it
@@ -122,6 +124,11 @@ kubectl get fn -n fn-operator
 ```
 
 Each resource shows `Synced` and, when it is not synced, a `Message`: a NodeSecret's Kubernetes Secret that is missing, a dataset a project names that is not there yet, or an error from nexus-api. The operator retries every minute, so fix the cause and wait. Its log is `kubectl logs -n fn-operator deploy/nexus-operator`. With Flux, its annotations on the resource are in the log and the resource's events.
+
+
+## Node settings
+
+A sensor setting (`sensor.<name>`) is also a resource, kind `Setting`. The chart does not render these from `nodeConfig`: apply the file `config/settings.yaml` as a template. Without one, the sensors run from the chart defaults. See [Operations](./Operations#start-the-sensors).
 
 
 ## Turn it off or uninstall

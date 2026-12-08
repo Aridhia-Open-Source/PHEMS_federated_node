@@ -2,7 +2,7 @@
 
 A dataset tells the Federated Node where a research database lives and how a task connects to it. The node stores the connection details. It never copies or centralises the data.
 
-This page covers the database types a node supports, how to register one, what each field does, how a project gets to use it, and what changes when you edit or switch it off. Registering, editing and deleting datasets is an admin job.
+This page covers the database types a node supports, how to register one, what each field does, how a project gets to use it, and what changes when you edit or switch it off. Registering a dataset is for the `Administrator` and `NodeAdmin` roles. Editing, revoking or deleting one needs `write` on it: the creator has `manage`, and a `NodeAdmin` can manage any ([Granting access](./Granting-Access)).
 
 Every example assumes `$FN` is your node's address and `${AUTH[@]}` is an admin's bearer token header, as set up in [Using the API](./Using-The-API#authentication).
 
@@ -50,7 +50,7 @@ The task connects with the ODBC driver in the table, so the **analytics containe
 | `extra_connection_args` | no | Extra connection text, up to 4096 characters, stored with the dataset for reference. The task's connection string is built without it: see [Connection options](#connection-options). |
 | `enabled` | no | Defaults to `true`. |
 
-Field types are strict: `port` must be a number, not `"5432"`, and `enabled` a boolean. `revoked` is not accepted on create: an admin revokes a dataset with a `PATCH`.
+Field types are strict: `port` must be a number, not `"5432"`, and `enabled` a boolean. `revoked` is not accepted on create: an admin revokes a dataset with a `PATCH` (it needs `write` on the dataset).
 
 `username`, `password` and `project_id` are refused with a message saying what to do instead: credentials go in a secret, and a dataset is assigned to a project afterwards.
 
@@ -190,7 +190,7 @@ An admin moves the dataset `omop-cdm` to a new host while a task made against it
 | To stop | Do this |
 |---|---|
 | One project using the dataset | `PATCH /projects/<id>/datasets/<dataset id>` with `{"enabled": false}` |
-| Every project using it | `PATCH /global/datasets/<id>` with `{"enabled": false}` (or `{"revoked": true}`, admin only) |
+| Every project using it | `PATCH /global/datasets/<id>` with `{"enabled": false}` (or `{"revoked": true}`, which needs `write` on the dataset) |
 | Its login | Switching off the secret (`PATCH /global/secrets/<label>`) also switches off the datasets and repositories that use it |
 
 A pending task whose dataset is switched off does not start, and its `state_cause` says why. Turning a dataset back on is refused with a `409` while its secret is switched off or deleted. [Operations](./Operations#switch-things-on-and-off) has the full list of switches.

@@ -142,9 +142,9 @@ A result only moves forward. `MERGED`, `CLOSED`, `REVOKED` and `STALE` are final
 
 - The branch is `<target_dir>/<trigger repository name>/<pr number>/<task id>-<merge sha[:7]>`. A branch that already exists is from an earlier attempt and is not pushed again.
 - `results_pull_request_sync_sensor` opens the pull request into the task's pinned base branch, then records it as `OPENED`, `MERGED` or `CLOSED` as the git host reports it.
-- A node that wants push-only delivery stops that sensor. Every Dagster sensor starts stopped (`fnDagster.sensors.initialStatus: STOPPED`), and nothing runs until an admin starts them.
+- A node that wants push-only delivery stops that sensor. Sensors run from the chart defaults (`fnDagster.sensors.defaults`, on) unless a node setting `sensor.<name>` overrides one, set by a `NodeAdmin` through the API or by the operator from git.
 
-Where to look in the code: `dagster/app/delivery/results.py` (`ResultsDelivery._push`), `dagster/app/definitions/sensors/task/pull_request_sync.py`, `nexus/api/app/models/pull_request_result_step.py` (`PullRequestResultStep`), `k8s/federated-node/values.yaml` (`fnDagster.sensors.initialStatus`).
+Where to look in the code: `dagster/app/delivery/results.py` (`ResultsDelivery._push`), `dagster/app/definitions/sensors/task/pull_request_sync.py`, `nexus/api/app/models/pull_request_result_step.py` (`PullRequestResultStep`), `k8s/federated-node/values.yaml` (`fnDagster.sensors`), `dagster/app/definitions/sensors/settings_sync.py`.
 
 ### Who approves
 
@@ -188,7 +188,7 @@ Where to look in the code: `nexus/api/app/routers/projects/projects_api.py` (`pu
 - **`enabled`** switches something off for now. It stops new work, and work in flight finishes.
 - **`revoked`** withdraws access. It blocks the work and takes effect at once. Setting it never changes `enabled`, so un-revoking restores the state before.
 - Both flags are on the project, on each project resource, and on each dataset, trigger repository, results repository and git provider. A secret has `enabled` only.
-- Revoking a dataset for every project is `PATCH /global/datasets/<id>`, which needs `write` on the dataset. Revoking it for one project is `PATCH /projects/<pid>/datasets/<dataset_id>`, which needs `write` on the project. Turning an assignment on or off needs only `operate`. A `Users` account can never use `write`, and the Dagster account can only read, so neither can revoke.
+- Revoking a dataset for every project is `PATCH /global/datasets/<id>`, which needs `write` on the dataset. Revoking it for one project is `PATCH /projects/<pid>/datasets/<dataset_id>`, which needs `write` on the project. Turning an assignment on or off needs only `operate`. A `Users` account can never use `write`, and the `System` (Dagster) account can only read, so neither can revoke.
 
 Where to look in the code: `nexus/api/app/routers/projects/projects_api.py` (`patch_project`, the project dataset `PATCH`), `nexus/api/app/routers/globals/datasets_api.py` (`patch_dataset`), `nexus/api/authz/policies.cedar` (`*.write.users`).
 
@@ -236,6 +236,7 @@ A credential is stored once, as a Kubernetes Secret in its own namespace, and ne
 - `POST /global/secrets` takes the values and writes them to the store. The secret's API response has no field for values.
 - nexus-api may get, create, patch and delete Secrets in the secrets and quarantine namespaces, and in the tasks namespace for run and registry pull secrets. It never lists Secrets.
 - The node writes plain Kubernetes Secrets. Whether they are encrypted at rest depends on your cluster's etcd encryption or secrets provider.
+- Every change to a secret goes through nexus-api. With GitOps, the operator copies a value from its source Kubernetes Secret into nexus-api and re-reads that source on a timer, so a rotated value is picked up; each nexus-api pod rebuilds a repository's git session when its secret changes ([Node secrets](./Node-Secrets#rotate-a-value)).
 - Chart values name Secrets, never hold their values: for example `firstUserSecret` and `superuserSecret` give a Secret's name and keys.
 
 Where to look in the code: `nexus/api/app/models/secret.py` (`KEY_PREFIX`), `nexus/api/app/dtos/secret.py` (`SecretDTO`), `fednode/clients/kubernetes/secret_store.py` (`K8sSecretProvider`), `k8s/federated-node/templates/secrets-namespace.yaml`, `k8s/federated-node/templates/nexus-api-roles.yaml`, `k8s/federated-node/values.yaml`.
@@ -258,7 +259,7 @@ Where to look in the code: `nexus/api/app/helpers/run_resources.py`, `dagster/ap
 ### Short-lived git tokens
 
 - A trigger or results repository's secret holds a long-lived credential: a GitHub App (`APP_ID`, `INSTALLATION_ID`, `PRIVATE_KEY`), a Gitea OAuth2 app (`CLIENT_ID`, `CLIENT_SECRET`, `REFRESH_TOKEN`), or a static `TOKEN`.
-- Dagster asks nexus-api for a token at the moment it needs one (`POST /global/repositories/triggers/<id>/token` or `.../results/<id>/token`). Only the Dagster account may call these routes.
+- Dagster asks nexus-api for a token at the moment it needs one (`POST /global/repositories/triggers/<id>/token` or `.../results/<id>/token`). Only the `System` (Dagster) account may call these routes.
 - For GitHub, nexus-api exchanges the App key for an installation token restricted to that one repository, with read access for a trigger repository and write access for a results repository. For Gitea, it exchanges the refresh token and saves the new one.
 - The token is cached in the repository's own Secret and reused until it is within 5 minutes of expiring. A static `TOKEN` has no expiry.
 - nexus-api refuses a token (403) when the repository, its provider or its secret is disabled or revoked, or the project or its assignment is revoked. A token already handed out stays valid until it expires.
@@ -297,10 +298,10 @@ flowchart TD
     access -->|asks| cedar{"Cedar policies allow it?"}
     grants -->|feed| cedar
     cedar -->|yes: hands the record to| route["The route runs"]
-    cedar -->|no: refuses with| r409["409 naming the owner"]
+    cedar -->|no: refuses with| r409["409 naming the record"]
 ```
 
-### Sign-in and the five roles
+### Sign-in and the six roles
 
 - nexus-api checks each access token itself, against the realm's published keys: the signature (RS256), the issuer, and that the token was issued to an allowed client. A normal request makes no call to Keycloak.
 - A token must carry exactly one node role, or it is a 401. Keycloak's own roles are ignored.
@@ -309,12 +310,13 @@ flowchart TD
 | Role | Group | What it holds |
 |---|---|---|
 | `SuperUser` | `/roles/superuser` | Any action on any record that no `forbid` rule stops. The break-glass account, created on install when `superuserSecret` is set |
-| `Administrator` | `/roles/admins` | Create global records and projects, and read and assign any global record |
-| `Service` | `/roles/service` | Create global records and projects. The nexus operator's account |
+| `Administrator` | `/roles/admins` | Read every project, global record and setting; create global records and projects; assign any global record to a project; enrol users |
+| `NodeAdmin` | `/roles/nodeadmin` | Everything an `Administrator` has, plus manage on every project and global record, and on the node settings. The first user |
+| `Operator` | `/roles/operator` | Create global records and projects, and read and change node settings. The nexus operator's account |
 | `Users` | `/roles/users` | Nothing beyond their grants |
-| `Dagster` | `/roles/dagster` | Read every record, and the pipeline routes only it may call |
+| `System` | `/roles/system` | Read every record, and the pipeline routes only it may call. The Dagster account |
 
-An `Administrator` can create and assign any global record, but changing or revoking one needs a `write` or `manage` grant on it. The creator holds `manage`.
+An `Administrator` can create and assign any global record, but changing, revoking or granting on one needs a grant on it: it holds `manage` on the records it created. A `NodeAdmin` needs no grant.
 
 The operator and Dagster sign in as Keycloak users in their role groups, with passwords kept in Kubernetes Secrets.
 
@@ -323,19 +325,18 @@ Where to look in the code: `nexus/api/app/helpers/wrappers.py` (`get_caller`, `s
 ### Grants
 
 - A grant gives one user or one Keycloak group one relation on one project or global record, optionally until a date (`expires_at`). The relations are `read`, `assign`, `execute`, `operate`, `write` and `manage`.
-- Whoever creates a project or global record becomes its `owned_by` user and gets `manage` on it, in the same transaction. A record the operator creates gives `manage` to the group `/roles/service` instead.
-- Only a `manage` holder or `SuperUser` may add or remove a record's grants. The owner's own `manage` grant cannot be removed while they own the record (409).
-- Only `SuperUser` may claim a record or give it to another user (`PUT <record path>/owner`).
+- Whoever creates a project or global record gets `manage` on it, in the same transaction. A record the operator creates gives `manage` to the group `/roles/operator` instead.
+- Only a `manage` holder, a `NodeAdmin` or the `SuperUser` may add or remove a record's grants. To hand a record to a new owner, give them `manage` and remove the old owner's grant.
 - A project's secrets, repositories and assignments have no grants of their own. Every check on them is a check on the project.
 
-Where to look in the code: `nexus/api/app/models/grant.py` (`Grant`), `nexus/api/app/rules/ownership.py` (`set_owner`, `add_manage`), `nexus/api/app/routers/grants_api.py`.
+Where to look in the code: `nexus/api/app/models/grant.py` (`Grant`), `nexus/api/app/rules/ownership.py` (`set_creator`, `add_manage`), `nexus/api/app/routers/grants_api.py`.
 
 ### The Cedar policies
 
 - The rules are one file, `nexus/api/authz/policies.cedar`. Nothing is allowed unless a `permit` matches, and a `forbid` always wins.
 - Two `forbid` rules apply to everyone: a `Users` account can never use `write` or `manage`, even if granted them, and nobody runs tasks on a revoked dataset, `SuperUser` included.
-- At startup nexus-api validates the policies against their schema, requires every rule to have an `@id`, and checks that `roles.yaml` lists exactly the five node roles. It refuses to start if any route has no `Access` check, or if a route marked unchecked has no role gate of its own.
-- A refused request is a 409 naming the record's owner, so the caller knows whom to ask. Lists show only the rows the caller may read.
+- At startup nexus-api validates the policies against their schema, requires every rule to have an `@id`, and checks that `roles.yaml` lists exactly the six node roles. It refuses to start if any route has no `Access` check, or if a route marked unchecked has no role gate of its own.
+- A refused request is a 409 naming the record, so the caller knows what to ask for. Lists show only the rows the caller may read.
 
 Where to look in the code: `nexus/api/authz/policies.cedar`, `nexus/api/app/rules/authz.py` (`decide`, `check_policies`, `Access`, `Listing`, `routes_without_access`), `nexus/api/app/__init__.py` (`create_app`).
 
@@ -348,25 +349,25 @@ Where to look in the code: `nexus/api/app/routers/projects/tasks_api.py` (`post_
 ### Read more
 
 - [ADR 0035, OIDC authentication and API authorization](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0035-api-authorization-oidc-authentication.md): why the provider authenticates and nexus-api authorizes, and the alternatives considered.
-- [ADR 0036, roles and accounts](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0036-keycloak-authentication-roles-and-system-accounts.md): the five roles, the role groups and the system accounts.
+- [ADR 0036, roles and accounts](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0036-keycloak-authentication-roles-and-system-accounts.md): the six roles, the role groups and the system accounts.
 - [ADR 0037, Cedar grants and policies](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0037-cedar-authorization-grants-and-policies.md): the grants table, the relations, the check and the alternatives considered.
 - [Sign-in and roles](./Sign-In-And-Roles) and [Granting access](./Granting-Access): the calls an admin makes.
 
 
 ## What is audited
 
-The node records who created each project and global record, who is responsible for it now, who made each grant, which policy files it ran with, and the full history of tasks, triggers and results. It keeps no log of API calls: there is no audit table and no route for one. What is recorded is spread across nexus-api's database, the pod logs, Dagster and git.
+The node records who created each project and global record, who made each grant, which policy files it ran with, and the full history of tasks, triggers and results. It keeps no log of API calls: there is no audit table and no route for one. What is recorded is spread across nexus-api's database, the pod logs, Dagster and git.
 
 ### In nexus-api's database
 
-- Every project and global record has `created_by`, set once, and `owned_by`, the user responsible now. Both are in the record's API response.
+- Every project and global record has `created_by`, set once. It is in the record's API response.
 - Every grant has `created_by`, `created_at` and its `expires_at`. `GET <record path>/grants` lists them.
 - The `users` table has one row per account that has called nexus-api, with its username and `last_seen_at` (updated at most once a minute).
 - `policy_versions` keeps the hash and contents of the policy files, one row for each new hash, written at startup. No route reads it.
 - Deleted rows stay, so tasks, triggers and results keep their references. No route reads a deleted row.
 - Tasks keep a `state_cause`, and results an `error` and `attempts`.
 
-Where to look in the code: `nexus/api/app/models/user.py` (`CreatedByMixin`, `OwnedMixin`, `User`), `nexus/api/app/models/grant.py`, `nexus/api/app/models/policy_version.py`, `nexus/api/app/rules/authz.py` (`record_policy_version`), `nexus/api/app/database/soft_delete.py`.
+Where to look in the code: `nexus/api/app/models/user.py` (`CreatedByMixin`, `User`), `nexus/api/app/models/grant.py`, `nexus/api/app/models/policy_version.py`, `nexus/api/app/rules/authz.py` (`record_policy_version`), `nexus/api/app/database/soft_delete.py`.
 
 ### In the logs
 
@@ -383,7 +384,7 @@ Where to look in the code: `dagster/app/delivery/results.py` (`RunRecord`).
 
 ### Read more
 
-- [ADR 0037, Cedar grants and policies](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0037-cedar-authorization-grants-and-policies.md): `created_by`, `owned_by`, `policy_versions` and the decision log.
+- [ADR 0037, Cedar grants and policies](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0037-cedar-authorization-grants-and-policies.md): `created_by`, `policy_versions` and the decision log.
 - [ADR 0008, enabled, revoked and soft delete](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0008-enabled-revoked-and-soft-delete.md): why deleted rows are kept.
 - [ADR 0023, FastAPI replaces Flask](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0023-fastapi-replaces-flask.md): audit is listed among its open questions.
 - [Operations](./Operations#checking-on-it): where to look on a running node.

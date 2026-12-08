@@ -5,9 +5,16 @@ How to look after a running Federated Node 2.x: switch the sensors and other thi
 
 ## Start the sensors
 
-The node settings decide which Dagster sensors run. Dagster's `settings_sync` sensor is always on: every tick it starts or stops each other sensor to match its node setting `sensor.<name>` (value `{}`): the setting's `enabled` flag, or the chart's `fnDagster.sensors` default (on) for a sensor with no setting. Dagster only reads the settings; it never creates or changes one. A `Setting` resource (`config/settings.yaml`) puts one in git: the operator writes its `spec.value` and `spec.enabled` (each optional, applied when set, so `enabled: false` switches a sensor off; give `value: {}` too, since a sensor with no setting yet needs one created and a new setting needs a value), and its next apply wins over an admin's change. An admin changes a setting with an `operate` grant on its setting group (`sensor`). A change takes effect within one sensor interval. The order does not matter.
+The sensors run from the chart's defaults, so nothing needs starting after an install: each is on and ticks every 30 seconds (`fnDagster.sensors.defaults`; `fnDagster.sensors.sensors.<name>` overrides one sensor). This section is for switching one off or on again.
 
-**With the API** (admin):
+A node setting `sensor.<name>` (value `{}`) overrides the default for one sensor. It does not exist until someone writes it, and its `enabled` flag is the switch. Dagster's `settings_sync` sensor is always on: every tick it starts or stops each other sensor to match its setting, or the chart default when there is none. Dagster only reads the settings; it never creates or changes one. A change takes effect within one sensor interval. The order does not matter.
+
+Two ways to write a setting:
+
+- **A `Setting` resource** (`config/settings.yaml`) puts it in git. The operator writes its `spec.value` and `spec.enabled` (each optional, applied when set) when the resource changes or the operator restarts, and its next apply wins over a change made through the API. A new setting needs a `value`, so give `value: {}` with `enabled: false` to switch a sensor off. Deleting the resource deletes the setting, and the sensor follows the chart default again.
+- **The API**, as a NodeAdmin (or an account with an `operate` grant on the `sensor` setting group), below.
+
+**With the API** (NodeAdmin):
 
 ```sh
 # Stop one, then start it again
@@ -21,7 +28,7 @@ curl -sS "$FN/global/settings" "${AUTH[@]}" | jq        # every setting
 **The Dagster UI** shows each sensor's status and ticks. It has no login, so reach it by port-forward and never publish it:
 
 ```sh
-kubectl port-forward -n federated-node svc/federatednode-dagster-webserver 3000:80
+kubectl port-forward -n federated-node svc/dagster-webserver 3000:80
 ```
 
 Open http://localhost:3000 and go to **Automation**. A sensor switched there is switched back on the next `settings_sync` tick: change the setting instead.
@@ -36,7 +43,7 @@ The sensors, by group:
 | `status` | five run-status sensors, `task_reconcile_sensor` | Copy the run's status onto the task |
 | `delivery` | `task_results_delivery_sensor`, `results_pull_request_sync_sensor`, `results_delivery_retry_sensor` | Push results, track the results pull request, retry failures |
 
-How often they tick is the chart value `fnDagster.sensors.defaults.minIntervalSeconds` (30 seconds by default; `fnDagster.sensors.sensors.<name>` sets one sensor's interval and its starting `enabled`), and how long a failed run waits before a retry is `retryIntervalSeconds` (60 seconds). To pause the node, stop the sensors the same way, with `{"status": "STOPPED"}`.
+How often they tick is the chart value `fnDagster.sensors.defaults.minIntervalSeconds` (30 seconds by default; `fnDagster.sensors.sensors.<name>` sets one sensor's interval and its starting `enabled`), and how long a failed run waits before a retry is `retryIntervalSeconds` (60 seconds). To pause the node, stop the sensors the same way (`fncli stop-sensor --group all`).
 
 
 ## Switch things on and off
@@ -67,7 +74,7 @@ What happens to work in flight:
 | What is this project doing? | `GET /projects/<id>/tasks` |
 | Is a run stuck or failing? | The Dagster UI, **Runs**, for the logs of each step |
 | Are the sensors running? | The Dagster UI **Automation** page, or `fncli sensor-status`; `GET /global/settings` shows which are turned off |
-| Whole-node checklist | The repo's [deploy and health checklist](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/QA/deploy-and-health.md) |
+| Whole-node checklist | The repo's [deploy and health checklist](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/QA/deploy-and-health.md) |
 
 ### Reading a run
 
@@ -97,4 +104,4 @@ A succeeded task whose results do not appear: check the task's results (`GET /pr
 - A result over the size cap has no other route: it fails.
 - The Dagster UI has no login. Reach it only by port-forward.
 
-The repo's [known issues](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/QA/known-issues.md) list the details.
+The repo's [known issues](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/QA/known-issues.md) list the details.
