@@ -1,0 +1,262 @@
+{{/*
+Optional bootstrap of a project, so a fresh install needs no manual `fncli project seed` or `fncli gitea setup`.
+Per database in .Values.dbs with bootstrap.enabled, two hooks that run after db-datasets-init (weight 0):
+  weight 5   <key>-seed         loads bootstrap.seedSql into the database, once (a marker table records it)
+  weight 10  <key>-gitea-setup  `fncli gitea setup` of bootstrap.gitea.config: the Gitea repositories and the
+                                OAuth Secrets that the NodeSecrets of that config read. Only when it is set.
+Both are post-install,post-upgrade and safe to rerun. The release is installed without waiting, so each Job
+waits for what it needs (Postgres, Gitea and its admin user) and retries instead of failing on the first try.
+The node chart's resources are not touched: the config is the Repository and NodeSecret resources that the site
+applies separately (config/projects/NAME.yaml, or the site repository's node-config).
+*/}}
+{{- $b := .Values.bootstrap }}
+{{- $seeding := dict }}
+{{- $registering := dict }}
+{{- range $key, $db := .Values.dbs }}
+{{- if and $db.bootstrap $db.bootstrap.enabled }}
+{{- if $db.bootstrap.seedSql }}{{ $_ := set $seeding $key $db }}{{ end }}
+{{- if and $db.bootstrap.gitea $db.bootstrap.gitea.config }}{{ $_ := set $registering $key $db }}{{ end }}
+{{- end }}
+{{- end }}
+{{- range $key, $db := .Values.dbs }}
+{{- if and $db.bootstrap $db.bootstrap.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bootstrap-{{ $key }}
+  namespace: {{ $.Release.Namespace }}
+data:
+  {{- if $db.bootstrap.seedSql }}
+  seed.sql: |
+    {{- $db.bootstrap.seedSql | nindent 4 }}
+  {{- end }}
+  {{- if and $db.bootstrap.gitea $db.bootstrap.gitea.config }}
+  gitea.yaml: |
+    {{- $db.bootstrap.gitea.config | nindent 4 }}
+  context.yaml: |
+    node:
+      url: http://nexus-api.{{ $b.nodeNamespace }}.svc
+      kube_context: in-cluster
+      keycloak_namespace: keycloak
+      gitea_admin_user: {{ $b.gitea.adminUser }}
+  {{- end }}
+{{- end }}
+{{- end }}
+{{- range $key, $db := $seeding }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: bootstrap-seed-{{ $key }}
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "5"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: {{ $b.backoffLimit }}
+  activeDeadlineSeconds: {{ $b.activeDeadlineSeconds }}
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: seed
+          image: {{ $.Values.postgres.image }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            # The image's postgres user
+            runAsUser: 70
+            capabilities:
+              drop: [ "ALL" ]
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              psql_db() {
+                psql -v ON_ERROR_STOP=1 -q -h db-datasets -p {{ $.Values.postgres.port }} \
+                  -U {{ $db.user | quote }} -d {{ $db.name | quote }} "$@"
+              }
+              until pg_isready -h db-datasets -p {{ $.Values.postgres.port }}; do
+                echo "waiting for postgres..."
+                sleep 2
+              done
+              # The role and database come from db-datasets-init, which has finished; its password may take a moment
+              tries=0
+              until psql_db -c 'SELECT 1' >/dev/null 2>&1; do
+                tries=$((tries + 1))
+                [ "$tries" -lt 60 ] || { echo "cannot log in to {{ $db.name }}"; exit 1; }
+                sleep 5
+              done
+              if [ "$(psql_db -tA -c "SELECT to_regclass('public.fn_project_seed') IS NOT NULL")" = "t" ]; then
+                echo "{{ $db.name }} is already seeded"
+                exit 0
+              fi
+              # One transaction: the seed and its marker both happen, or neither does
+              psql_db -1 -f /bootstrap/seed.sql \
+                -c "CREATE TABLE public.fn_project_seed (seeded_at timestamptz NOT NULL DEFAULT now())" \
+                -c "INSERT INTO public.fn_project_seed DEFAULT VALUES"
+              echo "{{ $db.name }} seeded"
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $db.secret.name }}
+                  key: {{ $db.secret.key }}
+          volumeMounts:
+            - name: bootstrap
+              mountPath: /bootstrap
+              readOnly: true
+      volumes:
+        - name: bootstrap
+          configMap:
+            name: bootstrap-{{ $key }}
+{{- end }}
+{{- if $registering }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $.Release.Name }}-bootstrap
+  namespace: {{ $.Release.Namespace }}
+---
+{{- /* The OAuth Secrets of the NodeSecrets go in the operator's namespace, next to the NodeSecrets */}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $.Release.Name }}-bootstrap
+  namespace: {{ $b.operatorNamespace }}
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [get, create, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $.Release.Name }}-bootstrap
+  namespace: {{ $b.operatorNamespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $.Release.Name }}-bootstrap
+subjects:
+  - kind: ServiceAccount
+    name: {{ $.Release.Name }}-bootstrap
+    namespace: {{ $.Release.Namespace }}
+---
+{{- /* The Gitea admin's password, which `gitea setup` reads from the Secret gitea-admin of the node's namespace */}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $.Release.Name }}-bootstrap
+  namespace: {{ $b.nodeNamespace }}
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [gitea-admin]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $.Release.Name }}-bootstrap
+  namespace: {{ $b.nodeNamespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $.Release.Name }}-bootstrap
+subjects:
+  - kind: ServiceAccount
+    name: {{ $.Release.Name }}-bootstrap
+    namespace: {{ $.Release.Namespace }}
+---
+{{- /* `gitea setup` finds the Gitea GitProviders on the cluster */}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $.Release.Namespace }}-{{ $.Release.Name }}-bootstrap
+rules:
+  - apiGroups: [fn.aridhia.com]
+    resources: [gitproviders]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $.Release.Namespace }}-{{ $.Release.Name }}-bootstrap
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $.Release.Namespace }}-{{ $.Release.Name }}-bootstrap
+subjects:
+  - kind: ServiceAccount
+    name: {{ $.Release.Name }}-bootstrap
+    namespace: {{ $.Release.Namespace }}
+{{- end }}
+{{- range $key, $db := $registering }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: bootstrap-gitea-setup-{{ $key }}
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "10"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: {{ $b.backoffLimit }}
+  activeDeadlineSeconds: {{ $b.activeDeadlineSeconds }}
+  template:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ $.Release.Name }}-bootstrap
+      containers:
+        - name: gitea-setup
+          image: {{ $b.image.repository }}:{{ $b.image.tag }}
+          imagePullPolicy: {{ $b.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: [ "ALL" ]
+          command:
+            - sh
+            - -c
+            - |
+              set -u
+              # Gitea answers before its admin user exists (gitea-admin-init is a hook of the node release), and
+              # `gitea setup` fails until it does: wait for both by retrying. It keeps what exists, so a retry is safe.
+              tries=0
+              until python -c "import sys, urllib.request; urllib.request.urlopen(sys.argv[1], timeout=5)" "$GITEA_URL/api/healthz" \
+                && fncli gitea setup --context /bootstrap/context.yaml -f /bootstrap/gitea.yaml; do
+                tries=$((tries + 1))
+                if [ "$tries" -ge {{ $b.attempts }} ]; then
+                  echo "gitea setup did not succeed after $tries attempts"
+                  exit 1
+                fi
+                echo "gitea setup not done yet (attempt $tries), retrying..."
+                sleep {{ $b.retrySeconds }}
+              done
+          env:
+            # Where `gitea setup` reads the admin's Secret (gitea-admin, key password)
+            - name: NAMESPACE
+              value: {{ $b.nodeNamespace | quote }}
+            - name: GITEA_URL
+              value: {{ $b.gitea.url | quote }}
+          volumeMounts:
+            - name: bootstrap
+              mountPath: /bootstrap
+              readOnly: true
+      volumes:
+        - name: bootstrap
+          configMap:
+            name: bootstrap-{{ $key }}
+{{- end }}

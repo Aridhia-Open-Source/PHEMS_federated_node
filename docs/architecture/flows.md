@@ -124,7 +124,7 @@ flowchart LR
         end
         TNS["Task pods (task namespace)"]
         KC["Keycloak (namespace keycloak)"]
-        DDB[("Datasets db (namespace experiments)")]
+        DDB[("Datasets db (namespace projects)")]
     end
     EXT[GitHub API]
 

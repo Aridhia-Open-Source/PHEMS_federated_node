@@ -23,7 +23,7 @@ import json
 import pytest
 
 from fednode.cli.cmds.common import DagsterConfig, build_backend_api
-from fednode.cli.cmds.project import project_healthcheck_command
+from fednode.cli.cmds.node_project import project_healthcheck_command
 from fednode.cli.cmds.secret import delete_gitea_token_command, verify_git_secret_command
 from fednode.cli.cmds.sensor import DELIVERY_RETRY_SENSOR, sensor_status_command
 from fednode.cli.cmds.state import resource_set_command

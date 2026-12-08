@@ -1,11 +1,11 @@
-# The stand-in dataset of the dev project (fn-dev.yaml). It is in namespace experiments, so its NodeSecret can read the
-# demo database's login, which the experiments chart makes (`fncli experiment deploy` first). Its database is a dummy:
+# The stand-in dataset of the dev project (fn-dev.yaml). It is in namespace projects, so its NodeSecret can read the
+# demo database's login, which the projects chart makes (`fncli project deploy` first). Its database is a dummy:
 # the e2e tasks never read it.
 apiVersion: fn.aridhia.com/v1alpha1
 kind: NodeSecret
 metadata:
   name: dev-dataset-dataset-creds
-  namespace: experiments
+  namespace: projects
 spec:
   values:
     USERNAME: {secretKeyRef: {name: db-datasets-demo, key: username}}
@@ -15,10 +15,10 @@ apiVersion: fn.aridhia.com/v1alpha1
 kind: Dataset
 metadata:
   name: dev-dataset
-  namespace: experiments
+  namespace: projects
 spec:
   type: postgres
-  host: db-datasets.experiments.svc
+  host: db-datasets.projects.svc
   port: 5432
   readSchema: cdm
   writeSchema: results

@@ -1,0 +1,10 @@
+apiVersion: v2
+name: projects
+description: >-
+  A datasets Postgres with one database per project, seeded with dummy data,
+  for running real project images against the federated node. Its own release in its
+  own namespace. Optional post-install hooks (dbs.<name>.bootstrap) seed a database and
+  register its Gitea repositories through the node's Dagster image (fncli), and name the
+  node release's namespaces in values.
+type: application
+version: 0.1.0
