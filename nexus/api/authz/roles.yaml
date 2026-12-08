@@ -4,7 +4,7 @@
 # every caller holds them and the grants table decides per record. Every node role is listed.
 SuperUser: ["*.all.superuser"]
 Administrator: [global.write.all, setting.read.all, global.read.all, project.read.all, global.assign.all, global.enrol.all]
-Operator: [global.write.all, setting.write.all]
+Operator: [global.write.all, setting.manage.all, project.manage.all, global.manage.all]  # manages (so deletes) what it syncs, not the node itself
 NodeAdmin: [global.write.all, setting.manage.all, global.read.all, project.read.all, global.assign.all, global.enrol.all, project.manage.all, global.manage.all]  # Administrator's, plus manage on every record
 System: ["*.read.all", global.system.node]
 Users: []  # grants only

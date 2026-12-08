@@ -144,7 +144,7 @@ def patch_secret(
 
 @router.delete('/{label}', status_code=HTTPStatus.NO_CONTENT)
 def delete_secret(
-    force: bool = False, *, secret: Secret = Depends(Access(model=Secret, action=Action.WRITE)),
+    force: bool = False, *, secret: Secret = Depends(Access(model=Secret, action=Action.MANAGE)),
     caller: Caller = Depends(get_caller),
 ):
     """

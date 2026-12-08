@@ -87,7 +87,7 @@ def get_dataset(*, ds: Dataset = Depends(Access(model=Dataset, action=Action.REA
 
 @router.delete('/{dataset_id}', status_code=HTTPStatus.NO_CONTENT)
 def delete_dataset(
-    force: bool = False, *, ds: Dataset = Depends(Access(model=Dataset, action=Action.WRITE)),
+    force: bool = False, *, ds: Dataset = Depends(Access(model=Dataset, action=Action.MANAGE)),
     caller: Caller = Depends(get_caller),
 ):
     """

@@ -119,7 +119,7 @@ def patch_provider(
 
 
 @router.delete('/{provider_id}', status_code=HTTPStatus.NO_CONTENT)
-def delete_provider(*, provider: GitProvider = Depends(Access(model=GitProvider, action=Action.WRITE))):
+def delete_provider(*, provider: GitProvider = Depends(Access(model=GitProvider, action=Action.MANAGE))):
     """
     DELETE /global/providers/<id> — delete the provider. Refused with a 409 while a repository
     is on it.

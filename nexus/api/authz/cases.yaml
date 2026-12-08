@@ -118,13 +118,12 @@ cases:
     allow: [read, operate]
     deny: [write, manage]
     by: {read: ["*.read.granted", "global.read.all", "setting.read.all"], operate: ["*.operate.granted"], write: []}
-  - name: the operator reads and changes every group, and adds and removes settings
+  - name: the operator reads, changes and manages every group, so it adds and deletes settings
     role: Operator
     groups: [/roles/operator]
     resource: Setting
-    allow: [read, operate, write]
-    deny: [assign, manage]
-    by: {read: ["setting.write.all"], operate: ["setting.write.all"], write: ["setting.write.all"], assign: []}
+    allow: [read, operate, write, manage]
+    by: {manage: ["global.manage.all", "setting.manage.all"]}
   - name: users may not read or change settings without a grant
     role: Users
     groups: [/roles/users]
@@ -152,12 +151,28 @@ cases:
     groups: [/roles/users]
     resource: Dataset
     deny: [assign]
-  - name: the operator manages global records only through its group's grant
+  - name: the operator reads, changes, deletes (manage) and operates any global record, not run or assign it
     role: Operator
     groups: [/roles/operator]
     resource: [Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
-    deny: [read, write, assign, operate, manage]
-    by: {read: []}
+    allow: [read, operate, write, manage]
+    deny: [execute, assign]
+    by: {manage: ["global.manage.all"]}
+  - name: the operator reads, changes, deletes (manage) and operates any project, not run or assign it
+    role: Operator
+    groups: [/roles/operator]
+    resource: Project
+    allow: [read, operate, write, manage]
+    deny: [execute, assign]
+    by: {manage: ["project.manage.all"]}
+  - name: a write grant changes a record but cannot delete it, a manage grant can
+    role: Administrator
+    groups: [/roles/admins]
+    resource: [Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
+    grants: {write: never}
+    allow: [write]
+    deny: [manage]
+    by: {manage: []}
 
   # NodeAdmin
   - name: NodeAdmin reads, operates, changes and manages any project with no grant, not run or assign it
