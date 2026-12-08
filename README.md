@@ -17,7 +17,7 @@
 As a technical partner of the project Aridhia has developed the Federated Node an open source component for running federated tasks.
 
 ### 🔗 Useful Links 🔗
-[PHEMS](https://phems.eu/) | [Aridhia](https://www.aridhia.com/data-federation/) | [Wiki](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki) | [Issues](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/issues) | [Sub-licenses](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/sub-licenses)
+[PHEMS](https://phems.eu/) | [Aridhia](https://www.aridhia.com/data-federation/) | [Docs](https://aridhia-open-source.github.io/PHEMS_federated_node/docs/) | [Issues](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/issues) | [Sub-licenses](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/sub-licenses)
 
 </div>
 
@@ -98,4 +98,4 @@ This prints any issues directly to the terminal in a readable format. It also wr
 See the [Run Locally](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Run-Locally) Wiki Page
 
 ## 🚀 Deployment
-See the [How to deploy](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy) Wiki Page.
+See [Deploy-Core](https://aridhia-open-source.github.io/PHEMS_federated_node/docs/main/1.x/Deploy-Core/) in the docs.
