@@ -1860,7 +1860,7 @@ curl<span class="w"> </span>--silent<span class="w"> </span>-X<span class="w"> <
 <tr>
 <td>Node settings (which sensors run)</td>
 <td><code>/global/settings</code></td>
-<td>Read: admins and Dagster; change: the operator, or a grant on the setting group (<code>/global/setting-groups</code>)</td>
+<td>Read: admins and Dagster; change: the operator, or a grant on the setting group (<code>/global/settings/groups</code>)</td>
 </tr>
 <tr>
 <td>Health checks</td>
@@ -1922,14 +1922,14 @@ curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span
 <p>Read a run's logs in the Dagster UI (<a href="../Operations/#reading-a-run">Operations</a>).</p>
 <p><code>POST /projects/&lt;id&gt;/tasks</code> creates a task without a pull request, but results delivery is built around the pull request, so such a task has no results delivery. Use a pull request.</p>
 <h2 id="sensors">Sensors<a class="headerlink" href="#sensors" title="Permanent link">&para;</a></h2>
-<p>The node setting <code>sensor.&lt;name&gt;</code> = <code>{"interval_seconds": int}</code> sets a Dagster sensor's interval, and the setting's <code>enabled</code> flag turns it on or off; a sensor with no setting is on. A setting belongs to a setting group, its name before the first dot; an <code>operate</code> grant on the group lets a caller switch a setting or change its value, <code>write</code> adds or removes settings, <code>manage</code> grants. A disabled setting (<code>enabled: false</code>) counts as unset for whoever reads it, except a sensor: a disabled sensor setting stops the sensor. Dagster's <code>settings_sync</code> sensor applies the settings on its next tick. As an admin:</p>
+<p>The node setting <code>sensor.&lt;name&gt;</code> (value <code>{}</code>) belongs to a Dagster sensor, and its <code>enabled</code> flag turns the sensor on or off. Dagster creates the setting of each sensor with none, enabled as the chart says; the interval is a chart value, not a setting. A setting belongs to a setting group, its name before the first dot; an <code>operate</code> grant on the group lets a caller switch a setting or change its value, <code>write</code> adds or removes settings, <code>manage</code> grants. A disabled setting (<code>enabled: false</code>) counts as unset for whoever reads it, except a sensor: a disabled sensor setting stops the sensor. Dagster's <code>settings_sync</code> sensor applies the settings on its next tick. As an admin:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Stop one</span>
-curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/global/settings/sensor.task_launcher_sensor"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"value": {"interval_seconds": 30}, "enabled": false}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
+curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/global/settings/sensor.task_launcher_sensor"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"value": {}, "enabled": false}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
 
-<span class="c1"># Back to on (no setting)</span>
-curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>DELETE<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/global/settings/sensor.task_launcher_sensor"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span>
+<span class="c1"># Back to on</span>
+curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/global/settings/sensor.task_launcher_sensor"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"value": {}, "enabled": true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
 </code></pre></div>
-<p><code>GET /global/settings</code> lists every setting. nexus-api stores any JSON value under any name and never reads them. See <a href="../Operations/#start-the-sensors">Operations</a>.</p>
+<p><code>GET /global/settings</code> lists every setting; <code>?group=sensor</code> lists one group. <code>POST /global/settings</code> creates one (<code>{"name": ..., "value": ..., "enabled": ...}</code>, 409 if it exists). The groups are under <code>/global/settings/groups</code>. nexus-api stores any JSON value under any name and never reads them. See <a href="../Operations/#start-the-sensors">Operations</a>.</p>
 
 
 

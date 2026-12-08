@@ -4608,14 +4608,14 @@
         }
       }
     },
-    "/global/setting-groups": {
+    "/global/settings/groups": {
       "get": {
         "tags": [
           "setting_groups"
         ],
         "summary": "Get Groups",
-        "description": "GET /global/setting-groups \u2014 the groups the caller may read, by name",
-        "operationId": "get_groups_global_setting_groups_get",
+        "description": "GET /global/settings/groups \u2014 the groups the caller may read, by name",
+        "operationId": "get_groups_global_settings_groups_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4626,7 +4626,7 @@
                     "$ref": "#/components/schemas/SettingGroupDTO"
                   },
                   "type": "array",
-                  "title": "Response Get Groups Global Setting Groups Get"
+                  "title": "Response Get Groups Global Settings Groups Get"
                 }
               }
             }
@@ -4638,8 +4638,8 @@
           "setting_groups"
         ],
         "summary": "Post Group",
-        "description": "POST /global/setting-groups \u2014 create a custom group; the name is unique (409). The creator manages it.\nBody: {\"name\": \"lab\"}: lower case letters, digits, \"_\" and \"-\", no dot.",
-        "operationId": "post_group_global_setting_groups_post",
+        "description": "POST /global/settings/groups \u2014 create a custom group; the name is unique (409). The creator manages it.\nBody: {\"name\": \"lab\"}: lower case letters, digits, \"_\" and \"-\", no dot.",
+        "operationId": "post_group_global_settings_groups_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4674,14 +4674,14 @@
         }
       }
     },
-    "/global/setting-groups/{group_id}": {
+    "/global/settings/groups/{group_id}": {
       "get": {
         "tags": [
           "setting_groups"
         ],
         "summary": "Get Group",
-        "description": "GET /global/setting-groups/<id> \u2014 one group",
-        "operationId": "get_group_global_setting_groups__group_id__get",
+        "description": "GET /global/settings/groups/<id> \u2014 one group",
+        "operationId": "get_group_global_settings_groups__group_id__get",
         "parameters": [
           {
             "name": "group_id",
@@ -4721,8 +4721,8 @@
           "setting_groups"
         ],
         "summary": "Patch Group",
-        "description": "PATCH /global/setting-groups/<id> \u2014 rename a custom group, and the settings in it with it. A built-in group is\nrefused (409), so is a name in use (409).",
-        "operationId": "patch_group_global_setting_groups__group_id__patch",
+        "description": "PATCH /global/settings/groups/<id> \u2014 rename a custom group, and the settings in it with it. A built-in group is\nrefused (409), so is a name in use (409).",
+        "operationId": "patch_group_global_settings_groups__group_id__patch",
         "parameters": [
           {
             "name": "group_id",
@@ -4772,8 +4772,8 @@
           "setting_groups"
         ],
         "summary": "Delete Group",
-        "description": "DELETE /global/setting-groups/<id> \u2014 delete a custom group and its grants. A built-in group is refused (409),\nso is one that still has settings (409).",
-        "operationId": "delete_group_global_setting_groups__group_id__delete",
+        "description": "DELETE /global/settings/groups/<id> \u2014 delete a custom group and its grants. A built-in group is refused (409),\nso is one that still has settings (409).",
+        "operationId": "delete_group_global_settings_groups__group_id__delete",
         "parameters": [
           {
             "name": "group_id",
@@ -4808,19 +4808,89 @@
           "settings"
         ],
         "summary": "Get Settings",
-        "description": "GET /global/settings \u2014 every setting in the groups the caller may read, by name",
+        "description": "GET /global/settings \u2014 every setting in the groups the caller may read, by name; ?group=<name> keeps one group",
         "operationId": "get_settings_global_settings_get",
+        "parameters": [
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the settings in this group",
+              "title": "Group"
+            },
+            "description": "Only the settings in this group"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/NodeSettingDTO"
                   },
-                  "type": "array",
                   "title": "Response Get Settings Global Settings Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Post Setting",
+        "description": "POST /global/settings \u2014 create a setting (write on its group; 404 if its name starts with no group, 409 if it\nexists).\nBody: {\"name\": \"sensor.task_launcher_sensor\", \"value\": <any JSON value>, \"enabled\": true}. enabled defaults to true.",
+        "operationId": "post_setting_global_settings_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewNodeSettingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeSettingDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -5950,14 +6020,14 @@
         }
       }
     },
-    "/global/setting-groups/{group_id}/grants": {
+    "/global/settings/groups/{group_id}/grants": {
       "get": {
         "tags": [
           "setting_groups"
         ],
         "summary": "Get Grants",
         "description": "The record's grants, oldest first.",
-        "operationId": "get_grants_global_setting_groups__group_id__grants_get",
+        "operationId": "get_grants_global_settings_groups__group_id__grants_get",
         "parameters": [
           {
             "name": "group_id",
@@ -5979,7 +6049,7 @@
                   "items": {
                     "$ref": "#/components/schemas/GrantDTO"
                   },
-                  "title": "Response Get Grants Global Setting Groups  Group Id  Grants Get"
+                  "title": "Response Get Grants Global Settings Groups  Group Id  Grants Get"
                 }
               }
             }
@@ -6002,7 +6072,7 @@
         ],
         "summary": "Post Grant",
         "description": "Adds a grant. Body: {\"relation\": \"read\", \"subject_type\": \"group\", \"subject_id\": \"/studies/uc1\",\n\"expires_at\": \"2027-01-01T00:00:00Z\"}; expires_at is optional.",
-        "operationId": "post_grant_global_setting_groups__group_id__grants_post",
+        "operationId": "post_grant_global_settings_groups__group_id__grants_post",
         "parameters": [
           {
             "name": "group_id",
@@ -6048,14 +6118,14 @@
         }
       }
     },
-    "/global/setting-groups/{group_id}/grants/{grant_id}": {
+    "/global/settings/groups/{group_id}/grants/{grant_id}": {
       "delete": {
         "tags": [
           "setting_groups"
         ],
         "summary": "Delete Grant",
         "description": "Removes a grant.",
-        "operationId": "delete_grant_global_setting_groups__group_id__grants__grant_id__delete",
+        "operationId": "delete_grant_global_settings_groups__group_id__grants__grant_id__delete",
         "parameters": [
           {
             "name": "grant_id",
@@ -7009,6 +7079,30 @@
           "latency_ms"
         ],
         "title": "HealthCheckDTO"
+      },
+      "NewNodeSettingRequest": {
+        "properties": {
+          "value": {
+            "title": "Value"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "name"
+        ],
+        "title": "NewNodeSettingRequest",
+        "description": "A new setting: its name, value and whether it is enabled (default true)."
       },
       "NewUserDTO": {
         "properties": {
