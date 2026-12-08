@@ -5,7 +5,7 @@ compares first and sends only what differs: a PUT resets what its body omits, an
 its source Secret changed.
 
 A record is found by its natural key (name, label or uri) and adopted; the resource's status.nexusId is a cache.
-The operator signs in with the Service role, so a record it creates is managed by group /roles/service (ADR 0037) and
+The operator signs in with the Operator role, so a record it creates is managed by group /roles/operator (ADR 0037) and
 an edit in the UI is a 409: config changes go through git. A record made by hand is owned by whoever made it, so
 adopting it is a 409 too, until the SuperUser re-assigns it to the operator's account (PUT <record path>/owner).
 A resource's `access` list is reconciled into the record's group grants (sync_access).

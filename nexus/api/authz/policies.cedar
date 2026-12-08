@@ -5,9 +5,13 @@
 
 // Grants. Every caller holds these; the grant on the record decides.
 
-// manage allows everything, including changing the record's grants.
+// manage allows every grant verb, including changing the record's grants; system and enrol are not grant verbs.
 @id("*.all.owner")
-permit (principal, action, resource)
+permit (
+  principal,
+  action in [Action::"read", Action::"write", Action::"execute", Action::"assign", Action::"operate", Action::"manage"],
+  resource
+)
 when { context.grants has manage && context.grants.manage > context.now };
 
 // write, execute and assign each allow their own action, until they expire.
@@ -61,9 +65,27 @@ permit (principal in Permission::"global.read.all", action in Action::"read", re
 @id("global.assign.all")
 permit (principal in Permission::"global.assign.all", action in Action::"assign", resource in Global::"0");
 
-// Dagster reads every record: it runs the pipelines for all of them. It writes only the sensor settings (above).
+// NodeAdmin (runs the node day to day) reads and operates any project, and operates any record under Global::"0".
+@id("project.read.all")
+permit (principal in Permission::"project.read.all", action in Action::"read", resource is Project);
+@id("project.operate.all")
+permit (principal in Permission::"project.operate.all", action in Action::"operate", resource is Project);
+@id("global.operate.all")
+permit (principal in Permission::"global.operate.all", action in Action::"operate", resource in Global::"0")
+unless { resource == Global::"0" };
+
+// System (Dagster) reads every record: it runs the pipelines for all of them. It writes only the sensor settings (above).
 @id("*.read.all")
 permit (principal in Permission::"*.read.all", action in Action::"read", resource);
+
+// System (Dagster) carries out what nexus-api decided (ADR 0021), checked on the node: pipeline state writes and
+// token mints. It holds no grants and gets no write.
+@id("global.system.node")
+permit (principal in Permission::"global.system.node", action == Action::"global.system", resource == Global::"0");
+
+// Admins may add user accounts to the node; only SuperUser may make one an Administrator (manage on Global::"0").
+@id("global.enrol.all")
+permit (principal in Permission::"global.enrol.all", action == Action::"global.enrol", resource == Global::"0");
 
 // SuperUser may do anything a forbid does not stop.
 @id("*.all.superuser")

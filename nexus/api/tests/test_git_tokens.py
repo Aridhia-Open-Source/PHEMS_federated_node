@@ -432,8 +432,9 @@ def test_a_provider_failure_is_a_502(client, system_headers, kit):
 
 
 def test_only_the_system_user_may_ask(client, admin_headers, post_json_user_header, k8s_client, kit):
+    """Minting is system on the node, which Cedar gives System only (409)."""
     for headers in (admin_headers, post_json_user_header):
-        assert client.post(kit.url, json={}, headers=headers).status_code == 403
+        assert client.post(kit.url, json={}, headers=headers).status_code == 409
     k8s_client["read_namespaced_secret_mock"].assert_not_called()
 
 

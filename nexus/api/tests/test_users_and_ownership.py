@@ -19,7 +19,7 @@ PROV = "/global/providers"
 USERS = {
     "admin_token": {"id": ADMIN_UUID, "username": "admin", "role": "Administrator"},
     "person_token": {"id": "id-person", "username": "person", "role": "Administrator"},
-    "service_token": {"id": "id-svc", "username": "svc", "role": "Service"},
+    "service_token": {"id": "id-svc", "username": "svc", "role": "Operator"},
 }
 
 
@@ -106,7 +106,7 @@ def test_an_operator_record_is_owned_by_its_account_and_managed_by_the_service_g
     by_service = create_provider(client, "service_token", "p2")
 
     assert by_service["owned_by"] == {"id": "id-svc", "username": "svc"}
-    assert grants_on("GitProvider", by_service["id"]) == {("manage", "group", "/roles/service")}
+    assert grants_on("GitProvider", by_service["id"]) == {("manage", "group", "/roles/operator")}
 
 
 def test_a_project_resource_has_a_creator_and_no_grants(client, callers, global_dataset):
@@ -114,7 +114,7 @@ def test_a_project_resource_has_a_creator_and_no_grants(client, callers, global_
     # The dataset is admin's: the operator needs assign on it
     client.post(
         f"/global/datasets/{global_dataset.id}/grants", headers=as_("admin_token"),
-        json={"relation": "assign", "subject_type": "group", "subject_id": "/roles/service"},
+        json={"relation": "assign", "subject_type": "group", "subject_id": "/roles/operator"},
     )
     response = client.put(f"/projects/{project_id}/datasets/{global_dataset.id}", json={}, headers=as_("service_token"))
 

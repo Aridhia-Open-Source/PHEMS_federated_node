@@ -72,6 +72,15 @@ tests:
                 - secret:
                     name: operator-keycloak-creds
 
+  - it: tells realm-init the operator is enabled so it requires fn-operator's settings
+    template: keycloak-realm-controller.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_ENABLED
+            value: "true"
+
   - it: makes its own namespace
     template: operator-namespace.yaml
     asserts:

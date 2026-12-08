@@ -12,26 +12,26 @@ from fastapi import APIRouter, Depends
 from app.clients.keycloak import get_keycloak
 from app.settings import SettingsDep, settings
 from app.dtos.user import NewUserDTO, NewUserRequest, UserDTO
-from app.helpers.exceptions import InvalidRequest, UnauthorizedError
-from app.rules.authz import ADMIN_UNCHECKED
+from app.helpers.exceptions import InvalidRequest
+from app.rules.authz import GLOBAL, Access, Action, Global, require
 from app.helpers.wrappers import Caller, get_caller
 from app.models.node_role import NodeRole
 
 router = APIRouter(prefix='/global/users', tags=["users"])
 
 
-# Unchecked: users are Keycloak accounts, not records with grants; the admin roles gate it
 @router.post(
     '', status_code=HTTPStatus.CREATED, response_model=NewUserDTO,
-    dependencies=ADMIN_UNCHECKED,
+    dependencies=[Depends(Access(model=Global, action=Action.ENROL))],
 )
 def create_user(body: NewUserRequest, settings_dep: SettingsDep, caller: Caller = Depends(get_caller)):
     """
     POST /global/users endpoint. Creates a KC user, and sets a temp
-        password for them. The role is Users (default) or Administrator, which only the SuperUser may give.
+        password for them. The role is Users (default) or Administrator, which needs manage on Global (only the
+        SuperUser holds it).
     """
-    if body.role == NodeRole.ADMINISTRATOR and caller.role != NodeRole.SUPERUSER:
-        raise UnauthorizedError("Only the SuperUser can create an Administrator")
+    if body.role == NodeRole.ADMINISTRATOR:
+        require(caller, Action.MANAGE, GLOBAL)
     data = body.model_dump(exclude_none=True) | {"username": body.username or body.email, "role": str(body.role)}
 
     kc = get_keycloak()
@@ -48,8 +48,7 @@ def create_user(body: NewUserRequest, settings_dep: SettingsDep, caller: Caller 
     }
 
 
-# Unchecked: Keycloak accounts, not records with grants; the admin roles gate it
-@router.get('', response_model=list[UserDTO], dependencies=ADMIN_UNCHECKED)
+@router.get('', response_model=list[UserDTO], dependencies=[Depends(Access(model=Global, action=Action.READ))])
 def get_users_list():
     """
     GET /global/users/ endpoint. This is a simplified version

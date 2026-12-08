@@ -323,7 +323,7 @@ def grant(grant_id, relation, subject_id, subject_type="group"):
 
 
 def test_access_adds_missing_group_grants(api):
-    api.get_grants.return_value = [grant(1, "manage", "/roles/service"), grant(2, "read", "/studies/uc1")]
+    api.get_grants.return_value = [grant(1, "manage", "/roles/operator"), grant(2, "read", "/studies/uc1")]
 
     changed, applied = sync.sync_access(
         api, "/projects/3",
@@ -339,7 +339,7 @@ def test_access_adds_missing_group_grants(api):
 
 def test_access_removes_only_what_it_applied(api):
     api.get_grants.return_value = [
-        grant(1, "manage", "/roles/service"),
+        grant(1, "manage", "/roles/operator"),
         grant(2, "read", "/studies/uc1"),
         grant(3, "execute", "/studies/uc1"),  # an approved data access request, made at runtime
         grant(4, "read", "alice-id", subject_type="user"),
