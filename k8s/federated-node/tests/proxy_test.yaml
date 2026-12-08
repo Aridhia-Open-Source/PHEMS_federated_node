@@ -196,8 +196,9 @@ tests:
       - notMatchRegex:
           path: spec.template.spec.containers[0].env[?(@.name == "DAGSTER_CONTAINER_CONTEXT")].value
           pattern: 'volumes|init_containers'
-      - notExists:
+      - lengthEqual:
           path: spec.template.spec.initContainers
+          count: 1
 
   - it: sets the proxy and the custom CA together on the code server and its run pods
     template: templates/dagster-code-server.yaml
