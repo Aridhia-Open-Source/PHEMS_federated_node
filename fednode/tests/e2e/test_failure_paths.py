@@ -95,16 +95,15 @@ def flow():
 # --- Preflight: the admin login the revoke tests need -----------------------------------------
 
 
-def test_admin_login(fncli):
-    """Revoking is admin only: log in as the first Keycloak user once, here, so a bad login fails with its cause."""
+@pytest.mark.parametrize("login", ["as_admin", "as_revoker"])
+def test_admin_login(fncli, login):
+    """Switching records on and off (the first Keycloak user) and revoking (fn-operator) need their own logins: log in
+    as each once, here, so a bad login fails with its cause."""
     try:
-        with fncli.as_admin():
+        with getattr(fncli, login)():
             build_backend_api(fncli.config).session.access_token
     except Exception as error:
-        pytest.fail(
-            "admin login failed: check the first Keycloak user exists and the keycloak-first-user Secret "
-            f"matches it ({type(error).__name__}: {error})"
-        )
+        pytest.fail(f"{login} login failed: check its Keycloak user and Secret ({type(error).__name__}: {error})")
 
 
 # --- Setup: a fresh project and the sensors running -------------------------------------------
@@ -214,7 +213,7 @@ def test_revoked_resource_record_counts(fncli, flow):
 
 
 def test_revoked_resource_revoke_resource(fncli):
-    with fncli.as_admin():
+    with fncli.as_revoker():
         fncli.call(resource_set_command, kind="trigger", revoked="true", expect=200)
 
 
@@ -243,7 +242,7 @@ def test_revoked_resource_nothing_ingested_while_revoked(fncli, flow):
 
 
 def test_revoked_resource_unrevoke_resource(fncli):
-    with fncli.as_admin():
+    with fncli.as_revoker():
         fncli.call(resource_set_command, kind="trigger", revoked="false", expect=200)
 
 
@@ -261,7 +260,7 @@ def test_revoked_project_record_counts(fncli, flow):
 
 
 def test_revoked_project_revoke_project(fncli):
-    with fncli.as_admin():
+    with fncli.as_revoker():
         fncli.call(project_set_command, revoked="true", expect=200)
 
 
@@ -279,7 +278,7 @@ def test_revoked_project_pr_stored_without_a_task(fncli, flow):
 
 
 def test_revoked_project_restore_project(fncli):
-    with fncli.as_admin():
+    with fncli.as_revoker():
         fncli.call(project_set_command, revoked="false", expect=200)
 
 
@@ -329,7 +328,8 @@ def test_disabled_global_record_counts(fncli, flow):
 
 
 def test_disabled_global_switch_off_global(fncli):
-    fncli.call(global_set_command, kind="trigger", enabled="false", expect=200)
+    with fncli.as_admin():
+        fncli.call(global_set_command, kind="trigger", enabled="false", expect=200)
 
 
 def test_disabled_global_resource_inactive(fncli):
@@ -346,7 +346,8 @@ def test_disabled_global_nothing_ingested_while_off(fncli, flow):
 
 
 def test_disabled_global_switch_on_global(fncli):
-    fncli.call(global_set_command, kind="trigger", enabled="true", expect=200)
+    with fncli.as_admin():
+        fncli.call(global_set_command, kind="trigger", enabled="true", expect=200)
 
 
 def test_disabled_global_resource_active_again(fncli):
@@ -366,7 +367,7 @@ def test_revoked_global_record_counts(fncli, flow):
 
 
 def test_revoked_global_revoke_global(fncli):
-    with fncli.as_admin():
+    with fncli.as_revoker():
         fncli.call(global_set_command, kind="trigger", revoked="true", expect=200)
 
 
@@ -384,7 +385,7 @@ def test_revoked_global_nothing_ingested_while_revoked(fncli, flow):
 
 
 def test_revoked_global_restore_global(fncli):
-    with fncli.as_admin():
+    with fncli.as_revoker():
         fncli.call(global_set_command, kind="trigger", revoked="false", expect=200)
 
 
@@ -404,7 +405,8 @@ def test_disabled_secret_record_counts(fncli, flow):
 
 
 def test_disabled_secret_switch_off_secret(fncli):
-    fncli.call(secret_set_command, entity="trigger", enabled="false", expect=200)
+    with fncli.as_admin():
+        fncli.call(secret_set_command, entity="trigger", enabled="false", expect=200)
 
 
 def test_disabled_secret_switches_off_the_repository(fncli):
@@ -422,7 +424,8 @@ def test_disabled_secret_nothing_ingested_while_off(fncli, flow):
 
 
 def test_disabled_secret_switch_on_secret(fncli):
-    fncli.call(secret_set_command, entity="trigger", enabled="true", expect=200)
+    with fncli.as_admin():
+        fncli.call(secret_set_command, entity="trigger", enabled="true", expect=200)
 
 
 def test_disabled_secret_repository_stays_off(fncli):
@@ -431,7 +434,8 @@ def test_disabled_secret_repository_stays_off(fncli):
 
 
 def test_disabled_secret_switch_on_repository(fncli):
-    fncli.call(global_set_command, kind="trigger", enabled="true", expect=200)
+    with fncli.as_admin():
+        fncli.call(global_set_command, kind="trigger", enabled="true", expect=200)
 
 
 def test_disabled_secret_resource_active_again(fncli):

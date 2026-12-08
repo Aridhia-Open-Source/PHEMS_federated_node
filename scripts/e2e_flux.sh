@@ -11,6 +11,7 @@ set -euo pipefail
 #   scripts/e2e_flux.sh upgrade VERSION      # this checkout's chart published as VERSION, and a merged site PR pinning it
 #   scripts/e2e_flux.sh node-config FILE...  # a merged site PR that makes node-config/e2e hold exactly FILE...
 #   scripts/e2e_flux.sh node-config          # a merged site PR that removes node-config/e2e
+#   scripts/e2e_flux.sh sensor-interval SECONDS RETRY_SECONDS  # a merged site PR setting the Dagster sensor intervals
 #
 # Images: the site values pin the dev images (localhost:5001/*:latest, pullPolicy Always), so build them first
 # (`mise run images`); `deploy` publishes this checkout's chart as CHART_VERSION.
@@ -71,8 +72,12 @@ case "$COMMAND" in
       site_node_config_change e2e-node-config-remove "Site: remove the e2e node resources" "$NODE_CONFIG_DIR" 1
     fi
     ;;
+  sensor-interval)
+    gitea_connect
+    site_sensor_interval "${1:?usage: $0 sensor-interval SECONDS RETRY_SECONDS}" "${2:?usage: $0 sensor-interval SECONDS RETRY_SECONDS}" 1
+    ;;
   *)
-    echo "usage: $0 deploy|upgrade VERSION|node-config [FILE...]" >&2
+    echo "usage: $0 deploy|upgrade VERSION|node-config [FILE...]|sensor-interval SECONDS RETRY_SECONDS" >&2
     exit 2
     ;;
 esac

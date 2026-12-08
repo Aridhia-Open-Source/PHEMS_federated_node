@@ -147,6 +147,24 @@ site_node_config_change() {
   site_reconcile
 }
 
+# site_sensor_interval SECONDS RETRY_SECONDS AUTO_MERGE: a PR that sets the default Dagster sensor interval and the
+# retry interval in the site values, merged and reconciled, then a wait for the upgraded release. The code server
+# reads them at start: restart it after.
+site_sensor_interval() {
+  local seconds="$1" retry="$2" auto="$3" branch="sensors-$1-$2" number
+  site_checkout "$branch"
+  SECONDS_="$seconds" RETRY="$retry" yq -i '.fnDagster.sensors.defaults.minIntervalSeconds = (strenv(SECONDS_) | tonumber) |
+    .fnDagster.sensors.retryIntervalSeconds = (strenv(RETRY) | tonumber)' "$SITE_DIR/values.yaml"
+  git -C "$SITE_DIR" add values.yaml
+  if [ "$(site_push "$branch" "Site: sensor interval ${seconds}s")" = pushed ]; then
+    number="$(site_open_pr "$branch" "Site: sensor interval ${seconds}s" "Sensor interval ${seconds}s, retry ${retry}s.")"
+    echo "PR: $(site_pr_url "$number")"
+    site_wait_for_merge "$number" "$auto"
+  fi
+  site_reconcile
+  flux reconcile helmrelease "$HR_NAME" -n "$NAMESPACE"
+}
+
 # site_forward NAMESPACE SERVICE LOCAL_PORT SERVICE_PORT URL: a port-forward for the life of the script, unless URL answers
 site_forward() {
   local namespace="$1" service="$2" local_port="$3" service_port="$4" url="$5"

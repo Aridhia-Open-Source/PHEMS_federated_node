@@ -33,6 +33,7 @@ from pathlib import Path
 
 import click
 import pytest
+import yaml
 from dotenv import find_dotenv, load_dotenv
 
 from fednode.clients.git.uri import repo_path_of
@@ -267,6 +268,27 @@ def set_sensor_interval(seconds: int, retry_seconds: int) -> tuple[str, str]:
     return previous, previous_retry
 
 
+def set_site_sensor_interval(seconds: int, retry_seconds: int):
+    """Under Flux: a merged site PR with the sensor intervals, a wait until the release has them, and a code server
+    restart so they take effect"""
+    namespace = NamespaceConfig().namespace
+    started = time.monotonic()
+    subprocess.run([str(E2E_FLUX), "sensor-interval", str(seconds), str(retry_seconds)], cwd=REPO_ROOT, check=True)
+
+    def released():
+        sensors = json.loads(get_configmap_value(ENV_CONFIGMAP, namespace, SENSORS_KEY))
+        return sensors["defaults"]["minIntervalSeconds"] == seconds and get_configmap_value(ENV_CONFIGMAP, namespace, RETRY_INTERVAL_KEY) == str(retry_seconds)
+
+    wait_for(released, SYNC_TIMEOUT, f"sensor interval {seconds}s in {ENV_CONFIGMAP}")
+    restart_code_server(namespace)
+    # The upgrade replaced the app pods the port-forwards were bound to
+    node_config.kubectl("wait", "deployment", "--all", "-n", namespace, "--for=condition=Available", "--timeout=300s")
+    node_config.kubectl("rollout", "status", "deployment/nexus-api", "-n", namespace, "--timeout=300s")
+    stop_port_forwards()
+    start_port_forwards()
+    logger.info(f"Sensor interval {seconds}s through the site values in {time.monotonic() - started:.0f}s")
+
+
 def restore_sensor_config(sensors_json: str, retry_seconds: str):
     namespace = NamespaceConfig().namespace
     set_configmap_value(ENV_CONFIGMAP, namespace, SENSORS_KEY, sensors_json)
@@ -294,6 +316,16 @@ def fast_sensors(request):
     the sensors `fncli start-sensor` turned on come back on their own.
     """
     if os.environ.get("E2E_FAST_SENSORS") != "1":
+        yield
+        return
+    if FLUX:
+        # Flux puts the Helm-owned configmap back: the intervals go through the site values instead
+        load_dotenv(find_dotenv(".dev.env", usecwd=True))
+        namespace = NamespaceConfig().namespace
+        previous = json.loads(get_configmap_value(ENV_CONFIGMAP, namespace, SENSORS_KEY))["defaults"]["minIntervalSeconds"]
+        previous_retry = get_configmap_value(ENV_CONFIGMAP, namespace, RETRY_INTERVAL_KEY)
+        set_site_sensor_interval(SENSOR_INTERVAL, RETRY_INTERVAL)
+        request.addfinalizer(lambda: set_site_sensor_interval(int(previous), int(previous_retry)))
         yield
         return
     previous, previous_retry = set_sensor_interval(SENSOR_INTERVAL, RETRY_INTERVAL)
@@ -366,16 +398,29 @@ def flux_node():
     os.environ["GITEA_LOCAL_URL"] = DOCKER_GITEA_LOCAL_URL
     subprocess.run([str(E2E_FLUX), "deploy"], cwd=REPO_ROOT, check=True)
     render_flux_config()
-    release, namespace = os.environ["RELEASE_NAME"], NamespaceConfig().namespace
-    forwards = []
     try:
-        port_forward(forwards, namespace, "nexus-api", "5000:5000", "http://localhost:5000/health_check")
-        port_forward(forwards, namespace, f"{release}-dagster-webserver", "3000:80", "http://localhost:3000")
-        port_forward(forwards, "keycloak", "keycloak", "8080:80", "http://localhost:8080")
+        start_port_forwards()
         yield
     finally:
-        for process in forwards:
-            process.terminate()
+        stop_port_forwards()
+
+
+PORT_FORWARDS = []  # the flux_node port-forwards, restarted after a Helm upgrade replaced their pods
+
+
+def start_port_forwards():
+    """The port-forwards the suites use (nexus-api, Dagster, Keycloak), unless they already answer"""
+    release, namespace = os.environ["RELEASE_NAME"], NamespaceConfig().namespace
+    port_forward(PORT_FORWARDS, namespace, "nexus-api", "5000:5000", "http://localhost:5000/health_check")
+    port_forward(PORT_FORWARDS, namespace, f"{release}-dagster-webserver", "3000:80", "http://localhost:3000")
+    port_forward(PORT_FORWARDS, "keycloak", "keycloak", "8080:80", "http://localhost:8080")
+
+
+def stop_port_forwards():
+    for process in PORT_FORWARDS:
+        process.terminate()
+        process.wait()
+    PORT_FORWARDS.clear()
 
 
 @pytest.fixture(autouse=True)
@@ -409,13 +454,39 @@ def patch_project(*operations: dict):
     """
     project = node_config.of_kind(project_resources(), "Project")[0]
     name, namespace = project["metadata"]["name"], project["metadata"]["namespace"]
-    generation = patch_node_config("projects", namespace, name, list(operations))["metadata"]["generation"]
+    if FLUX:
+        generation = patch_site_project(list(operations), name, namespace)
+    else:
+        generation = patch_node_config("projects", namespace, name, list(operations))["metadata"]["generation"]
 
     def synced():
         status = get_node_config("projects", namespace, name).get("status", {})
         return status.get("synced") and status.get("observedGeneration", 0) >= generation
 
     wait_for(synced, SYNC_TIMEOUT, f"Project {name} generation {generation} synced")
+
+
+def patch_site_project(operations: list[dict], name: str, namespace: str) -> int:
+    """Under Flux, the JSON patch applied to the dev project in the rendered PROJECT_FILE (so a later patch or apply_node
+    keeps it), committed to the site repository as a merged PR and reconciled. Returns the Project's new generation."""
+    resources = [doc for doc in yaml.safe_load_all(PROJECT_FILE.read_text(encoding="utf-8")) if doc]
+    project = node_config.of_kind(resources, "Project")[0]
+    for operation in operations:
+        *parents, last = operation["path"].strip("/").split("/")
+        target = project
+        for key in parents:
+            target = target[int(key)] if isinstance(target, list) else target[key]
+        key = int(last) if isinstance(target, list) else last
+        if operation["op"] == "remove":
+            del target[key]
+        else:
+            target[key] = operation["value"]
+    PROJECT_FILE.write_text(yaml.safe_dump_all(resources, sort_keys=False), encoding="utf-8")
+    started = time.monotonic()
+    subprocess.run([str(E2E_FLUX), "node-config", *map(str, [GITEA_FILE, DATASET_FILE, PROJECT_FILE])], cwd=REPO_ROOT, check=True)
+    generation = get_node_config("projects", namespace, name)["metadata"]["generation"]
+    logger.info(f"Site PR for the Project patch {operations} merged and reconciled in {time.monotonic() - started:.0f}s")
+    return generation
 
 
 def set_spec(path: str, value) -> dict:
@@ -432,9 +503,13 @@ class Fncli:
         load_dotenv(find_dotenv(".dev.env", usecwd=True))
         self.context = load_context(CONTEXT_FILE)
         # fncli logs in as FN_USERNAME / FN_PASSWORD. The suite acts as Dagster (System), whose routes it calls (a
-        # repository's git token, the pull request writes), and as the first Keycloak user only for revoking (as_admin).
+        # repository's git token, the pull request writes), as the first Keycloak user (NodeAdmin) to switch records
+        # on and off (as_admin), and as revoke_login to revoke (as_revoker).
         self.system_login = self.secret_login("dagster-keycloak-creds", "DAGSTER_KC_USER", "DAGSTER_KC_PASSWORD")
         self.admin_login = self.secret_login("keycloak-first-user", "EMAIL", "PASSWORD")
+        # Revoking needs write, which NodeAdmin does not hold; fn-operator manages the records the operator made.
+        # Open question whether NodeAdmin may revoke: if so, this becomes self.admin_login.
+        self.revoke_login = self.secret_login("operator-keycloak-creds", "OPERATOR_KC_USER", "OPERATOR_KC_PASSWORD")
         os.environ["FN_USERNAME"], os.environ["FN_PASSWORD"] = self.system_login
         self.project = node_config.of_kind(project_resources(), "Project")[0]["metadata"]["name"]
         self.config = ProjectConfig(node=self.context.node, project_name=self.project)
@@ -455,13 +530,21 @@ class Fncli:
         )
 
     @contextmanager
-    def as_admin(self):
-        """fncli logs in as the first Keycloak user (an Administrator) inside the block, for revoking, then as System again"""
-        os.environ["FN_USERNAME"], os.environ["FN_PASSWORD"] = self.admin_login
+    def logged_in(self, login: tuple[str, str]):
+        """fncli logs in as login inside the block, then as System again"""
+        os.environ["FN_USERNAME"], os.environ["FN_PASSWORD"] = login
         try:
             yield
         finally:
             os.environ["FN_USERNAME"], os.environ["FN_PASSWORD"] = self.system_login
+
+    def as_admin(self):
+        """fncli logs in as the first Keycloak user (NodeAdmin) inside the block, to switch records on and off"""
+        return self.logged_in(self.admin_login)
+
+    def as_revoker(self):
+        """fncli logs in as revoke_login inside the block, to revoke and restore"""
+        return self.logged_in(self.revoke_login)
 
     def with_node(self, command, options: dict) -> dict:
         """The command's options, given the context and the dev project if it takes them and they are not given"""
