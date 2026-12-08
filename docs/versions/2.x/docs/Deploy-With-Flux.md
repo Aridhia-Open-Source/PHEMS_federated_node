@@ -4,7 +4,7 @@ A site's node is installed, upgraded, reverted and configured from a git reposit
 
 - The **site repository** holds what the site owns: a `HelmRepository` (where the chart comes from), a `HelmRelease` that pins the chart version, the site's `values.yaml`, and its Secrets, SOPS-encrypted. `site-example/` is the template.
 - **Flux** pulls the site repository and upgrades the node to whatever it pins. Nothing reaches into the cluster.
-- The site repository lives in the node's own **Gitea**, so Flux needs nothing outside the cluster for it. If the site keeps it elsewhere, Gitea mirrors it: [Flux site repository mirror](./Flux-Site-Repository-Mirror).
+- The site repository lives in the node's own **Gitea**, so Flux needs nothing outside the cluster for it.
 - The chart and images come from `ghcr.io/aridhia-open-source`, published by a `v*` tag.
 
 ## Set up a site

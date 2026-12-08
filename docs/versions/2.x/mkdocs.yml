@@ -65,7 +65,6 @@ nav:
       - "Deploy: Core": Deploy-Core.md
       - Deploy with Flux: Deploy-With-Flux.md
       - Flux secrets: Flux-Secrets.md
-      - Flux site repository mirror: Flux-Site-Repository-Mirror.md
       - Deploy on Azure (UNTESTED): Deploy-Azure.md
       - Deploy on AWS (UNTESTED): Deploy-AWS.md
       - Deploy on GCP (UNTESTED): Deploy-GCP.md
