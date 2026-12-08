@@ -135,3 +135,47 @@ def test_nobody_runs_a_task_on_a_revoked_dataset_not_even_the_superuser(client, 
     response = client.post(f"/projects/{enabled_project.id}/tasks", json={}, headers=as_("super_token"))
     assert response.status_code == 409
     assert "execute" in response.json()["error"]
+
+
+# record fixture, its path, a structural field
+GLOBAL_PATCHES = [
+    ("global_dataset", "/global/datasets/{id}", {"name": "renamed"}),
+    ("git_provider", "/global/providers/{id}", {"name": "renamed"}),
+    ("global_results_repo", "/global/repositories/results/{id}", {"secret_label": "other"}),
+    ("global_trigger_repo", "/global/repositories/triggers/{id}", {"secret_label": "other"}),
+]
+
+
+@pytest.mark.parametrize("record,path,structural", GLOBAL_PATCHES, ids=[p[0] for p in GLOBAL_PATCHES])
+def test_operate_switches_a_global_record_on_or_off_but_changes_no_structure(
+    client, request, record, path, structural,
+):
+    path = path.format(id=request.getfixturevalue(record).id)
+    grant(client, path, "operate")
+    assert client.patch(path, json={"enabled": False}, headers=as_("other_token")).status_code == 200
+    assert client.patch(path, json={"enabled": True, **structural}, headers=as_("other_token")).status_code == 409
+    assert client.patch(path, json={"revoked": True}, headers=as_("other_token")).status_code == 409
+
+
+def test_operate_rotates_or_switches_a_secret_but_a_read_grant_does_nothing(client, global_secret, mocker):
+    mocker.patch("app.routers.globals.secrets_api.SecretProvider")
+    path = f"/global/secrets/{global_secret.label}"
+    grant(client, path, "read")
+    assert client.patch(path, json={"enabled": False}, headers=as_("other_token")).status_code == 409
+    grant(client, path, "operate")
+    assert client.patch(path, json={"enabled": False}, headers=as_("other_token")).status_code == 200
+
+
+def test_a_plain_user_cannot_write_a_global_record(client):
+    body = {"name": "p", "type": "gitea", "uri": "https://p.example.com", "api_uri": "https://p.example.com/api/v1"}
+    assert client.post("/global/providers", json=body, headers=as_("user_token")).status_code == 409
+
+
+def test_the_owner_route_is_gone(client, global_dataset):
+    response = client.put(f"/global/datasets/{global_dataset.id}/owner", json={}, headers=as_("admin_token"))
+    assert response.status_code in (404, 405)
+
+
+def test_a_task_body_with_an_unknown_key_is_a_422(client, enabled_project):
+    response = client.post(f"/projects/{enabled_project.id}/tasks", json={"bogus": 1}, headers=as_("admin_token"))
+    assert response.status_code == 422
