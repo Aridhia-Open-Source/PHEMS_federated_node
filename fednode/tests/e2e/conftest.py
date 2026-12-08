@@ -133,6 +133,60 @@ def delete_node(fncli):
         node_config.delete([PROJECT_FILE, DATASET_FILE])
 
 
+SETTING_FILE = CONFIG / "e2e" / "launcher-off.yaml"
+FLUX_SITE_KUSTOMIZATION = ["fn-site", "-n", "flux-system"]  # scripts/flux_site_lib.sh SITE_REPO, FLUX_NS
+OPERATOR_DEPLOYMENT = "nexus-operator"
+
+
+def operator_namespace() -> str:
+    return node_config.of_kind(project_resources(), "Project")[0]["metadata"]["namespace"]
+
+
+def operator_sync_interval() -> float:
+    """The operator's resync interval (OPERATOR_SYNC_INTERVAL_SECONDS), as its deployment has it"""
+    env_path = '{.spec.template.spec.containers[0].env[?(@.name=="OPERATOR_SYNC_INTERVAL_SECONDS")].value}'
+    return float(subprocess.check_output(
+        ["kubectl", "get", "deployment", OPERATOR_DEPLOYMENT, "-n", operator_namespace(), "-o", f"jsonpath={env_path}"], text=True,
+    ))
+
+
+def restart_operator():
+    """The operator restarted: kopf's resume handler applies every resource again (its next apply)"""
+    namespace = operator_namespace()
+    node_config.kubectl("rollout", "restart", f"deployment/{OPERATOR_DEPLOYMENT}", "-n", namespace)
+    node_config.kubectl("rollout", "status", f"deployment/{OPERATOR_DEPLOYMENT}", "-n", namespace, "--timeout=180s")
+
+
+def flux_reconcile_site():
+    """Under Flux: the site repository applied again now, instead of at its next interval"""
+    subprocess.run(["flux", "reconcile", "kustomization", *FLUX_SITE_KUSTOMIZATION, "--with-source"], check=True)
+
+
+def apply_setting(present: bool):
+    """The launcher-off Setting of SETTING_FILE applied and synced, or deleted and gone. Under Flux a merged site PR
+    holds the dev project's node config, with the Setting or without it (Flux prunes it)."""
+    if FLUX:
+        files = [GITEA_FILE, DATASET_FILE, PROJECT_FILE, *([SETTING_FILE] if present else [])]
+        subprocess.run([str(E2E_FLUX), "node-config", *map(str, files)], cwd=REPO_ROOT, check=True)
+    elif present:
+        node_config.apply([SETTING_FILE])
+    else:
+        node_config.delete([SETTING_FILE])
+    if present:
+        node_config.wait_synced(*node_config.file_args([SETTING_FILE]))
+    else:
+        node_config.kubectl("wait", "--for=delete", "--timeout=180s", *node_config.file_args([SETTING_FILE]))
+
+
+def sensor_status(sensor: str) -> str:
+    return DagsterClient(DagsterConfig().dagster_url).get_sensor_state(sensor)["status"]
+
+
+def wait_for_sensor(sensor: str, status: str):
+    """Until Dagster shows the sensor in status (RUNNING or STOPPED): settings_sync applies its setting on its next tick"""
+    wait_for(lambda: sensor_status(sensor) == status, STEP_TIMEOUT, f"sensor {sensor} {status}")
+
+
 def delete_gitea_leftovers(fncli):
     """What kubectl delete leaves: the Gitea repositories, the OAuth apps (named as their NodeSecrets) and the Secrets
     `fncli gitea setup` wrote, so a run starts on fresh ones."""
