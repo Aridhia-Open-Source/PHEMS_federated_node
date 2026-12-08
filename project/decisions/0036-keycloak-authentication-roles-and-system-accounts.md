@@ -45,7 +45,7 @@ Each account holds exactly one node role, a realm role. The roles are fixed in c
 
 - **kc-init creates them on install:** the first admin (in `/roles/admins`) and the superuser (in `/roles/superuser`) as users, and two confidential clients with service accounts: the operator's client (its service account in `/roles/operator`) and Dagster's (in `/roles/system`).
 - **Programs sign in with client credentials.** The operator and Dagster have no user and no password; each gets its token from its client id and secret. The superuser's password and each client's secret are Kubernetes Secrets referenced by name from values.
-- **A program's records are managed through its role group.** Records the operator creates are `owned_by` its service account and give `manage` to `/roles/operator` ([0037](0037-cedar-authorization-grants-and-policies.md)), so a rotated secret or a second operator client still manages them.
+- **A program's records are managed through its role group.** Records the operator creates give `manage` to `/roles/operator` ([0037](0037-cedar-authorization-grants-and-policies.md)), so a rotated secret or a second operator client still manages them.
 
 ### Examples
 

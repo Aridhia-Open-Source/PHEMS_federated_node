@@ -24,7 +24,6 @@ class TriggerRepositoryDTO(DTO):
     # Where polling the provider resumes, see TriggerRepository.get_ingest_cursor
     pr_cursor: str
     created_by: UserRefDTO | None
-    owned_by: UserRefDTO | None
 
     @classmethod
     def from_model(cls, obj: TriggerRepository):
@@ -38,7 +37,6 @@ class TriggerRepositoryDTO(DTO):
             revoked=obj.revoked,
             pr_cursor=obj.get_ingest_cursor(),
             created_by=UserRefDTO.of(obj.created_by),
-            owned_by=UserRefDTO.of(obj.owned_by),
         )
 
 

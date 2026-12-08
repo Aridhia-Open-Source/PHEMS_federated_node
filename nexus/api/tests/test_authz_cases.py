@@ -69,7 +69,7 @@ def test_decision_is_logged(caplog):
     principal, resource, grants, now = _request(CASES_FILE[0], "Dataset")
     is_allowed(principal, Action.WRITE, resource, grants, now)
     is_allowed(Principal(user_id="id-other", role="Users"), Action.EXECUTE, resource, {}, now)
-    assert "allowed dataset.write Dataset 7 user id-caller by *.all.owner" in caplog.messages
+    assert "allowed dataset.write Dataset 7 user id-caller by *.manage.granted" in caplog.messages
     assert "refused dataset.execute Dataset 7 user id-other by none" in caplog.messages
 
 
