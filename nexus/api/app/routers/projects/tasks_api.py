@@ -193,12 +193,6 @@ def cancel_tasks(project_id: int, task_id: int):
     raise NotImplementedException()
 
 
-def _validation_data(spec: TaskSpecRequest, project_id: int) -> dict:
-    return {
-        "name": spec.name, "repository": spec.repository, "project_id": project_id,
-        "docker_image": spec.image, "dataset": spec.dataset,
-    }
-
 
 @router.post('', status_code=HTTPStatus.CREATED, response_model=TaskCreatedDTO)
 def post_tasks(
@@ -223,10 +217,10 @@ def post_tasks(
         # Validate the task spec, and normalise it. The dataset it was validated
         # against, if any, is the one the task runs on.
         spec = TaskSpecRequest.from_api_body(req_body)
-        validated = Task.validate(_validation_data(spec, project_id), caller.user_id)
-        if validated["dataset"]:
-            require(caller, Action.EXECUTE, validated["dataset"])
-        spec.dataset = validated["dataset"].name if validated["dataset"] else None
+        dataset = Task.validate(spec, project_id)
+        if dataset:
+            require(caller, Action.EXECUTE, dataset)
+        spec.dataset = dataset.name if dataset else None
         new_task = NewTaskDTO.from_spec(spec, api_request)
     except VALIDATION_ERRORS as error:
         api_request.set_state(TriggerState.REJECTED.value, str(error.description)[:1024])
@@ -251,13 +245,13 @@ def post_tasks(
     '/validate', response_class=PlainTextResponse,
     dependencies=[Depends(Access(model=Project, action=Action.EXECUTE))],
 )
-def post_tasks_validate(project_id: int, req_body: dict = Body(default_factory=dict), caller: Caller = Depends(get_caller)):
+def post_tasks_validate(project_id: int, req_body: dict = Body(default_factory=dict)):
     """
     POST /projects/<project_id>/tasks/validate endpoint.
         Allows task definition validation without creating the task. Needs `execute` on the project.
     """
     spec = TaskSpecRequest.from_api_body(req_body)
-    Task.validate(_validation_data(spec, project_id), caller.user_id)
+    Task.validate(spec, project_id)
     return "Ok"
 
 
