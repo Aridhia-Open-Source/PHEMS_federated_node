@@ -116,7 +116,8 @@ case "$COMMAND" in
 
     prepare_kind_storage
     kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
-    for namespace in keycloak fn-operator tasks; do
+    # projects: the operator's Role there (site-example operator.watchNamespaces) needs the namespace to exist
+    for namespace in keycloak fn-operator tasks projects; do
       kubectl create namespace "$namespace" --dry-run=client -o yaml | kubectl apply -f -
     done
 
