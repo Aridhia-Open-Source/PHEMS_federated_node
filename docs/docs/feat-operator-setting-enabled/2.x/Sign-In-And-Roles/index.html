@@ -1677,7 +1677,7 @@
 <tr>
 <td><code>Administrator</code></td>
 <td>admins</td>
-<td>Setting up the node: creates global records and projects, and assigns global records to projects</td>
+<td>Setting up the node: reads every project and global record, creates them, changes and deletes the ones it created (it holds manage on them), and assigns global records to projects</td>
 </tr>
 <tr>
 <td><code>Operator</code></td>
@@ -1687,7 +1687,7 @@
 <tr>
 <td><code>NodeAdmin</code></td>
 <td>the people who run the node day to day, the first user included</td>
-<td>Everything an <code>Administrator</code> can, plus reading and operating any project and global record without a grant; cannot change or manage them</td>
+<td>Everything an <code>Administrator</code> can, plus changing, switching, deleting and revoking any project and global record without a grant, and managing every setting</td>
 </tr>
 <tr>
 <td><code>Users</code></td>

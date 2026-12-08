@@ -1734,7 +1734,7 @@
 <h2 id="who-can-grant">Who can grant<a class="headerlink" href="#who-can-grant" title="Permanent link">&para;</a></h2>
 <p>Only a <code>manage</code> holder, or the <code>SuperUser</code>. A user with <code>write</code> cannot give access to others.</p>
 <p>Whoever creates a project or global record gets <code>manage</code> on it. Records the operator creates give <code>manage</code> to the <code>/roles/operator</code> group, so admins can read and assign them but not edit them.</p>
-<p>Creating a global record or a project needs no grant: the <code>Administrator</code> and <code>Operator</code> roles may. Adding a dataset to a project needs <code>write</code> on the project and <code>assign</code> on the dataset; admins hold <code>assign</code> on every global record.</p>
+<p>Creating a global record or a project needs no grant: the <code>Administrator</code>, <code>NodeAdmin</code> and <code>Operator</code> roles may; the creator gets a <code>manage</code> grant on it. Adding a dataset to a project needs <code>write</code> on the project and <code>assign</code> on the dataset; admins hold <code>assign</code> on every global record.</p>
 <h2 id="grant-access">Grant access<a class="headerlink" href="#grant-access" title="Permanent link">&para;</a></h2>
 <p>Each project and global record has the same three routes. Here, for a project:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># List the grants</span>
