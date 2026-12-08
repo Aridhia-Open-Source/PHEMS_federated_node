@@ -8,9 +8,8 @@ spec, a pull request outside the watched directory and a revoked trigger resourc
 or withdraw it: a revoked project, a trigger resource switched off, a GlobalResource (the trigger repository) switched off or
 revoked, and a Secret switched off. In each of them a pull request is merged while something is off, and none of them may get
 a task. Switching it back on skips the gap, so the pull request still gets no task. The rules are in
-../../../docs/architecture/revoke-and-enabled.md. The last group fires concurrent token requests at the trigger repository
-with its cached token cleared: the backend takes no lock, so Gitea must accept several refreshes with one refresh token
-(ADR 0024).
+../../../docs/architecture/revoke-and-enabled.md. The last group fires concurrent token requests at the trigger repository:
+nexus-api keeps one git session per repository and signs in under its lock, so they all get one token Gitea accepts.
 
 The groups where a task runs to the end or a result is delivered (a second project, a lost token and its recovery, a failing
 task, enabling a project with backfill, a results resource switched off before delivery) are in test_failure_paths_long.py, run
@@ -81,7 +80,7 @@ from fednode.tests.e2e.conftest import (
     summary,
     trigger_resource,
 )
-from fednode.cli.k8s import get_k8s_secret, remove_k8s_secret_keys
+from fednode.cli.k8s import get_k8s_secret
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_failure, pytest.mark.usefixtures("final_teardown")]
 
@@ -450,15 +449,7 @@ def test_disabled_secret_missed_pr_not_replayed(fncli, flow):
 
 
 CONCURRENT_REQUESTS = 10
-MAX_ROUNDS = 30  # most rounds have only one request refresh: the others arrive after it has cached its token
 OAUTH_KEYS = ["CLIENT_ID", "CLIENT_SECRET", "REFRESH_TOKEN"]
-
-
-def clear_token_cache(repository) -> str:
-    """Remove the trigger repository's cached read token from its secret, so the next request refreshes. Returns the cache key."""
-    cache_key = f"CACHED_TOKEN_{repository.id}_read"
-    remove_k8s_secret_keys(repository.secret.key, repository.secret.namespace, [cache_key, f"{cache_key}_EXPIRES_AT"])
-    return cache_key
 
 
 def failure_text(error: Exception) -> str:
@@ -473,7 +464,7 @@ def assert_gitea_accepts(fncli, *tokens: str):
 
 
 def test_concurrent_refresh_secret_holds_oauth_credentials(fncli, flow):
-    """Only a secret with Gitea OAuth credentials has a refresh token to race on: with a static TOKEN the group would prove nothing."""
+    """Only a secret with Gitea OAuth credentials has a refresh token: with a static TOKEN the group would prove nothing."""
     flow["refresh_repository"] = fncli.backend_api.find_trigger_repository(fncli.repo_config("trigger").repo_uri)
     secret = flow["refresh_repository"].secret
     for key in OAUTH_KEYS:
@@ -481,14 +472,13 @@ def test_concurrent_refresh_secret_holds_oauth_credentials(fncli, flow):
 
 
 def request_concurrently(fncli, repository) -> list:
-    """Clear the cache, then send CONCURRENT_REQUESTS token requests at once. Every one must succeed."""
+    """Send CONCURRENT_REQUESTS token requests at once. Every one must succeed."""
     barrier = Barrier(CONCURRENT_REQUESTS)
 
     def request_token():
         barrier.wait()
         return fncli.backend_api.get_repository_token("trigger", repository.id)
 
-    clear_token_cache(repository)
     with ThreadPoolExecutor(CONCURRENT_REQUESTS) as pool:
         futures = [pool.submit(request_token) for _ in range(CONCURRENT_REQUESTS)]
     failures = [failure_text(future.exception()) for future in futures if future.exception()]
@@ -497,20 +487,9 @@ def request_concurrently(fncli, repository) -> list:
 
 
 def test_concurrent_refresh_all_requests_succeed(fncli, flow):
-    """Simultaneous token requests with an empty cache all get a token, in rounds until two of one round refreshed at the
-    same time. Fails if Gitea invalidates used refresh tokens: the backend takes no lock, so those refreshes use the same
-    stored refresh token and the second would be refused."""
-    tokens = set()
-    for round_number in range(1, MAX_ROUNDS + 1):
-        answers = request_concurrently(fncli, flow["refresh_repository"])
-        tokens |= {answer.token for answer in answers}
-        # A request that refreshes stamps its own expires_at; one that finds the cache returns the cached one
-        refreshes = len({answer.expires_at for answer in answers})
-        logger.info(f"Round {round_number}: {CONCURRENT_REQUESTS} concurrent requests, {refreshes} of them refreshed")
-        if refreshes > 1:
-            break
-    else:
-        pytest.fail(f"No two requests refreshed at the same time in {MAX_ROUNDS} rounds, so nothing raced")
+    """Simultaneous token requests all get the same token: the repository's session signs in once, under its lock."""
+    tokens = {answer.token for answer in request_concurrently(fncli, flow["refresh_repository"])}
+    assert len(tokens) == 1, f"{len(tokens)} different tokens from {CONCURRENT_REQUESTS} concurrent requests"
     flow["refresh_tokens"] = tokens
 
 
@@ -518,19 +497,9 @@ def test_concurrent_refresh_gitea_accepts_every_token(fncli, flow):
     assert_gitea_accepts(fncli, *flow["refresh_tokens"])
 
 
-def test_concurrent_refresh_stored_refresh_token_survived(fncli, flow):
-    """With the cache cleared again, one more request gets a token Gitea accepts: the refresh token the race left in the
-    secret still works. Fails if Gitea invalidates used refresh tokens."""
-    repository = flow["refresh_repository"]
-    flow["refresh_cache_key"] = clear_token_cache(repository)
-    # The pooled connections have idled for seconds, and nexus-api closes idle ones after 5 s: a POST on one that is closing fails
-    fncli.backend_api.session.close()
-    assert_gitea_accepts(fncli, fncli.backend_api.get_repository_token("trigger", repository.id).token)
-
-
 def test_concurrent_refresh_secret_still_holds_valid_credentials(fncli, flow):
     """The secret keeps its OAuth credentials and caches a token Gitea accepts."""
     secret = flow["refresh_repository"].secret
     for key in OAUTH_KEYS:
         assert get_k8s_secret(secret.key, secret.namespace, key)
-    assert_gitea_accepts(fncli, get_k8s_secret(secret.key, secret.namespace, flow["refresh_cache_key"]))
+    assert_gitea_accepts(fncli, get_k8s_secret(secret.key, secret.namespace, f"CACHED_TOKEN_{flow['refresh_repository'].id}_read"))
