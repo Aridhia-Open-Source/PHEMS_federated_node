@@ -176,11 +176,11 @@ cases:
     allow: [read]
     deny: [write, execute, assign, operate, manage]
     by: {read: ["*.read.all"], write: []}
-  - name: Dagster writes the sensor settings, not the other groups
+  - name: Dagster reads the sensor settings and changes none
     role: Dagster
     groups: [/roles/dagster]
     resource: Setting
     setting: sensor
-    allow: [read, write]
-    deny: [execute, assign, operate, manage]
-    by: {read: ["*.read.all"], write: ["setting.write.sensor"]}
+    allow: [read]
+    deny: [write, execute, assign, operate, manage]
+    by: {read: ["*.read.all"], write: []}

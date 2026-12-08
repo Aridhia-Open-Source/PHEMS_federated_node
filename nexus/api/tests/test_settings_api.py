@@ -165,11 +165,9 @@ def test_post_in_no_group_is_a_404(client, operator_headers):
     assert client.post(URL, headers=operator_headers, json={"name": "nogroup.x", "value": {}}).status_code == 404
 
 
-def test_dagster_registers_sensor_settings_and_nothing_else(client, token_claims, operator_headers):
+def test_dagster_creates_no_settings(client, token_claims, operator_headers):
     token_claims["dagster_token"] = claims_for("id-dagster", "dagster", "Dagster")
     headers = {"Authorization": "Bearer dagster_token", "Content-Type": "application/json"}
-    assert client.post(URL, headers=headers, json={"name": "sensor.x", "value": {}, "enabled": True}).status_code == 201
     assert client.get(f"{URL}?group=sensor", headers=headers).status_code == 200
+    assert client.post(URL, headers=headers, json={"name": "sensor.x", "value": {}, "enabled": True}).status_code == 409
     assert client.post(URL, headers=headers, json={"name": "results.x", "value": {}}).status_code == 409
-    assert client.post(URL, headers=headers, json={"name": "sensor.x", "value": {}}).status_code == 409
-    assert put(client, headers, "sensor.x", {}, enabled=False).status_code == 409

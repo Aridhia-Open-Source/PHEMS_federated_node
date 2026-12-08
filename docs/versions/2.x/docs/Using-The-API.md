@@ -128,7 +128,7 @@ Read a run's logs in the Dagster UI ([Operations](./Operations#reading-a-run)).
 
 ## Sensors
 
-The node setting `sensor.<name>` (value `{}`) belongs to a Dagster sensor, and its `enabled` flag turns the sensor on or off. Dagster creates the setting of each sensor with none, enabled as the chart says; the interval is a chart value, not a setting. A setting belongs to a setting group, its name before the first dot; an `operate` grant on the group lets a caller switch a setting or change its value, `write` adds or removes settings, `manage` grants. A disabled setting (`enabled: false`) counts as unset for whoever reads it, except a sensor: a disabled sensor setting stops the sensor. Dagster's `settings_sync` sensor applies the settings on its next tick. As an admin:
+The node setting `sensor.<name>` (value `{}`) belongs to a Dagster sensor, and its `enabled` flag turns the sensor on or off. A sensor with no setting runs as the chart says (on by default); Dagster only reads the settings. The interval is a chart value, not a setting. A setting belongs to a setting group, its name before the first dot; an `operate` grant on the group lets a caller switch a setting or change its value, `write` adds or removes settings, `manage` grants. A disabled setting (`enabled: false`) counts as unset for whoever reads it, except a sensor: a disabled sensor setting stops the sensor. Dagster's `settings_sync` sensor applies the settings on its next tick. As an admin:
 
 ```sh
 # Stop one

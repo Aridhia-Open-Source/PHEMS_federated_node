@@ -76,7 +76,9 @@ fnDagster:
   tag: *devTag
   createDB: true
   sensors:
-    minIntervalSeconds: 5
+    defaults:
+      enabled: true
+      minIntervalSeconds: 5
     retryIntervalSeconds: 10
 
 dagster:

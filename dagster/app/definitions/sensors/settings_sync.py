@@ -1,8 +1,8 @@
 """
-Switches the other sensors through the node settings: nexus-api stores a row sensor.<name> (value {}) per sensor, and
-its "enabled" flag is the switch. On every tick this sensor creates the row of each sensor of the code location that
-has none, enabled as the chart's fnDagster.sensors says, then gives each sensor the Dagster status its row asks for
-(enabled is RUNNING, disabled is STOPPED). The intervals are not settings: they come from the chart at load
+Switches the other sensors through the node settings: nexus-api stores a row sensor.<name> (value {}) only when
+the operator or a node admin overrides a sensor, and its "enabled" flag is the switch. On every tick this sensor gives
+each sensor of the code location the Dagster status its row asks for (enabled is RUNNING, disabled is STOPPED); a
+sensor with no row gets the chart's fnDagster.sensors default. Dagster only reads settings, it never writes them. The intervals are not settings: they come from the chart at load
 (settings.sensors.sensor(name)). It is always on and never changes itself.
 """
 from typing import cast
@@ -22,7 +22,7 @@ SENSOR_GROUP = "sensor"
 
 
 class SettingsSyncSensor(BaseSensor):
-    """Registers a setting row for each sensor of this code location, and sets each to the status its row asks for."""
+    """Sets each sensor of this code location to the status its setting row asks for, or the chart default."""
 
     def __init__(self, context: SensorEvaluationContext, backend_api: BackendAPI, dagster_api: DagsterClient):
         super().__init__(context)
@@ -36,28 +36,16 @@ class SettingsSyncSensor(BaseSensor):
             if sensor["selector"]["repositoryLocationName"] == LOCATION and sensor["name"] != SETTINGS_SYNC
         ]
 
-    def register_missing(self, sensors: list[dict], rows: dict[str, dict]) -> list[str]:
-        """
-        Creates the row of each sensor that has none, enabled as the chart says, and adds it to rows. A row created
-        since the list was read (409) is left alone, and gets its status on the next tick. Returns the names it created.
-        """
-        registered = []
-        for sensor in sensors:
-            name = sensor_setting(sensor["name"])
-            if name in rows:
-                continue
-            enabled = settings.sensors.sensor(sensor["name"]).enabled
-            if self.backend_api.create_setting(name, {}, enabled):
-                self.log.info(f"Registered setting {name}, enabled {enabled}")
-                registered.append(sensor["name"])
-                rows[name] = {"enabled": enabled}
-        return registered
-
     def apply_status(self, sensors: list[dict], rows: dict[str, dict]) -> dict[str, list[str]]:
-        """Starts or stops each sensor whose status differs from its row's enabled; returns the names by status."""
+        """
+        Starts or stops each sensor whose status differs from its row's enabled, or from the chart's default when it
+        has no row; returns the names by status.
+        """
         changed = {RUNNING: [], STOPPED: []}
-        for sensor in (s for s in sensors if sensor_setting(s["name"]) in rows):
-            status = RUNNING if rows[sensor_setting(sensor["name"])]["enabled"] else STOPPED
+        for sensor in sensors:
+            row = rows.get(sensor_setting(sensor["name"]))
+            enabled = row["enabled"] if row else settings.sensors.sensor(sensor["name"]).enabled
+            status = RUNNING if enabled else STOPPED
             if sensor["status"] != status:
                 self.dagster_api.set_sensor_status(sensor, status)
                 self.log.info(f"Set sensor {sensor['name']} to {status}")
@@ -65,13 +53,11 @@ class SettingsSyncSensor(BaseSensor):
         return changed
 
     def __call__(self):
-        """Registers the missing rows, starts or stops each sensor to match its row, and yields a SkipReason."""
+        """Starts or stops each sensor to match its row (or the chart default), and yields a SkipReason."""
         sensors = self.code_location_sensors()
         rows = {row["name"]: row for row in self.backend_api.list_settings(group=SENSOR_GROUP)}
-        registered = self.register_missing(sensors, rows)
         changed = self.apply_status(sensors, rows)
         yield dg.SkipReason(
-            f"Registered: {', '.join(registered) or 'none'}. "
             f"Started: {', '.join(changed[RUNNING]) or 'none'}. Stopped: {', '.join(changed[STOPPED]) or 'none'}."
         )
 
@@ -83,7 +69,7 @@ class SettingsSyncSensor(BaseSensor):
     required_resource_keys={"backend_api", "dagster_api"},
 )
 def settings_sync(context: SensorEvaluationContext):
-    """Every tick, register the missing sensor.<name> settings and start or stop each sensor to match its row."""
+    """Every tick, start or stop each sensor to match its sensor.<name> setting, or the chart default."""
     sensor = SettingsSyncSensor(
         context=context,
         backend_api=cast(BackendAPI, context.resources.backend_api),

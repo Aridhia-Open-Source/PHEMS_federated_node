@@ -5,5 +5,5 @@
 SuperUser: ["*.all.superuser"]
 Administrator: [global.write.all, setting.read.all, global.read.all, global.assign.all]
 Service: [global.write.all, setting.write.all]
-Dagster: ["*.read.all", setting.write.sensor]
+Dagster: ["*.read.all"]
 Users: []  # grants only
