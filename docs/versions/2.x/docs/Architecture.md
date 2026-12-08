@@ -32,6 +32,25 @@ Task pods get their own namespace on purpose: it holds nothing but task pods, so
 
 ## How a task runs
 
+A task is one run of an analysis image against a dataset, started by a merged pull request. Dagster carries the work out and nexus-api decides what is allowed, so a task's status can only move forward and a late or mistaken report cannot undo a final one.
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING
+    PENDING --> QUEUED
+    PENDING --> RUNNING
+    QUEUED --> RUNNING
+    RUNNING --> SUCCESS
+    RUNNING --> FAILED
+    RUNNING --> CANCELED
+    FAILED --> PENDING: retry
+    CANCELED --> PENDING: retry
+```
+
+A task can also go from `PENDING` or `QUEUED` straight to a finished status (`SUCCESS`, `FAILED` or `CANCELED`), which the diagram leaves out.
+
+### The six steps
+
 1. **Ingest.** A Dagster sensor polls each trigger repository for merged pull requests. nexus-api stores each pull request once, however many projects watch the repository.
 2. **Evaluate.** For each project that watches that repository and branch, a pull request that **adds one `.json` file** under the project's watch directory becomes a task. A pull request that adds no such file is ignored. One that adds several, or whose spec is not valid, is marked `REJECTED` with the reason.
 3. **Launch.** Another sensor picks up each pending task. nexus-api checks that everything the task needs is still allowed, then Dagster starts the pod with the dataset's credentials.
@@ -39,9 +58,24 @@ Task pods get their own namespace on purpose: it holds nothing but task pods, so
 5. **Deliver.** When the run succeeds, Dagster zips the output, pushes it with a copy of the spec and a `run.json` to a branch of the results repository, and opens a pull request.
 6. **Review.** Someone at the institution reads the pull request. Merging it records the result as merged.
 
+### Starting the sensors
+
 Every Dagster sensor starts **stopped**, and nothing runs until an admin starts them ([Operations](./Operations#start-the-sensors)). A failed task delivers nothing.
 
-The detailed flow chart is in the repo: [flows.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/docs/architecture/flows.md). The decision records are indexed in the repo's [docs/README.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/docs/README.md).
+### Refused moves
+
+The moves each status may make are a table in nexus-api, next to the status itself. Writing the status a task already has is always accepted. Any other move that is not in the table is refused with a 409, the HTTP status for a request that is valid but conflicts with the current state. `SUCCESS`, `FAILED` and `CANCELED` have no moves. The only way out is a retry, which needs `FAILED` or `CANCELED`, sets the task back to `PENDING` and counts a new attempt. Dagster does not keep a copy of the table: it sends the move, and the run-status sensors treat a 409 as "already moved on" and skip.
+
+### Example: a refused move
+
+A run-status sensor has recorded a task as `FAILED`. A second report arrives late, saying the same run is `RUNNING`. nexus-api looks up `FAILED` in the task table, finds no moves, and answers 409. The sensor takes that as "already moved on" and skips it. The task stays `FAILED` until someone retries it, which starts a new attempt from `PENDING`.
+
+### Read more
+
+- [ADR 0005, state transition tables](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0005-state-transition-tables.md): the decision, the tables and the alternatives considered.
+- [flows.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/docs/architecture/flows.md): the detailed flow chart of a task, sensor by sensor.
+- [nexus-api state rules](./code-docs/nexus-api-state-rules): the generated Code docs of the functions that check a move.
+- [Task launcher sensor](./code-docs/dagster-task-launcher): the generated Code docs of the step that launches the pending tasks.
 
 
 ## Global resources and projects
