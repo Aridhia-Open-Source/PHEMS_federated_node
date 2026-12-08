@@ -52,7 +52,7 @@ A `grants` table in nexus-api says which users and groups may read, assign, exec
 | Relation | Allows |
 |---|---|
 | `manage` | everything (read, assign, execute, write, delete), plus adding and removing the record's grants, `manage` included |
-| `write` | change or delete it; turn it on or off; read it |
+| `write` | change it (not delete); turn it on or off; read it |
 | `operate` | turn a project and its parts (dataset assignments, trigger and results repositories) on or off, and backfill; read it. Not secrets, repository settings or assignments |
 | `execute` | run tasks with it; read it |
 | `assign` | add it to a project (a project assignment) without changing it; read it |
@@ -94,7 +94,7 @@ Normal users get at most `read`, `execute` and `operate` on a project; `write` a
   # nexus/api/authz/roles.yaml: node role (0036) -> permissions
   SuperUser:     ["*.all.superuser"]
   Administrator: [global.write.all, setting.read.all, global.read.all, project.read.all, global.assign.all, global.enrol.all]
-  Operator:      [global.write.all, setting.write.all]
+  Operator:      [global.write.all, setting.manage.all, project.manage.all, global.manage.all]
   NodeAdmin:     [global.write.all, setting.manage.all, global.read.all, global.assign.all, project.read.all, global.enrol.all, project.manage.all, global.manage.all]
   System:        ["*.read.all", global.system.node]
   Users:         []          # grants only
