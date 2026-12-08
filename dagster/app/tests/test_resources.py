@@ -1,6 +1,7 @@
 import dagster as dg
 import pytest
 
+from fednode.clients.dagster.client import DagsterClient
 from fednode.clients.nexus.client import BackendAPI
 from fednode.http import BackendSession
 from app.settings.groups import NexusSettings
@@ -8,6 +9,7 @@ from app.definitions.resources import (
     RESOURCES,
     backend_api,
     backend_config,
+    dagster_api,
     git_apis,
     shared_git_apis,
 )
@@ -27,6 +29,7 @@ def backend_env(monkeypatch):
     monkeypatch.setenv("SERVICES_NEXUS_URI", "http://nexus-api.fn.svc:5000")
     monkeypatch.setenv("SERVICES_NEXUS_USER", "dagster")
     monkeypatch.setenv("SERVICES_NEXUS_PASSWORD_FILE", "/etc/secrets/dagster/DAGSTER_KC_PASSWORD")
+    monkeypatch.setenv("SERVICES_DAGSTER_URI", "http://fn-dagster-webserver.fn.svc:80")
 
 
 class TestConfigResources:
@@ -78,6 +81,12 @@ class TestApiResources:
         assert backend_api(context).session is not git_apis().backend_api.session
 
 
+    def test_dagster_api_is_the_webserver_graphql_client(self, backend_env):
+        api = dagster_api()
+
+        assert isinstance(api, DagsterClient)
+        assert api.base_url == "http://fn-dagster-webserver.fn.svc:80"
+
 class TestRegistry:
     def test_every_resource_is_exported(self):
-        assert set(RESOURCES) == {"backend_config", "backend_api", "git_apis"}
+        assert set(RESOURCES) == {"backend_config", "backend_api", "git_apis", "dagster_api"}

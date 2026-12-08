@@ -54,8 +54,21 @@ class NexusSettings(shared.NexusSettings):
         return value
 
 
+class DagsterSettings(shared.DagsterSettings):
+    """The webserver's GraphQL API, which the settings_sync sensor starts and stops the sensors through."""
+    uri: str
+
+    @field_validator("uri")
+    @classmethod
+    def not_empty(cls, value: str) -> str:
+        if not value:
+            raise ValueError("required")
+        return value
+
+
 class ServicesSettings(shared.EnvSettings):
     nexus: NexusSettings = Field(default_factory=NexusSettings)
+    dagster: DagsterSettings = Field(default_factory=DagsterSettings)
 
 
 class ArtifactsSettings(shared.EnvSettings):

@@ -60,6 +60,7 @@ KINDS = {
     "repositories": (sync.sync_repository, sync.delete_repository),
     "datasets": (sync.sync_dataset, sync.delete_dataset),
     "projects": (sync.sync_project, sync.delete_project),
+    "settings": (sync.sync_setting, sync.delete_setting),
 }
 
 

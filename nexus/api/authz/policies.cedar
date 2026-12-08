@@ -46,6 +46,15 @@ when {
 @id("global.write.all")
 permit (principal in Permission::"global.write.all", action == Action::"global.write", resource == Global::"0");
 
+// Node settings are checked on their group (Setting); the levels are read, operate (on or off, values) and write
+// (add or remove settings), each including the one before. Administrators read them, the operator writes them.
+@id("setting.read.all")
+permit (principal in Permission::"setting.read.all", action in Action::"read", resource is Setting);
+@id("setting.write.all")
+permit (principal in Permission::"setting.write.all", action in [Action::"read", Action::"operate", Action::"write"], resource is Setting);
+@id("setting.manage.all")
+permit (principal in Permission::"setting.manage.all", action, resource is Setting);
+
 // Admins may read and assign any global record.
 @id("global.read.all")
 permit (principal in Permission::"global.read.all", action in Action::"read", resource in Global::"0");

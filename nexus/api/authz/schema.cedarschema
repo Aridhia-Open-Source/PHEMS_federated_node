@@ -20,6 +20,8 @@ entity GitProvider in [Global];
 entity Secret in [Global];
 entity TriggerRepository in [Global];
 entity ResultsRepository in [Global];
+// A group of node settings (sensor, results, tasks, or a custom one); a setting is checked on its group.
+entity Setting in [Global];
 
 // The caller's unexpired grants on the record, as the latest expiry per relation in epoch seconds.
 // A grant with no expiry is a far-future value. A relation the caller does not hold is left out.
@@ -43,44 +45,44 @@ type Context = {
 action read, write, execute, assign, operate, manage;
 
 // read
-action "global.read", "project.read", "dataset.read", "git_provider.read", "secret.read", "trigger_repository.read", "results_repository.read"
+action "global.read", "project.read", "dataset.read", "git_provider.read", "secret.read", "trigger_repository.read", "results_repository.read", "setting.read"
   in [read] appliesTo {
   principal: [User],
-  resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository],
+  resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository, Setting],
   context: Context,
 };
 // write
-action "global.write", "project.write", "dataset.write", "git_provider.write", "secret.write", "trigger_repository.write", "results_repository.write"
+action "global.write", "project.write", "dataset.write", "git_provider.write", "secret.write", "trigger_repository.write", "results_repository.write", "setting.write"
   in [write] appliesTo {
   principal: [User],
-  resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository],
+  resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository, Setting],
   context: Context,
 };
 // execute
-action "global.execute", "project.execute", "dataset.execute", "git_provider.execute", "secret.execute", "trigger_repository.execute", "results_repository.execute"
+action "global.execute", "project.execute", "dataset.execute", "git_provider.execute", "secret.execute", "trigger_repository.execute", "results_repository.execute", "setting.execute"
   in [execute] appliesTo {
   principal: [User],
-  resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository],
+  resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository, Setting],
   context: Context,
 };
 // assign
-action "global.assign", "project.assign", "dataset.assign", "git_provider.assign", "secret.assign", "trigger_repository.assign", "results_repository.assign"
+action "global.assign", "project.assign", "dataset.assign", "git_provider.assign", "secret.assign", "trigger_repository.assign", "results_repository.assign", "setting.assign"
   in [assign] appliesTo {
   principal: [User],
-  resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository],
+  resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository, Setting],
   context: Context,
 };
 // operate
-action "global.operate", "project.operate", "dataset.operate", "git_provider.operate", "secret.operate", "trigger_repository.operate", "results_repository.operate"
+action "global.operate", "project.operate", "dataset.operate", "git_provider.operate", "secret.operate", "trigger_repository.operate", "results_repository.operate", "setting.operate"
   in [operate] appliesTo {
   principal: [User],
-  resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository],
+  resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository, Setting],
   context: Context,
 };
 // manage
-action "global.manage", "project.manage", "dataset.manage", "git_provider.manage", "secret.manage", "trigger_repository.manage", "results_repository.manage"
+action "global.manage", "project.manage", "dataset.manage", "git_provider.manage", "secret.manage", "trigger_repository.manage", "results_repository.manage", "setting.manage"
   in [manage] appliesTo {
   principal: [User],
-  resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository],
+  resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository, Setting],
   context: Context,
 };

@@ -1,14 +1,17 @@
 """
-Commands to turn the Dagster sensors on and off, and to see what they are doing. Needs the
-Dagster webserver port-forwarded.
+Commands to turn the Dagster sensors on and off, and to see what they are doing. Turning one on or off sets the "enabled"
+flag of the node setting sensor.<name> through nexus-api, keeping its value; Dagster's settings_sync sensor applies it
+on its next tick, which the command waits for. Needs the Dagster webserver port-forwarded.
 """
 
 import logging
+import time
 
 import click
 
 from fednode.cli.cmds.common import DagsterConfig
-from fednode.clients.dagster.client import DagsterClient
+from fednode.cli.cmds.target import context_option, open_target
+from fednode.clients.dagster.client import DagsterClient, sensor_setting
 
 logger = logging.getLogger("sensor")
 
@@ -28,7 +31,7 @@ DELIVERY_SENSOR = "task_results_delivery_sensor"
 RESULTS_PR_SYNC_SENSOR = "results_pull_request_sync_sensor"
 # Relaunches the deliveries that failed.
 DELIVERY_RETRY_SENSOR = "results_delivery_retry_sensor"
-# Start order does not matter; stopping goes the other way round.
+# Start order does not matter; stopping writes the settings the other way round.
 ALL_SENSORS = [
     *RUN_STATUS_SENSORS,
     RECONCILE_SENSOR,
@@ -70,22 +73,48 @@ def selected_sensors(group: str | None, name: str | None) -> list[str]:
     return [name] if name else SENSORS[group]
 
 
+# settings_sync applies a setting on its next tick: the sensor interval (SENSORS_MIN_INTERVAL_SECONDS, 30 s by default)
+WAIT_SECONDS = 120
+POLL_SECONDS = 2
+
+
+def switch_sensors(backend_api, sensors: list[str], enabled: bool):
+    """Set the "enabled" flag of each sensor's setting, then wait until Dagster shows them all in the status asked for."""
+    values = {row["name"]: row["value"] for row in backend_api.list_settings()}
+    for sensor in sensors:
+        name = sensor_setting(sensor)
+        backend_api.put_setting(name, values.get(name, {}), enabled=enabled)
+    status = "RUNNING" if enabled else "STOPPED"
+    dagster_api = DagsterClient(DagsterConfig().dagster_url)
+    deadline = time.monotonic() + WAIT_SECONDS
+    waiting = list(sensors)
+    while True:
+        waiting = [sensor for sensor in waiting if dagster_api.get_sensor_state(sensor)["status"] != status]
+        if not waiting:
+            break
+        if time.monotonic() > deadline:
+            raise click.ClickException(
+                f"Not {status} after {WAIT_SECONDS}s: {', '.join(waiting)}. Is the settings_sync sensor running?"
+            )
+        time.sleep(POLL_SECONDS)
+    for sensor in sensors:
+        logger.info(f"Sensor {sensor} {status}")
+
+
 @click.command("start-sensor")
 @sensor_options
-def start_sensor_command(group, name):
+@context_option
+def start_sensor_command(group, name, context):
     """Start a group of Dagster sensors, or one by name (no-op if running)."""
-    api = DagsterClient(DagsterConfig().dagster_url)
-    for sensor in selected_sensors(group, name):
-        logger.info(f"Started sensor {sensor} ({api.start_sensor(sensor)})")
+    switch_sensors(open_target(context), selected_sensors(group, name), True)
 
 
 @click.command("stop-sensor")
 @sensor_options
-def stop_sensor_command(group, name):
-    """Stop a group of Dagster sensors, or one by name (no-op if stopped). A group stops in reverse order."""
-    api = DagsterClient(DagsterConfig().dagster_url)
-    for sensor in reversed(selected_sensors(group, name)):
-        logger.info(f"Stopped sensor {sensor} ({api.stop_sensor(sensor)})")
+@context_option
+def stop_sensor_command(group, name, context):
+    """Stop a group of Dagster sensors, or one by name (no-op if stopped)."""
+    switch_sensors(open_target(context), list(reversed(selected_sensors(group, name))), False)
 
 
 @click.command("sensor-status")

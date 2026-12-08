@@ -9,7 +9,7 @@ Keep every unfinished task at the status of its Dagster run, whatever the run-st
 ## 2. When it runs
 
 - Interval sensor, at most once per `DAGSTER_SENSORS_MIN_INTERVAL_SECONDS` (default 30 s).
-- Starts `STOPPED` (`DAGSTER_SENSORS_INITIAL_STATUS`).
+- On unless the node setting `sensor.<name>` is disabled (`enabled: false`) ([settings-sync](settings-sync.md)).
 - It launches nothing: it has no job and ends every tick with a skip reason that counts the tasks it patched.
 
 ## 3. What it reads

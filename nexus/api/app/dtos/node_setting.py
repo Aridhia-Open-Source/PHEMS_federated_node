@@ -1,0 +1,22 @@
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict
+
+from app.dtos.base import DTO, WireDatetime
+from app.dtos.user import UserRefDTO
+
+
+class NodeSettingDTO(DTO):
+    name: str
+    value: Any
+    enabled: bool
+    updated_by: UserRefDTO | None
+    updated_at: WireDatetime
+
+
+class NodeSettingRequest(BaseModel):
+    """A setting's new value (any JSON value) and, if sent, whether it is enabled."""
+    model_config = ConfigDict(extra="forbid")
+
+    value: Any
+    enabled: bool | None = None

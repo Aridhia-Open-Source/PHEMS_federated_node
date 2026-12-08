@@ -46,6 +46,8 @@ def record_path(plural: str, name: str, spec: Mapping, nexus_id: int | None) -> 
     """The record's own path in nexus-api, under which its /grants routes are"""
     if plural == "nodesecrets":
         return f"/global/secrets/{name}"
+    if plural == "settings":
+        return f"/global/settings/{spec['name']}"
     if plural == "repositories":
         return f"/global/repositories/{'triggers' if spec['type'] == 'trigger' else 'results'}/{nexus_id}"
     return {
@@ -384,3 +386,21 @@ def delete_project(api: BackendAPI, name: str, spec: Mapping):
     current = api.find_project(name)
     if current:
         api.delete_project(current.id)
+
+
+# Setting
+
+def sync_setting(api: BackendAPI, name: str, spec: Mapping) -> Synced:
+    """
+    Found by its setting name (spec.name). Written when missing or when its value differs.
+    """
+    current = api.get_setting(spec["name"])
+    if current is not None and current["value"] == spec["value"]:
+        return Synced(None, False)
+    api.put_setting(spec["name"], spec["value"])
+    return Synced(None, True)
+
+
+def delete_setting(api: BackendAPI, name: str, spec: Mapping):
+    if api.get_setting(spec["name"]) is not None:
+        api.delete_setting(spec["name"])

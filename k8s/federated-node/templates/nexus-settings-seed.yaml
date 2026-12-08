@@ -1,0 +1,17 @@
+{{- /* The node settings nexus-api seeds after its migrations (db-migrations in nexus-api-deployment.yaml): each
+       missing one is inserted, none is overwritten. A sensor's entry (sensor.<name>) with no interval_seconds takes
+       fnDagster.sensors.minIntervalSeconds. */}}
+{{- $seed := dict }}
+{{- range $name, $value := ((.Values.settings).seed | default dict) }}
+{{- if and (hasPrefix "sensor." $name) (kindIs "map" $value) }}
+{{- $value = merge (deepCopy $value) (dict "interval_seconds" (int $.Values.fnDagster.sensors.minIntervalSeconds)) }}
+{{- end }}
+{{- $_ := set $seed $name $value }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nexus-settings-seed
+  namespace: {{ .Release.Namespace }}
+data:
+  settings.json: {{ $seed | toJson | quote }}

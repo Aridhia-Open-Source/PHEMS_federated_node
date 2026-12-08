@@ -206,7 +206,7 @@ With the Dagster UI (it has no login, so reach it by port-forward and never publ
 kubectl port-forward -n federated-node svc/federatednode-dagster-webserver 3000:80
 ```
 
-Open http://localhost:3000, go to **Automation**, and turn on all twelve sensors. With `fncli`: `fncli start-sensor --group all` (see below).
+Open http://localhost:3000 and go to **Automation** to see them. The node settings switch them: every sensor runs unless `sensor.<name>` is false, which `fncli stop-sensor` writes and `fncli start-sensor --group all` undoes (see below). A sensor switched in the UI is switched back by the `settings_sync` sensor.
 
 The sensors, by group (`fncli` uses the group names):
 
@@ -320,7 +320,7 @@ These act on the project named by `--project NAME`, or the context's `defaults.p
 | Command | What it does |
 |---|---|
 | `sensor-status` | Every sensor's status and last three ticks (success, skip reason or error) |
-| `start-sensor` / `stop-sensor` (`--group G` or `--name N`) | Starts or stops sensors; a group stops in reverse order |
+| `start-sensor` / `stop-sensor` (`--group G` or `--name N`) | Writes the node settings that start or stop sensors and waits for Dagster to apply them (one sensor interval); a group stops in reverse order |
 | `project-show` | JSON of the project's resources, pull requests, tasks and results |
 | `project-set --enabled/--revoked true\|false [--backfill]` | Enables, disables, revokes or restores a project (`--revoked` is admin only) |
 | `resource-set KIND --enabled/--revoked ...` | The flags on a project resource (a project's use of a global resource). `KIND` is `trigger`, `results`, `dataset` or `secret` |

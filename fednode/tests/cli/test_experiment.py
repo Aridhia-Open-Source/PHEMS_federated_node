@@ -384,7 +384,8 @@ def test_run_starts_the_sensors_then_triggers_the_project_with_the_trigger_file_
 
     (sensors, _, _), (pr, options, _) = steps
     assert (sensors, pr) == ("start-sensor", "trigger-pr")
-    assert steps[0][1] == {"group": "all", "name": None}
+    assert {key: steps[0][1][key] for key in ("group", "name")} == {"group": "all", "name": None}
+    assert steps[0][1]["context"].node.url == "http://localhost:5000"
     assert options == {
         "project": "exp", "merge": True, "watch": True, "timeout": 60,
         "trigger": {"spec": {"image": "localhost:5001/x-fn:latest", "env": {"BASE": "1", "X_DEV": "1"}}},
