@@ -145,10 +145,10 @@ tests:
           - to:
               - namespaceSelector:
                   matchLabels:
-                    kubernetes.io/metadata.name: experiments
+                    kubernetes.io/metadata.name: projects
                 podSelector:
                   matchLabels:
-                    app: experiments-postgres
+                    app: projects-postgres
             ports:
               - protocol: TCP
                 port: 5432
@@ -168,7 +168,7 @@ tests:
       - equal:
           path: spec.egress[2].to[0].podSelector.matchLabels
           value:
-            app: experiments-postgres
+            app: projects-postgres
       - equal:
           path: spec.egress[2].ports[0].port
           value: 5432

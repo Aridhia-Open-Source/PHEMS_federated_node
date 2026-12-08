@@ -104,7 +104,7 @@ curl -X PATCH "$FN_URL/global/secrets/<label>" -H "Authorization: Bearer $TOKEN"
 Enable any disabled secret **before** upgrading: until its row is written again, a secret from before
 this change cannot be enabled, rotated or deleted, and its health check errors. Re-write them after.
 
-On a dev cluster, run `fncli experiment setup` (or tear down and deploy) instead. Then delete the old
+On a dev cluster, run `fncli project setup` (or tear down and deploy) instead. Then delete the old
 copy: `kubectl delete secret fn-secret-<label> -n <release namespace>`.
 
 ### Operator namespace

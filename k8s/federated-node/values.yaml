@@ -201,10 +201,10 @@ taskNetworkPolicy:
   #   - to:
   #       - namespaceSelector:
   #           matchLabels:
-  #             kubernetes.io/metadata.name: experiments
+  #             kubernetes.io/metadata.name: projects
   #         podSelector:
   #           matchLabels:
-  #             app: experiments-postgres
+  #             app: projects-postgres
   #     ports:
   #       - protocol: TCP
   #         port: 5432
@@ -488,6 +488,10 @@ dagster:
   # instance config in a different directory to the user-code server.
   global:
     dagsterHome: /opt/dagster/home
+    # Fixed resource names (dagster-webserver, dagster-daemon, ServiceAccount dagster), whatever the release is
+    # called. dagsterWebserverUri and the scripts rely on it. The subchart reads global.fullnameOverride, not
+    # its top-level fullnameOverride.
+    fullnameOverride: dagster
 
   # The single source of truth for Dagster's database: the subchart reads these keys
   # itself, and this chart reads them back.
@@ -580,7 +584,7 @@ operator:
   enabled: false
   image: ghcr.io/aridhia-open-source/nexus_operator
   tag:
-  # Namespaces watched besides its own (global.namespaces.operator; dev adds experiments). The operator
+  # Namespaces watched besides its own (global.namespaces.operator; dev adds projects). The operator
   # reads a NodeSecret's source Secret only in the NodeSecret's own namespace. Never list the release namespace.
   watchNamespaces: []
   # The Kubernetes Secrets NodeSecrets may read (made by SOPS, External Secrets or by hand). Empty: any Secret

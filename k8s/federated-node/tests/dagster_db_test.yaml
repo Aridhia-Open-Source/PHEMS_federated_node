@@ -285,12 +285,12 @@ tests:
     asserts:
       - failedTemplate: {}
 
-  - it: derives the Dagster webserver address from the release name and namespace
+  - it: derives the Dagster webserver address from the namespace
     template: nexus-api-configmap.yaml
     asserts:
       - equal:
           path: data.SERVICES_DAGSTER_URI
-          value: http://federatednode-dagster-webserver.federatednode.svc:80
+          value: http://dagster-webserver.federatednode.svc:80
 
   - it: prefers an explicit fnDagster.webserver.uri over the derived Dagster webserver address
     template: nexus-api-configmap.yaml
