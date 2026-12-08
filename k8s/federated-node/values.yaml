@@ -123,7 +123,6 @@ local_development: false
 create_db_deployment: false
 
 db:
-  enforceSSL: false
   port: 5432
   # Create and maintain each component's database, role and grants with the *-db-init
   # hooks. Set false when a DBA has already created them and you have no admin login:
@@ -500,10 +499,9 @@ dagster:
     # postgresqlHost:
     postgresqlDatabase: dagster
     postgresqlUsername: dagster_admin
-    # Azure requires TLS, and db.enforceSSL only covers nexus-api. The chart
-    # insists on this when db.enforceSSL is set:
-    # postgresqlParams:
-    #   sslmode: require
+    # The database always requires TLS.
+    postgresqlParams:
+      sslmode: require
     # service:
     #   port: 5432
 
