@@ -2,7 +2,7 @@
 The Cedar access check (ADR 0037). The rules are nexus/api/authz/policies.cedar, checked against
 schema.cedarschema; this module builds each request from the caller, the record and the caller's grants on it,
 and asks Cedar. Routes declare an Access dependency, which loads their record, checks it and hands it over; other
-code calls can() or require(). A deny is a 409 naming the record's owned_by user.
+code calls can() or require(). A deny is a 409 naming the record.
 
 cedarpy is only called from this module, so swapping the wrapper stays local.
 """
@@ -297,13 +297,12 @@ def can(caller: Caller, action: Action, record) -> bool:
 
 
 def require(caller: Caller, action: Action, record) -> None:
-    """can(), or a 409 naming the record's owned_by user."""
+    """can(), or a 409 naming the record."""
     if can(caller, action, record):
         return
     if isinstance(record, Global):
         raise InvalidRequest(f"Your role cannot {action} on the node", HTTPStatus.CONFLICT)
-    owner = record.owned_by.username if getattr(record, "owned_by", None) else "nobody"
-    raise InvalidRequest(f"You cannot {action} {record!r}; it is owned by {owner}", HTTPStatus.CONFLICT)
+    raise InvalidRequest(f"You cannot {action} {record!r}", HTTPStatus.CONFLICT)
 
 
 def require_each(caller: Caller, action: Action, records) -> None:

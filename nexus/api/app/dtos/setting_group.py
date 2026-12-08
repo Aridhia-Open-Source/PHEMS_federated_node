@@ -14,7 +14,6 @@ class SettingGroupDTO(DTO):
     builtin: bool
     created_at: WireDatetime
     created_by: UserRefDTO | None
-    owned_by: UserRefDTO | None
 
 
 class SettingGroupRequest(BaseModel):

@@ -45,7 +45,7 @@ def test_the_owner_writes_and_another_admin_gets_a_409_naming_the_owner(client, 
     assert patch_project(client, project, "admin_token", {"enabled": False}).status_code == 200
     response = patch_project(client, project, "other_token", {"enabled": True})
     assert response.status_code == 409
-    assert "owned by admin" in response.json()["error"]
+    assert "You cannot" in response.json()["error"]
 
 
 @pytest.mark.parametrize("subject_type,subject_id", [("user", "id-other"), ("group", "/studies/uc1")])
@@ -104,7 +104,7 @@ def test_the_operator_needs_an_assign_grant_to_assign_an_admins_record(client, g
     path = f"/projects/{project_id}/datasets/{global_dataset.id}"
     response = client.put(path, json={}, headers=as_("operator_token"))
     assert response.status_code == 409
-    assert "owned by admin" in response.json()["error"]
+    assert "You cannot" in response.json()["error"]
 
     grant(client, f"/global/datasets/{global_dataset.id}", "assign", "/roles/operator", "group")
     assert client.put(path, json={}, headers=as_("operator_token")).status_code == 201

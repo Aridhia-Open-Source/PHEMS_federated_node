@@ -1,6 +1,6 @@
 """
-Who created and who owns a record (ADR 0037). Every record a caller creates carries the caller's users row as
-created_by. A project or a global record (OwnedMixin) is also owned_by the caller, who gets a manage grant on it in
+Who created a record and who manages it (ADR 0037). Every record a caller creates carries the caller's users row as
+created_by. A project or a global record (OwnedMixin) also gives the caller a manage grant on it in
 the same transaction; for the operator (role Operator) the grant goes to group /roles/operator, so a second operator
 client manages it too.
 """
@@ -21,7 +21,6 @@ def set_owner(record: CreatedByMixin, caller: Caller) -> None:
     record.created_by_id = caller.user.id
     if not isinstance(record, OwnedMixin):
         return
-    record.owned_by_id = caller.user.id
     db.session.add(record)
     db.session.flush()
     if caller.role == NodeRole.OPERATOR:

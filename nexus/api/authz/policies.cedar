@@ -6,7 +6,7 @@
 // Grants. Every caller holds these; the grant on the record decides.
 
 // manage allows every grant verb, including changing the record's grants; system and enrol are not grant verbs.
-@id("*.all.owner")
+@id("*.manage.granted")
 permit (
   principal,
   action in [Action::"read", Action::"write", Action::"execute", Action::"assign", Action::"operate", Action::"manage"],
