@@ -102,11 +102,12 @@ To fix Traefik to a known address rather than letting the load balancer pick one
 traefik:
   enabled: true
   service:
-    externalIPs:
-      - 192.168.1.200
+    spec:
+      externalIPs:
+        - 192.168.1.200
 ```
 
-The key is `traefik.service.externalIPs`.
+The key is `traefik.service.spec.externalIPs`.
 
 ### A NodePort behind a reverse proxy
 
@@ -164,7 +165,7 @@ Provide the server yourself. Options in common use on-premises:
 - **Standalone PostgreSQL** on a VM or bare-metal host outside the cluster.
 - **Patroni** for high availability.
 
-The FN does not need a dedicated server. A shared one is fine: the chart creates its own databases and roles on it (`fn_nexus`, `keycloak_db` and `dagster`). The `db.superuser` login needs the right to create them. Set `db.enforceSSL: true` unless the database is on the same host, and then also set `dagster.postgresql.postgresqlParams.sslmode: require`. Size it for the FN's metadata only: 1 vCPU and 2 GB RAM is enough to start.
+The FN does not need a dedicated server. A shared one is fine: the chart creates its own databases and roles on it (`fn_nexus`, `keycloak_db` and `dagster`). The `db.superuser` login needs the right to create them. Every connection from the node requires TLS, so the server must offer it. Size it for the FN's metadata only: 1 vCPU and 2 GB RAM is enough to start.
 
 If a DBA owns the databases and you have no admin login, see [Deploy: Core](./Deploy-Core#databases).
 
@@ -193,7 +194,6 @@ db:
   host: &dbHost postgres.db.svc.cluster.local   # or your external PostgreSQL host
   port: 5432
   superuser: fn_admin
-  enforceSSL: true
   secret:
     name: postgres-superuser
     key: password
@@ -215,8 +215,9 @@ storage:
 traefik:
   enabled: true
   service:
-    externalIPs:
-      - 192.168.1.200   # MetalLB or static address
+    spec:
+      externalIPs:
+        - 192.168.1.200   # MetalLB or static address
 
 tls:
   secretName: tls       # the pre-created TLS secret
@@ -229,8 +230,6 @@ dagster:
   enabled: true
   postgresql:
     postgresqlHost: *dbHost
-    postgresqlParams:
-      sslmode: require
 ```
 
 
