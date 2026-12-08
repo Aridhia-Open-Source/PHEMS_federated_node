@@ -1514,28 +1514,6 @@ export interface paths {
         patch: operations["patch_sensor_dagster_sensors__name__patch"];
         trace?: never;
     };
-    "/global/healthcheck": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Global Healthcheck
-         * @description GET /global/healthcheck endpoint. Checks every global dataset, secret, trigger repository
-         *     and results repository, in parallel. For development: it is as slow as the slowest of
-         *     them, and lists them all.
-         */
-        get: operations["global_healthcheck_global_healthcheck_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/projects/{project_id}/healthcheck": {
         parameters: {
             query?: never;
@@ -2235,19 +2213,6 @@ export interface components {
         GitTokenRequest: {
             /** Project Id */
             project_id?: number | null;
-        };
-        /** GlobalHealthDTO */
-        GlobalHealthDTO: {
-            /** Status */
-            status: string;
-            /** Datasets */
-            datasets: components["schemas"]["DatasetHealthDTO"][];
-            /** Secrets */
-            secrets: components["schemas"]["SecretHealthDTO"][];
-            /** Trigger Repositories */
-            trigger_repositories: components["schemas"]["RepositoryConnectionDTO"][];
-            /** Results Repositories */
-            results_repositories: components["schemas"]["RepositoryConnectionDTO"][];
         };
         /**
          * GrantDTO
@@ -6549,26 +6514,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    global_healthcheck_global_healthcheck_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GlobalHealthDTO"];
                 };
             };
         };

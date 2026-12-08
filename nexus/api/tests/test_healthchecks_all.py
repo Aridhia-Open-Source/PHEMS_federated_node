@@ -46,51 +46,43 @@ def fake_response(status_code, body=None, reason="Reason"):
     return response
 
 
-# ---------- global aggregate ----------
+# ---------- per record ----------
 
-def test_global_healthcheck_empty_is_ok(client, admin_headers, k8s_client, mock_connection_checks):
-    r = get(client, admin_headers, "/global/healthcheck")
-    assert r.status_code == 200 and r.json()["status"] == "ok"
-    assert [r.json()[k] for k in ("datasets", "secrets", "trigger_repositories", "results_repositories")] == [[]] * 4
-
-
-def test_global_healthcheck_shapes_and_per_resource_ok(
+def test_per_record_healthcheck_shapes_and_ok(
     client, admin_headers, k8s_client, mock_connection_checks, global_dataset, global_trigger_repo, global_results_repo
 ):
-    r = get(client, admin_headers, "/global/healthcheck")
-    assert r.json()["status"] == "ok"
-    assert set(r.json()) == {"status", "datasets", "secrets", "trigger_repositories", "results_repositories"}
-    assert set(r.json()["datasets"][0]) >= {"id", "name", "host", "port", "type", "enabled", "status", "health_check"}
-    assert set(r.json()["secrets"][0]) >= {"label", "provider", "enabled", "status", "health_check", "keys", "missing_keys"}
-    for kind in ("trigger_repositories", "results_repositories"):
-        assert set(r.json()[kind][0]) >= {"id", "uri", "provider", "enabled", "status", "health_check"}
-    for kind in ("datasets", "secrets", "trigger_repositories", "results_repositories"):
-        assert r.json()[kind][0]["status"] == "ok"
-        assert set(r.json()[kind][0]["health_check"]) == HEALTH_CHECK_KEYS
-
-    for url in (f"/global/datasets/{global_dataset.id}/healthcheck", "/global/secrets/test-creds/healthcheck",
-                f"/global/repositories/triggers/{global_trigger_repo.id}/healthcheck",
-                f"/global/repositories/results/{global_results_repo.id}/healthcheck"):
-        single = get(client, admin_headers, url)
-        assert single.status_code == 200 and single.json()["status"] == "ok", url
+    keys = {
+        f"/global/datasets/{global_dataset.id}/healthcheck":
+            {"id", "name", "host", "port", "type", "enabled", "status", "health_check"},
+        "/global/secrets/test-creds/healthcheck":
+            {"label", "provider", "enabled", "status", "health_check", "keys", "missing_keys"},
+        f"/global/repositories/triggers/{global_trigger_repo.id}/healthcheck":
+            {"id", "uri", "provider", "enabled", "status", "health_check"},
+        f"/global/repositories/results/{global_results_repo.id}/healthcheck":
+            {"id", "uri", "provider", "enabled", "status", "health_check"},
+    }
+    for url, expected in keys.items():
+        r = get(client, admin_headers, url)
+        assert r.status_code == 200 and r.json()["status"] == "ok", url
+        assert set(r.json()) >= expected and set(r.json()["health_check"]) == HEALTH_CHECK_KEYS, url
 
 
-def test_global_aggregate_error_when_any_resource_fails(
-    client, admin_headers, k8s_client, mock_connection_checks, global_dataset, global_trigger_repo,
-    make_trigger_repo, global_results_repo
+def test_per_record_healthcheck_missing_record_is_404(client, admin_headers, k8s_client, mock_connection_checks):
+    for url in ("/global/datasets/999/healthcheck", "/global/secrets/nope/healthcheck",
+                "/global/repositories/triggers/999/healthcheck", "/global/repositories/results/999/healthcheck"):
+        assert get(client, admin_headers, url).status_code == 404, url
+
+
+def test_per_record_healthcheck_reports_failure(
+    client, admin_headers, k8s_client, mock_connection_checks, global_dataset, global_trigger_repo
 ):
     mock_connection_checks["dataset"].return_value = bad(ConnectionStatus.UNREACHABLE, "refused")
-    second = make_trigger_repo(uri="github.com/org/second")
-    # repositories are prepared in order: first trigger, second trigger, results
-    mock_connection_checks["repository"].side_effect = [OK, bad(ConnectionStatus.NOT_FOUND, "Not Found", 404), OK]
-    r = get(client, admin_headers, "/global/healthcheck")
-    assert r.status_code == 200 and r.json()["status"] == "error"
-    assert r.json()["datasets"][0]["status"] == "unreachable"
-    assert r.json()["datasets"][0]["health_check"]["message"] == "refused"
-    triggers = r.json()["trigger_repositories"]
-    assert [(t["id"], t["status"]) for t in triggers] == [(global_trigger_repo.id, "ok"), (second.id, "not_found")]
-    assert triggers[1]["health_check"]["status_code"] == 404
-    assert r.json()["results_repositories"][0]["status"] == "ok"
+    r = get(client, admin_headers, f"/global/datasets/{global_dataset.id}/healthcheck")
+    assert r.status_code == 200 and r.json()["status"] == "unreachable"
+    assert r.json()["health_check"]["message"] == "refused"
+    mock_connection_checks["repository"].return_value = bad(ConnectionStatus.NOT_FOUND, "Not Found", 404)
+    r = get(client, admin_headers, f"/global/repositories/triggers/{global_trigger_repo.id}/healthcheck")
+    assert r.json()["status"] == "not_found" and r.json()["health_check"]["status_code"] == 404
 
 
 def test_every_failure_status_is_reported_verbatim(
@@ -108,9 +100,8 @@ def test_disabled_resource_is_still_checked_and_flagged(
 ):
     global_dataset.enabled = False
     db.session.commit()
-    r = get(client, admin_headers, "/global/healthcheck")
-    assert r.json()["status"] == "ok"
-    assert r.json()["datasets"][0]["enabled"] is False and r.json()["datasets"][0]["status"] == "ok"
+    r = get(client, admin_headers, f"/global/datasets/{global_dataset.id}/healthcheck")
+    assert r.json()["enabled"] is False and r.json()["status"] == "ok"
 
 
 # ---------- secrets ----------
@@ -152,7 +143,6 @@ def test_secret_absent_from_store_and_values_never_exposed(
     r = get(client, admin_headers, "/global/secrets/test-creds/healthcheck")
     assert r.status_code == 200 and r.json()["status"] == "secret_missing" and r.json()["keys"] == []
     assert "not in its store" in r.json()["health_check"]["message"]
-    assert get(client, admin_headers, "/global/healthcheck").json()["status"] == "error"
 
 
 def test_repository_and_dataset_check_report_secret_missing(
@@ -262,22 +252,23 @@ def test_dataset_connection_failures_are_reported_not_500(
     r = get(client, admin_headers, url)
     assert r.json()["status"] == "error" and "cannot be checked" in r.json()["health_check"]["message"]
 
-    # the failure shows in the global aggregate and in the project resource, which stays active
+    # the failure shows in the record's check and in the project resource, which stays active
     mock_connection_checks["dataset"].return_value = bad(ConnectionStatus.ERROR, "password authentication failed")
-    assert get(client, admin_headers, "/global/healthcheck").json()["status"] == "error"
+    assert get(client, admin_headers, url).json()["status"] == "error"
     resource = get(client, admin_headers, f"/projects/{project.id}/datasets/{global_dataset.id}/healthcheck")
     assert resource.status_code == 200 and resource.json()["active"] is True
     assert resource.json()["dataset"]["health_check"]["message"] == "password authentication failed"
 
 
-def test_network_exception_is_in_global_and_project_aggregate(
-    client, admin_headers, k8s_client, mock_connection_checks, mocker, project, assigned_trigger_repo, assigned_results_repo
+def test_network_exception_is_in_record_and_project_aggregate(
+    client, admin_headers, k8s_client, mock_connection_checks, mocker, project, assigned_trigger_repo, assigned_results_repo,
+    global_trigger_repo, global_results_repo
 ):
     mocker.patch("requests.Session.request", side_effect=requests.Timeout("slow"))
     real_repo_check(mock_connection_checks)
-    g = get(client, admin_headers, "/global/healthcheck")
-    assert g.status_code == 200 and g.json()["status"] == "error"
-    assert g.json()["trigger_repositories"][0]["status"] == g.json()["results_repositories"][0]["status"] == "unreachable"
+    for kind, repo in (("triggers", global_trigger_repo), ("results", global_results_repo)):
+        g = get(client, admin_headers, f"/global/repositories/{kind}/{repo.id}/healthcheck")
+        assert g.status_code == 200 and g.json()["status"] == "unreachable"
     p = get(client, admin_headers, f"/projects/{project.id}/healthcheck")
     assert p.status_code == 200 and p.json()["status"] == "error"
     assert p.json()["trigger_repositories"][0]["status"] == p.json()["results_repository"]["status"] == "unreachable"

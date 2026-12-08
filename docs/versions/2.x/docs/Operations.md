@@ -59,7 +59,7 @@ What happens to work in flight:
 
 | Question | Where to look |
 |---|---|
-| Can everything be reached? | `GET /global/healthcheck`, `GET /projects/<id>/healthcheck`, and per resource `GET /global/datasets/<id>/healthcheck`, `/global/secrets/<label>/healthcheck`, `/global/providers/<id>/healthcheck`, `/global/repositories/triggers/<id>/healthcheck`, `/global/repositories/results/<id>/healthcheck` |
+| Can everything be reached? | `GET /projects/<id>/healthcheck`, and per resource `GET /global/datasets/<id>/healthcheck`, `/global/secrets/<label>/healthcheck`, `/global/providers/<id>/healthcheck`, `/global/repositories/triggers/<id>/healthcheck`, `/global/repositories/results/<id>/healthcheck` |
 | What is this project doing? | `GET /projects/<id>/tasks` |
 | Is a run stuck or failing? | The Dagster UI, **Runs**, for the logs of each step |
 | Are the sensors running? | `GET /dagster/sensors`, or the Dagster UI **Automation** page |

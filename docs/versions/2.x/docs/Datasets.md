@@ -147,7 +147,7 @@ The connection string the task gets is built from `host`, `port`, `name` and the
 curl -sS "$FN/global/datasets/$DATASET_ID/healthcheck" "${AUTH[@]}" | jq
 ```
 
-This logs in to the database with the stored credentials and runs a trivial query, so you find out now and not when the first task fails. A failure shows in the body, with a status of 200 and no secret values. The healthcheck covers PostgreSQL and SQL Server datasets. `GET /global/healthcheck` checks every dataset at once.
+This logs in to the database with the stored credentials and runs a trivial query, so you find out now and not when the first task fails. A failure shows in the body, with a status of 200 and no secret values. The healthcheck covers PostgreSQL and SQL Server datasets.
 
 Three more things must be right before a task can reach the database:
 
