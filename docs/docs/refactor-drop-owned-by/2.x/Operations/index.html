@@ -1641,17 +1641,20 @@
 
 
 <h1 id="operations">Operations<a class="headerlink" href="#operations" title="Permanent link">&para;</a></h1>
-<p>How to look after a running Federated Node 2.x: start the sensors, switch things on and off, check that it is healthy, and work out why a pull request did nothing.</p>
+<p>How to look after a running Federated Node 2.x: switch the sensors and other things on and off, check that it is healthy, and work out why a pull request did nothing.</p>
 <h2 id="start-the-sensors">Start the sensors<a class="headerlink" href="#start-the-sensors" title="Permanent link">&para;</a></h2>
-<p>Every Dagster sensor starts <strong>stopped</strong>, so nothing is polled and no task runs until you start them. Do it once the first project is enabled. The order does not matter, and after a reinstall you start them again.</p>
+<p>The node settings decide which Dagster sensors run. Dagster's <code>settings_sync</code> sensor is always on: every tick it starts or stops each other sensor to match the node setting <code>sensor.&lt;name&gt;</code> (its <code>enabled</code> flag, and <code>{"interval_seconds": int}</code> as value), and reloads the code location when an interval changes. A sensor with no setting is on at the interval in code. The chart seeds a setting per sensor (<code>settings.seed</code>, inserted when missing, never overwritten), and a <code>Setting</code> resource (<code>config/settings.yaml</code>) puts one in git: the operator writes it. An admin changes a setting with an <code>operate</code> grant on its setting group (<code>sensor</code>). A change takes effect within one sensor interval. The order does not matter.</p>
 <p><strong>With the API</strong> (admin):</p>
-<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/dagster/sensors"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"status": "RUNNING"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
-curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/dagster/sensors"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w">        </span><span class="c1"># every sensor, its status and latest tick</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Stop one, then start it again</span>
+curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/global/settings/sensor.task_launcher_sensor"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"value": {"interval_seconds": 30}, "enabled": false}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
+curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/global/settings/sensor.task_launcher_sensor"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"value": {"interval_seconds": 30}, "enabled": true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
+curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/global/settings"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w">        </span><span class="c1"># every setting</span>
 </code></pre></div>
-<p><strong>With the Dagster UI.</strong> It has no login, so reach it by port-forward and never publish it:</p>
+<p><strong>With fncli:</strong> <code>fncli stop-sensor --group launcher</code>, <code>fncli start-sensor --group all</code>; each writes the settings and waits until Dagster shows the change.</p>
+<p><strong>The Dagster UI</strong> shows each sensor's status and ticks. It has no login, so reach it by port-forward and never publish it:</p>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>port-forward<span class="w"> </span>-n<span class="w"> </span>federated-node<span class="w"> </span>svc/federatednode-dagster-webserver<span class="w"> </span><span class="m">3000</span>:80
 </code></pre></div>
-<p>Open http://localhost:3000, go to <strong>Automation</strong>, and turn on all twelve sensors.</p>
+<p>Open http://localhost:3000 and go to <strong>Automation</strong>. A sensor switched there is switched back on the next <code>settings_sync</code> tick: change the setting instead.</p>
 <p>The sensors, by group:</p>
 <table>
 <thead>
@@ -1748,7 +1751,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 </tr>
 <tr>
 <td>Are the sensors running?</td>
-<td><code>GET /dagster/sensors</code>, or the Dagster UI <strong>Automation</strong> page</td>
+<td>The Dagster UI <strong>Automation</strong> page, or <code>fncli sensor-status</code>; <code>GET /global/settings</code> shows which are turned off</td>
 </tr>
 <tr>
 <td>Whole-node checklist</td>
@@ -1768,8 +1771,8 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 </thead>
 <tbody>
 <tr>
-<td>Sensors are stopped (the default)</td>
-<td><code>GET /dagster/sensors</code>: <code>STOPPED</code></td>
+<td>A sensor is turned off</td>
+<td><code>GET /global/settings</code>: <code>sensor.&lt;name&gt;</code> has <code>"enabled": false</code> (on the row, not in the value)</td>
 </tr>
 <tr>
 <td>The project is disabled, or an assignment is inactive</td>
