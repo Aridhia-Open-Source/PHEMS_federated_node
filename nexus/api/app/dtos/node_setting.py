@@ -20,3 +20,9 @@ class NodeSettingRequest(BaseModel):
 
     value: Any
     enabled: bool | None = None
+
+
+class NewNodeSettingRequest(NodeSettingRequest):
+    """A new setting: its name, value and whether it is enabled (default true)."""
+    name: str
+    enabled: bool = True

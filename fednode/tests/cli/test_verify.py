@@ -215,9 +215,6 @@ class RepoBackend:
     def get_task_results(self, project_id, task_id):
         return [result_of()]
 
-    def get_settings(self):
-        return {}
-
     def get_pull_requests(self, project_id, repo_id):
         return self.prs
 

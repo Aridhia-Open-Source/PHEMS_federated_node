@@ -15,7 +15,6 @@ from dagster import OpExecutionContext as OpExecCtx, SensorEvaluationContext
 from fednode.clients.git.provider import GitProvider
 from fednode.clients.nexus.client import BackendAPI
 from app.settings import settings
-from app.definitions.sensors.intervals import interval
 from app.definitions.sensors.base import LaunchingSensor, run_in_flight, run_key
 from app.definitions.sensors.git.base import GitAPIFactory, GitSensor
 from app.delivery.results import MAX_ERROR_LENGTH, results_title
@@ -258,7 +257,7 @@ class ResultsPullRequestSyncSensor(LaunchingSensor, GitSensor):
 
 
 @dg.sensor(
-    minimum_interval_seconds=interval("results_pull_request_sync_sensor"),
+    minimum_interval_seconds=settings.sensors.sensor("results_pull_request_sync_sensor").min_interval_seconds,
     default_status=settings.sensors.initial_status,
     required_resource_keys={"backend_api", "git_apis"},
     jobs=[sync_results_pull_requests_job, open_results_pull_request_job],

@@ -20,7 +20,7 @@ All sensors are registered by `dagster/app/definitions/__init__.py`, which takes
 | `task_results_delivery_sensor` | run status (`SUCCESS`) | `deliver_results_job` | [run-status](run-status.md) (the job: [results-delivery](results-delivery.md)) |
 | `results_delivery_retry_sensor` | interval | `deliver_results_job` | [results-delivery](results-delivery.md) |
 | `results_pull_request_sync_sensor` | interval | `open_results_pull_request_job`, `sync_results_pull_requests_job` | [results-pr-sync](results-pr-sync.md) |
-| `settings_sync` | interval, always on | starts and stops the other sensors from the node settings | [settings-sync](settings-sync.md) |
+| `settings_sync` | interval, always on | registers the sensors' node settings and starts and stops the other sensors from them | [settings-sync](settings-sync.md) |
 
 Shared helpers (`BaseSensor`, `run_key`, `run_in_flight`, the launching tick loop): [base](base.md).
 
@@ -58,8 +58,8 @@ Read once, when the code location loads (`dagster/app/config.py`).
 
 | Setting | Default | Effect |
 |---|---|---|
-| `DAGSTER_SENSORS_INITIAL_STATUS` | `STOPPED` | Status of a sensor Dagster has not seen before, until the first `settings_sync` tick sets it from its node setting (no setting is on). |
-| `DAGSTER_SENSORS_MIN_INTERVAL_SECONDS` | 30 | Minimum seconds between ticks, for every sensor. |
+| `DAGSTER_SENSORS_INITIAL_STATUS` | `STOPPED` | Status of a sensor Dagster has not seen before, until the first `settings_sync` tick sets it from its node setting. |
+| `SENSORS_CONFIG` | `{"defaults": {"enabled": true, "minIntervalSeconds": 30}, "sensors": {}}` | The chart's `fnDagster.sensors`: each sensor's minimum seconds between ticks and whether its setting is registered enabled. A sensor named under `sensors` overrides the defaults. See [settings-sync](settings-sync.md). |
 | `DAGSTER_SENSORS_RETRY_INTERVAL_SECONDS` | 60 | Length of the run key slot: a failed run is retried at most once per interval. See [base](base.md). |
 | `DAGSTER_DELIVERY_MAX_ATTEMPTS` | 5 | Failed delivery attempts after which the retry sensor gives up. |
 

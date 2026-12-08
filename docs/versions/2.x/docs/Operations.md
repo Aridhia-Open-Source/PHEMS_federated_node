@@ -5,14 +5,14 @@ How to look after a running Federated Node 2.x: switch the sensors and other thi
 
 ## Start the sensors
 
-The node settings decide which Dagster sensors run. Dagster's `settings_sync` sensor is always on: every tick it starts or stops each other sensor to match the node setting `sensor.<name>` (its `enabled` flag, and `{"interval_seconds": int}` as value), and reloads the code location when an interval changes. A sensor with no setting is on at the interval in code. The chart seeds a setting per sensor (`settings.seed`, inserted when missing, never overwritten), and a `Setting` resource (`config/settings.yaml`) puts one in git: the operator writes it. An admin changes a setting with an `operate` grant on its setting group (`sensor`). A change takes effect within one sensor interval. The order does not matter.
+The node settings decide which Dagster sensors run. Dagster's `settings_sync` sensor is always on: every tick it creates the node setting `sensor.<name>` (value `{}`) of each sensor that has none, enabled as the chart's `fnDagster.sensors` says (on by default), and starts or stops each other sensor to match the setting's `enabled` flag. The chart never changes an existing setting. A `Setting` resource (`config/settings.yaml`) puts one in git: the operator writes it. An admin changes a setting with an `operate` grant on its setting group (`sensor`). A change takes effect within one sensor interval. The order does not matter.
 
 **With the API** (admin):
 
 ```sh
 # Stop one, then start it again
-curl -sS -X PUT "$FN/global/settings/sensor.task_launcher_sensor" "${AUTH[@]}" -d '{"value": {"interval_seconds": 30}, "enabled": false}' | jq
-curl -sS -X PUT "$FN/global/settings/sensor.task_launcher_sensor" "${AUTH[@]}" -d '{"value": {"interval_seconds": 30}, "enabled": true}' | jq
+curl -sS -X PUT "$FN/global/settings/sensor.task_launcher_sensor" "${AUTH[@]}" -d '{"value": {}, "enabled": false}' | jq
+curl -sS -X PUT "$FN/global/settings/sensor.task_launcher_sensor" "${AUTH[@]}" -d '{"value": {}, "enabled": true}' | jq
 curl -sS "$FN/global/settings" "${AUTH[@]}" | jq        # every setting
 ```
 
@@ -36,7 +36,7 @@ The sensors, by group:
 | `status` | five run-status sensors, `task_reconcile_sensor` | Copy the run's status onto the task |
 | `delivery` | `task_results_delivery_sensor`, `results_pull_request_sync_sensor`, `results_delivery_retry_sensor` | Push results, track the results pull request, retry failures |
 
-How often they tick is the chart value `fnDagster.sensors.minIntervalSeconds` (30 seconds by default), and how long a failed run waits before a retry is `retryIntervalSeconds` (60 seconds). To pause the node, stop the sensors the same way, with `{"status": "STOPPED"}`.
+How often they tick is the chart value `fnDagster.sensors.defaults.minIntervalSeconds` (30 seconds by default; `fnDagster.sensors.sensors.<name>` sets one sensor's interval and its starting `enabled`), and how long a failed run waits before a retry is `retryIntervalSeconds` (60 seconds). To pause the node, stop the sensors the same way, with `{"status": "STOPPED"}`.
 
 
 ## Switch things on and off

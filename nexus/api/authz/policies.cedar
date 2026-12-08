@@ -55,13 +55,18 @@ permit (principal in Permission::"setting.write.all", action in [Action::"read",
 @id("setting.manage.all")
 permit (principal in Permission::"setting.manage.all", action, resource is Setting);
 
+// Dagster registers and switches its sensors' settings
+@id("setting.write.sensor")
+permit (principal in Permission::"setting.write.sensor", action in Action::"write", resource is Setting)
+when { resource.name == "sensor" };
+
 // Admins may read and assign any global record.
 @id("global.read.all")
 permit (principal in Permission::"global.read.all", action in Action::"read", resource in Global::"0");
 @id("global.assign.all")
 permit (principal in Permission::"global.assign.all", action in Action::"assign", resource in Global::"0");
 
-// Dagster reads every record: it runs the pipelines for all of them.
+// Dagster reads every record: it runs the pipelines for all of them. It writes only the sensor settings (above).
 @id("*.read.all")
 permit (principal in Permission::"*.read.all", action in Action::"read", resource);
 

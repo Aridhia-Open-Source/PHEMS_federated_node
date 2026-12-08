@@ -100,5 +100,5 @@ routers = (
     _grants_router('/global/secrets/{label}', 'secrets', Secret),
     _grants_router('/global/repositories/triggers/{repo_id}', 'trigger_repositories', TriggerRepository),
     _grants_router('/global/repositories/results/{repo_id}', 'results_repositories', ResultsRepository),
-    _grants_router('/global/setting-groups/{group_id}', 'setting_groups', SettingGroup),
+    _grants_router('/global/settings/groups/{group_id}', 'setting_groups', SettingGroup),
 )

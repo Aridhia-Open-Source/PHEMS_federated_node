@@ -1,9 +1,9 @@
 """
-Applies the node settings to the other sensors: nexus-api stores sensor.<name> = {"interval_seconds": int}
-(optional) with an "enabled" flag of its own on the setting row, and on every tick this sensor gives each sensor of
-the code location the Dagster status that flag asks for (no row is on, a disabled row is stopped). The intervals are
-read when the code location loads (intervals.py): when an enabled sensor's interval_seconds differs from the interval
-Dagster loaded, it reloads the code location, at most once a tick. It is always on and never changes itself.
+Switches the other sensors through the node settings: nexus-api stores a row sensor.<name> (value {}) per sensor, and
+its "enabled" flag is the switch. On every tick this sensor creates the row of each sensor of the code location that
+has none, enabled as the chart's fnDagster.sensors says, then gives each sensor the Dagster status its row asks for
+(enabled is RUNNING, disabled is STOPPED). The intervals are not settings: they come from the chart at load
+(settings.sensors.sensor(name)). It is always on and never changes itself.
 """
 from typing import cast
 
@@ -18,57 +18,72 @@ from app.settings import settings
 SETTINGS_SYNC = "settings_sync"
 RUNNING = "RUNNING"
 STOPPED = "STOPPED"
+SENSOR_GROUP = "sensor"
 
 
 class SettingsSyncSensor(BaseSensor):
-    """Sets every other sensor of this code location to the status and interval its node setting asks for."""
+    """Registers a setting row for each sensor of this code location, and sets each to the status its row asks for."""
 
     def __init__(self, context: SensorEvaluationContext, backend_api: BackendAPI, dagster_api: DagsterClient):
         super().__init__(context)
         self.backend_api = backend_api
         self.dagster_api = dagster_api
 
-    def __call__(self):
+    def code_location_sensors(self) -> list[dict]:
+        """This code location's sensors as Dagster lists them, without settings_sync itself."""
+        return [
+            sensor for sensor in self.dagster_api.list_sensors()
+            if sensor["selector"]["repositoryLocationName"] == LOCATION and sensor["name"] != SETTINGS_SYNC
+        ]
+
+    def register_missing(self, sensors: list[dict], rows: dict[str, dict]) -> list[str]:
         """
-        Starts or stops each sensor whose status differs from its setting, reloads the code location if an interval
-        differs, and yields a SkipReason naming what it did.
+        Creates the row of each sensor that has none, enabled as the chart says, and adds it to rows. A row created
+        since the list was read (409) is left alone, and gets its status on the next tick. Returns the names it created.
         """
-        rows = {row["name"]: row for row in self.backend_api.list_settings()}
-        changed = {RUNNING: [], STOPPED: []}
-        intervals = []
-        for sensor in self.dagster_api.list_sensors():
-            if sensor["selector"]["repositoryLocationName"] != LOCATION or sensor["name"] == SETTINGS_SYNC:
+        registered = []
+        for sensor in sensors:
+            name = sensor_setting(sensor["name"])
+            if name in rows:
                 continue
-            row = rows.get(sensor_setting(sensor["name"]))
-            enabled = row is None or row["enabled"]
-            status = RUNNING if enabled else STOPPED
+            enabled = settings.sensors.sensor(sensor["name"]).enabled
+            if self.backend_api.create_setting(name, {}, enabled):
+                self.log.info(f"Registered setting {name}, enabled {enabled}")
+                registered.append(sensor["name"])
+                rows[name] = {"enabled": enabled}
+        return registered
+
+    def apply_status(self, sensors: list[dict], rows: dict[str, dict]) -> dict[str, list[str]]:
+        """Starts or stops each sensor whose status differs from its row's enabled; returns the names by status."""
+        changed = {RUNNING: [], STOPPED: []}
+        for sensor in (s for s in sensors if sensor_setting(s["name"]) in rows):
+            status = RUNNING if rows[sensor_setting(sensor["name"])]["enabled"] else STOPPED
             if sensor["status"] != status:
                 self.dagster_api.set_sensor_status(sensor, status)
                 self.log.info(f"Set sensor {sensor['name']} to {status}")
                 changed[status].append(sensor["name"])
-            interval = row["value"].get("interval_seconds") if row is not None and enabled else None
-            if interval is not None and interval != sensor["interval_seconds"]:
-                intervals.append(sensor["name"])
-        if intervals:
-            self.log.info(f"Reloading code location {LOCATION} for the intervals of {', '.join(intervals)}")
-            self.dagster_api.reload_location()
-        if not changed[RUNNING] and not changed[STOPPED] and not intervals:
-            yield dg.SkipReason("Every sensor matches its setting.")
-            return
+        return changed
+
+    def __call__(self):
+        """Registers the missing rows, starts or stops each sensor to match its row, and yields a SkipReason."""
+        sensors = self.code_location_sensors()
+        rows = {row["name"]: row for row in self.backend_api.list_settings(group=SENSOR_GROUP)}
+        registered = self.register_missing(sensors, rows)
+        changed = self.apply_status(sensors, rows)
         yield dg.SkipReason(
-            f"Started: {', '.join(changed[RUNNING]) or 'none'}. Stopped: {', '.join(changed[STOPPED]) or 'none'}. "
-            f"Reloaded for the intervals of: {', '.join(intervals) or 'none'}."
+            f"Registered: {', '.join(registered) or 'none'}. "
+            f"Started: {', '.join(changed[RUNNING]) or 'none'}. Stopped: {', '.join(changed[STOPPED]) or 'none'}."
         )
 
 
 @dg.sensor(
     name=SETTINGS_SYNC,
-    minimum_interval_seconds=settings.sensors.min_interval_seconds,
+    minimum_interval_seconds=settings.sensors.sensor(SETTINGS_SYNC).min_interval_seconds,
     default_status=dg.DefaultSensorStatus.RUNNING,
     required_resource_keys={"backend_api", "dagster_api"},
 )
 def settings_sync(context: SensorEvaluationContext):
-    """Every tick, start or stop each sensor, and reload for its interval, to match its node setting sensor.<name>."""
+    """Every tick, register the missing sensor.<name> settings and start or stop each sensor to match its row."""
     sensor = SettingsSyncSensor(
         context=context,
         backend_api=cast(BackendAPI, context.resources.backend_api),

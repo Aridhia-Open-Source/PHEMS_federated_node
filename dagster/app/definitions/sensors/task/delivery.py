@@ -5,7 +5,6 @@ from dagster import OpExecutionContext as OpExecCtx, RunStatusSensorContext
 
 from fednode.clients.nexus.client import BackendAPI
 from app.settings import settings
-from app.definitions.sensors.intervals import interval
 from app.definitions.jobs import k8s_pipes_job
 from app.definitions.sensors.base import LaunchingSensor, artifacts_volume_tags, run_key
 from app.delivery.results import FINAL, ResultsDelivery
@@ -40,7 +39,7 @@ def deliver_results_job():
     default_status=settings.sensors.initial_status,
     monitored_jobs=[k8s_pipes_job],
     request_job=deliver_results_job,
-    minimum_interval_seconds=interval("task_results_delivery_sensor"),
+    minimum_interval_seconds=settings.sensors.sensor("task_results_delivery_sensor").min_interval_seconds,
 )
 def task_results_delivery_sensor(context: RunStatusSensorContext):
     """
@@ -112,7 +111,7 @@ class ResultsDeliveryRetrySensor(LaunchingSensor):
 
 
 @dg.sensor(
-    minimum_interval_seconds=interval("results_delivery_retry_sensor"),
+    minimum_interval_seconds=settings.sensors.sensor("results_delivery_retry_sensor").min_interval_seconds,
     default_status=settings.sensors.initial_status,
     required_resource_keys={"backend_api"},
     job=deliver_results_job,

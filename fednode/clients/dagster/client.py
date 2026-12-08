@@ -1,5 +1,5 @@
 """
-Client for the Dagster webserver's GraphQL API: sensors (read, start, stop), reloading the code location, and a task's
+Client for the Dagster webserver's GraphQL API: sensors (read, start, stop) and a task's
 run. The webserver needs no auth,
 so the session defines no login. A service builds one and keeps it.
 """
@@ -14,9 +14,8 @@ REPOSITORY = "__repository__"
 
 def sensor_setting(name: str) -> str:
     """
-    The node setting of a sensor, whose value is {"interval_seconds": int}; the setting row's own "enabled" switches
-    the sensor. Dagster's settings_sync sensor applies it on its next tick. A sensor with no setting is on, a disabled
-    setting stops it; with no "interval_seconds" it keeps the interval in code.
+    The node setting of a sensor, whose value is {}; the setting row's own "enabled" switches the sensor. Dagster's
+    settings_sync sensor creates the row of a sensor that has none and applies it on its next tick.
     """
     return f"sensor.{name}"
 
@@ -82,19 +81,6 @@ query SensorTicks({SELECTOR_VARS}, $limit: Int!) {{
     ... on SensorNotFoundError {{ message }}
   }}
 }}
-"""
-
-RELOAD_LOCATION = """
-mutation ReloadLocation($name: String!) {
-  reloadRepositoryLocation(repositoryLocationName: $name) {
-    __typename
-    ... on WorkspaceLocationEntry { name }
-    ... on ReloadNotSupported { message }
-    ... on RepositoryLocationNotFound { message }
-    ... on UnauthorizedError { message }
-    ... on PythonError { message }
-  }
-}
 """
 
 STOP_SENSOR = """
@@ -191,10 +177,6 @@ class DagsterClient(BaseSession):
             self._start(sensor["selector"])
         else:
             self._stop(sensor["state_id"])
-
-    def reload_location(self, name: str = LOCATION):
-        """Reload the code location: its code server loads the definitions again."""
-        self.graphql_ok(RELOAD_LOCATION, {"name": name}, "WorkspaceLocationEntry")
 
     def get_sensor_state(self, name: str) -> dict:
         """The sensor's id, status and last 3 ticks."""

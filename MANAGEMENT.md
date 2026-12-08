@@ -206,7 +206,7 @@ With the Dagster UI (it has no login, so reach it by port-forward and never publ
 kubectl port-forward -n federated-node svc/federatednode-dagster-webserver 3000:80
 ```
 
-Open http://localhost:3000 and go to **Automation** to see them. The node settings switch them: every sensor runs unless `sensor.<name>` is false, which `fncli stop-sensor` writes and `fncli start-sensor --group all` undoes (see below). A sensor switched in the UI is switched back by the `settings_sync` sensor.
+Open http://localhost:3000 and go to **Automation** to see them. The node settings switch them: each sensor's setting `sensor.<name>` has `enabled` true or false (Dagster creates it, on unless the chart says otherwise), which `fncli stop-sensor` writes and `fncli start-sensor --group all` undoes (see below). A sensor switched in the UI is switched back by the `settings_sync` sensor.
 
 The sensors, by group (`fncli` uses the group names):
 
@@ -218,7 +218,7 @@ The sensors, by group (`fncli` uses the group names):
 | `status` | five run-status sensors, `task_reconcile_sensor` | Copy the run's status onto the task |
 | `delivery` | `task_results_delivery_sensor`, `results_pull_request_sync_sensor`, `results_delivery_retry_sensor` | Push results, track the results pull request, retry failures |
 
-How often they tick (`fnDagster.sensors.minIntervalSeconds`, default 30 s) and how long a failed run waits before a retry (`retryIntervalSeconds`, default 60 s) are chart values. Why they start stopped and why order does not matter: [ADR 0014](project/decisions/0014-dagster-pipeline-ops-sensors-and-retries.md).
+How often they tick (`fnDagster.sensors.defaults.minIntervalSeconds`, default 30 s; `fnDagster.sensors.sensors.<name>` for one sensor) and how long a failed run waits before a retry (`retryIntervalSeconds`, default 60 s) are chart values. Why they start stopped and why order does not matter: [ADR 0014](project/decisions/0014-dagster-pipeline-ops-sensors-and-retries.md).
 
 ## Run the first task
 

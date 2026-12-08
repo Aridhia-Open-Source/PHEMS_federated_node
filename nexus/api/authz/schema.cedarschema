@@ -20,8 +20,11 @@ entity GitProvider in [Global];
 entity Secret in [Global];
 entity TriggerRepository in [Global];
 entity ResultsRepository in [Global];
-// A group of node settings (sensor, results, tasks, or a custom one); a setting is checked on its group.
-entity Setting in [Global];
+// A group of node settings (sensor, results, tasks, or a custom one); a setting is checked on its group. name is
+// the group's name.
+entity Setting in [Global] {
+  name: String,
+};
 
 // The caller's unexpired grants on the record, as the latest expiry per relation in epoch seconds.
 // A grant with no expiry is a far-future value. A relation the caller does not hold is left out.

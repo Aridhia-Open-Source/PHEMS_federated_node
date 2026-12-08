@@ -273,7 +273,11 @@ def grants_for(caller: Caller, record) -> dict[str, int]:
 
 def resource_of(record) -> Resource:
     """The record as a Cedar resource, with its attributes."""
-    attrs = {"revoked": bool(record.revoked)} if record.authz_type == "Dataset" else {}
+    attrs = {}
+    if record.authz_type == "Dataset":
+        attrs = {"revoked": bool(record.revoked)}
+    elif record.authz_type == "Setting":
+        attrs = {"name": record.name}
     return Resource(type=record.authz_type, id=str(record.id), attrs=attrs)
 
 
@@ -409,9 +413,8 @@ class Listing:
         self.caller = caller
         self.model = model
         self.now = int(time.time())
-        probe = Resource(
-            type=model.authz_type, id="probe", attrs={"revoked": False} if model.authz_type == "Dataset" else {},
-        )
+        probe_attrs = {"Dataset": {"revoked": False}, "Setting": {"name": ""}}
+        probe = Resource(type=model.authz_type, id="probe", attrs=probe_attrs.get(model.authz_type, {}))
         self.without_grants = is_allowed(_principal(caller), Action.READ, probe, {}, self.now)
 
     def filter(self, query):
@@ -441,7 +444,8 @@ class Listing:
 
 
 # Dagster's pipeline state writes and token mints: Dagster carries out what nexus-api decided (ADR 0021) for every
-# record, holds no grants and gets no write from Cedar, so these are gated by its role, not checked per record
+# record, holds no grants and gets no write from Cedar except on the sensor settings, so these are gated by its role,
+# not checked per record
 SYSTEM_ONLY = [Depends(system_only), Depends(Access(action=Action.UNCHECKED))]
 # Routes with no record (Keycloak users and the node-wide healthcheck): the admin roles gate them
 ADMIN_UNCHECKED = [Depends(require_role(*ADMIN_ROLES)), Depends(Access(action=Action.UNCHECKED))]

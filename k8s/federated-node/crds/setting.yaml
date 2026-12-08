@@ -55,7 +55,7 @@ spec:
                 value:
                   x-kubernetes-preserve-unknown-fields: true
                   description: >-
-                    Any JSON value; nexus-api never reads it. A sensor's is {"enabled": bool, "interval_seconds": int}.
+                    Any JSON value; nexus-api never reads it. A sensor's is {}: its enabled flag is the switch.
             status:
               type: object
               properties:

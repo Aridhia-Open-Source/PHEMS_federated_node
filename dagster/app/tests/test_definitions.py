@@ -70,5 +70,5 @@ class TestCodeLocation:
         assert len(defs.sensors) == 13
         assert len({sensor.name for sensor in defs.sensors}) == 13
 
-    def test_every_sensor_uses_the_configured_minimum_interval(self):
-        assert all(s.minimum_interval_seconds == settings.sensors.min_interval_seconds for s in SENSORS)
+    def test_every_sensor_uses_its_configured_minimum_interval(self):
+        assert all(s.minimum_interval_seconds == settings.sensors.sensor(s.name).min_interval_seconds for s in SENSORS)

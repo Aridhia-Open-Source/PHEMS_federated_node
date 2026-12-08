@@ -1464,7 +1464,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/global/setting-groups": {
+    "/global/settings/groups": {
         parameters: {
             query?: never;
             header?: never;
@@ -1473,23 +1473,23 @@ export interface paths {
         };
         /**
          * Get Groups
-         * @description GET /global/setting-groups — the groups the caller may read, by name
+         * @description GET /global/settings/groups — the groups the caller may read, by name
          */
-        get: operations["get_groups_global_setting_groups_get"];
+        get: operations["get_groups_global_settings_groups_get"];
         put?: never;
         /**
          * Post Group
-         * @description POST /global/setting-groups — create a custom group; the name is unique (409). The creator manages it.
+         * @description POST /global/settings/groups — create a custom group; the name is unique (409). The creator manages it.
          *     Body: {"name": "lab"}: lower case letters, digits, "_" and "-", no dot.
          */
-        post: operations["post_group_global_setting_groups_post"];
+        post: operations["post_group_global_settings_groups_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/global/setting-groups/{group_id}": {
+    "/global/settings/groups/{group_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1498,25 +1498,25 @@ export interface paths {
         };
         /**
          * Get Group
-         * @description GET /global/setting-groups/<id> — one group
+         * @description GET /global/settings/groups/<id> — one group
          */
-        get: operations["get_group_global_setting_groups__group_id__get"];
+        get: operations["get_group_global_settings_groups__group_id__get"];
         put?: never;
         post?: never;
         /**
          * Delete Group
-         * @description DELETE /global/setting-groups/<id> — delete a custom group and its grants. A built-in group is refused (409),
+         * @description DELETE /global/settings/groups/<id> — delete a custom group and its grants. A built-in group is refused (409),
          *     so is one that still has settings (409).
          */
-        delete: operations["delete_group_global_setting_groups__group_id__delete"];
+        delete: operations["delete_group_global_settings_groups__group_id__delete"];
         options?: never;
         head?: never;
         /**
          * Patch Group
-         * @description PATCH /global/setting-groups/<id> — rename a custom group, and the settings in it with it. A built-in group is
+         * @description PATCH /global/settings/groups/<id> — rename a custom group, and the settings in it with it. A built-in group is
          *     refused (409), so is a name in use (409).
          */
-        patch: operations["patch_group_global_setting_groups__group_id__patch"];
+        patch: operations["patch_group_global_settings_groups__group_id__patch"];
         trace?: never;
     };
     "/global/settings": {
@@ -1528,11 +1528,17 @@ export interface paths {
         };
         /**
          * Get Settings
-         * @description GET /global/settings — every setting in the groups the caller may read, by name
+         * @description GET /global/settings — every setting in the groups the caller may read, by name; ?group=<name> keeps one group
          */
         get: operations["get_settings_global_settings_get"];
         put?: never;
-        post?: never;
+        /**
+         * Post Setting
+         * @description POST /global/settings — create a setting (write on its group; 404 if its name starts with no group, 409 if it
+         *     exists).
+         *     Body: {"name": "sensor.task_launcher_sensor", "value": <any JSON value>, "enabled": true}. enabled defaults to true.
+         */
+        post: operations["post_setting_global_settings_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1565,28 +1571,6 @@ export interface paths {
          *     default.
          */
         delete: operations["delete_setting_global_settings__name__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/global/healthcheck": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Global Healthcheck
-         * @description GET /global/healthcheck endpoint. Checks every global dataset, secret, trigger repository
-         *     and results repository, in parallel. For development: it is as slow as the slowest of
-         *     them, and lists them all.
-         */
-        get: operations["global_healthcheck_global_healthcheck_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2036,7 +2020,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/global/setting-groups/{group_id}/grants": {
+    "/global/settings/groups/{group_id}/grants": {
         parameters: {
             query?: never;
             header?: never;
@@ -2047,21 +2031,21 @@ export interface paths {
          * Get Grants
          * @description The record's grants, oldest first.
          */
-        get: operations["get_grants_global_setting_groups__group_id__grants_get"];
+        get: operations["get_grants_global_settings_groups__group_id__grants_get"];
         put?: never;
         /**
          * Post Grant
          * @description Adds a grant. Body: {"relation": "read", "subject_type": "group", "subject_id": "/studies/uc1",
          *     "expires_at": "2027-01-01T00:00:00Z"}; expires_at is optional.
          */
-        post: operations["post_grant_global_setting_groups__group_id__grants_post"];
+        post: operations["post_grant_global_settings_groups__group_id__grants_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/global/setting-groups/{group_id}/grants/{grant_id}": {
+    "/global/settings/groups/{group_id}/grants/{grant_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2075,13 +2059,13 @@ export interface paths {
          * Delete Grant
          * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
          */
-        delete: operations["delete_grant_global_setting_groups__group_id__grants__grant_id__delete"];
+        delete: operations["delete_grant_global_settings_groups__group_id__grants__grant_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/global/setting-groups/{group_id}/owner": {
+    "/global/settings/groups/{group_id}/owner": {
         parameters: {
             query?: never;
             header?: never;
@@ -2094,7 +2078,7 @@ export interface paths {
          * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
          *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
          */
-        put: operations["put_owner_global_setting_groups__group_id__owner_put"];
+        put: operations["put_owner_global_settings_groups__group_id__owner_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2358,19 +2342,6 @@ export interface components {
             /** Project Id */
             project_id?: number | null;
         };
-        /** GlobalHealthDTO */
-        GlobalHealthDTO: {
-            /** Status */
-            status: string;
-            /** Datasets */
-            datasets: components["schemas"]["DatasetHealthDTO"][];
-            /** Secrets */
-            secrets: components["schemas"]["SecretHealthDTO"][];
-            /** Trigger Repositories */
-            trigger_repositories: components["schemas"]["RepositoryConnectionDTO"][];
-            /** Results Repositories */
-            results_repositories: components["schemas"]["RepositoryConnectionDTO"][];
-        };
         /**
          * GrantDTO
          * @description One grant on a record (ADR 0037). subject_id is a Keycloak user id or group path; created_by a user id.
@@ -2424,6 +2395,21 @@ export interface components {
             status_code: number | null;
             /** Latency Ms */
             latency_ms: number | null;
+        };
+        /**
+         * NewNodeSettingRequest
+         * @description A new setting: its name, value and whether it is enabled (default true).
+         */
+        NewNodeSettingRequest: {
+            /** Value */
+            value: unknown;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled?: boolean;
+            /** Name */
+            name: string;
         };
         /**
          * NewUserDTO
@@ -6561,7 +6547,7 @@ export interface operations {
             };
         };
     };
-    get_groups_global_setting_groups_get: {
+    get_groups_global_settings_groups_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6581,7 +6567,7 @@ export interface operations {
             };
         };
     };
-    post_group_global_setting_groups_post: {
+    post_group_global_settings_groups_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6614,7 +6600,7 @@ export interface operations {
             };
         };
     };
-    get_group_global_setting_groups__group_id__get: {
+    get_group_global_settings_groups__group_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6645,7 +6631,7 @@ export interface operations {
             };
         };
     };
-    delete_group_global_setting_groups__group_id__delete: {
+    delete_group_global_settings_groups__group_id__delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -6674,7 +6660,7 @@ export interface operations {
             };
         };
     };
-    patch_group_global_setting_groups__group_id__patch: {
+    patch_group_global_settings_groups__group_id__patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -6711,7 +6697,10 @@ export interface operations {
     };
     get_settings_global_settings_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Only the settings in this group */
+                group?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -6725,6 +6714,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NodeSettingDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_setting_global_settings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewNodeSettingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeSettingDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -6820,26 +6851,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    global_healthcheck_global_healthcheck_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GlobalHealthDTO"];
                 };
             };
         };
@@ -7697,7 +7708,7 @@ export interface operations {
             };
         };
     };
-    get_grants_global_setting_groups__group_id__grants_get: {
+    get_grants_global_settings_groups__group_id__grants_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -7728,7 +7739,7 @@ export interface operations {
             };
         };
     };
-    post_grant_global_setting_groups__group_id__grants_post: {
+    post_grant_global_settings_groups__group_id__grants_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7763,7 +7774,7 @@ export interface operations {
             };
         };
     };
-    delete_grant_global_setting_groups__group_id__grants__grant_id__delete: {
+    delete_grant_global_settings_groups__group_id__grants__grant_id__delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -7793,7 +7804,7 @@ export interface operations {
             };
         };
     };
-    put_owner_global_setting_groups__group_id__owner_put: {
+    put_owner_global_settings_groups__group_id__owner_put: {
         parameters: {
             query?: never;
             header?: never;
