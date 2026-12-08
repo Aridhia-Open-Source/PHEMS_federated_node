@@ -171,11 +171,11 @@ def test_the_system_user_may_launch_and_fail(client, system_headers, admin_heade
 
 def test_a_caller_without_the_role_is_refused_and_nothing_changes(
         client, post_json_user_header, admin_headers, system_headers, project, full_task, resources):
-    """The admin routers refuse the Users role."""
+    """Only System holds system (409)."""
     patch(client, admin_headers, resources["dataset"][0], revoked=True)
     before = stored(full_task.id)
 
-    assert launch(client, post_json_user_header, project, full_task).status_code == 403
+    assert launch(client, post_json_user_header, project, full_task).status_code == 409
     assert stored(full_task.id) == before
     assert launch(client, system_headers, project, full_task).status_code == 200
 

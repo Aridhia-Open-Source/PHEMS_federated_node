@@ -66,14 +66,14 @@ Normal users get at most `read`, `execute` and `operate` on a project; `write` a
 
 - **Nobody writes the table directly.** Grants come only from the paths below.
 - **The creator manages what they create.** On creating a project or a global record, nexus-api sets `created_by` and `owned_by` to the caller and adds a `manage` grant for them, in the same transaction as the record.
-- **The operator's records are managed by its role group.** A record the operator creates is `owned_by` the operator client's service account, and the `manage` grant goes to group `/roles/service`, so a second operator client manages it too.
+- **The operator's records are managed by its role group.** A record the operator creates is `owned_by` the operator client's service account, and the `manage` grant goes to group `/roles/operator`, so a second operator client manages it too.
 - **The `owned_by` user always holds `manage`.** The grant that gives it cannot be removed while they own the record; change `owned_by` first.
 - **Approving a data access request** adds an `execute` grant with an expiry; revoking deletes it.
 - **On delete,** the record's grants go too.
 
 ### Global
 
-`Global` is the container for global records, as a project is for project records. Creating a global record (a dataset, git provider, secret, trigger or results repository, or a project) needs `write` on `Global`; a Cedar rule gives it to `/roles/admins` and `/roles/service`. `Global` is not a table and has no grants; it is `Global::"0"` in Cedar and the parent of every dataset, git provider, secret, trigger and results repository. Projects are created under it but are not its children.
+`Global` is the container for global records, as a project is for project records. Creating a global record (a dataset, git provider, secret, trigger or results repository, or a project) needs `write` on `Global`; a Cedar rule gives it to `/roles/admins` and `/roles/operator`. `Global` is not a table and has no grants; it is `Global::"0"` in Cedar and the parent of every dataset, git provider, secret, trigger and results repository. Projects are created under it but are not its children.
 
 ### Grant routes, claiming and re-assigning
 
@@ -95,9 +95,10 @@ Normal users get at most `read`, `execute` and `operate` on a project; `write` a
   ```yaml
   # nexus/api/authz/roles.yaml: node role (0036) -> permissions
   SuperUser:     ["*.all.superuser"]
-  Administrator: [global.write.all, setting.read.all, global.read.all, global.assign.all]
-  Service:       [global.write.all, setting.write.all]
-  Dagster:       ["*.read.all"]
+  Administrator: [global.write.all, setting.read.all, global.read.all, global.assign.all, global.enrol.all]
+  Operator:      [global.write.all, setting.write.all]
+  NodeAdmin:     [global.write.all, setting.manage.all, global.read.all, global.assign.all, global.enrol.all, project.read.all, project.operate.all, global.operate.all]
+  System:        ["*.read.all", global.system.node]
   Users:         []          # grants only
   ```
 
@@ -108,8 +109,9 @@ Normal users get at most `read`, `execute` and `operate` on a project; `write` a
 
   ```
   // Grants. Every caller holds these; the grant on the record decides.
-  @id("*.all.owner")            // manage allows everything, including changing the record's grants
-  permit (principal, action, resource)
+  @id("*.all.owner")            // manage allows every grant verb, including changing the record's grants
+  permit (principal, action in [Action::"read", Action::"write", Action::"execute", Action::"assign",
+                                Action::"operate", Action::"manage"], resource)
   when { context.grants has manage && context.grants.manage > context.now };
 
   @id("*.write.granted")
@@ -146,18 +148,29 @@ Normal users get at most `read`, `execute` and `operate` on a project; `write` a
   permit (principal in Permission::"global.read.all", action in Action::"read", resource in Global::"0");
   @id("global.assign.all")
   permit (principal in Permission::"global.assign.all", action in Action::"assign", resource in Global::"0");
+  @id("project.read.all")       // NodeAdmin reads any project
+  permit (principal in Permission::"project.read.all", action in Action::"read", resource is Project);
+  @id("project.operate.all")    // NodeAdmin operates any project
+  permit (principal in Permission::"project.operate.all", action in Action::"operate", resource is Project);
+  @id("global.operate.all") // NodeAdmin operates any global record, not the node itself (Global::"0")
+  permit (principal in Permission::"global.operate.all", action in Action::"operate", resource in Global::"0")
+  unless { resource == Global::"0" };
   @id("setting.read.all")       // node settings, by group: read
   permit (principal in Permission::"setting.read.all", action in Action::"read", resource is Setting);
   @id("setting.write.all")      // read, operate (on or off, values) and write (add, remove settings)
   permit (principal in Permission::"setting.write.all", action in [Action::"read", Action::"operate", Action::"write"], resource is Setting);
   @id("setting.manage.all")     // everything on a group, grants included
   permit (principal in Permission::"setting.manage.all", action, resource is Setting);
-  @id("*.read.all")             // Dagster reads every record
+  @id("*.read.all")             // System (Dagster) reads every record
   permit (principal in Permission::"*.read.all", action in Action::"read", resource);
+  @id("global.system.node")   // System account actions after nexus-api decides, checked on the node: pipeline state writes, token mints
+  permit (principal in Permission::"global.system.node", action == Action::"global.system", resource == Global::"0");
+  @id("global.enrol.all")       // admins add user accounts; making an Administrator is manage on Global (SuperUser)
+  permit (principal in Permission::"global.enrol.all", action == Action::"global.enrol", resource == Global::"0");
   @id("*.all.superuser")        // SuperUser may do anything a forbid does not stop
   permit (principal in Permission::"*.all.superuser", action, resource);
 
-  Node settings are checked on their group, the `Setting` record type: the part of a setting's name before its first dot (`sensor` in `sensor.task_launcher_sensor`), a row in `setting_groups` that is a global record with grants like any other. The levels are the project ones: `read`; `operate` (a setting on or off, its value); `write` (add or remove settings, rename a custom group); `manage` (grants, deleting the group). The built-in groups (`sensor`, `results`, `tasks`) are never renamed or deleted (409). An administrator reads every group and changes one only with a grant, the operator holds `setting.write.all`, and whoever creates a custom group manages it. Dagster only reads settings (`*.read.all`): a sensor without a row uses the chart default, and the operator or an administrator creates a row to override it.
+  Node settings are checked on their group, the `Setting` record type: the part of a setting's name before its first dot (`sensor` in `sensor.task_launcher_sensor`), a row in `setting_groups` that is a global record with grants like any other. The levels are the project ones: `read`; `operate` (a setting on or off, its value); `write` (add or remove settings, rename a custom group); `manage` (grants, deleting the group). The built-in groups (`sensor`, `results`, `tasks`) are never renamed or deleted (409). An administrator reads every group and changes one only with a grant, the operator holds `setting.write.all`, NodeAdmin `setting.manage.all`, and whoever creates a custom group manages it. System (Dagster) only reads settings (`*.read.all`): a sensor without a row uses the chart default, and the operator or an administrator creates a row to override it.
 
   // Refusals. A forbid always wins, SuperUser included.
   @id("dataset.execute.revoked")  // nobody runs tasks on a revoked dataset
@@ -220,9 +233,9 @@ Normal users get at most `read`, `execute` and `operate` on a project; `write` a
 
 The site's git repository already drives the node: Flux deploys the chart ([0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/701)) and the operator applies node config through nexus-api ([0032](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/700)). Access fits the same flow:
 
-- **Config managed by the operator.** The operator calls nexus-api with its client credentials, so every record it applies is `owned_by` its service account, with `manage` for `/roles/service`. Admins can still read and assign those records, but a UI edit by an admin is a 409: the records cannot drift from git. Changing one means a PR to the site repository, or the superuser claiming it in an emergency, after which the operator reports drift.
+- **Config managed by the operator.** The operator calls nexus-api with its client credentials, so every record it applies is `owned_by` its service account, with `manage` for `/roles/operator`. Admins can still read and assign those records, but a UI edit by an admin is a 409: the records cannot drift from git. Changing one means a PR to the site repository, or the superuser claiming it in an emergency, after which the operator reports drift.
 - **Policies from git.** A site's extra `.cedar` files are chart values in its Flux repository, changed by PR. Flux rolls them out; nexus-api validates them at startup, so a bad policy fails the rollout and the previous pods keep serving.
-- **Standing access from git.** An operator resource can declare who may use it, for example a Project with `access: [{group: uc1-team, relation: read}]`. The operator reconciles that list through the `/grants` routes, which it may call because `/roles/service` manages the record; removing a line from git removes the grant. Other users get `read` or `assign` on operator records this way.
+- **Standing access from git.** An operator resource can declare who may use it, for example a Project with `access: [{group: uc1-team, relation: read}]`. The operator reconciles that list through the `/grants` routes, which it may call because `/roles/operator` manages the record; removing a line from git removes the grant. Other users get `read` or `assign` on operator records this way.
 - **Groups, not users, in git.** Git names groups (`uc1-team`); membership stays in Keycloak or the hospital's directory, so no Keycloak user ids are committed.
 - **Decisions on the day stay at runtime.** Approving a data access request, with its expiry, is a grant made through the API, not a PR. Its `created_by` and the audit trail record who approved it.
 - **Rules versioned with the node.** `policy_versions` records the hash of the policies each pod started with, so any decision can be traced to the commit that set the rules.
@@ -231,7 +244,7 @@ The operator's `access` list is designed when the operator work resumes; nothing
 
 ### An example
 
-- The operator creates dataset 12: `owned_by` the operator's service account; grant `Dataset 12, manage, group /roles/service`.
+- The operator creates dataset 12: `owned_by` the operator's service account; grant `Dataset 12, manage, group /roles/operator`.
 - Dana (in `/roles/admins`) creates project 3: `owned_by` dana; grant `Project 3, manage, user dana`.
 - Dana adds dataset 12 to project 3: allowed (`manage` on the project, and the Cedar rule letting admins assign any global record). She renames dataset 12: denied, the operator manages it.
 - In Keycloak she adds Alice and Bob to group `/studies/uc1`. In nexus-api she grants `/studies/uc1` `read`, Alice `write`, and Bob `execute` until 2027-03-01.
@@ -264,7 +277,7 @@ permit (principal in Permission::"dataset.read.all", action == Action::"dataset.
 ## Consequences
 
 - Every project and global record has a creator and a responsible user, and the UI can show who may do what.
-- The operator's records cannot drift through the UI: only `/roles/service` and the superuser manage them.
+- The operator's records cannot drift through the UI: only `/roles/operator` and the superuser manage them.
 - Approving and revoking access is one row in nexus-api's own transaction.
 - Access rules are a readable, standard file, tested in CI and at startup, with each version recorded.
 - Each write makes one small query on `grants` and one in-process Cedar call.

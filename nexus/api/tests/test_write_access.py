@@ -16,7 +16,7 @@ from tests.conftest import SYSTEM_TOKEN, claims_for
 OTHERS = {
     "other_token": ("id-other", "other", "Administrator", ["/roles/admins", "/studies/uc1"]),
     "super_token": ("id-super", "root", "SuperUser", None),
-    "operator_token": ("id-svc", "svc", "Service", None),
+    "operator_token": ("id-svc", "svc", "Operator", None),
 }
 
 
@@ -106,7 +106,7 @@ def test_the_operator_needs_an_assign_grant_to_assign_an_admins_record(client, g
     assert response.status_code == 409
     assert "owned by admin" in response.json()["error"]
 
-    grant(client, f"/global/datasets/{global_dataset.id}", "assign", "/roles/service", "group")
+    grant(client, f"/global/datasets/{global_dataset.id}", "assign", "/roles/operator", "group")
     assert client.put(path, json={}, headers=as_("operator_token")).status_code == 201
 
 

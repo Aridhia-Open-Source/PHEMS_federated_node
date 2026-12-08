@@ -8,7 +8,7 @@ URL = "/global/settings/groups"
 
 @pytest.fixture
 def operator_headers(token_claims):
-    token_claims["service_token"] = claims_for("id-svc", "svc", "Service")
+    token_claims["service_token"] = claims_for("id-svc", "svc", "Operator")
     return {"Authorization": "Bearer service_token", "Content-Type": "application/json"}
 
 

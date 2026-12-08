@@ -28,7 +28,7 @@ from sqlalchemy.dialects.postgresql import insert
 from app.database.base_model import db, engine
 from app.dtos.caller import Caller
 from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
-from app.helpers.wrappers import get_caller, require_role, system_only
+from app.helpers.wrappers import get_caller, require_role
 from app.models.node_role import ADMIN_ROLES, NodeRole
 from app.models.grant import GROUP, USER, Grant
 from app.models.policy_version import PolicyVersion
@@ -44,7 +44,7 @@ logger = logging.getLogger("authz")
 # The record types under Global::"0"; projects are created under it but are not its children
 # Setting is a group of node settings (app/models/setting_group.py)
 GLOBAL_TYPES = frozenset({"Dataset", "GitProvider", "Secret", "TriggerRepository", "ResultsRepository", "Setting"})
-# Every record type a request can be about; each has a model action per Action in the schema
+# Every record type a request can be about; each has a model action per Action in the schema, but SYSTEM (Global only)
 MODELS = ("Global", "Project", *sorted(GLOBAL_TYPES))
 
 
@@ -56,6 +56,9 @@ class Action(StrEnum):
     ASSIGN = "assign"
     OPERATE = "operate"       # turning a project and its parts on or off, backfill, and a setting group's settings
     MANAGE = "manage"         # changing the record's grants
+    SYSTEM = "system"         # what system accounts do after nexus-api decides (ADR 0021): pipeline state writes,
+                              # token mints; checked on the node (Global)
+    ENROL = "enrol"           # adding user accounts to the node
     UNCHECKED = "unchecked"   # no record check; the route has no record
 
 
@@ -136,7 +139,7 @@ def model_action(model: str, action: Action) -> str:
 
 
 def validate(policies: str, schema: str) -> None:
-    """Raises PolicyError if the policies fail the schema, or an Action but UNCHECKED or its model action is missing."""
+    """Raises PolicyError if the policies fail the schema, or an Action but UNCHECKED or its model action is missing (SYSTEM only on Global)."""
     result = cedarpy.validate_policies(policies, schema)
     if not result.validation_passed:
         raise PolicyError(f"Cedar policies are not valid: {[error.error for error in result.errors]}")
@@ -144,7 +147,10 @@ def validate(policies: str, schema: str) -> None:
     # The verbs are groups no request names, so probe them with in; the model actions with ==
     scopes = [
         *(f'action in Action::"{verb}"' for verb in verbs),
-        *(f'action == Action::"{model_action(model, verb)}"' for verb in verbs for model in MODELS),
+        *(
+            f'action == Action::"{model_action(model, verb)}"'
+            for verb in verbs for model in MODELS if verb != Action.SYSTEM or model == "Global"
+        ),
     ]
 
     def permits(*probed: str) -> bool:
@@ -295,7 +301,7 @@ def require(caller: Caller, action: Action, record) -> None:
     if can(caller, action, record):
         return
     if isinstance(record, Global):
-        raise InvalidRequest(f"Your node role cannot {action} global records", HTTPStatus.CONFLICT)
+        raise InvalidRequest(f"Your role cannot {action} on the node", HTTPStatus.CONFLICT)
     owner = record.owned_by.username if getattr(record, "owned_by", None) else "nobody"
     raise InvalidRequest(f"You cannot {action} {record!r}; it is owned by {owner}", HTTPStatus.CONFLICT)
 
@@ -374,7 +380,8 @@ class Access:
         if self.action == Action.UNCHECKED:
             return None
         record = GLOBAL if self.model is Global else _load(self.model, next(iter(path.values())))
-        require(caller, self.action, record)
+        # System accounts act on the node, not on the record; the record is still loaded for its 404
+        require(caller, self.action, GLOBAL if self.action == Action.SYSTEM else record)
         return record
 
     def __repr__(self):
@@ -405,7 +412,7 @@ class Readable(Access):
 class Listing:
     """
     What the caller may read of one model. If Cedar lets the caller read a record it holds no grant on (SuperUser,
-    Dagster, admins on global records, or a site rule), the query is left whole; otherwise it is joined on the
+    System, admins on global records, or a site rule), the query is left whole; otherwise it is joined on the
     caller's grants, before pagination, so pages and totals stay right. allowed() then asks Cedar about each row.
     """
 
@@ -443,18 +450,14 @@ class Listing:
         return self.allowed(self.filter(query).all())
 
 
-# Dagster's pipeline state writes and token mints: Dagster carries out what nexus-api decided (ADR 0021) for every
-# record, holds no grants and gets no write from Cedar except on the sensor settings, so these are gated by its role,
-# not checked per record
-SYSTEM_ONLY = [Depends(system_only), Depends(Access(action=Action.UNCHECKED))]
-# Routes with no record (Keycloak users and the node-wide healthcheck): the admin roles gate them
+# Routes with no record: the admin roles gate them
 ADMIN_UNCHECKED = [Depends(require_role(*ADMIN_ROLES)), Depends(Access(action=Action.UNCHECKED))]
 
 
 # The methods create_app checks for an Access dependency
 CHECKED_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE"})
 # The dependencies that gate an unchecked route by role, now that every node role passes the router
-ROLE_GATES = frozenset({"_require_role", "system_only"})
+ROLE_GATES = frozenset({"_require_role"})
 
 
 def _has(dependant, test) -> bool:
@@ -481,7 +484,7 @@ def routes_without_access(routers) -> list[str]:
 
 def unchecked_without_gate(routers) -> list[str]:
     """
-    Every route with Access(action=UNCHECKED) and no role gate of its own (require_role or system_only), as
+    Every route with Access(action=UNCHECKED) and no role gate of its own (require_role), as
     "METHOD path". The routers let every node role through, so such a route would be open to Users.
     """
     def unchecked(call):

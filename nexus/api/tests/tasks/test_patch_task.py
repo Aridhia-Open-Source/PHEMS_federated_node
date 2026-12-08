@@ -75,5 +75,5 @@ class TestPatchTask:
 
     def test_forbidden(self, client, post_json_user_header, task, project):
         response = self.patch(client, post_json_user_header, project, task.id, {"status": "RUNNING"})
-        assert response.status_code == 403
+        assert response.status_code == 409
         assert Task.query.get(task.id).status == "PENDING"
