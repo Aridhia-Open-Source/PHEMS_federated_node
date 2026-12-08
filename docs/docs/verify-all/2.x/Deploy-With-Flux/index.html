@@ -8,9 +8,13 @@
       
       
       
-        <link rel="canonical" href="https://aridhia-open-source.github.io/PHEMS_federated_node/docs/feat-site-ci-pipelines/2.x/GitOps-Delivery/">
+        <link rel="canonical" href="https://aridhia-open-source.github.io/PHEMS_federated_node/docs/verify-all/2.x/Deploy-With-Flux/">
       
       
+        <link rel="prev" href="../Deploy-Core/">
+      
+      
+        <link rel="next" href="../Flux-Secrets/">
       
       
         
@@ -21,7 +25,7 @@
     
     
       
-        <title>GitOps delivery - Federated Node</title>
+        <title>Deploy with Flux - Federated Node</title>
       
     
     
@@ -72,7 +76,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#gitops-delivery" class="md-skip">
+        <a href="#deploy-with-flux" class="md-skip">
           Skip to content
         </a>
       
@@ -110,7 +114,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              GitOps delivery
+              Deploy with Flux
             
           </span>
         </div>
@@ -260,10 +264,12 @@
   
   
   
+    
+  
   
     
     
-      <li class="md-tabs__item">
+      <li class="md-tabs__item md-tabs__item--active">
         <a href="../Prerequisites/" class="md-tabs__link">
           
   
@@ -498,26 +504,31 @@
       
   
   
+    
   
   
+  
     
     
     
     
+      
+        
+        
       
       
         
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
             
   
   
@@ -535,7 +546,7 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
           <label class="md-nav__title" for="__nav_3">
             <span class="md-nav__icon md-icon"></span>
             
@@ -589,6 +600,175 @@
     
   
     Deploy: Core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploy with Flux
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploy with Flux
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#set-up-a-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Set up a site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#use-a-site-repository-on-github" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Use a site repository on GitHub
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pull-request-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pull request checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#known-gaps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Known gaps
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#try-it-locally" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Try it locally
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Flux-Secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux secrets
   
 
     
@@ -1336,6 +1516,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Flux-Dev-Loop/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux dev loop
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1397,29 +1605,39 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#on-a-site" class="md-nav__link">
+  <a href="#set-up-a-site" class="md-nav__link">
     <span class="md-ellipsis">
       
-        On a site
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="On a site">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#secrets-sops" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Secrets (SOPS)
+        Set up a site
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
+  <a href="#use-a-site-repository-on-github" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Use a site repository on GitHub
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pull-request-checks" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1429,17 +1647,23 @@
   </a>
   
 </li>
-        
-      </ul>
-    </nav>
+      
+        <li class="md-nav__item">
+  <a href="#known-gaps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Known gaps
+      
+    </span>
+  </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#on-the-dev-cluster" class="md-nav__link">
+  <a href="#try-it-locally" class="md-nav__link">
     <span class="md-ellipsis">
       
-        On the dev cluster
+        Try it locally
       
     </span>
   </a>
@@ -1466,32 +1690,50 @@
   
 
 
-<h1 id="gitops-delivery">GitOps delivery<a class="headerlink" href="#gitops-delivery" title="Permanent link">&para;</a></h1>
-<p>How a node is upgraded, reverted and configured from a git repository with Flux (<a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0031-gitops-delivery-with-helm-and-flux.md">ADR 0031</a>).</p>
+<h1 id="deploy-with-flux">Deploy with Flux<a class="headerlink" href="#deploy-with-flux" title="Permanent link">&para;</a></h1>
+<p>A site's node is installed, upgraded, reverted and configured from a git repository by Flux, running in the node's own cluster. Why, and what was weighed against it: <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0031-gitops-deployment-with-flux.md">ADR 0031</a>.</p>
 <ul>
-<li>A <strong>site repository</strong> holds what the site owns: a <code>HelmRepository</code> (where the chart comes from), a <code>HelmRelease</code> that pins the chart version, and the site's <code>values.yaml</code>. <code>site-example/</code> is the template.</li>
-<li><strong>Flux</strong>, in the node's cluster, pulls the site repository and upgrades the node to whatever it pins.</li>
-<li>The site repository lives in the cluster's own <strong>Gitea</strong>, so Flux needs no access to anything outside the cluster for it.</li>
-<li>The chart and images come from <code>ghcr.io/aridhia-open-source</code>, published by a <code>v*</code> tag (<code>.github/workflows/build.yml</code>).</li>
+<li>The <strong>site repository</strong> holds what the site owns: a <code>HelmRepository</code> (where the chart comes from), a <code>HelmRelease</code> that pins the chart version, the site's <code>values.yaml</code>, and its Secrets, SOPS-encrypted. <code>site-example/</code> is the template.</li>
+<li><strong>Flux</strong> pulls the site repository and upgrades the node to whatever it pins. Nothing reaches into the cluster.</li>
+<li>The site repository lives in the node's own <strong>Gitea</strong>, so Flux needs nothing outside the cluster for it.</li>
+<li>The chart and images come from <code>ghcr.io/aridhia-open-source</code>, published by a <code>v*</code> tag.</li>
 </ul>
-<h2 id="on-a-site">On a site<a class="headerlink" href="#on-a-site" title="Permanent link">&para;</a></h2>
+<h2 id="set-up-a-site">Set up a site<a class="headerlink" href="#set-up-a-site" title="Permanent link">&para;</a></h2>
 <ol>
-<li>Install the node's prerequisites and Flux (<code>flux install</code>).</li>
-<li>Copy <code>site-example/</code> into a repository in the node's Gitea. In <code>helmrepository.yaml</code> set <code>url: oci://ghcr.io/aridhia-open-source/charts</code> and drop <code>insecure</code>. In <code>values.yaml</code> drop the <code>image</code> and <code>tag</code> lines and set the site's own values. Secret values never go in it: they stay in Kubernetes Secrets, referenced by name. <code>first-user-secret.yaml</code> holds placeholders: fill in the first user's login and encrypt it (see Secrets below) before the first commit.</li>
-<li>Point Flux at it: <code>flux create source git</code> and <code>flux create kustomization</code>, as <code>scripts/flux.sh up</code> does.</li>
-<li>Upgrade: bump <code>version</code> in <code>helmrelease.yaml</code> and merge. Revert: <code>git revert</code> that commit. A failed upgrade is retried twice, then rolled back.</li>
-<li>Config: edit <code>values.yaml</code> and merge. The values ConfigMap name carries a hash of its content, so every values change upgrades the release.</li>
-<li>An upgrade that breaks Gitea also stops Flux from pulling the fix, since the site repository lives there. Recover by hand: <code>flux suspend helmrelease federated-node -n fn</code>, <code>helm rollback &lt;release&gt; &lt;last good revision&gt; -n fn</code>, push the fix to the site repository, <code>flux resume helmrelease federated-node -n fn</code>.</li>
+<li>Deploy the node once with Helm (<a href="../Deploy-Core/">Deploy: Core</a>), with <code>gitea.enabled: true</code> in its values. Flux adopts this release later.</li>
+<li>Install Flux: <code>flux install</code>.</li>
+<li>Choose where the site's Secrets come from, SOPS (the default) or a vault, and set it up: <a href="../Flux-Secrets/">Flux secrets</a>.</li>
+<li>Make the site repository in the node's Gitea from <code>site-example/</code>:</li>
+<li><code>helmrepository.yaml</code>: <code>url: oci://ghcr.io/aridhia-open-source/charts</code>, drop <code>insecure</code>.</li>
+<li>The namespace <code>fn</code> appears in <code>helmrelease.yaml</code>, <code>helmrepository.yaml</code>, the files under <code>secrets/</code> and the <code>configMapGenerator</code> in <code>kustomization.yaml</code>: change all of them to the node's namespace.</li>
+<li><code>helmrelease.yaml</code>: <code>releaseName</code> is the one step 1 used, so Flux adopts that release rather than installing a second node; <code>version</code> is the chart version to run.</li>
+<li><code>values.yaml</code>: drop the <code>image</code> and <code>tag</code> lines, set the site's own values. Secret values never go here.</li>
+<li><code>secrets/</code>: the first user's login, as <a href="../Flux-Secrets/">Flux secrets</a> describes for the path the site chose.</li>
+<li>Point Flux at it, as <code>scripts/flux.sh up</code> does:</li>
 </ol>
-<h3 id="secrets-sops">Secrets (SOPS)<a class="headerlink" href="#secrets-sops" title="Permanent link">&para;</a></h3>
-<p>Secrets go in the site repository encrypted with <a href="https://getsops.io">SOPS</a> and an age key; Flux decrypts them on apply. Only <code>data</code> and <code>stringData</code> are encrypted, so the rest of each Secret stays readable in review.</p>
+<div class="highlight"><pre><span></span><code>flux<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>git<span class="w"> </span>fn-site-auth<span class="w"> </span>-n<span class="w"> </span>flux-system<span class="w"> </span>--url<span class="o">=</span>&lt;site<span class="w"> </span>repo<span class="w"> </span>URL&gt;<span class="w"> </span>--username<span class="o">=</span>&lt;user&gt;<span class="w"> </span>--password<span class="o">=</span>&lt;token&gt;
+flux<span class="w"> </span>create<span class="w"> </span><span class="nb">source</span><span class="w"> </span>git<span class="w"> </span>fn-site<span class="w"> </span>-n<span class="w"> </span>flux-system<span class="w"> </span>--url<span class="o">=</span>&lt;site<span class="w"> </span>repo<span class="w"> </span>URL&gt;<span class="w"> </span>--branch<span class="o">=</span>main<span class="w"> </span>--secret-ref<span class="o">=</span>fn-site-auth
+flux<span class="w"> </span>create<span class="w"> </span>kustomization<span class="w"> </span>fn-site<span class="w"> </span>-n<span class="w"> </span>flux-system<span class="w"> </span>--source<span class="o">=</span>GitRepository/fn-site<span class="w"> </span>--path<span class="o">=</span>./<span class="w"> </span>--prune<span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--decryption-provider<span class="o">=</span>sops<span class="w"> </span>--decryption-secret<span class="o">=</span>sops-age
+</code></pre></div>
+<p>The URL inside the cluster is <code>http://gitea.&lt;namespace&gt;.svc:4000/&lt;owner&gt;/&lt;repo&gt;.git</code>.</p>
+<h2 id="use-a-site-repository-on-github">Use a site repository on GitHub<a class="headerlink" href="#use-a-site-repository-on-github" title="Permanent link">&para;</a></h2>
+<p>A site repository on GitHub (or any git host) needs no Gitea and no mirror. Flux polls it outbound, so the node needs no inbound route.</p>
 <ol>
-<li>Make the site's age key and load it into Flux: <code>mise run flux sops-key</code> (against the site's <code>kubectl</code> context). The private half is kept in <code>bootstrap/sops/&lt;kubectl context&gt;.agekey</code> (gitignored, one file per cluster) and in the cluster as Secret <code>flux-system/sops-age</code>; back it up, it is the only way to decrypt.</li>
-<li>In <code>.sops.yaml</code>, replace <code>AGE_PUBLIC_KEY</code> with the public key it printed.</li>
-<li>Point the Kustomization at the key: add <code>--decryption-provider=sops --decryption-secret=sops-age</code> to <code>flux create kustomization</code>.</li>
-<li>Write a Secret like <code>first-user-secret.yaml</code>, encrypt it in place (<code>sops encrypt -i my-secret.yaml</code>, file names matching <code>*secret*.yaml</code>), list it in <code>kustomization.yaml</code>, commit. Edit it later with <code>sops my-secret.yaml</code>.</li>
+<li>Make the repository from <code>site-example/</code>. Its <code>.github/workflows/validate.yml</code> runs the pull request checks in GitHub (<a href="#pull-request-checks">Pull request checks</a>).</li>
+<li>Make a read-only token for it (a GitHub fine-grained token with <code>Contents: read</code>). Keep it out of the repository.</li>
+<li>Point Flux at it: <code>SITE_REPO_URL=https://github.com/&lt;org&gt;/&lt;site&gt; SITE_REPO_TOKEN=&lt;token&gt; ./scripts/flux.sh up</code>. This installs Flux, stores the token as a Secret in <code>flux-system</code> and creates the Flux source and Kustomization with a one-minute poll. The same <code>flux create secret git</code> and <code>flux create source git</code> commands do it on a real site.</li>
 </ol>
-<h3 id="pull-request-checks">Pull request checks<a class="headerlink" href="#pull-request-checks" title="Permanent link">&para;</a></h3>
+<p><code>flux.sh down</code> removes Flux and leaves the repository alone.</p>
+<h2 id="run-it">Run it<a class="headerlink" href="#run-it" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Upgrade:</strong> bump <code>version</code> in <code>helmrelease.yaml</code> and merge. A failed upgrade is retried twice, then rolled back.</li>
+<li><strong>Revert:</strong> <code>git revert</code> that commit. Reverting the chart does not undo database migrations.</li>
+<li><strong>Config:</strong> edit <code>values.yaml</code> and merge. The values ConfigMap's name carries a hash of its content, so every values change upgrades the release.</li>
+<li><strong>Check:</strong> <code>flux get helmreleases -n &lt;namespace&gt;</code> and <code>helm history &lt;release&gt; -n &lt;namespace&gt;</code>.</li>
+<li><strong>Recover:</strong> an upgrade that breaks Gitea also stops Flux pulling the fix. By hand: <code>flux suspend helmrelease federated-node -n &lt;namespace&gt;</code>, <code>helm rollback &lt;release&gt; &lt;last good revision&gt; -n &lt;namespace&gt;</code>, push the fix to the site repository, <code>flux resume helmrelease federated-node -n &lt;namespace&gt;</code>.</li>
+</ul>
+<h2 id="pull-request-checks">Pull request checks<a class="headerlink" href="#pull-request-checks" title="Permanent link">&para;</a></h2>
 <p><code>site-example/</code> carries one check for the site repository's pull requests, with a pipeline for each CI system: <code>.github/workflows/validate.yml</code> (GitHub Actions), <code>azure-pipelines.yml</code> (Azure DevOps) and <code>.gitea/workflows/validate.yml</code> (Gitea Actions). Keep the one for the site's CI system and delete the others. All three run <code>ci/install-tools.sh</code> (pinned helm, kustomize and yq, fetched with curl) and then <code>ci/validate.sh</code>, which fails the pull request when:</p>
 <ul>
 <li><code>kustomize build</code> fails;</li>
@@ -1500,22 +1742,13 @@
 </ul>
 <p>It needs no cluster, keys or cloud credentials. On Azure DevOps with an Azure Repos repository, add the pipeline as a build validation branch policy on <code>main</code>.</p>
 <p><code>renovate.json</code> makes Renovate open a pull request for each new chart version. Run Renovate as the site's CI system allows (the GitHub app, or self-hosted on Azure DevOps or Gitea); the client merging the pull request is their sign-off.</p>
-<h2 id="on-the-dev-cluster">On the dev cluster<a class="headerlink" href="#on-the-dev-cluster" title="Permanent link">&para;</a></h2>
-<p>Needs a dev node from <code>mise run deploy</code> (it includes Gitea) owned by your worktree, and <code>mise run setup</code> for the pinned <code>flux</code> CLI. Don't run <code>tilt up</code> while Flux owns the release: it redeploys the dev images over it.</p>
-<div class="highlight"><pre><span></span><code>mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </span>publish<span class="w"> </span><span class="m">0</span>.0.1-dev<span class="w">   </span><span class="c1"># this chart, as version 0.0.1-dev, into the kind registry</span>
-mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </span>up<span class="w">                  </span><span class="c1"># install Flux, push site-example/ to Gitea as gitea_admin/fn-site, adopt the release</span>
-mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </span>status<span class="w">              </span><span class="c1"># Flux objects and the release's helm history</span>
-</code></pre></div>
-<p><code>up</code> also makes the dev age key (<code>bootstrap/sops/kind-fn.agekey</code>, kept across runs), loads it into Flux and fills <code>first-user-secret.yaml</code> from <code>.dev.env</code> and encrypts it with that key before the first push. Flux decrypts it into <code>keycloak-first-user</code>, which the Keycloak realm controller reads. To add a Secret in the loop, run <code>sops encrypt -i</code> in your clone of fn-site (its <code>.sops.yaml</code> has your key); <code>SOPS_AGE_KEY_FILE=&lt;repo&gt;/bootstrap/sops/kind-fn.agekey sops &lt;file&gt;</code> edits one.</p>
-<p><code>site-example/helmrelease.yaml</code> uses the release name and namespace <code>mise run deploy</code> used, so Flux adopts that release rather than installing a second node. From then on <code>mise run deploy</code> and <code>mise run teardown</code> refuse until <code>mise run flux down</code>, which removes Flux and the site repository and leaves the release as it is.</p>
-<p>To run the loop, clone the site repository (<code>http://localhost:4000/gitea_admin/fn-site.git</code>, login <code>gitea_admin</code>, password from <code>kubectl get secret gitea-admin -n fn -o jsonpath='{.data.password}' | base64 -d</code>), then:</p>
+<h2 id="known-gaps">Known gaps<a class="headerlink" href="#known-gaps" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Upgrade:</strong> <code>mise run flux publish 0.0.2-dev</code>, set <code>version: "0.0.2-dev"</code> in <code>helmrelease.yaml</code>, push. <code>helm history fn-dev -n fn</code> shows the new revision.</li>
-<li><strong>Revert:</strong> <code>git revert HEAD</code>, push.</li>
-<li><strong>Config:</strong> change a value in <code>values.yaml</code>, push.</li>
+<li>Gitea needs direct outbound access to the site repository's host when it mirrors one: it does not use the chart's <code>proxy</code> or <code>customCA</code> yet.</li>
+<li>No nexus UI image is published yet: keep <code>nexus.ui.enabled: false</code> (the default).</li>
 </ul>
-<p>Flux looks every minute; <code>flux reconcile kustomization fn-site -n flux-system --with-source</code> skips the wait.</p>
-<p>The dev site values pin the dev images (<code>latest</code>), so a version bump there changes only the chart.</p>
+<h2 id="try-it-locally">Try it locally<a class="headerlink" href="#try-it-locally" title="Permanent link">&para;</a></h2>
+<p><a href="../Flux-Dev-Loop/">Flux dev loop</a>: the same setup against the dev cluster, with <code>mise run flux</code>.</p>
 
 
 
