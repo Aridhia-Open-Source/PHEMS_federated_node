@@ -233,7 +233,7 @@ namespace; set fnDagster.webserver.uri explicitly to override.
 {{- if .Values.fnDagster.webserver.uri -}}
 {{ .Values.fnDagster.webserver.uri }}
 {{- else -}}
-http://{{ .Release.Name }}-dagster-webserver.{{ .Release.Namespace }}.svc:80
+http://dagster-webserver.{{ .Release.Namespace }}.svc:80
 {{- end -}}
 {{- end }}
 

@@ -13,7 +13,7 @@ Status: implemented.
 - Keep `flux/examples/demo.sh` focused on setup: cluster and image
   preparation, Gitea bootstrap, installation PR, resource PR, operator
   resources, and fncli configuration. It must not create or merge the
-  experiment trigger pull request.
+  project trigger pull request.
 - Keep `flux/examples/run-demo.sh` as the second, explicit command for the
   trigger PR, Dagster execution, delivery branch, and results PR.
 - Use the existing operator, Keycloak, fncli, Flux, SOPS, and GitOps ADRs and

@@ -202,8 +202,9 @@ jobs:
     needs:
       - init
       - changes
+    # actions-sandbox publishes without the linters and tests (a throwaway target for quick demo chart builds)
     if: >-
-      needs.init.outputs.is_tag == 'false' &&
+      needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' &&
       (needs.changes.outputs.api == 'true' || needs.changes.outputs.dagster == 'true' || needs.changes.outputs.operator == 'true' || needs.changes.outputs.build == 'true')
     defaults:
       run:
@@ -261,7 +262,7 @@ jobs:
       - changes
       - linters
     if: >-
-      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && needs.changes.outputs.chart == 'true'
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.chart == 'true'
     defaults:
       run:
         shell: bash
@@ -291,7 +292,7 @@ jobs:
       - changes
       - linters
     if: >-
-      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && needs.changes.outputs.api == 'true'
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.api == 'true'
     defaults:
       run:
         shell: bash
@@ -333,7 +334,7 @@ jobs:
       - changes
       - linters
     if: >-
-      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && needs.changes.outputs.dagster == 'true'
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.dagster == 'true'
     defaults:
       run:
         shell: bash
@@ -356,7 +357,7 @@ jobs:
       - changes
       - linters
     if: >-
-      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && needs.changes.outputs.operator == 'true'
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.operator == 'true'
     defaults:
       run:
         shell: bash

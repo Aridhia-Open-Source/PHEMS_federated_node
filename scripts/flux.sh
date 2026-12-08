@@ -9,9 +9,12 @@ set -euo pipefail
 # Usage:
 #   ./scripts/flux.sh publish 0.0.1-dev  # package this chart as that version, push it to the kind registry
 #   ./scripts/flux.sh up       # install Flux, create fn-site, and push the application as demo-install
+#   ./scripts/flux.sh site-install # existing site repository: take the cluster, remove the old Flux and release, then up
+#   ./scripts/flux.sh site-secrets # existing site repository (SITE_REPO_URL, SITE_REPO_PATH): open a PR with its encrypted Secrets
 #   ./scripts/flux.sh sops-key # make this cluster's age key (once) and load it into Flux, so it decrypts SOPS files
 #   ./scripts/flux.sh status   # Flux objects, and the release's helm history
 #   ./scripts/flux.sh down     # remove Flux and the fn-site repository; Docker Gitea is managed separately
+#   ./scripts/flux.sh purge    # down, then remove the releases (node and projects), their data and PVCs (teardown.sh)
 #   ./scripts/flux.sh check    # fail if Flux manages the release (deploy.sh and teardown.sh call it)
 #
 # The loop (bump, revert, config edit) is in docs/versions/2.x/docs/Flux-Dev-Loop.md.
@@ -20,13 +23,16 @@ set -euo pipefail
 COMMAND="${1:-}"
 
 source scripts/load_env.sh
+# Optional: SITE_REPO_URL, SITE_REPO_PATH and SITE_REPO_TOKEN for an existing site repository (gitignored via *.env)
+# shellcheck disable=SC1091
+[ ! -f .flux.env ] || source .flux.env
 source scripts/gitea_lib.sh
 
 SITE_DIR=site-example
 SITE_REPO=fn-site
 LOCAL_SITE_DIR=.local/fn-site
 LOCAL_SITE_URL="${GITEA_LOCAL_URL:-http://localhost:4000}"
-HR_NAME=federated-node
+HR_NAME=fn
 # Flux's own objects (the site repository and its Kustomization) live with Flux
 FLUX_NS=flux-system
 # SOPS: the age key Flux decrypts the site repository's encrypted files with. Its private half stays out of
@@ -38,6 +44,8 @@ SITE_URL_IN_CLUSTER="${GITEA_SITE_URL:-http://gitea-bootstrap:3000}/$GITEA_ADMIN
 # read token) and Flux reads it directly. No Gitea is used and nothing is created or deleted in the repository.
 SITE_REPO_URL="${SITE_REPO_URL:-}"
 SITE_REPO_USER="${SITE_REPO_USER:-flux}"
+# The folder Flux applies. A repository holding several clusters (clusters/sandbox, clusters/qa) points at one of them.
+SITE_REPO_PATH="${SITE_REPO_PATH:-./}"
 
 # Is a HelmRelease managing the dev release? Quiet when Flux is not installed.
 flux_manages_release() {
@@ -52,13 +60,17 @@ age_key_file() {
   echo "bootstrap/sops/${context//[^A-Za-z0-9._-]/_}.agekey"
 }
 
-# Make this cluster's age key if there is none, and load its private half as the Secret Flux decrypts with
-load_sops_key() {
+ensure_age_key() {
   AGE_KEY_FILE="$(age_key_file)"
   if [ ! -f "$AGE_KEY_FILE" ]; then
     mkdir -p "$(dirname "$AGE_KEY_FILE")"
     age-keygen -o "$AGE_KEY_FILE"
   fi
+}
+
+# Make this cluster's age key if there is none, and load its private half as the Secret Flux decrypts with
+load_sops_key() {
+  ensure_age_key
   kubectl create secret generic "$SOPS_SECRET" -n "$FLUX_NS" \
     --from-file=age.agekey="$AGE_KEY_FILE" \
     --dry-run=client -o yaml | kubectl apply -f -
@@ -71,7 +83,7 @@ age_public_key() {
 
 prepare_kind_storage() {
   while IFS= read -r node; do
-    docker exec "$node" mkdir -p /data/db /data/dagster/artifacts
+    docker exec "$node" sh -c 'mkdir -p /data/db /data/dagster/artifacts /data/gitea /data/projects/datasets && chmod 777 /data/gitea'
   done < <(kind get nodes --name fn)
 }
 
@@ -187,7 +199,7 @@ YAML
       --interval="$FLUX_SITE_INTERVAL"
     flux create kustomization "$SITE_REPO" -n "$FLUX_NS" \
       --source="GitRepository/$SITE_REPO" \
-      --path=./ \
+      --path="$SITE_REPO_PATH" \
       --prune=true \
       --decryption-provider=sops \
       --decryption-secret="$SOPS_SECRET" \
@@ -215,6 +227,60 @@ YAML
   ###############################################################################
   sops-key)
     load_sops_key
+    ;;
+
+  ###############################################################################
+  # SITE-SECRETS
+  ###############################################################################
+  site-secrets)
+    : "${SITE_REPO_URL:?set SITE_REPO_URL to the site repository}"
+    folder="${SITE_REPO_PATH%/}"
+    ensure_age_key
+    slug="${SITE_REPO_URL#https://github.com/}"
+    slug="${slug%.git}"
+    branch="local-secrets-$(date +%Y%m%d%H%M%S)"
+    checkout=".local/site-secrets"
+    target="$checkout/${folder#.}"
+    target="${target%/}"
+
+    rm -rf "$checkout"
+    mkdir -p "$(dirname "$checkout")"
+    gh repo clone "$slug" "$checkout" -- -q
+    git -C "$checkout" checkout -q -b "$branch"
+
+    mkdir -p "$target/secrets/sops"
+    cp "$SITE_DIR/.sops.yaml" "$target/.sops.yaml"
+    cp "$SITE_DIR"/secrets/sops/{kustomization,first-user-secret,superuser-secret}.yaml "$target/secrets/sops/"
+    sed -i "s/AGE_PUBLIC_KEY/$(age_public_key)/" "$target/.sops.yaml"
+    EMAIL="$KEYCLOAK_FIRST_USER_EMAIL" PASSWORD="$KEYCLOAK_FIRST_USER_PASSWORD" \
+      yq -i '.stringData.EMAIL = strenv(EMAIL) | .stringData.PASSWORD = strenv(PASSWORD)' "$target"/secrets/sops/first-user-secret.yaml
+    USERNAME="${KEYCLOAK_SUPERUSER_USERNAME:-}" PASSWORD="${KEYCLOAK_SUPERUSER_PASSWORD:-}" \
+      yq -i '.stringData.USERNAME = strenv(USERNAME) | .stringData.PASSWORD = strenv(PASSWORD)' "$target/secrets/sops/superuser-secret.yaml"
+    sops --config "$target/.sops.yaml" encrypt -i "$target/secrets/sops/first-user-secret.yaml"
+    sops --config "$target/.sops.yaml" encrypt -i "$target/secrets/sops/superuser-secret.yaml"
+    grep -q "secrets/sops" "$target/kustomization.yaml" ||
+      sed -i '0,/^resources:/s|^resources:|resources:\n  - secrets/sops|' "$target/kustomization.yaml"
+
+    git -C "$checkout" add .
+    git -C "$checkout" -c user.name=fn-dev -c user.email=fn-dev@example.org commit -q \
+      -m "feat(secrets): encrypted first-user and superuser Secrets for ${folder:-the site}"
+    git -C "$checkout" push -q -u origin "$branch"
+    (cd "$checkout" && gh pr create --fill --head "$branch")
+    echo "Merge that PR, then: ./scripts/flux.sh up"
+    ;;
+
+  ###############################################################################
+  # SITE-INSTALL
+  ###############################################################################
+  site-install)
+    : "${SITE_REPO_URL:?set SITE_REPO_URL to the site repository}"
+    : "${SITE_REPO_TOKEN:?set SITE_REPO_TOKEN to a read token for SITE_REPO_URL}"
+    FORCE_OWNER=1 ./scripts/deploy_owner.sh claim
+    if kubectl get namespace "$FLUX_NS" >/dev/null 2>&1; then
+      "$0" down
+    fi
+    ./scripts/teardown.sh
+    "$0" up
     ;;
 
   ###############################################################################
@@ -262,6 +328,19 @@ YAML
     ;;
 
   ###############################################################################
+  # PURGE
+  ###############################################################################
+  purge)
+    "$0" down
+    echo
+    echo "=== Removing the Flux-installed releases ================================="
+    # down leaves them in place; the HelmRelease name differs from RELEASE_NAME, which teardown.sh removes
+    helm uninstall "$HR_NAME" -n "$NAMESPACE" --ignore-not-found || true
+    helm uninstall projects -n projects --ignore-not-found || true
+    ./scripts/teardown.sh
+    ;;
+
+  ###############################################################################
   # CHECK
   ###############################################################################
   check)
@@ -272,7 +351,7 @@ YAML
     ;;
 
   *)
-    echo "usage: $0 publish VERSION|up|sops-key|status|down|check" >&2
+    echo "usage: $0 publish VERSION|up|site-install|site-secrets|sops-key|status|down|purge|check" >&2
     exit 2
     ;;
 esac

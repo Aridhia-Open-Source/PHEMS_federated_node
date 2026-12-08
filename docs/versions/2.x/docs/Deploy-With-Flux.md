@@ -35,7 +35,7 @@ A site repository on GitHub (or any git host) needs no Gitea and no mirror. Flux
 
 1. Make the repository from `site-example/`. Its `.github/workflows/validate.yml` runs the pull request checks in GitHub ([Pull request checks](#pull-request-checks)).
 2. Make a read-only token for it (a GitHub fine-grained token with `Contents: read`). Keep it out of the repository.
-3. Point Flux at it: `SITE_REPO_URL=https://github.com/<org>/<site> SITE_REPO_TOKEN=<token> ./scripts/flux.sh up`. This installs Flux, stores the token as a Secret in `flux-system` and creates the Flux source and Kustomization with a one-minute poll. The same `flux create secret git` and `flux create source git` commands do it on a real site.
+3. Point Flux at it: `SITE_REPO_URL=https://github.com/<org>/<site> SITE_REPO_TOKEN=<token> ./scripts/flux.sh up`. If the repository has one folder per cluster, add `SITE_REPO_PATH=clusters/<name>`. To add encrypted first-user and superuser Secrets for the cluster, run `SITE_REPO_URL=... SITE_REPO_PATH=clusters/<name> ./scripts/flux.sh site-secrets` first: it opens a pull request. This installs Flux, stores the token as a Secret in `flux-system` and creates the Flux source and Kustomization with a one-minute poll. The same `flux create secret git` and `flux create source git` commands do it on a real site.
 
 `flux.sh down` removes Flux and leaves the repository alone.
 
@@ -45,7 +45,8 @@ A site repository on GitHub (or any git host) needs no Gitea and no mirror. Flux
 - **Revert:** `git revert` that commit. Reverting the chart does not undo database migrations.
 - **Config:** edit `values.yaml` and merge. The values ConfigMap's name carries a hash of its content, so every values change upgrades the release.
 - **Check:** `flux get helmreleases -n <namespace>` and `helm history <release> -n <namespace>`.
-- **Recover:** an upgrade that breaks Gitea also stops Flux pulling the fix. By hand: `flux suspend helmrelease federated-node -n <namespace>`, `helm rollback <release> <last good revision> -n <namespace>`, push the fix to the site repository, `flux resume helmrelease federated-node -n <namespace>`.
+- **Status on the merge commit (optional):** add `notifications` to `resources` in `kustomization.yaml`, set the repository URL in `notifications/provider.yaml`, and SOPS-encrypt the token in `notifications/git-token-secret.yaml` (a token that may write commit statuses). Flux's notification controller then sets a commit status on the merge commit when the `HelmRelease` upgrade succeeds or fails. It only calls out to the git host, so it works with outbound access alone. It reports after the merge; the pull request check above is what blocks a bad one. Sites that skip it delete `notifications/`.
+- **Recover:** an upgrade that breaks Gitea also stops Flux pulling the fix. By hand: `flux suspend helmrelease fn -n <namespace>`, `helm rollback <release> <last good revision> -n <namespace>`, push the fix to the site repository, `flux resume helmrelease fn -n <namespace>`.
 
 ## Pull request checks
 

@@ -7,7 +7,7 @@ Run from the repo root.
 - `kubectl config use-context kind-fn && kubectl config current-context`
 - `mise run teardown`
 - `mise run helm deps`
-- `mise run setup` (`mise run deploy` runs `fncli experiment deploy`)
+- `mise run setup` (`mise run deploy` runs `fncli project deploy`)
 - `mise run deploy`
 - `tilt up --stream` (in a second terminal; wait until it's green)
 
@@ -32,7 +32,7 @@ To watch the pull request part one confirmed step at a time, run `fncli gitea se
 A PR in the Gitea trigger repo, through a task, to a merged results PR in the Gitea results repo:
 
 ```bash
-fncli experiment deploy && fncli gitea setup -f config/gitea.yaml -f config/e2e/fn-dev.yaml
+fncli project deploy && fncli gitea setup -f config/gitea.yaml -f config/e2e/fn-dev.yaml
 kubectl apply -f config/gitea.yaml -f config/e2e/dev-dataset.yaml -f config/e2e/fn-dev.yaml && kubectl get fn -n fn-operator   # wait for every row to be synced
 fncli verify-project
 fncli start-sensor --group all
@@ -56,7 +56,7 @@ If something sticks: `fncli sensor-status`, and nexus-api and Dagster pod logs.
 
 ### 1. Set up the dev project
 
-- `fncli experiment deploy` first: the stand-in dataset `dev-dataset` reads the demo database's login, which the experiments chart makes.
+- `fncli project deploy` first: the stand-in dataset `dev-dataset` reads the demo database's login, which the projects chart makes.
 - `fncli gitea setup -f config/gitea.yaml -f config/e2e/fn-dev.yaml`. It first checks that kubectl points at the context's cluster. Then:
   - Gitea: creates the trigger repo and the results repo if they don't exist.
   - Gitea: for each NodeSecret the repositories name, creates an OAuth application of the NodeSecret's name for the admin user (`POST user/applications/oauth2`, then the authorization over HTTP), and writes its credentials into the Kubernetes Secret the NodeSecret's `fromSecret` names. A Secret that exists is left alone (`--rotate NODESECRET` rewrites it).

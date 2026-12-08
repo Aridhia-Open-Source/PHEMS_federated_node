@@ -35,11 +35,11 @@ debug.yaml
 # Ignore local model files
 .models/
 
-# Local experiment sources and `run --local` results (experiments/README.md)
-experiments/sources/
-experiments/results/
+# Local project sources and `run --local` results (projects/README.md)
+projects/sources/
+projects/results/
 # Committed: holds no secrets, the passwords come from the chart
-!experiments/*/project.env
+!projects/*/project.env
 
 # worktree include files
 .worktreeinclude

@@ -1,7 +1,7 @@
 """
 The node config files in config/: fn.aridhia.com resources (ADR 0032) that kubectl applies and the nexus operator
 syncs to nexus-api. fncli reads them (for `fncli gitea setup`), and applies, deletes and waits on them with kubectl
-for `fncli experiment` and the e2e suites.
+for `fncli project` and the e2e suites.
 """
 
 import json

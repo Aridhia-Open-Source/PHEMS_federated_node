@@ -54,7 +54,7 @@ For an unattended local demonstration, explicitly opt in to API merges:
 ```
 
 `--auto-merge` applies only to the two setup pull requests; it does not run
-the experiment or create a trigger pull request.
+the project or create a trigger pull request.
 
 The script is safe to rerun against the same local state. It reuses the
 persistent Gitea data in `.local/gitea/`, the generated site checkout in
@@ -81,7 +81,7 @@ kubectl get gitproviders,nodesecrets,repositories,projects -n fn-operator
    installs the Helm release.
 5. Starts temporary port-forwards for Nexus API, Dagster and Keycloak when
    they are not already available.
-6. Deploys and seeds the `demo-db` experiment database.
+6. Deploys and seeds the `demo-db` project database.
 7. Creates `bootstrap-demo-resources`, containing
    `flux/examples/site/node-config/`, and opens the second PR.
 8. Runs `fncli gitea setup` after that PR is merged. This creates
@@ -95,7 +95,7 @@ The deployment repository files use `gitea-bootstrap:3000`, which is reachable
 from the cluster. Host-side fncli uses `GITEA_LOCAL_URL=http://localhost:4000`
 to translate those URLs for the researcher-side Gitea operations.
 
-## Run the experiment
+## Run the project
 
 After `demo.sh` completes, run the separate trigger command:
 
