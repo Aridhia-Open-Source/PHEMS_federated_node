@@ -78,16 +78,15 @@ def flow():
 # --- Preflight: the admin login the revoke tests need -----------------------------------------
 
 
-def test_admin_login(fncli):
-    """Revoking is admin only: log in as the first Keycloak user once, here, so a bad login fails with its cause."""
+@pytest.mark.parametrize("login", ["as_admin", "as_revoker"])
+def test_admin_login(fncli, login):
+    """Switching records on and off (the first Keycloak user) and revoking (fn-operator) need their own logins: log in
+    as each once, here, so a bad login fails with its cause."""
     try:
-        with fncli.as_admin():
+        with getattr(fncli, login)():
             build_backend_api(fncli.config).session.access_token
     except Exception as error:
-        pytest.fail(
-            "admin login failed: check the first Keycloak user exists and the keycloak-first-user Secret "
-            f"matches it ({type(error).__name__}: {error})"
-        )
+        pytest.fail(f"{login} login failed: check its Keycloak user and Secret ({type(error).__name__}: {error})")
 
 
 # --- Setup: a fresh project and the sensors running -------------------------------------------
@@ -159,7 +158,7 @@ def test_second_project_both_projects_get_a_task(fncli, flow):
 
 
 def test_second_project_revoke_second_projects_resource(fncli):
-    with fncli.as_admin():
+    with fncli.as_revoker():
         fncli.call(resource_set_command, kind="trigger", revoked="true", project=SECOND_PROJECT, expect=200)
 
 
