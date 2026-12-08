@@ -76,8 +76,9 @@ tests:
           content:
             name: DAGSTER_CLI_API_GRPC_CONTAINER_CONTEXT
           any: true
-      - notExists:
+      - lengthEqual:
           path: spec.template.spec.initContainers
+          count: 1
 
   - it: renders its own Secret in the release and Keycloak namespaces from inline PEM
     template: templates/custom-ca-secret.yaml
@@ -215,13 +216,13 @@ tests:
           path: spec.template.metadata.annotations["checksum/custom-ca"]
           pattern: '^[0-9a-f]{16}$'
       - equal:
-          path: spec.template.spec.initContainers[0].name
+          path: spec.template.spec.initContainers[1].name
           value: build-ca-bundle
       - equal:
-          path: spec.template.spec.initContainers[0].image
+          path: spec.template.spec.initContainers[1].image
           value: ghcr.io/aridhia-open-source/dagster_fn:2.0.0
       - notExists:
-          path: spec.template.spec.initContainers[0].securityContext.runAsNonRoot
+          path: spec.template.spec.initContainers[1].securityContext.runAsNonRoot
       - contains:
           path: spec.template.spec.containers[0].env
           content:
