@@ -6,7 +6,7 @@ bootstrap/context.yaml says. Its node config is applied with kubectl and synced 
 
 With E2E_DEPLOY=flux the node is deployed the way a site deploys it (ADR 0031): `scripts/e2e_flux.sh deploy` starts
 Docker Gitea, installs Flux and merges the installation PR of the site repository (unless the HelmRelease is already
-Ready) and deploys the experiments database; the node config is committed to the site repository (node-config/e2e) instead of applied with kubectl, with the
+Ready) and deploys the projects database; the node config is committed to the site repository (node-config/e2e) instead of applied with kubectl, with the
 repository URIs on Docker Gitea (gitea-bootstrap). Build the images first (`mise run images`):
 
     E2E_DEPLOY=flux pytest fednode --e2e success -v
@@ -464,9 +464,9 @@ PORT_FORWARDS = []  # the flux_node port-forwards, restarted after a Helm upgrad
 
 def start_port_forwards():
     """The port-forwards the suites use (nexus-api, Dagster, Keycloak), unless they already answer"""
-    release, namespace = os.environ["RELEASE_NAME"], NamespaceConfig().namespace
+    namespace = NamespaceConfig().namespace
     port_forward(PORT_FORWARDS, namespace, "nexus-api", "5000:5000", "http://localhost:5000/health_check")
-    port_forward(PORT_FORWARDS, namespace, f"{release}-dagster-webserver", "3000:80", "http://localhost:3000")
+    port_forward(PORT_FORWARDS, namespace, "dagster-webserver", "3000:80", "http://localhost:3000")
     port_forward(PORT_FORWARDS, "keycloak", "keycloak", "8080:80", "http://localhost:8080")
 
 

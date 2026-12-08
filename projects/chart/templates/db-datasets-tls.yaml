@@ -1,4 +1,4 @@
-{{- /* Self-signed certificate for the experiments database; kept across upgrades. Dataset connections
+{{- /* Self-signed certificate for the projects database; kept across upgrades. Dataset connections
        require TLS without verifying the certificate, as the chart's db-internal-tls does. */}}
 {{- $existing := lookup "v1" "Secret" .Release.Namespace "db-datasets-tls" }}
 {{- $host := printf "db-datasets.%s.svc" .Release.Namespace }}

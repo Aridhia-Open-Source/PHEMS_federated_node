@@ -7,7 +7,7 @@ set -euo pipefail
 # Used by fednode/tests/e2e with E2E_DEPLOY=flux; runnable on its own.
 #
 #   scripts/e2e_flux.sh deploy               # Gitea, Flux, the installation PR merged (unless the HelmRelease is Ready),
-#                                            # the experiments database. Safe to rerun.
+#                                            # the projects database. Safe to rerun.
 #   scripts/e2e_flux.sh upgrade VERSION      # this checkout's chart published as VERSION, and a merged site PR pinning it
 #   scripts/e2e_flux.sh node-config FILE...  # a merged site PR that makes node-config/e2e hold exactly FILE...
 #   scripts/e2e_flux.sh node-config          # a merged site PR that removes node-config/e2e
@@ -54,9 +54,9 @@ case "$COMMAND" in
     kubectl create secret generic gitea-admin -n "$NAMESPACE" \
       --from-literal=password="$GITEA_ADMIN_PASSWORD" \
       --dry-run=client -o yaml | kubectl apply -f -
-    echo "== The experiments database (the e2e stand-in dataset)"
-    "$FNCLI" experiment deploy
-    "$FNCLI" experiment seed demo
+    echo "== The projects database (the e2e stand-in dataset)"
+    "$FNCLI" project deploy
+    "$FNCLI" project seed demo
     ;;
   upgrade)
     version="${1:?usage: $0 upgrade VERSION}"

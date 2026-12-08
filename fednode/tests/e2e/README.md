@@ -52,7 +52,7 @@ mise run images                       # Flux pulls the dev images (localhost:500
 E2E_DEPLOY=flux dagster/.venv/bin/python -m pytest fednode --e2e success -v -x -p no:cacheprovider
 ```
 
-The session fixture runs `scripts/e2e_flux.sh deploy` (Docker Gitea, `flux publish` and `flux up`, the installation PR merged, `fncli experiment deploy` and `seed demo`) unless the HelmRelease is already Ready, and starts the port-forwards it needs. Setup and teardown run `scripts/e2e_flux.sh node-config FILE...` instead of `kubectl apply` and `kubectl delete`; the files are copies of `config/gitea.yaml` and `config/e2e/` with the Docker Gitea URIs, in `.local/e2e-config/`. A project patch (`patch_project`) is a merged site PR too (about 7 s with the reconcile); the second projects are kubectl-applied, which Flux leaves alone. `success`, `failure` and `failure_long` run under Flux.
+The session fixture runs `scripts/e2e_flux.sh deploy` (Docker Gitea, `flux publish` and `flux up`, the installation PR merged, `fncli project deploy` and `seed demo`) unless the HelmRelease is already Ready, and starts the port-forwards it needs. Setup and teardown run `scripts/e2e_flux.sh node-config FILE...` instead of `kubectl apply` and `kubectl delete`; the files are copies of `config/gitea.yaml` and `config/e2e/` with the Docker Gitea URIs, in `.local/e2e-config/`. A project patch (`patch_project`) is a merged site PR too (about 7 s with the reconcile); the second projects are kubectl-applied, which Flux leaves alone. `success`, `failure` and `failure_long` run under Flux.
 
 ## Removed for now
 

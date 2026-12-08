@@ -9,7 +9,7 @@
 - `site-example/values.yaml` sets the sensor interval under `fnDagster.sensors.defaults`.
 - The Dagster code server waits until its database role can log in: the role's db-init job is a post-install hook, and a code server that started first never loaded its definitions (a Flux install does not restart the pods afterwards).
 - Git token expiry from nexus-api (UTC, no offset) is read as UTC: Dagster's git sessions compared it with an aware time and every ingest tick failed.
-- The experiments chart's Postgres serves TLS with a self-signed certificate, as dataset connections now require.
+- The projects chart's Postgres serves TLS with a self-signed certificate, as dataset connections now require.
 - The pipeline and user routes are checked by Cedar instead of role checks in code (ADR 0037):
   - New verb `pipeline` (rule `*.pipeline.system`, held by System): Dagster's pull request, task and result writes, run resources and git token mints check it on the project or the repository. Admins and users are refused with a 409 (was 403), and `manage` on a record no longer gives it.
   - `GET /global/users` is `read` on Global; `POST /global/users` is the new verb `enrol` (rule `global.enrol.all`, held by Administrator); making an Administrator needs `manage` on Global, which only SuperUser has. The Operator role can no longer list or add users.
