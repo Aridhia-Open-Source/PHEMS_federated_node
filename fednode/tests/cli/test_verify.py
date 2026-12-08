@@ -221,6 +221,10 @@ class RepoBackend:
     def get_task(self, project_id, task_id):
         return self.task
 
+    def get_setting(self, name):
+        # No results PR sensor setting: the node opens results PRs
+        return None
+
 
 def numbered(number, state="YIELDED", cause=None):
     return SimpleNamespace(
