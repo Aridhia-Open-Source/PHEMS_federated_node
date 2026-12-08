@@ -20,7 +20,7 @@ from app.dtos.dataset import DatasetDTO, DatasetPatchRequest, DatasetRequest
 from app.database.base_model import db
 from app.rules.authz import Access, Action, Global, Listing, Readable, require, require_each
 from app.helpers.exceptions import InvalidRequest
-from app.rules.ownership import set_owner
+from app.rules.ownership import set_creator
 from app.database.soft_delete import delete_global
 from app.helpers.wrappers import Caller, get_caller
 from app.models.dataset import Dataset
@@ -64,7 +64,7 @@ def post_datasets(req: DatasetRequest, caller: Caller = Depends(get_caller)):
         secret = Secret.get_enabled_by_label(req.secret_label)
         fields = req.model_dump(exclude={"secret_label"})
         dataset = Dataset(secret_id=secret.id, **fields)
-        set_owner(dataset, caller)
+        set_creator(dataset, caller)
 
         dataset.add(commit=False)
 

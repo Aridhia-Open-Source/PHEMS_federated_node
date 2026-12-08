@@ -20,7 +20,7 @@ from app.dtos.results_repository import ResultsRepositoryDTO
 from app.database.base_model import db
 from app.helpers.exceptions import InvalidRequest
 from app.helpers.git import repository_token
-from app.rules.ownership import set_owner
+from app.rules.ownership import set_creator
 from app.database.soft_delete import delete_global
 from app.models.project_results_repository import ProjectResultsRepository
 from app.rules.authz import Access, Action, Global, Listing, Readable, require, require_each
@@ -110,7 +110,7 @@ def post_repository(req: RepositoryRequest, caller: Caller = Depends(get_caller)
         raise InvalidRequest(
             f"Results repository {provider.uri}/{repo.repo_path} already exists", code=HTTPStatus.CONFLICT
         )
-    set_owner(repo, caller)
+    set_creator(repo, caller)
     repo.add()
 
     return ResultsRepositoryDTO.from_model(repo)

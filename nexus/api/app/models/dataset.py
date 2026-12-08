@@ -22,7 +22,7 @@ from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
 from app.database.soft_delete import SoftDeleteMixin
 from app.models import sqla_column
 from app.models.git_provider import ConnectionCheck, ConnectionStatus
-from app.models.user import OwnedMixin
+from app.models.user import GrantableMixin
 
 logger = logging.getLogger("dataset_model")
 logger.setLevel(logging.INFO)
@@ -32,7 +32,7 @@ CONNECTION_TIMEOUT = 5
 MAX_MESSAGE_LENGTH = 200
 
 
-class Dataset(OwnedMixin, SoftDeleteMixin, db.Model, BaseModel):
+class Dataset(GrantableMixin, SoftDeleteMixin, db.Model, BaseModel):
     authz_type = 'Dataset'
     __tablename__ = 'datasets'
 

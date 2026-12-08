@@ -43,7 +43,7 @@ A `grants` table in nexus-api says which users and groups may read, assign, exec
 - **Projects and global records get `created_by`** (fk `users.id`), set once, on create, for audit. It grants nothing; powers come only from grants and Cedar rules.
 - **`users`:** one row per Keycloak account that has called nexus-api (`id` the Keycloak user id, `username`, `created_at`, `last_seen_at`), upserted from the token on each call and skipped when seen in the last minute. Service accounts have rows like people. Never deleted.
 - **`policy_versions`:** the hash and contents of the policy files nexus-api started with, one row per new hash, for audit.
-- **Each model with grants declares `authz_type`** (`authz_type = "Dataset"`), stored in grants and used in the policies. It is never derived from the class or table name, so renaming either breaks nothing. `OwnedMixin` fails at import if a model leaves it out.
+- **Each model with grants declares `authz_type`** (`authz_type = "Dataset"`), stored in grants and used in the policies. It is never derived from the class or table name, so renaming either breaks nothing. `GrantableMixin` fails at import if a model leaves it out.
 
 ### Permissions
 
