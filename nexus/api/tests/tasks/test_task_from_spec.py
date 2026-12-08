@@ -202,7 +202,7 @@ class TestPostTasks:
         assert response.status_code == 200
         assert response.json()["spec"] == {
             "image": task_body["image"], "dataset_id": dataset.id,
-            "env": task_body["env"], "compute": {}, "tags": {}, "config": None, "metadata": None,
+            "env": task_body["env"], "compute": {}, "tags": task_body["tags"], "config": None, "metadata": None,
         }
         assert (response.json()["project_name"], response.json()["dataset_name"]) == (project.name, dataset.name)
         assert "spec_raw" not in response.json()
