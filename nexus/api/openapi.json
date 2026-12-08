@@ -4945,7 +4945,7 @@
           "settings"
         ],
         "summary": "Put Setting",
-        "description": "PUT /global/settings/<name> \u2014 replace the setting's value, and its enabled if sent (operate on its group), or\ncreate it (write on its group; 404 if its name starts with no group).\nBody: {\"value\": <any JSON value>, \"enabled\": true}. enabled is optional.",
+        "description": "PUT /global/settings/<name> \u2014 replace the setting's value, and its enabled if sent (operate on its group), or\ncreate it (write on its group; 404 if its name starts with no group; 422 without a value).\nBody: {\"value\": <any JSON value>, \"enabled\": true}. Both are optional for a setting that exists.",
         "operationId": "put_setting_global_settings__name__put",
         "parameters": [
           {
@@ -7268,11 +7268,8 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "value"
-        ],
         "title": "NodeSettingRequest",
-        "description": "A setting's new value (any JSON value) and, if sent, whether it is enabled."
+        "description": "A setting's new value (any JSON value, left as it is if not sent) and, if sent, whether it is enabled."
       },
       "Page_DatasetDTO_": {
         "properties": {
