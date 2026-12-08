@@ -620,6 +620,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../Deploy-With-Flux/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploy with Flux
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Flux-Secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux secrets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Deploy-Azure/" class="md-nav__link">
         
   
@@ -1482,6 +1538,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Flux-Dev-Loop/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux dev loop
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1684,8 +1768,8 @@ kubectl<span class="w"> </span>logs<span class="w"> </span>&lt;pod&gt;<span clas
 <span class="w">    </span>-F<span class="w"> </span><span class="s2">"password=</span><span class="nv">$PASSWORD</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.token'</span><span class="k">)</span>
 </code></pre></div>
 <p>The token lasts 8 hours (<code>POST /refresh_token</code> renews it). The Keycloak admin password, if you need it, is in the <code>kc-secrets</code> secret in the <code>keycloak</code> namespace.</p>
-<p>Then check the node as a whole:</p>
-<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span><span class="nv">$FN_HOST</span><span class="s2">/global/healthcheck"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
+<p>Then check a resource, for example a dataset:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span><span class="nv">$FN_HOST</span><span class="s2">/global/datasets/&lt;id&gt;/healthcheck"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
 </code></pre></div>
 <p>A failing check shows in the body with a status of 200, never a 500, and never contains a secret value. On a new node with nothing registered yet, it has little to check.</p>
 <h2 id="5-check-dagster">5. Check Dagster<a class="headerlink" href="#5-check-dagster" title="Permanent link">&para;</a></h2>

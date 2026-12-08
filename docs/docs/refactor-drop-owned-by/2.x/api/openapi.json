@@ -4956,28 +4956,6 @@
         }
       }
     },
-    "/global/healthcheck": {
-      "get": {
-        "tags": [
-          "healthcheck"
-        ],
-        "summary": "Global Healthcheck",
-        "description": "GET /global/healthcheck endpoint. Checks every global dataset, secret, trigger repository\nand results repository, in parallel. For development: it is as slow as the slowest of\nthem, and lists them all.",
-        "operationId": "global_healthcheck_global_healthcheck_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GlobalHealthDTO"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/projects/{project_id}/healthcheck": {
       "get": {
         "tags": [
@@ -6872,51 +6850,6 @@
         "type": "object",
         "title": "GitTokenRequest",
         "description": "A request for a repository's git token: the project it is for, if any."
-      },
-      "GlobalHealthDTO": {
-        "properties": {
-          "status": {
-            "type": "string",
-            "title": "Status"
-          },
-          "datasets": {
-            "items": {
-              "$ref": "#/components/schemas/DatasetHealthDTO"
-            },
-            "type": "array",
-            "title": "Datasets"
-          },
-          "secrets": {
-            "items": {
-              "$ref": "#/components/schemas/SecretHealthDTO"
-            },
-            "type": "array",
-            "title": "Secrets"
-          },
-          "trigger_repositories": {
-            "items": {
-              "$ref": "#/components/schemas/RepositoryConnectionDTO"
-            },
-            "type": "array",
-            "title": "Trigger Repositories"
-          },
-          "results_repositories": {
-            "items": {
-              "$ref": "#/components/schemas/RepositoryConnectionDTO"
-            },
-            "type": "array",
-            "title": "Results Repositories"
-          }
-        },
-        "type": "object",
-        "required": [
-          "status",
-          "datasets",
-          "secrets",
-          "trigger_repositories",
-          "results_repositories"
-        ],
-        "title": "GlobalHealthDTO"
       },
       "GrantDTO": {
         "properties": {
