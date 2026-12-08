@@ -149,15 +149,6 @@ run = "./scripts/gitea_bootstrap.sh"
 description = "Stop the independent Docker Gitea server and local Actions runner"
 run = "./scripts/gitea_bootstrap.sh down"
 
-
-[tasks.mirror-to-gitea]
-description = "Mirror a site repository into the cluster's Gitea as fn-site (SITE_REPO_TOKEN for a private one); no URL: sync the mirror now"
-quiet = true
-usage = '''
-arg "[url]" help="site repository to mirror, e.g. https://github.com/org/site.git"
-'''
-run = './scripts/mirror_to_gitea.sh ${usage_url:+"$usage_url"}'
-
 [tasks.show-db-passwords]
 description = "Print the generated database passwords"
 quiet = true
