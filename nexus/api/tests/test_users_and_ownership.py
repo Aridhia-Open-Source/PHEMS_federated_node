@@ -1,6 +1,6 @@
 """
 The users table, the record creator and owner (ADR 0037): each authenticated call upserts the caller's row; the
-creator of a record is its created_by, and of a project or global record also its owned_by, with a manage grant.
+creator of a record is its created_by, and of a project or global record also a manage grant.
 """
 from datetime import datetime as dt
 
@@ -98,14 +98,12 @@ def test_the_creator_of_a_record_creates_and_owns_it_and_manages_it(client, call
     by_person = create_provider(client, "person_token", "p1")
 
     assert by_person["created_by"] == {"id": "id-person", "username": "person"}
-    assert by_person["owned_by"] == {"id": "id-person", "username": "person"}
     assert grants_on("GitProvider", by_person["id"]) == {("manage", "user", "id-person")}
 
 
 def test_an_operator_record_is_owned_by_its_account_and_managed_by_the_service_group(client, callers):
     by_service = create_provider(client, "service_token", "p2")
 
-    assert by_service["owned_by"] == {"id": "id-svc", "username": "svc"}
     assert grants_on("GitProvider", by_service["id"]) == {("manage", "group", "/roles/operator")}
 
 
@@ -122,7 +120,7 @@ def test_a_project_resource_has_a_creator_and_no_grants(client, callers, global_
     assert response.json()["created_by"]["id"] == "id-svc"
     assert "owned_by" not in response.json()
     project = Project.get_by_id(project_id)
-    assert (project.created_by_id, project.owned_by_id) == ("id-svc", "id-svc")
+    assert project.created_by_id == "id-svc"
     assert ProjectDataset.query.filter_by(project_id=project_id).one().created_by_id == "id-svc"
     # Grants on the project and the global records, none on the assignment
     assert "ProjectDataset" not in {g.object_type for g in Grant.query}
@@ -185,7 +183,7 @@ GRANT_ROUTES = {
         "/global/secrets/{label}", "/global/repositories/triggers/{repo_id}", "/global/repositories/results/{repo_id}",
         "/global/settings/groups/{group_id}",
     )
-    for method, route in (("DELETE", "/grants/{grant_id}"), ("PUT", "/owner"))
+    for method, route in (("DELETE", "/grants/{grant_id}"),)
 }
 
 
@@ -225,7 +223,7 @@ def test_a_write_without_a_grant_is_a_409_and_changes_nothing(client, callers, e
     response = client.request(method, url, json=OWNED_WRITE_ROUTES[(method, path)], headers=as_("person_token"))
 
     assert response.status_code == 409, response.json()
-    assert "owned by admin" in response.json()["error"]
+    assert "You cannot" in response.json()["error"]
     db.session.expire_all()
     assert client.get(url, headers=as_("admin_token")).json() == before
 

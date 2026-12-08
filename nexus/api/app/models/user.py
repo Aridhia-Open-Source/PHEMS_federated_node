@@ -68,9 +68,8 @@ class CreatedByMixin:
 
 class OwnedMixin(CreatedByMixin):
     """
-    A project or a global record, which has grants (ADR 0037). owned_by is who is responsible for it now; it
-    changes when SuperUser claims or re-assigns it, and grants nothing by itself. A model declares authz_type,
-    the name its grants and the policies use; it is never derived from the class or table name.
+    A project or a global record, which has grants (ADR 0037); its owner is whoever holds manage. A model
+    declares authz_type, the name its grants and the policies use; it is never derived from the class or table name.
     """
     authz_type: str
 
@@ -83,13 +82,3 @@ class OwnedMixin(CreatedByMixin):
         """Deleting the record deletes its grants, in the same transaction (before SoftDeleteMixin in the bases)."""
         Grant.delete_for(self)
         super().soft_delete()
-
-    @declared_attr
-    def owned_by_id(cls):  # pylint: disable=no-self-argument
-        """The user responsible for the record (column owned_by)."""
-        return sa.Column('owned_by', sa.String(255), sa.ForeignKey('users.id'), nullable=True)
-
-    @declared_attr
-    def owned_by(cls):  # pylint: disable=no-self-argument
-        """The owned_by user."""
-        return relationship("User", foreign_keys=f"[{cls.__name__}.owned_by_id]")

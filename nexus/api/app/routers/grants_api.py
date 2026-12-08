@@ -3,33 +3,29 @@ Grants on projects and global records (ADR 0037). Each record path gets:
 - GET <record path>/grants: lists the record's grants
 - POST <record path>/grants: adds one (409 on a duplicate)
 - DELETE <record path>/grants/{grant_id}: removes one
-- PUT <record path>/owner: SuperUser only; sets owned_by to the caller (no body) or to a named user, and gives
-  them manage. The former owner's manage grant stays.
-Only a manage holder or SuperUser changes a record's grants; a deny is a 409 naming the owner. Checked through
-Cedar (Access(model=..., action=Action.MANAGE)); claiming and re-assigning stay a SuperUser role check on top.
+Only a manage holder or SuperUser changes a record's grants; a deny is a 409 naming the record. Checked through
+Cedar (Access(model=..., action=Action.MANAGE)).
 Listing them is a read, checked with the other reads.
 """
 from http import HTTPStatus
 
 from fastapi import APIRouter, Depends
 
-from app.dtos.grant import GrantDTO, GrantRequest, OwnerRequest
+from app.dtos.grant import GrantDTO, GrantRequest
 from app.rules.authz import Access, Action
 from app.database.base_model import db
 from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
-from app.rules.ownership import add_manage
 from app.dtos.caller import Caller
 from app.helpers.wrappers import get_caller
 from app.models.dataset import Dataset
 from app.models.git_provider import GitProvider
-from app.models.grant import MANAGE, USER, Grant
-from app.models.node_role import NodeRole
+from app.models.grant import Grant
 from app.models.project import Project
 from app.models.results_repository import ResultsRepository
 from app.models.secret import Secret
 from app.models.setting_group import SettingGroup
 from app.models.trigger_repository import TriggerRepository
-from app.models.user import OwnedMixin, User
+from app.models.user import OwnedMixin
 
 
 def _grants_router(prefix: str, tag: str, model: type[OwnedMixin]) -> APIRouter:
@@ -62,33 +58,11 @@ def _grants_router(prefix: str, tag: str, model: type[OwnedMixin]) -> APIRouter:
 
     @router.delete('/grants/{grant_id}', status_code=HTTPStatus.NO_CONTENT)
     def delete_grant(grant_id: int, record: OwnedMixin = Depends(manage)):
-        """Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409)."""
+        """Removes a grant."""
         grant = db.session.scalars(Grant.of(record).where(Grant.id == grant_id)).first()
         if grant is None:
             raise DBRecordNotFoundError(f"Grant {grant_id} does not exist on {record!r}")
-        if (grant.relation, grant.subject_type, grant.subject_id) == (MANAGE, USER, record.owned_by_id):
-            raise InvalidRequest(
-                f"{grant!r} is the owner's: change the owner first", HTTPStatus.CONFLICT
-            )
         grant.delete()
-
-    @router.put('/owner', response_model=list[GrantDTO])
-    def put_owner(
-        req: OwnerRequest | None = None, record: OwnedMixin = Depends(manage), caller: Caller = Depends(get_caller),
-    ):
-        """
-        SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
-        called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
-        """
-        if caller.role != NodeRole.SUPERUSER:
-            raise InvalidRequest("Only the SuperUser can claim or re-assign a record", HTTPStatus.CONFLICT)
-        user_id = req.user_id if req and req.user_id else caller.user.id
-        if db.session.get(User, user_id) is None:
-            raise DBRecordNotFoundError(f"User {user_id} does not exist")
-        record.owned_by_id = user_id
-        add_manage(record, USER, user_id, caller)
-        db.session.commit()
-        return get_grants(record)
 
     return router
 

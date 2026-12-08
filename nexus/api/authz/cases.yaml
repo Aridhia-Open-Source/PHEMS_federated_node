@@ -16,13 +16,13 @@ cases:
     grants: {manage: never}
     allow: [read, write, execute, assign, operate, manage]
     deny: [enrol]
-    by: {write: ["*.all.owner"]}
+    by: {write: ["*.manage.granted"]}
   - name: manage on a setting group allows every grant verb (enrol is for user accounts, not settings)
     role: Administrator
     resource: Setting
     grants: {manage: never}
     allow: [read, write, execute, assign, operate, manage]
-    by: {write: ["*.all.owner"]}
+    by: {write: ["*.manage.granted"]}
   - name: manage on a record does not give system, which is checked on the node
     role: Administrator
     resource: Global
