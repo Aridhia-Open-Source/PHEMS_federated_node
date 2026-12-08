@@ -19,8 +19,6 @@ UNCHECKED_ROUTES = {
     "PUT /global/users/reset-password",
     # Keycloak accounts, not records; admin roles only
     "GET /global/users", "POST /global/users",
-    # every global record's health at once; admin roles only
-    "GET /global/healthcheck",
     # Dagster's pipeline state writes and token mints (SYSTEM_ONLY)
     "POST /global/repositories/triggers/{repo_id}/pull_requests",
     "POST /global/repositories/triggers/{repo_id}/token",

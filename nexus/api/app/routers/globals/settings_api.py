@@ -1,7 +1,7 @@
 """
 Node settings: named JSON values for the whole node, named by area (sensor.<name>, results.*, tasks.*). nexus-api
-stores them and never reads their names; the services that use them do (Dagster registers a sensor.<name> row for each
-of its sensors, and its settings_sync sensor turns each sensor on or off from the row's enabled). A setting's group is
+stores them and never reads their names; the services that use them do (Dagster's settings_sync sensor turns each sensor
+on or off from its sensor.<name> row's enabled, or the chart default when it has none). A setting's group is
 its name before the first dot (setting_groups); the checks are on the group (ADR 0037): reading needs read, changing
 the value or enabled needs operate, creating or removing a setting needs write. A disabled setting stays in the list;
 whoever reads it treats it as unset.
