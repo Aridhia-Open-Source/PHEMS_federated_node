@@ -21,7 +21,7 @@ from app.models.grant import Grant
 from app.models.node_setting import NodeSetting
 from app.models.setting_group import SettingGroup
 from app.rules.authz import Access, Action, Global, Listing, Readable
-from app.rules.ownership import set_owner
+from app.rules.ownership import set_creator
 from app.rules.state_rules import not_builtin
 
 router = APIRouter(prefix='/global/settings/groups', tags=["setting_groups"])
@@ -64,7 +64,7 @@ def post_group(req: SettingGroupRequest, caller: Caller = Depends(get_caller)):
     """
     _check_unique(req.name)
     group = SettingGroup(name=req.name, builtin=False)
-    set_owner(group, caller)
+    set_creator(group, caller)
     group.add()
     return SettingGroupDTO.from_model(group)
 
