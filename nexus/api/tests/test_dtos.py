@@ -11,7 +11,7 @@ from app.dtos.project import ProjectDTO
 from app.dtos.results_repository import ProjectResultsRepositoryDTO
 from app.dtos.task import TaskDTO
 from app.models.task import Task
-from app.models.user import OwnedMixin
+from app.models.user import GrantableMixin
 
 WIRE_DATETIME = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")
 
@@ -114,7 +114,7 @@ class TestTaskDTO:
 
 
 def test_a_model_with_grants_must_declare_its_authz_type():
-    """OwnedMixin refuses a class without a known authz_type, before it maps a table."""
+    """GrantableMixin refuses a class without a known authz_type, before it maps a table."""
     with pytest.raises(TypeError, match="authz_type"):
-        class NoType(OwnedMixin):  # pylint: disable=unused-variable
+        class NoType(GrantableMixin):  # pylint: disable=unused-variable
             pass

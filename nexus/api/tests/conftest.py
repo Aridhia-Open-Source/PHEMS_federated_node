@@ -30,7 +30,7 @@ from app.models.results_backend import ResultsBackend
 from app.models.api_request_trigger import ApiRequestTrigger
 from app.helpers.wrappers import access_tokens
 from app.helpers.exceptions import AuthenticationError
-from app.rules.ownership import set_owner
+from app.rules.ownership import set_creator
 from app.dtos.caller import Caller
 from app.models.user import User
 from app.models.setting_group import BUILTIN_GROUPS, SettingGroup
@@ -83,7 +83,7 @@ ADMIN_UUID = "9f18d2b5-edbc-4b4a-aab9-3a57bf67adbb"
 def owned_by_admin(record):
     """A record made in a test without the API is created and owned by the admin user, who manages it."""
     admin = Caller(user_id=ADMIN_UUID, role="Administrator", groups=["/roles/admins"], user=User.seen(ADMIN_UUID, "admin"))
-    set_owner(record, admin)
+    set_creator(record, admin)
     return record
 
 

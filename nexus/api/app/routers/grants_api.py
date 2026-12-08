@@ -25,10 +25,10 @@ from app.models.results_repository import ResultsRepository
 from app.models.secret import Secret
 from app.models.setting_group import SettingGroup
 from app.models.trigger_repository import TriggerRepository
-from app.models.user import OwnedMixin
+from app.models.user import GrantableMixin
 
 
-def _grants_router(prefix: str, tag: str, model: type[OwnedMixin]) -> APIRouter:
+def _grants_router(prefix: str, tag: str, model: type[GrantableMixin]) -> APIRouter:
     """
     The grant routes of one record path. Reading them needs read on the record, changing them manage.
     """
@@ -37,12 +37,12 @@ def _grants_router(prefix: str, tag: str, model: type[OwnedMixin]) -> APIRouter:
     manage = Access(model=model, action=Action.MANAGE)
 
     @router.get('/grants', response_model=list[GrantDTO])
-    def get_grants(record: OwnedMixin = Depends(read)):
+    def get_grants(record: GrantableMixin = Depends(read)):
         """The record's grants, oldest first."""
         return [GrantDTO.from_model(grant) for grant in db.session.scalars(Grant.of(record).order_by(Grant.id))]
 
     @router.post('/grants', status_code=HTTPStatus.CREATED, response_model=GrantDTO)
-    def post_grant(req: GrantRequest, record: OwnedMixin = Depends(manage), caller: Caller = Depends(get_caller)):
+    def post_grant(req: GrantRequest, record: GrantableMixin = Depends(manage), caller: Caller = Depends(get_caller)):
         """Adds a grant. Body: {"relation": "read", "subject_type": "group", "subject_id": "/studies/uc1",
         "expires_at": "2027-01-01T00:00:00Z"}; expires_at is optional."""
         duplicate = db.session.scalars(Grant.of(record).where(
@@ -57,7 +57,7 @@ def _grants_router(prefix: str, tag: str, model: type[OwnedMixin]) -> APIRouter:
         return GrantDTO.from_model(grant)
 
     @router.delete('/grants/{grant_id}', status_code=HTTPStatus.NO_CONTENT)
-    def delete_grant(grant_id: int, record: OwnedMixin = Depends(manage)):
+    def delete_grant(grant_id: int, record: GrantableMixin = Depends(manage)):
         """Removes a grant."""
         grant = db.session.scalars(Grant.of(record).where(Grant.id == grant_id)).first()
         if grant is None:

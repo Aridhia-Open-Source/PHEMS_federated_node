@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends
 from app.dtos.git_provider import GitProviderDTO, GitProviderPatchRequest, GitProviderRequest
 from app.database.base_model import db
 from app.helpers.exceptions import InvalidRequest
-from app.rules.ownership import set_owner
+from app.rules.ownership import set_creator
 from app.rules.authz import Access, Action, Global, Listing, Readable, require
 from app.helpers.wrappers import Caller, get_caller
 from app.models.git_provider import GitProvider
@@ -72,7 +72,7 @@ def post_provider(req: GitProviderRequest, caller: Caller = Depends(get_caller))
     except ValueError as e:
         raise InvalidRequest(str(e))
     _check_unique(provider)
-    set_owner(provider, caller)
+    set_creator(provider, caller)
     provider.add()
 
     return GitProviderDTO.from_model(provider)
