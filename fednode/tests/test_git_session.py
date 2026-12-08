@@ -7,7 +7,7 @@ import requests
 from fednode.clients.git.factory import build_client, mint_token
 from fednode.clients.git.gitea import GiteaClient
 from fednode.clients.git.github import GH_API_BASE_URL, GitHubClient
-from fednode.clients.git.provider import PROBE_TIMEOUT, STATIC_LIFETIME, MintedToken
+from fednode.clients.git.provider import PROBE_TIMEOUT, STATIC_LIFETIME, MintedToken, parse_time
 from fednode.http import BaseSession, ClientError, RetryAdapter
 from fednode.tokens import MemoryTokenStore
 
@@ -229,3 +229,9 @@ class TestFactory:
 
         assert minted == MintedToken("tok", None)
         assert minted.expires_at is None
+
+
+@pytest.mark.parametrize("value", ["2026-12-08 15:00:00", "2026-12-08T15:00:00Z", "2026-12-08T15:00:00+00:00"])
+def test_parse_time_is_aware_utc(value):
+    """nexus-api's wire time has no offset and is UTC; a session compares it with an aware now"""
+    assert parse_time(value) == datetime(2026, 12, 8, 15, 0, tzinfo=timezone.utc)
