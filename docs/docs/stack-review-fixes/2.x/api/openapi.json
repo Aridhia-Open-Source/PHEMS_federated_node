@@ -4606,13 +4606,207 @@
         }
       }
     },
+    "/global/setting-groups": {
+      "get": {
+        "tags": [
+          "setting_groups"
+        ],
+        "summary": "Get Groups",
+        "description": "GET /global/setting-groups \u2014 the groups the caller may read, by name",
+        "operationId": "get_groups_global_setting_groups_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SettingGroupDTO"
+                  },
+                  "type": "array",
+                  "title": "Response Get Groups Global Setting Groups Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "setting_groups"
+        ],
+        "summary": "Post Group",
+        "description": "POST /global/setting-groups \u2014 create a custom group; the name is unique (409). The creator manages it.\nBody: {\"name\": \"lab\"}: lower case letters, digits, \"_\" and \"-\", no dot.",
+        "operationId": "post_group_global_setting_groups_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingGroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingGroupDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/global/setting-groups/{group_id}": {
+      "get": {
+        "tags": [
+          "setting_groups"
+        ],
+        "summary": "Get Group",
+        "description": "GET /global/setting-groups/<id> \u2014 one group",
+        "operationId": "get_group_global_setting_groups__group_id__get",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingGroupDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "setting_groups"
+        ],
+        "summary": "Patch Group",
+        "description": "PATCH /global/setting-groups/<id> \u2014 rename a custom group, and the settings in it with it. A built-in group is\nrefused (409), so is a name in use (409).",
+        "operationId": "patch_group_global_setting_groups__group_id__patch",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingGroupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingGroupDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "setting_groups"
+        ],
+        "summary": "Delete Group",
+        "description": "DELETE /global/setting-groups/<id> \u2014 delete a custom group and its grants. A built-in group is refused (409),\nso is one that still has settings (409).",
+        "operationId": "delete_group_global_setting_groups__group_id__delete",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/global/settings": {
       "get": {
         "tags": [
           "settings"
         ],
         "summary": "Get Settings",
-        "description": "GET /global/settings \u2014 every setting, by name",
+        "description": "GET /global/settings \u2014 every setting in the groups the caller may read, by name",
         "operationId": "get_settings_global_settings_get",
         "responses": {
           "200": {
@@ -4679,7 +4873,7 @@
           "settings"
         ],
         "summary": "Put Setting",
-        "description": "PUT /global/settings/<name> \u2014 create the setting or replace its value. Admins and the operator; a setting the\noperator manages is the operator's only (409). One the operator writes becomes managed by it.\nBody: {\"value\": <any JSON value>}",
+        "description": "PUT /global/settings/<name> \u2014 replace the setting's value, and its enabled if sent (operate on its group), or\ncreate it (write on its group; 404 if its name starts with no group).\nBody: {\"value\": <any JSON value>, \"enabled\": true}. enabled is optional.",
         "operationId": "put_setting_global_settings__name__put",
         "parameters": [
           {
@@ -4730,7 +4924,7 @@
           "settings"
         ],
         "summary": "Delete Setting",
-        "description": "DELETE /global/settings/<name> \u2014 remove the setting; whoever reads it then uses its own default. Admins and the\noperator; a setting the operator manages is the operator's only (409).",
+        "description": "DELETE /global/settings/<name> \u2014 remove the setting (write on its group); whoever reads it then uses its own\ndefault.",
         "operationId": "delete_setting_global_settings__name__delete",
         "parameters": [
           {
@@ -5000,7 +5194,7 @@
           "projects"
         ],
         "summary": "Delete Grant",
-        "description": "Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).",
+        "description": "Removes a grant.",
         "operationId": "delete_grant_projects__project_id__grants__grant_id__delete",
         "parameters": [
           {
@@ -5025,70 +5219,6 @@
         "responses": {
           "204": {
             "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/projects/{project_id}/owner": {
-      "put": {
-        "tags": [
-          "projects"
-        ],
-        "summary": "Put Owner",
-        "description": "SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has\ncalled nexus-api ({\"user_id\": \"...\"}, 404 if unknown). Returns the record's grants.",
-        "operationId": "put_owner_projects__project_id__owner_put",
-        "parameters": [
-          {
-            "name": "project_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Project Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/OwnerRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Req"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/GrantDTO"
-                  },
-                  "title": "Response Put Owner Projects  Project Id  Owner Put"
-                }
-              }
-            }
           },
           "422": {
             "description": "Validation Error",
@@ -5207,7 +5337,7 @@
           "datasets"
         ],
         "summary": "Delete Grant",
-        "description": "Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).",
+        "description": "Removes a grant.",
         "operationId": "delete_grant_global_datasets__dataset_id__grants__grant_id__delete",
         "parameters": [
           {
@@ -5232,70 +5362,6 @@
         "responses": {
           "204": {
             "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/global/datasets/{dataset_id}/owner": {
-      "put": {
-        "tags": [
-          "datasets"
-        ],
-        "summary": "Put Owner",
-        "description": "SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has\ncalled nexus-api ({\"user_id\": \"...\"}, 404 if unknown). Returns the record's grants.",
-        "operationId": "put_owner_global_datasets__dataset_id__owner_put",
-        "parameters": [
-          {
-            "name": "dataset_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Dataset Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/OwnerRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Req"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/GrantDTO"
-                  },
-                  "title": "Response Put Owner Global Datasets  Dataset Id  Owner Put"
-                }
-              }
-            }
           },
           "422": {
             "description": "Validation Error",
@@ -5414,7 +5480,7 @@
           "git_providers"
         ],
         "summary": "Delete Grant",
-        "description": "Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).",
+        "description": "Removes a grant.",
         "operationId": "delete_grant_global_providers__provider_id__grants__grant_id__delete",
         "parameters": [
           {
@@ -5439,70 +5505,6 @@
         "responses": {
           "204": {
             "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/global/providers/{provider_id}/owner": {
-      "put": {
-        "tags": [
-          "git_providers"
-        ],
-        "summary": "Put Owner",
-        "description": "SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has\ncalled nexus-api ({\"user_id\": \"...\"}, 404 if unknown). Returns the record's grants.",
-        "operationId": "put_owner_global_providers__provider_id__owner_put",
-        "parameters": [
-          {
-            "name": "provider_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Provider Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/OwnerRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Req"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/GrantDTO"
-                  },
-                  "title": "Response Put Owner Global Providers  Provider Id  Owner Put"
-                }
-              }
-            }
           },
           "422": {
             "description": "Validation Error",
@@ -5621,7 +5623,7 @@
           "secrets"
         ],
         "summary": "Delete Grant",
-        "description": "Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).",
+        "description": "Removes a grant.",
         "operationId": "delete_grant_global_secrets__label__grants__grant_id__delete",
         "parameters": [
           {
@@ -5646,70 +5648,6 @@
         "responses": {
           "204": {
             "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/global/secrets/{label}/owner": {
-      "put": {
-        "tags": [
-          "secrets"
-        ],
-        "summary": "Put Owner",
-        "description": "SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has\ncalled nexus-api ({\"user_id\": \"...\"}, 404 if unknown). Returns the record's grants.",
-        "operationId": "put_owner_global_secrets__label__owner_put",
-        "parameters": [
-          {
-            "name": "label",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Label"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/OwnerRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Req"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/GrantDTO"
-                  },
-                  "title": "Response Put Owner Global Secrets  Label  Owner Put"
-                }
-              }
-            }
           },
           "422": {
             "description": "Validation Error",
@@ -5828,7 +5766,7 @@
           "trigger_repositories"
         ],
         "summary": "Delete Grant",
-        "description": "Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).",
+        "description": "Removes a grant.",
         "operationId": "delete_grant_global_repositories_triggers__repo_id__grants__grant_id__delete",
         "parameters": [
           {
@@ -5853,70 +5791,6 @@
         "responses": {
           "204": {
             "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/global/repositories/triggers/{repo_id}/owner": {
-      "put": {
-        "tags": [
-          "trigger_repositories"
-        ],
-        "summary": "Put Owner",
-        "description": "SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has\ncalled nexus-api ({\"user_id\": \"...\"}, 404 if unknown). Returns the record's grants.",
-        "operationId": "put_owner_global_repositories_triggers__repo_id__owner_put",
-        "parameters": [
-          {
-            "name": "repo_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Repo Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/OwnerRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Req"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/GrantDTO"
-                  },
-                  "title": "Response Put Owner Global Repositories Triggers  Repo Id  Owner Put"
-                }
-              }
-            }
           },
           "422": {
             "description": "Validation Error",
@@ -6035,7 +5909,7 @@
           "results_repositories"
         ],
         "summary": "Delete Grant",
-        "description": "Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).",
+        "description": "Removes a grant.",
         "operationId": "delete_grant_global_repositories_results__repo_id__grants__grant_id__delete",
         "parameters": [
           {
@@ -6074,42 +5948,25 @@
         }
       }
     },
-    "/global/repositories/results/{repo_id}/owner": {
-      "put": {
+    "/global/setting-groups/{group_id}/grants": {
+      "get": {
         "tags": [
-          "results_repositories"
+          "setting_groups"
         ],
-        "summary": "Put Owner",
-        "description": "SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has\ncalled nexus-api ({\"user_id\": \"...\"}, 404 if unknown). Returns the record's grants.",
-        "operationId": "put_owner_global_repositories_results__repo_id__owner_put",
+        "summary": "Get Grants",
+        "description": "The record's grants, oldest first.",
+        "operationId": "get_grants_global_setting_groups__group_id__grants_get",
         "parameters": [
           {
-            "name": "repo_id",
+            "name": "group_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Repo Id"
+              "title": "Group Id"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/OwnerRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Req"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -6120,10 +5977,106 @@
                   "items": {
                     "$ref": "#/components/schemas/GrantDTO"
                   },
-                  "title": "Response Put Owner Global Repositories Results  Repo Id  Owner Put"
+                  "title": "Response Get Grants Global Setting Groups  Group Id  Grants Get"
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "setting_groups"
+        ],
+        "summary": "Post Grant",
+        "description": "Adds a grant. Body: {\"relation\": \"read\", \"subject_type\": \"group\", \"subject_id\": \"/studies/uc1\",\n\"expires_at\": \"2027-01-01T00:00:00Z\"}; expires_at is optional.",
+        "operationId": "post_grant_global_setting_groups__group_id__grants_post",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/global/setting-groups/{group_id}/grants/{grant_id}": {
+      "delete": {
+        "tags": [
+          "setting_groups"
+        ],
+        "summary": "Delete Grant",
+        "description": "Removes a grant.",
+        "operationId": "delete_grant_global_setting_groups__group_id__grants__grant_id__delete",
+        "parameters": [
+          {
+            "name": "grant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Grant Id"
+            }
+          },
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -6284,16 +6237,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owned_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/UserRefDTO"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "type": "object",
@@ -6313,8 +6256,7 @@
           "updated_at",
           "slug",
           "url",
-          "created_by",
-          "owned_by"
+          "created_by"
         ],
         "title": "DatasetDTO"
       },
@@ -6633,16 +6575,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owned_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/UserRefDTO"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "type": "object",
@@ -6656,8 +6588,7 @@
           "revoked",
           "created_at",
           "updated_at",
-          "created_by",
-          "owned_by"
+          "created_by"
         ],
         "title": "GitProviderDTO"
       },
@@ -7193,16 +7124,9 @@
           "value": {
             "title": "Value"
           },
-          "managed_by": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Managed By"
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
           },
           "updated_by": {
             "anyOf": [
@@ -7223,7 +7147,7 @@
         "required": [
           "name",
           "value",
-          "managed_by",
+          "enabled",
           "updated_by",
           "updated_at"
         ],
@@ -7233,6 +7157,17 @@
         "properties": {
           "value": {
             "title": "Value"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
           }
         },
         "additionalProperties": false,
@@ -7241,28 +7176,7 @@
           "value"
         ],
         "title": "NodeSettingRequest",
-        "description": "A setting's new value: any JSON value."
-      },
-      "OwnerRequest": {
-        "properties": {
-          "user_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "User Id"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "OwnerRequest",
-        "description": "The new owner: a nexus-api user id. Leave it out to claim the record for the caller."
+        "description": "A setting's new value (any JSON value) and, if sent, whether it is enabled."
       },
       "Page_DatasetDTO_": {
         "properties": {
@@ -7563,16 +7477,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owned_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/UserRefDTO"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "type": "object",
@@ -7585,8 +7489,7 @@
           "default_dataset_id",
           "created_at",
           "updated_at",
-          "created_by",
-          "owned_by"
+          "created_by"
         ],
         "title": "ProjectDTO"
       },
@@ -9101,16 +9004,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owned_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/UserRefDTO"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "type": "object",
@@ -9122,8 +9015,7 @@
           "secret",
           "enabled",
           "revoked",
-          "created_by",
-          "owned_by"
+          "created_by"
         ],
         "title": "ResultsRepositoryDTO"
       },
@@ -9229,16 +9121,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owned_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/UserRefDTO"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "type": "object",
@@ -9252,8 +9134,7 @@
           "enabled",
           "created_at",
           "updated_at",
-          "created_by",
-          "owned_by"
+          "created_by"
         ],
         "title": "SecretDTO"
       },
@@ -9393,6 +9274,73 @@
         ],
         "title": "SecretRequest",
         "description": "A secret in a create request: the values go to the secret store, never to the database."
+      },
+      "SettingGroupDTO": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "builtin": {
+            "type": "boolean",
+            "title": "Builtin"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserRefDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "owned_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserRefDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "builtin",
+          "created_at",
+          "created_by",
+          "owned_by"
+        ],
+        "title": "SettingGroupDTO"
+      },
+      "SettingGroupRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 253,
+            "pattern": "^[a-z][a-z0-9_-]*$",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "SettingGroupRequest",
+        "description": "A setting group's name, for a create and a rename."
       },
       "TaskConfigDTO": {
         "properties": {
@@ -10023,16 +9971,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owned_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/UserRefDTO"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "type": "object",
@@ -10045,8 +9983,7 @@
           "enabled",
           "revoked",
           "pr_cursor",
-          "created_by",
-          "owned_by"
+          "created_by"
         ],
         "title": "TriggerRepositoryDTO"
       },
