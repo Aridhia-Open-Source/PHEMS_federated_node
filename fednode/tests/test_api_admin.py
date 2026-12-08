@@ -255,14 +255,33 @@ def test_settings_routes(api, session):
         {"name": "c", "value": 1, "enabled": False},
     ])
 
-    assert api.get_settings() == {"a": False, "b": {"x": 1}}
-    session.get.assert_called_once_with("/global/settings")
+    assert [setting["name"] for setting in api.list_settings()] == ["a", "b", "c"]
+    session.get.assert_called_once_with("/global/settings", params=None)
 
     api.put_setting("a", True)
     session.put.assert_called_once_with("/global/settings/a", json={"value": True})
 
     api.delete_setting("a")
     session.delete.assert_called_once_with("/global/settings/a")
+
+
+def test_list_settings_of_a_group_sends_the_group(api, session):
+    session.get.return_value = response([])
+
+    api.list_settings(group="sensor")
+
+    session.get.assert_called_once_with("/global/settings", params={"group": "sensor"})
+
+
+def test_create_setting_is_false_when_it_exists(api, session):
+    session.post.return_value = response({"name": "sensor.a"}, status_code=201)
+    assert api.create_setting("sensor.a", {}, True) is True
+    session.post.assert_called_once_with(
+        "/global/settings", json={"name": "sensor.a", "value": {}, "enabled": True}, raise_for_status=False
+    )
+
+    session.post.return_value = response({"error": "exists"}, status_code=409)
+    assert api.create_setting("sensor.a", {}, True) is False
 
 
 def test_get_setting_is_none_when_missing(api, session):

@@ -194,23 +194,26 @@ tests:
           path: data.SENSORS_INITIAL_STATUS
           value: RUNNING
 
-  - it: passes the sensor minimum interval to the code server, 30 by default
+  - it: passes the sensors block to the code server, every sensor on at 30 seconds by default
     template: dagster-env-config.yaml
     asserts:
       - equal:
-          path: data.SENSORS_MIN_INTERVAL_SECONDS
-          value: "30"
+          path: data.SENSORS_CONFIG
+          value: '{"defaults":{"enabled":true,"minIntervalSeconds":30},"sensors":{}}'
 
-  - it: passes a configured sensor minimum interval to the code server
+  - it: passes the configured sensor defaults and per-sensor overrides to the code server
     template: dagster-env-config.yaml
     set:
       fnDagster:
         sensors:
-          minIntervalSeconds: 2
+          defaults:
+            minIntervalSeconds: 2
+          sensors:
+            task_reconcile_sensor: {minIntervalSeconds: 120, enabled: false}
     asserts:
       - equal:
-          path: data.SENSORS_MIN_INTERVAL_SECONDS
-          value: "2"
+          path: data.SENSORS_CONFIG
+          value: '{"defaults":{"enabled":true,"minIntervalSeconds":2},"sensors":{"task_reconcile_sensor":{"enabled":false,"minIntervalSeconds":120}}}'
 
   - it: passes the sensor retry interval to the code server, 60 by default
     template: dagster-env-config.yaml

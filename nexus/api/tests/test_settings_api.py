@@ -5,7 +5,7 @@ import pytest
 from tests.conftest import claims_for
 
 URL = "/global/settings"
-GROUPS = "/global/setting-groups"
+GROUPS = "/global/settings/groups"
 
 
 @pytest.fixture
@@ -132,3 +132,44 @@ def test_a_grant_reads_a_group_for_a_user(client, operator_headers, su_headers, 
 def test_superuser_may_change_settings(client, su_headers):
     headers = su_headers
     assert put(client, headers, "sensor.x", 1).status_code == 200
+
+
+def test_the_group_parameter_keeps_one_group(client, operator_headers):
+    for name in ("sensor.x", "tasks.x", "results.x"):
+        put(client, operator_headers, name, 1)
+    assert [s["name"] for s in client.get(URL, headers=operator_headers).json()] == ["results.x", "sensor.x", "tasks.x"]
+    assert [s["name"] for s in client.get(f"{URL}?group=sensor", headers=operator_headers).json()] == ["sensor.x"]
+    assert client.get(f"{URL}?group=nogroup", headers=operator_headers).json() == []
+
+
+def test_the_group_parameter_keeps_to_the_groups_the_caller_may_read(client, operator_headers, su_headers, basic_user):
+    put(client, operator_headers, "sensor.x", 1)
+    put(client, operator_headers, "tasks.x", 1)
+    headers = {"Authorization": "Bearer user_token", "Content-Type": "application/json"}
+    assert grant(client, su_headers, "tasks", "read", basic_user["id"]).status_code == 201
+    assert client.get(f"{URL}?group=sensor", headers=headers).json() == []
+    assert [s["name"] for s in client.get(f"{URL}?group=tasks", headers=headers).json()] == ["tasks.x"]
+
+
+def test_post_creates_a_setting_and_a_second_post_is_a_409(client, operator_headers):
+    response = client.post(URL, headers=operator_headers, json={"name": "sensor.x", "value": {}, "enabled": False})
+    assert response.status_code == 201
+    assert (response.json()["name"], response.json()["value"], response.json()["enabled"]) == ("sensor.x", {}, False)
+
+    again = client.post(URL, headers=operator_headers, json={"name": "sensor.x", "value": {}, "enabled": True})
+    assert again.status_code == 409
+    assert client.get(f"{URL}/sensor.x", headers=operator_headers).json()["enabled"] is False
+
+
+def test_post_in_no_group_is_a_404(client, operator_headers):
+    assert client.post(URL, headers=operator_headers, json={"name": "nogroup.x", "value": {}}).status_code == 404
+
+
+def test_dagster_registers_sensor_settings_and_nothing_else(client, token_claims, operator_headers):
+    token_claims["dagster_token"] = claims_for("id-dagster", "dagster", "Dagster")
+    headers = {"Authorization": "Bearer dagster_token", "Content-Type": "application/json"}
+    assert client.post(URL, headers=headers, json={"name": "sensor.x", "value": {}, "enabled": True}).status_code == 201
+    assert client.get(f"{URL}?group=sensor", headers=headers).status_code == 200
+    assert client.post(URL, headers=headers, json={"name": "results.x", "value": {}}).status_code == 409
+    assert client.post(URL, headers=headers, json={"name": "sensor.x", "value": {}}).status_code == 409
+    assert put(client, headers, "sensor.x", {}, enabled=False).status_code == 409

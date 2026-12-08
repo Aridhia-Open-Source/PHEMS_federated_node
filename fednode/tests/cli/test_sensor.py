@@ -34,7 +34,7 @@ class Node:
         self.reads = {}
         self.lag = lag
         self.enabled = {}
-        self.settings = {"sensor.task_reconcile_sensor": {"interval_seconds": 30}}
+        self.settings = {"sensor.task_reconcile_sensor": {}}
         self.backend_api = MagicMock()
         self.backend_api.list_settings.side_effect = lambda: [
             {"name": name, "value": value, "enabled": self.enabled.get(name, True)} for name, value in self.settings.items()
@@ -111,7 +111,7 @@ def test_a_sensor_that_never_switches_fails_the_command(monkeypatch):
 def test_switching_a_sensor_keeps_the_rest_of_its_setting():
     node = Node()
     run_command(stop_sensor_command, name="task_reconcile_sensor", node=node)
-    assert node.settings["sensor.task_reconcile_sensor"] == {"interval_seconds": 30}
+    assert node.settings["sensor.task_reconcile_sensor"] == {}
     assert node.enabled["sensor.task_reconcile_sensor"] is False
     run_command(start_sensor_command, name="task_launcher_sensor", node=node)
     assert node.settings["sensor.task_launcher_sensor"] == {}

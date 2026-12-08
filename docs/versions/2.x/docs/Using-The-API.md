@@ -51,7 +51,7 @@ How sign-in works and who may do what is in [Sign-in and roles](./Sign-In-And-Ro
 | Projects | `/projects`, `/projects/<id>` | Admin to create |
 | Assignments | `/projects/<id>/datasets`, `.../secrets`, `.../repositories/triggers`, `.../repositories/results` | Admin |
 | Tasks and results | `/projects/<id>/tasks`, `/projects/<id>/results` | Task rights. `GET /tasks` (every task) is admin |
-| Node settings (which sensors run) | `/global/settings` | Read: admins and Dagster; change: the operator, or a grant on the setting group (`/global/setting-groups`) |
+| Node settings (which sensors run) | `/global/settings` | Read: admins and Dagster; change: the operator, or a grant on the setting group (`/global/settings/groups`) |
 | Health checks | `GET .../healthcheck` on the node, a project, and each resource | Admin |
 
 The pattern for each kind of resource is the same: `GET` lists or reads, `POST` creates (globals), `PUT` assigns (to a project), `PATCH` changes, `DELETE` removes. The id in the URL of an assignment is the **global resource's id**, not the assignment's.
@@ -129,14 +129,14 @@ Read a run's logs in the Dagster UI ([Operations](./Operations#reading-a-run)).
 
 ## Sensors
 
-The node setting `sensor.<name>` = `{"interval_seconds": int}` sets a Dagster sensor's interval, and the setting's `enabled` flag turns it on or off; a sensor with no setting is on. A setting belongs to a setting group, its name before the first dot; an `operate` grant on the group lets a caller switch a setting or change its value, `write` adds or removes settings, `manage` grants. A disabled setting (`enabled: false`) counts as unset for whoever reads it, except a sensor: a disabled sensor setting stops the sensor. Dagster's `settings_sync` sensor applies the settings on its next tick. As an admin:
+The node setting `sensor.<name>` (value `{}`) belongs to a Dagster sensor, and its `enabled` flag turns the sensor on or off. Dagster creates the setting of each sensor with none, enabled as the chart says; the interval is a chart value, not a setting. A setting belongs to a setting group, its name before the first dot; an `operate` grant on the group lets a caller switch a setting or change its value, `write` adds or removes settings, `manage` grants. A disabled setting (`enabled: false`) counts as unset for whoever reads it, except a sensor: a disabled sensor setting stops the sensor. Dagster's `settings_sync` sensor applies the settings on its next tick. As an admin:
 
 ```sh
 # Stop one
-curl -sS -X PUT "$FN/global/settings/sensor.task_launcher_sensor" "${AUTH[@]}" -d '{"value": {"interval_seconds": 30}, "enabled": false}' | jq
+curl -sS -X PUT "$FN/global/settings/sensor.task_launcher_sensor" "${AUTH[@]}" -d '{"value": {}, "enabled": false}' | jq
 
-# Back to on (no setting)
-curl -sS -X DELETE "$FN/global/settings/sensor.task_launcher_sensor" "${AUTH[@]}"
+# Back to on
+curl -sS -X PUT "$FN/global/settings/sensor.task_launcher_sensor" "${AUTH[@]}" -d '{"value": {}, "enabled": true}' | jq
 ```
 
-`GET /global/settings` lists every setting. nexus-api stores any JSON value under any name and never reads them. See [Operations](./Operations#start-the-sensors).
+`GET /global/settings` lists every setting; `?group=sensor` lists one group. `POST /global/settings` creates one (`{"name": ..., "value": ..., "enabled": ...}`, 409 if it exists). The groups are under `/global/settings/groups`. nexus-api stores any JSON value under any name and never reads them. See [Operations](./Operations#start-the-sensors).

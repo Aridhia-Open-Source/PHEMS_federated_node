@@ -94,7 +94,7 @@ spec:
           image: {{ $image | quote }}
           imagePullPolicy: {{ .Values.pullPolicy }}
           {{- /* code-server start, not api grpc: it loads the definitions in a subprocess it can restart, so the
-                 settings_sync sensor's reloadRepositoryLocation reloads them (the sensor intervals) without a pod
+                 a reload of the code location (Tilt's dagster_reload) loads the definitions again without a pod
                  restart. */}}
           args:
             - dagster

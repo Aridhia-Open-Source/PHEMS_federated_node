@@ -141,8 +141,8 @@ def test_deleting_a_record_deletes_its_grants(client, callers):
 # Every write route on a record, walked from the OpenAPI document
 
 OWNED_WRITE_ROUTES = {
-    ("PATCH", "/global/setting-groups/{group_id}"): {"name": "renamed"},
-    ("DELETE", "/global/setting-groups/{group_id}"): None,
+    ("PATCH", "/global/settings/groups/{group_id}"): {"name": "renamed"},
+    ("DELETE", "/global/settings/groups/{group_id}"): None,
     ("PATCH", "/global/providers/{provider_id}"): {"name": "renamed"},
     ("DELETE", "/global/providers/{provider_id}"): None,
     ("PATCH", "/global/secrets/{label}"): {"enabled": False},
@@ -183,7 +183,7 @@ GRANT_ROUTES = {
     for record in (
         "/projects/{project_id}", "/global/datasets/{dataset_id}", "/global/providers/{provider_id}",
         "/global/secrets/{label}", "/global/repositories/triggers/{repo_id}", "/global/repositories/results/{repo_id}",
-        "/global/setting-groups/{group_id}",
+        "/global/settings/groups/{group_id}",
     )
     for method, route in (("DELETE", "/grants/{grant_id}"), ("PUT", "/owner"))
 }
@@ -204,7 +204,7 @@ def every_owned_record(
     assigned_dataset, assigned_secret, assigned_trigger_repo, assigned_results_repo,
 ) -> dict:
     """One of each owned record; the path parameters that address them."""
-    group = client.post("/global/setting-groups", json={"name": "lab"}, headers=as_("admin_token")).json()
+    group = client.post("/global/settings/groups", json={"name": "lab"}, headers=as_("admin_token")).json()
     return {
         "group_id": group["id"], "provider_id": global_trigger_repo.provider_id, "label": global_secret.label,
         "dataset_id": global_dataset.id, "project_id": project.id,
@@ -244,7 +244,7 @@ RECORD_READ_ROUTES = {
     "/global/repositories/triggers/{repo_id}/pull_requests",
     "/global/repositories/triggers/{repository_id}/healthcheck",
     "/global/secrets/{label}", "/global/secrets/{label}/grants", "/global/secrets/{label}/healthcheck",
-    "/global/setting-groups/{group_id}", "/global/setting-groups/{group_id}/grants",
+    "/global/settings/groups/{group_id}", "/global/settings/groups/{group_id}/grants",
     "/projects/{project_id}", "/projects/{project_id}/grants", "/projects/{project_id}/healthcheck",
     "/projects/{project_id}/datasets", "/projects/{project_id}/datasets/{dataset_id}",
     "/projects/{project_id}/datasets/{dataset_id}/healthcheck",
@@ -264,7 +264,7 @@ RECORD_READ_ROUTES = {
 # Lists, narrowed to what the caller may read (tests/test_list_filtering.py)
 LIST_ROUTES = {
     "/global/datasets", "/global/providers", "/global/repositories/results", "/global/repositories/triggers",
-    "/global/secrets", "/global/setting-groups", "/projects", "/tasks",
+    "/global/secrets", "/global/settings/groups", "/projects", "/tasks",
 }
 # No record: probes, and the admin-only routes (tests/test_unchecked_routes.py)
 UNCHECKED_READ_ROUTES = {

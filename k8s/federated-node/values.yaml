@@ -403,22 +403,8 @@ traefik:
 # area. nexus-api inserts each seed entry that is missing after its migrations, and never
 # overwrites one, so a change made since (an admin's PUT, or a Setting resource) stays.
 settings:
-  seed:
-    # Each Dagster sensor: its minimum seconds between ticks (interval_seconds,
-    # fnDagster.sensors.minIntervalSeconds when left out). The settings_sync sensor applies them;
-    # change them with PUT /global/settings/<name> or fncli start-sensor / stop-sensor.
-    sensor.git_pull_request_ingest_sensor: {}
-    sensor.git_pull_request_evaluate_sensor: {}
-    sensor.task_launcher_sensor: {}
-    sensor.task_queued_sensor: {}
-    sensor.task_started_sensor: {}
-    sensor.task_success_sensor: {}
-    sensor.task_failure_sensor: {}
-    sensor.task_canceled_sensor: {}
-    sensor.task_reconcile_sensor: {}
-    sensor.task_results_delivery_sensor: {}
-    sensor.results_delivery_retry_sensor: {}
-    sensor.results_pull_request_sync_sensor: {}
+  # Dagster registers its sensors' rows (sensor.<name>) itself, from fnDagster.sensors.
+  seed: {}
 
 fnDagster:
   image: ghcr.io/aridhia-open-source/dagster_fn
@@ -437,11 +423,18 @@ fnDagster:
   sensors:
     # Status every Dagster sensor starts in: STOPPED or RUNNING. Only applies to a sensor
     # Dagster has not seen before, until the settings_sync sensor sets each one from its node
-    # setting sensor.<name> (settings.seed); it starts one that has no setting.
+    # setting sensor.<name>.
     initialStatus: STOPPED
-    # Minimum seconds between ticks of a Dagster sensor whose node setting has no
-    # interval_seconds, and of settings_sync. Dev values use 5.
-    minIntervalSeconds: 30
+    # Fixed when the code location loads; nothing is read from nexus-api for them.
+    # Each sensor takes `defaults` unless `sensors` names it, e.g.
+    #   task_reconcile_sensor: {minIntervalSeconds: 120, enabled: false}
+    # `enabled` is the value settings_sync gives a sensor's setting row when it first registers it;
+    # after that the row's enabled switches the sensor (PUT /global/settings/<name>, fncli start-sensor / stop-sensor).
+    # Dev values use a minIntervalSeconds of 5.
+    defaults:
+      enabled: true
+      minIntervalSeconds: 30
+    sensors: {}
     # Seconds a failed sensor run waits before its next try, when nothing it acts on changed.
     retryIntervalSeconds: 60
     # Failed delivery runs of one result after which the retry sensor gives up. It then stays

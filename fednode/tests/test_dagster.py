@@ -149,21 +149,6 @@ class TestSensors:
             },
         ]
 
-    def test_reloading_the_code_location_names_it(self, session, dagster):
-        session.request.return_value = reply({"reloadRepositoryLocation": {
-            "__typename": "WorkspaceLocationEntry", "name": "dagster-fn"}})
-
-        dagster.reload_location()
-
-        assert sent(session)["variables"] == {"name": "dagster-fn"}
-
-    def test_a_reload_dagster_refuses_is_an_error(self, session, dagster):
-        session.request.return_value = reply({"reloadRepositoryLocation": {
-            "__typename": "ReloadNotSupported", "message": "no"}})
-
-        with pytest.raises(ClientError, match="ReloadNotSupported"):
-            dagster.reload_location()
-
     def test_starting_a_listed_sensor_sends_its_own_selector(self, session, dagster):
         session.request.return_value = reply({"startSensor": {"__typename": "Sensor", "sensorState": {"status": "RUNNING"}}})
         sensor = {"selector": {"repositoryLocationName": "loc", "repositoryName": "repo", "sensorName": "s"}}

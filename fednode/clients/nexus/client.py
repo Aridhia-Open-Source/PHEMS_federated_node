@@ -638,13 +638,21 @@ class BackendAPI:
             return repo
         return self.create_results_repository(provider_id, repo_path_of(uri), secret_label)
 
-    def list_settings(self) -> list[dict]:
-        """Every node setting row (name, value, enabled, updated_by, updated_at), disabled ones included"""
-        return self.session.get("/global/settings").json()
+    def list_settings(self, group: str | None = None) -> list[dict]:
+        """The node setting rows (name, value, enabled, updated_by, updated_at), disabled too; one group's if given"""
+        params = None if group is None else {"group": group}
+        return self.session.get("/global/settings", params=params).json()
 
-    def get_settings(self) -> dict:
-        """The node settings, name -> value. A disabled setting is left out: it is unset for whoever reads it."""
-        return {setting["name"]: setting["value"] for setting in self.list_settings() if setting["enabled"]}
+    def create_setting(self, name: str, value, enabled: bool) -> bool:
+        """Create the node setting. False if it already exists (409)."""
+        self.logger.info(f"Creating setting {name} with enabled {enabled}")
+        response = self.session.post(
+            "/global/settings", json={"name": name, "value": value, "enabled": enabled}, raise_for_status=False
+        )
+        if response.status_code == HTTPStatus.CONFLICT:
+            return False
+        response.raise_for_status()
+        return True
 
     def get_setting(self, name: str) -> dict | None:
         """The node setting (name, value, enabled, updated_by, updated_at), or None if there is none"""

@@ -1,6 +1,7 @@
 """Dagster's settings groups."""
 import dagster as dg
-from pydantic import Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic.alias_generators import to_camel
 from pydantic_settings import SettingsConfigDict
 
 from fednode import settings as shared
@@ -42,28 +43,14 @@ class HttpSettings(shared.HttpSettings):
 
 
 class NexusSettings(shared.NexusSettings):
-    uri: str
-    user: str
-    password_file: str
-
-    @field_validator("uri", "user", "password_file")
-    @classmethod
-    def not_empty(cls, value: str) -> str:
-        if not value:
-            raise ValueError("required")
-        return value
+    uri: str = Field(min_length=1)
+    user: str = Field(min_length=1)
+    password_file: str = Field(min_length=1)
 
 
 class DagsterSettings(shared.DagsterSettings):
     """The webserver's GraphQL API, which the settings_sync sensor starts and stops the sensors through."""
-    uri: str
-
-    @field_validator("uri")
-    @classmethod
-    def not_empty(cls, value: str) -> str:
-        if not value:
-            raise ValueError("required")
-        return value
+    uri: str = Field(min_length=1)
 
 
 class ServicesSettings(shared.EnvSettings):
@@ -128,9 +115,39 @@ class ResultsSettings(shared.EnvSettings):
     max_attempts: int = 5
 
 
+class SensorConfig(BaseModel):
+    """What a sensor runs with: whether it is registered on, and its minimum seconds between ticks."""
+    model_config = ConfigDict(alias_generator=to_camel, extra="forbid")
+
+    enabled: bool = True
+    min_interval_seconds: int = 30
+
+
+class SensorOverride(BaseModel):
+    """A sensor's own entry in the chart's sensors block: only what it changes from the defaults."""
+    model_config = ConfigDict(alias_generator=to_camel, extra="forbid")
+
+    enabled: bool | None = None
+    min_interval_seconds: int | None = None
+
+
+class SensorsConfig(BaseModel):
+    """The chart's fnDagster.sensors block: defaults, and an override per sensor name."""
+    model_config = ConfigDict(extra="forbid")
+
+    defaults: SensorConfig = Field(default_factory=SensorConfig)
+    sensors: dict[str, SensorOverride] = Field(default_factory=dict)
+
+
 class SensorsSettings(shared.EnvSettings):
     model_config = SettingsConfigDict(env_prefix="SENSORS_")
 
     initial_status: dg.DefaultSensorStatus = dg.DefaultSensorStatus.STOPPED
-    min_interval_seconds: int = 30
     retry_interval_seconds: int = 60
+    # JSON of the chart's sensors block (SENSORS_CONFIG)
+    config: SensorsConfig = Field(default_factory=SensorsConfig)
+
+    def sensor(self, name: str) -> SensorConfig:
+        """The sensor's settings: its override over the defaults."""
+        override = self.config.sensors.get(name, SensorOverride())
+        return self.config.defaults.model_copy(update=override.model_dump(exclude_none=True))

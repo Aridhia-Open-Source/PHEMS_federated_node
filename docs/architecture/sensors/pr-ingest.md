@@ -8,7 +8,7 @@ Finds merged pull requests in each trigger repository and stores them once, for 
 
 ## 2. When it runs
 
-- Interval sensor, at most once per `DAGSTER_SENSORS_MIN_INTERVAL_SECONDS` (default 30 s).
+- Interval sensor, at most once per its minimum interval, from the chart (`fnDagster.sensors`, 30 s by default).
 - On unless the node setting `sensor.<name>` is disabled (`enabled: false`) ([settings-sync](settings-sync.md)).
 - Run key slot: `DAGSTER_SENSORS_RETRY_INTERVAL_SECONDS` (default 60 s). See [base](base.md).
 
