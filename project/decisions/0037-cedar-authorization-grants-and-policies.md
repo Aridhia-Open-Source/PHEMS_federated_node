@@ -93,9 +93,9 @@ Normal users get at most `read`, `execute` and `operate` on a project; `write` a
   ```yaml
   # nexus/api/authz/roles.yaml: node role (0036) -> permissions
   SuperUser:     ["*.all.superuser"]
-  Administrator: [global.write.all, setting.read.all, global.read.all, global.assign.all, global.enrol.all]
+  Administrator: [global.write.all, setting.read.all, global.read.all, project.read.all, global.assign.all, global.enrol.all]
   Operator:      [global.write.all, setting.write.all]
-  NodeAdmin:     [global.write.all, setting.manage.all, global.read.all, global.assign.all, global.enrol.all, project.read.all, project.operate.all, global.operate.all]
+  NodeAdmin:     [global.write.all, setting.manage.all, global.read.all, global.assign.all, project.read.all, global.enrol.all, project.manage.all, global.manage.all]
   System:        ["*.read.all", global.system.node]
   Users:         []          # grants only
   ```
@@ -146,12 +146,12 @@ Normal users get at most `read`, `execute` and `operate` on a project; `write` a
   permit (principal in Permission::"global.read.all", action in Action::"read", resource in Global::"0");
   @id("global.assign.all")
   permit (principal in Permission::"global.assign.all", action in Action::"assign", resource in Global::"0");
-  @id("project.read.all")       // NodeAdmin reads any project
+  @id("project.read.all")       // Administrator and NodeAdmin read any project
   permit (principal in Permission::"project.read.all", action in Action::"read", resource is Project);
-  @id("project.operate.all")    // NodeAdmin operates any project
-  permit (principal in Permission::"project.operate.all", action in Action::"operate", resource is Project);
-  @id("global.operate.all") // NodeAdmin operates any global record, not the node itself (Global::"0")
-  permit (principal in Permission::"global.operate.all", action in Action::"operate", resource in Global::"0")
+  @id("project.manage.all")     // NodeAdmin reads, operates, writes and manages any project
+  permit (principal in Permission::"project.manage.all", action in [Action::"read", Action::"operate", Action::"write", Action::"manage"], resource is Project);
+  @id("global.manage.all") // the same on any global record, not the node itself (Global::"0")
+  permit (principal in Permission::"global.manage.all", action in [Action::"read", Action::"operate", Action::"write", Action::"manage"], resource in Global::"0")
   unless { resource == Global::"0" };
   @id("setting.read.all")       // node settings, by group: read
   permit (principal in Permission::"setting.read.all", action in Action::"read", resource is Setting);

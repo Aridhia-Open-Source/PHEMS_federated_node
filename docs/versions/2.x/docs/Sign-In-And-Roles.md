@@ -25,9 +25,9 @@ An account holds exactly one node role. A token with none, or with more than one
 | Role | Held by | What it is for |
 |---|---|---|
 | `SuperUser` | the break-glass account | Recovering records: may read, change, delete, grant, claim and re-assign any project or global record, without a grant |
-| `Administrator` | admins | Setting up the node: creates global records and projects, and assigns global records to projects |
+| `Administrator` | admins | Setting up the node: reads every project and global record, creates them, changes and deletes the ones it created (it holds manage on them), and assigns global records to projects |
 | `Operator` | the operator | Applying node config from git, and managing the records it creates |
-| `NodeAdmin` | the people who run the node day to day, the first user included | Everything an `Administrator` can, plus reading and operating any project and global record without a grant; cannot change or manage them |
+| `NodeAdmin` | the people who run the node day to day, the first user included | Everything an `Administrator` can, plus changing, switching, deleting and revoking any project and global record without a grant, and managing every setting |
 | `Users` | normal users | Whatever their [grants](./Granting-Access) give them, nothing more |
 | `System` | the Dagster account | Writing pipeline state, on the routes the pipeline calls only |
 

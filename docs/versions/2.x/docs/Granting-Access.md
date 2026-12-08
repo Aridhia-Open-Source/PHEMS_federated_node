@@ -29,7 +29,7 @@ Only a `manage` holder, or the `SuperUser`. A user with `write` cannot give acce
 
 Whoever creates a project or global record gets `manage` on it. Records the operator creates give `manage` to the `/roles/operator` group, so admins can read and assign them but not edit them.
 
-Creating a global record or a project needs no grant: the `Administrator` and `Operator` roles may. Adding a dataset to a project needs `write` on the project and `assign` on the dataset; admins hold `assign` on every global record.
+Creating a global record or a project needs no grant: the `Administrator`, `NodeAdmin` and `Operator` roles may; the creator gets a `manage` grant on it. Adding a dataset to a project needs `write` on the project and `assign` on the dataset; admins hold `assign` on every global record.
 
 
 ## Grant access
