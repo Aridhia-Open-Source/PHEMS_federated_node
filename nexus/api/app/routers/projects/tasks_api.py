@@ -34,7 +34,7 @@ from app.rules.project_state import require_accepts_tasks
 from app.rules.state_rules import transition
 from app.helpers.run_resources import RunResources
 from app.dtos.task_spec import TaskSpecRequest
-from app.rules.authz import Access, Action, Listing, Readable, SYSTEM_ONLY, require
+from app.rules.authz import Access, Action, Listing, Readable, require
 from app.helpers.wrappers import Caller, get_caller
 from app.dtos.dataset import DatasetDTO
 from app.dtos.base import page_of
@@ -54,6 +54,7 @@ router = APIRouter(prefix='/projects/{project_id}/tasks', tags=["tasks"])
 all_router = APIRouter(prefix='/tasks', tags=["tasks"])
 # A task's read checks its project
 READ_PROJECT = Depends(Access(model=Project, action=Action.READ))
+SYSTEM_PROJECT = Depends(Access(model=Project, action=Action.SYSTEM))
 
 # What a task request that fails validation raises. Such a request is kept, as REJECTED.
 VALIDATION_ERRORS = (
@@ -62,8 +63,7 @@ VALIDATION_ERRORS = (
 
 
 def get_project_task(project_id: int, task_id: int) -> Task:
-    """The task, which is a 404 if it belongs to another project or the project is deleted."""
-    Project.get_by_id(project_id)
+    """The task, which is a 404 if it belongs to another project. The route's Access check loads the project."""
     task = Task.get_by_id(task_id)
     if task.project_id != project_id:
         raise DBRecordNotFoundError(f"Task with id {task_id} does not exist in project {project_id}")
@@ -146,7 +146,7 @@ def get_task_id(project_id: int, task_id: int):
 
 @router.patch(
     '/{task_id}', response_model=TaskDTO,
-    dependencies=SYSTEM_ONLY
+    dependencies=[SYSTEM_PROJECT]
 )
 def patch_task(project_id: int, task_id: int, req: TaskPatchRequest):
     """
@@ -313,7 +313,7 @@ def get_task_config(project_id: int, task_id: int):
 
 @router.post(
     '/{task_id}/launch', response_model=TaskLaunchDTO,
-    dependencies=SYSTEM_ONLY
+    dependencies=[SYSTEM_PROJECT]
 )
 def launch_task(project_id: int, task_id: int):
     """
@@ -346,7 +346,7 @@ def launch_task(project_id: int, task_id: int):
 
 @router.post(
     '/{task_id}/runs/{run_id}/resources', status_code=HTTPStatus.CREATED, response_model=TaskResourcesDTO,
-    dependencies=SYSTEM_ONLY
+    dependencies=[SYSTEM_PROJECT]
 )
 def post_run_resources(project_id: int, task_id: int, run_id: str):
     """

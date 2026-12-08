@@ -40,7 +40,7 @@ from app.models.trigger_repository import TriggerRepository
 from app.models.trigger_state import TriggerState
 from app.dtos.healthcheck import ProjectTriggerRepositoryHealthDTO
 from app.health.repositories import prepare_trigger_resource_health
-from app.rules.authz import Access, Action, SYSTEM_ONLY, require
+from app.rules.authz import Access, Action, require
 
 router = APIRouter(
     prefix='/projects/{project_id}/repositories/triggers', tags=["project_trigger_repositories"]
@@ -249,7 +249,8 @@ def get_pull_request(project_id: int, repo_id: int, number: int):
 
 
 @router.patch(
-    '/{repo_id}/pull_requests/{number}', response_model=PullRequestTriggerDTO, dependencies=SYSTEM_ONLY
+    '/{repo_id}/pull_requests/{number}', response_model=PullRequestTriggerDTO,
+    dependencies=[Depends(Access(model=Project, action=Action.SYSTEM))],
 )
 def patch_pull_request(project_id: int, repo_id: int, number: int, req: PullRequestTriggerPatchRequest):
     """
@@ -265,11 +266,10 @@ def patch_pull_request(project_id: int, repo_id: int, number: int, req: PullRequ
     return PullRequestTriggerDTO.from_model(pr)
 
 
-@router.post(
-    '/{repo_id}/pull_requests/{number}/task', response_model=TaskDTO, dependencies=SYSTEM_ONLY
-)
+@router.post('/{repo_id}/pull_requests/{number}/task', response_model=TaskDTO)
 def post_task(
-    project_id: int, repo_id: int, number: int, response: Response, req: PullRequestTaskRequest
+    repo_id: int, number: int, response: Response, req: PullRequestTaskRequest,
+    project: Project = Depends(Access(model=Project, action=Action.SYSTEM)),
 ):
     """
     POST /projects/<project_id>/repositories/triggers/<repo_id>/pull_requests/<number>/task
@@ -280,14 +280,14 @@ def post_task(
     Idempotent: if the pull request already has a task it is returned with a 200. Only an
     UNKNOWN trigger of an active project resource of an enabled, not revoked project may create a task, otherwise 409 (REJECTED is final).
     """
-    pr = _pull_request(project_id, repo_id, number)
+    pr = _pull_request(project.id, repo_id, number)
 
     if pr.task:
         return TaskDTO.from_model(pr.task)
     if pr.state != TriggerState.UNKNOWN.value:
         raise InvalidRequest(f"PR #{number} is {pr.state}, only an UNKNOWN pull request can create a task", HTTPStatus.CONFLICT)
-    require_accepts_tasks(Project.get_by_id(project_id))
-    if not _assignment(project_id, repo_id).active:
+    require_accepts_tasks(project)
+    if not _assignment(project.id, repo_id).active:
         raise InvalidRequest(f"The project's trigger repository {repo_id} is not active", HTTPStatus.CONFLICT)
 
     try:

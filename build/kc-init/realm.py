@@ -87,7 +87,7 @@ class RealmSetup:
             self.create_user(
                 self.realm, settings.first_user_email, settings.first_user_pass,
                 settings.first_user_email, settings.first_user_first_name,
-                settings.first_user_last_name, "/roles/admins"
+                settings.first_user_last_name, "/roles/nodeadmin"
             )
 
         # The break-glass superuser (superuserSecret). Create-only, like the first user. No two-factor for
@@ -98,7 +98,7 @@ class RealmSetup:
                 f"{settings.superuser_username}@phems.local", "Super", "User", "/roles/superuser"
             )
 
-        # Dagster's account, in /roles/dagster for the Dagster role (ADR 0036). Still a user with a
+        # Dagster's account, in /roles/system for the System role (ADR 0036). Still a user with a
         # password: nexus-api only accepts Dagster's token by refreshing it until #686 checks tokens
         # locally, and then it becomes a client with client credentials.
         if settings.dagster_kc_user and settings.dagster_kc_password and settings.dagster_kc_email:
@@ -110,12 +110,37 @@ class RealmSetup:
                 email=settings.dagster_kc_email,
                 first_name="System",
                 last_name="Account",
-                group="/roles/dagster",
+                group="/roles/system",
                 # System accounts are platform-owned, so their password must follow kc-secrets on a
                 # deliberate rotation rather than being left stale in Keycloak.
                 reset_password_if_exists=True
             )
-            logger.info(f"System user {settings.dagster_kc_user} created in /roles/dagster")
+            logger.info(f"System user {settings.dagster_kc_user} created in /roles/system")
+
+        # The nexus operator's account (ADR 0032), in /roles/operator for the Operator role (ADR 0036): it creates
+        # global records and projects and manages what it created through that group's grants, nothing else. Its
+        # password follows operator-keycloak-creds, like Dagster's.
+        if settings.operator_enabled:
+            missing = [
+                name for name, value in (
+                    ("OPERATOR_KC_USER", settings.operator_kc_user),
+                    ("OPERATOR_KC_PASSWORD", settings.operator_kc_password),
+                    ("OPERATOR_KC_EMAIL", settings.operator_kc_email),
+                ) if not value
+            ]
+            if missing:
+                raise RuntimeError(f"The operator is enabled but its account settings are missing: {', '.join(missing)}")
+            logger.info(f"Creating the operator user: {settings.operator_kc_user}")
+            self.create_user(
+                self.realm,
+                settings.operator_kc_user,
+                settings.operator_kc_password,
+                email=settings.operator_kc_email,
+                first_name="Nexus",
+                last_name="Operator",
+                group="/roles/operator",
+                reset_password_if_exists=True
+            )
 
         # The nexus operator's user (ADR 0032): in /roles/service, the group that manages the records it
         # creates (ADR 0037). Its password follows operator-keycloak-creds, like Dagster's.

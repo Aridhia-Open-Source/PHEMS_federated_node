@@ -881,7 +881,8 @@ export interface paths {
         /**
          * Create User
          * @description POST /global/users endpoint. Creates a KC user, and sets a temp
-         *         password for them. The role is Users (default) or Administrator, which only the SuperUser may give.
+         *         password for them. The role is Users (default) or Administrator, which needs manage on Global (only the
+         *         SuperUser holds it).
          */
         post: operations["create_user_global_users_post"];
         delete?: never;
@@ -5908,9 +5909,9 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                project_id: number;
                 repo_id: number;
                 number: number;
+                project_id: number;
             };
             cookie?: never;
         };

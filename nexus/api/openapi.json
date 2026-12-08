@@ -2727,7 +2727,7 @@
           "users"
         ],
         "summary": "Create User",
-        "description": "POST /global/users endpoint. Creates a KC user, and sets a temp\n    password for them. The role is Users (default) or Administrator, which only the SuperUser may give.",
+        "description": "POST /global/users endpoint. Creates a KC user, and sets a temp\n    password for them. The role is Users (default) or Administrator, which needs manage on Global (only the\n    SuperUser holds it).",
         "operationId": "create_user_global_users_post",
         "requestBody": {
           "content": {
@@ -3712,15 +3712,6 @@
         "operationId": "post_task_projects__project_id__repositories_triggers__repo_id__pull_requests__number__task_post",
         "parameters": [
           {
-            "name": "project_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Project Id"
-            }
-          },
-          {
             "name": "repo_id",
             "in": "path",
             "required": true,
@@ -3736,6 +3727,15 @@
             "schema": {
               "type": "integer",
               "title": "Number"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Project Id"
             }
           }
         ],
