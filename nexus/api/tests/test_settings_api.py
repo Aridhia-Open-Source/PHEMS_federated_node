@@ -46,6 +46,14 @@ def test_put_creates_then_replaces_a_setting(client, admin_headers, operator_hea
     assert client.get(URL, headers=admin_headers).json() == [response.json()]
 
 
+def test_put_can_change_only_enabled_of_an_existing_setting(client, admin_headers, operator_headers):
+    put(client, operator_headers, "sensor.x", {"a": 1})
+    response = client.put(f"{URL}/sensor.x", headers=operator_headers, json={"enabled": False})
+    assert response.status_code == 200
+    assert (response.json()["value"], response.json()["enabled"]) == ({"a": 1}, False)
+    assert client.put(f"{URL}/sensor.new", headers=operator_headers, json={"enabled": False}).status_code == 422
+
+
 def test_any_json_value_is_kept_as_given(client, admin_headers, operator_headers):
     value = {"a": [1, "two", None], "b": {"c": 1.5}}
     put(client, operator_headers, "sensor.anything", value)
@@ -65,7 +73,7 @@ def test_delete_removes_a_setting(client, admin_headers, operator_headers):
     assert client.delete(f"{URL}/sensor.x", headers=operator_headers).status_code == 404
 
 
-def test_put_needs_a_value(client, admin_headers, operator_headers):
+def test_put_needs_a_value_for_a_new_setting(client, admin_headers, operator_headers):
     assert client.put(f"{URL}/sensor.x", headers=operator_headers, json={}).status_code == 422
     assert client.put(f"{URL}/sensor.x", headers=operator_headers, json={"value": 1, "other": 2}).status_code == 422
 

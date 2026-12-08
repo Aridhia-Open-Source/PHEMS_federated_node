@@ -102,14 +102,18 @@ def put_setting(
 ):
     """
     PUT /global/settings/<name> — replace the setting's value, and its enabled if sent (operate on its group), or
-    create it (write on its group; 404 if its name starts with no group).
-    Body: {"value": <any JSON value>, "enabled": true}. enabled is optional.
+    create it (write on its group; 404 if its name starts with no group; 422 without a value).
+    Body: {"value": <any JSON value>, "enabled": true}. Both are optional for a setting that exists.
     """
     setting = session.get(NodeSetting, name)
     if setting is None:
         require(caller, Action.WRITE, group)
+        if "value" not in req.model_fields_set:
+            raise InvalidRequest(f"Setting {name} does not exist: a new setting needs a value",
+                                 HTTPStatus.UNPROCESSABLE_ENTITY)
         setting = NodeSetting(name=name)
-    setting.value = req.value
+    if "value" in req.model_fields_set:
+        setting.value = req.value
     if req.enabled is not None:
         setting.enabled = req.enabled
     setting.updated_by_id = caller.user.id

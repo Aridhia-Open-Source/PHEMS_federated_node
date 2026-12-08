@@ -12,6 +12,8 @@ from fednode.clients.nexus.models import (
 
 default_logger = logging.getLogger(__name__)
 
+UNSET = object()  # "not given", for a setting value that may itself be null
+
 
 class BackendAPI:
     """
@@ -662,10 +664,17 @@ class BackendAPI:
         response.raise_for_status()
         return response.json()
 
-    def put_setting(self, name: str, value, enabled: bool | None = None) -> None:
-        """Create the node setting or replace its value (any JSON value); enabled is changed only when given"""
-        self.logger.info(f"Setting {name} to {value!r}" + ("" if enabled is None else f", enabled {enabled}"))
-        body = {"value": value} if enabled is None else {"value": value, "enabled": enabled}
+    def put_setting(self, name: str, value=UNSET, enabled: bool | None = None) -> None:
+        """
+        Create the node setting or change it: the value (any JSON value) and enabled are changed only when given.
+        A new setting needs a value.
+        """
+        body = {}
+        if value is not UNSET:
+            body["value"] = value
+        if enabled is not None:
+            body["enabled"] = enabled
+        self.logger.info(f"Setting {name} to {body}")
         self.session.put(f"/global/settings/{name}", json=body)
 
     def delete_setting(self, name: str) -> None:
