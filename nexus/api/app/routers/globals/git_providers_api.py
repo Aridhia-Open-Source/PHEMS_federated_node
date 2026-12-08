@@ -16,7 +16,7 @@ from app.dtos.git_provider import GitProviderDTO, GitProviderPatchRequest, GitPr
 from app.database.base_model import db
 from app.helpers.exceptions import InvalidRequest
 from app.rules.ownership import set_owner
-from app.rules.authz import Access, Action, Global, Listing, Readable
+from app.rules.authz import Access, Action, Global, Listing, Readable, require
 from app.helpers.wrappers import Caller, get_caller
 from app.models.git_provider import GitProvider
 from app.models.project_trigger_repository import ProjectTriggerRepository
@@ -80,19 +80,21 @@ def post_provider(req: GitProviderRequest, caller: Caller = Depends(get_caller))
 
 @router.patch('/{provider_id}', response_model=GitProviderDTO)
 def patch_provider(
-    req: GitProviderPatchRequest, *,
-    provider: GitProvider = Depends(Access(model=GitProvider, action=Action.WRITE)),
+    req: GitProviderPatchRequest, *, caller: Caller = Depends(get_caller),
+    provider: GitProvider = Depends(Access(model=GitProvider, action=Action.OPERATE)),
 ):
     """
     PATCH /global/providers/<id> — update a provider. The tasks created before
     are pinned to the old setup and fail instead of running against the new one. `revoked` (a boolean) withdraws
     the provider, and so every repository on it, from every project at once, or restores it, and does not
-    change `enabled`: see Task.revoked_resources.
+    change `enabled`: see Task.revoked_resources. Switching `enabled` alone needs operate; any other field needs write.
     """
 
     sent = req.model_fields_set
     if not sent:
         raise InvalidRequest("No fields provided to update")
+    if not sent <= {'enabled'}:
+        require(caller, Action.WRITE, provider)
 
     was_enabled, was_revoked = provider.enabled, provider.revoked
     try:
