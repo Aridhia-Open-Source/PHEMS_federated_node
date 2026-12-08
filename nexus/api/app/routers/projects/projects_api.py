@@ -141,7 +141,7 @@ def patch_project(
 
 
 @router.delete('/{project_id}', status_code=HTTPStatus.NO_CONTENT)
-def delete_project(*, project: Project = Depends(Access(model=Project, action=Action.WRITE))):
+def delete_project(*, project: Project = Depends(Access(model=Project, action=Action.MANAGE))):
     """
     DELETE /projects/<project_id> endpoint. Soft deletes the project and revokes and deletes
     every project resource under it: datasets, secrets, results repository and trigger repositories. Its tasks

@@ -46,12 +46,12 @@ when {
 
 // Permissions held through roles.yaml.
 
-// Admins, NodeAdmin and the operator may create global records and projects.
+// Admins, NodeAdmin and the operator may create global records and projects (deleting one is manage, see below).
 @id("global.write.all")
 permit (principal in Permission::"global.write.all", action == Action::"global.write", resource == Global::"0");
 
 // Node settings are checked on their group (Setting); the levels are read, operate (on or off, values) and write
-// (add or remove settings), each including the one before. Administrators read them, the operator writes them.
+// (add or remove settings), each including the one before. Administrators read them; the operator and NodeAdmin manage them.
 @id("setting.read.all")
 permit (principal in Permission::"setting.read.all", action in Action::"read", resource is Setting);
 @id("setting.write.all")
@@ -69,7 +69,7 @@ permit (principal in Permission::"global.assign.all", action in Action::"assign"
 @id("project.read.all")
 permit (principal in Permission::"project.read.all", action in Action::"read", resource is Project);
 
-// NodeAdmin (runs the node) reads, operates, changes and manages any project, and any record under Global::"0" (not the
+// NodeAdmin (runs the node) and the operator (syncs the node's records, deleting them too) read, operate, change and manage any project, and any record under Global::"0" (not the
 // node itself: making an Administrator stays with SuperUser).
 @id("project.manage.all")
 permit (principal in Permission::"project.manage.all", action in [Action::"read", Action::"operate", Action::"write", Action::"manage"], resource is Project);
