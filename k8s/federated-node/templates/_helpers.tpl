@@ -157,6 +157,42 @@ securityContext:
       value: {{ .port | quote }}
 {{- end -}}
 
+# Init container that blocks until a role can log in to its database: the role's db-init job is a post-install
+# hook for an in-cluster Postgres, so it runs after the release's pods start. Nothing restarts a pod that gave up
+# before then (a Flux install, unlike `mise run deploy`, does not restart the app pods afterwards).
+# Expects a dict: { ctx: $, host, port, user, dbname, secret: {name, key} }
+{{- define "pgRoleWaitContainer" -}}
+{{- $ctx := .ctx -}}
+- name: wait-for-db-role
+  image: {{ include "fn-alpine" $ctx }}
+  imagePullPolicy: {{ $ctx.Values.pullPolicy }}
+  {{- include "nonRootSC" $ctx | nindent 2 }}
+  command:
+    - sh
+    - -c
+    - |
+      until psql -c "select 1" >/dev/null 2>&1; do
+        echo "waiting for role $PGUSER on database $PGDATABASE..."
+        sleep 2
+      done
+  env:
+    - name: PGHOST
+      value: {{ .host | quote }}
+    - name: PGPORT
+      value: {{ .port | quote }}
+    - name: PGUSER
+      value: {{ .user | quote }}
+    - name: PGDATABASE
+      value: {{ .dbname | quote }}
+    - name: PGSSLMODE
+      value: require
+    - name: PGPASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: {{ .secret.name }}
+          key: {{ .secret.key }}
+{{- end -}}
+
 # In case of updating existing entities in hooks, use these default labels/annotations
 # so helm knows they are part of this chart on future updates
 {{- define "defaultLabels" -}}
