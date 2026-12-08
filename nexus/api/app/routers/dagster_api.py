@@ -11,7 +11,7 @@ from fastapi import APIRouter
 from app.clients.dagster import DAGSTER
 from app.dtos.sensor import SensorDTO, SensorsStatusRequest, SensorStatusRequest
 from app.helpers.exceptions import DBRecordNotFoundError
-from app.rules.authz import ADMIN_UNCHECKED
+from app.rules.authz import ADMIN_UNCHECKED, DAGSTER_READ_UNCHECKED
 
 router = APIRouter(prefix='/dagster', tags=["dagster"])
 
@@ -38,7 +38,7 @@ def apply_status(sensors: list[dict], status: str):
             DAGSTER.set_sensor_status(sensor, status)
 
 
-@router.get('/sensors', response_model=list[SensorDTO], dependencies=ADMIN_UNCHECKED)
+@router.get('/sensors', response_model=list[SensorDTO], dependencies=DAGSTER_READ_UNCHECKED)
 def get_sensors():
     """
     GET /dagster/sensors — every sensor with its status and latest tick
@@ -46,7 +46,7 @@ def get_sensors():
     return dto_of(DAGSTER.list_sensors())
 
 
-@router.get('/sensors/{name}', response_model=SensorDTO, dependencies=ADMIN_UNCHECKED)
+@router.get('/sensors/{name}', response_model=SensorDTO, dependencies=DAGSTER_READ_UNCHECKED)
 def get_one_sensor(name: str):
     """
     GET /dagster/sensors/<name> — a single sensor
