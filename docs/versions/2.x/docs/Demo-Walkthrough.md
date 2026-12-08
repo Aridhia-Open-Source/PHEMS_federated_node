@@ -56,13 +56,13 @@ Expected: the run's summary on GitHub names the chart, for example `oci://ghcr.i
 The Pulumi bootstrap workflow writes the repository's first files. The `sandbox` flavour is the laptop cluster, the first step in the promotion path sandbox, develop, qa.
 
 ```bash
-gh workflow run pulumi-bootstrap.yml -R Aridhia-Open-Source/PHEMS_federated_node \
+gh workflow run pulumi-bootstrap.yml -R Aridhia-Open-Source/PHEMS_federated_node --ref dagster-develop \
   -f repository=<site>-deployment \
   -f environments=sandbox \
   -f chart_version=2.0.0-sandbox.N
 ```
 
-The run waits for approval in the `pulumi-bootstrap` environment. Bootstrapping a repository under a new name is **(not yet run)**: the existing deployment repository was bootstrapped this way and then changed by pull requests.
+The run waits for approval in the `pulumi-bootstrap` environment. Bootstrapping a repository under a new name is **(not yet run)**: the existing deployment repository was bootstrapped this way and then changed by pull requests. GitHub only offers a manual run once the workflow file is on the repository's default branch.
 
 Expected: the repository has `clusters/sandbox/` with:
 
