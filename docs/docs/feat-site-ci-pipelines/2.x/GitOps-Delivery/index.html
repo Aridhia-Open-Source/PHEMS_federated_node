@@ -1430,17 +1430,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#site-repository-hosted-elsewhere" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Site repository hosted elsewhere
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -1511,19 +1500,6 @@
 </ul>
 <p>It needs no cluster, keys or cloud credentials. On Azure DevOps with an Azure Repos repository, add the pipeline as a build validation branch policy on <code>main</code>.</p>
 <p><code>renovate.json</code> makes Renovate open a pull request for each new chart version. Run Renovate as the site's CI system allows (the GitHub app, or self-hosted on Azure DevOps or Gitea); the client merging the pull request is their sign-off.</p>
-<h3 id="site-repository-hosted-elsewhere">Site repository hosted elsewhere<a class="headerlink" href="#site-repository-hosted-elsewhere" title="Permanent link">&para;</a></h3>
-<p>When the site repository lives outside the cluster (GitHub, the site's own git), Gitea keeps a pull mirror of it and Flux pulls from the mirror. Commits land in the site repository; Gitea picks them up within 10 minutes.</p>
-<div class="highlight"><pre><span></span><code><span class="nv">SITE_REPO_TOKEN</span><span class="o">=</span>&lt;<span class="nb">read</span><span class="w"> </span>token&gt;<span class="w"> </span>mise<span class="w"> </span>run<span class="w"> </span>mirror-to-gitea<span class="w"> </span>https://github.com/&lt;org&gt;/&lt;site-repo&gt;.git
-mise<span class="w"> </span>run<span class="w"> </span>mirror-to-gitea<span class="w">      </span><span class="c1"># sync now instead of waiting</span>
-</code></pre></div>
-<ul>
-<li>The script reads <code>NAMESPACE</code> (the node's namespace) from <code>.dev.env</code>, and uses the current <code>kubectl</code> context.</li>
-<li>The token is only needed for a private repository.</li>
-<li>Point Flux at the mirror as in step 3, with <code>--url=http://gitea.&lt;namespace&gt;.svc:4000/gitea_admin/fn-site.git --branch=main</code>: the site repository's default branch must be <code>main</code>.</li>
-<li>The Gitea pod must reach the site repository's host: Gitea does not use the chart's <code>proxy</code> or <code>customCA</code> yet.</li>
-<li>Charts and images still come from <code>ghcr.io</code>.</li>
-</ul>
-<p>On the dev cluster, run <code>mise run mirror-to-gitea URL</code> before <code>mise run flux up</code>: <code>up</code> finds the fn-site mirror and points Flux at it.</p>
 <h2 id="on-the-dev-cluster">On the dev cluster<a class="headerlink" href="#on-the-dev-cluster" title="Permanent link">&para;</a></h2>
 <p>Needs a dev node from <code>mise run deploy</code> (it includes Gitea) owned by your worktree, and <code>mise run setup</code> for the pinned <code>flux</code> CLI. Don't run <code>tilt up</code> while Flux owns the release: it redeploys the dev images over it.</p>
 <div class="highlight"><pre><span></span><code>mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </span>publish<span class="w"> </span><span class="m">0</span>.0.1-dev<span class="w">   </span><span class="c1"># this chart, as version 0.0.1-dev, into the kind registry</span>

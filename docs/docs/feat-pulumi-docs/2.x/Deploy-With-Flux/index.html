@@ -691,6 +691,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#use-a-site-repository-on-github" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Use a site repository on GitHub
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-it" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -758,34 +769,6 @@
     
   
     Flux secrets
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Flux-Site-Repository-Mirror/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Flux site repository mirror
   
 
     
@@ -1456,6 +1439,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../FedNode/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FedNode tooling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CI/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Experiments/" class="md-nav__link">
         
   
@@ -1577,6 +1616,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#use-a-site-repository-on-github" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Use a site repository on GitHub
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-it" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1645,7 +1695,7 @@
 <ul>
 <li>The <strong>site repository</strong> holds what the site owns: a <code>HelmRepository</code> (where the chart comes from), a <code>HelmRelease</code> that pins the chart version, the site's <code>values.yaml</code>, and its Secrets, SOPS-encrypted. <code>site-example/</code> is the template.</li>
 <li><strong>Flux</strong> pulls the site repository and upgrades the node to whatever it pins. Nothing reaches into the cluster.</li>
-<li>The site repository lives in the node's own <strong>Gitea</strong>, so Flux needs nothing outside the cluster for it. If the site keeps it elsewhere, Gitea mirrors it: <a href="../Flux-Site-Repository-Mirror/">Flux site repository mirror</a>.</li>
+<li>The site repository lives in the node's own <strong>Gitea</strong>, so Flux needs nothing outside the cluster for it.</li>
 <li>The chart and images come from <code>ghcr.io/aridhia-open-source</code>, published by a <code>v*</code> tag.</li>
 </ul>
 <h2 id="set-up-a-site">Set up a site<a class="headerlink" href="#set-up-a-site" title="Permanent link">&para;</a></h2>
@@ -1667,6 +1717,14 @@ flux<span class="w"> </span>create<span class="w"> </span>kustomization<span cla
 <span class="w">  </span>--decryption-provider<span class="o">=</span>sops<span class="w"> </span>--decryption-secret<span class="o">=</span>sops-age
 </code></pre></div>
 <p>The URL inside the cluster is <code>http://gitea.&lt;namespace&gt;.svc:4000/&lt;owner&gt;/&lt;repo&gt;.git</code>.</p>
+<h2 id="use-a-site-repository-on-github">Use a site repository on GitHub<a class="headerlink" href="#use-a-site-repository-on-github" title="Permanent link">&para;</a></h2>
+<p>A site repository on GitHub (or any git host) needs no Gitea and no mirror. Flux polls it outbound, so the node needs no inbound route.</p>
+<ol>
+<li>Make the repository from <code>site-example/</code>. Its <code>.github/workflows/validate.yml</code> runs the pull request checks in GitHub (<a href="#pull-request-checks">Pull request checks</a>).</li>
+<li>Make a read-only token for it (a GitHub fine-grained token with <code>Contents: read</code>). Keep it out of the repository.</li>
+<li>Point Flux at it: <code>SITE_REPO_URL=https://github.com/&lt;org&gt;/&lt;site&gt; SITE_REPO_TOKEN=&lt;token&gt; ./scripts/flux.sh up</code>. This installs Flux, stores the token as a Secret in <code>flux-system</code> and creates the Flux source and Kustomization with a one-minute poll. The same <code>flux create secret git</code> and <code>flux create source git</code> commands do it on a real site.</li>
+</ol>
+<p><code>flux.sh down</code> removes Flux and leaves the repository alone.</p>
 <h2 id="run-it">Run it<a class="headerlink" href="#run-it" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Upgrade:</strong> bump <code>version</code> in <code>helmrelease.yaml</code> and merge. A failed upgrade is retried twice, then rolled back.</li>
