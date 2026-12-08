@@ -9302,16 +9302,6 @@
                 "type": "null"
               }
             ]
-          },
-          "owned_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/UserRefDTO"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "type": "object",
@@ -9320,8 +9310,7 @@
           "name",
           "builtin",
           "created_at",
-          "created_by",
-          "owned_by"
+          "created_by"
         ],
         "title": "SettingGroupDTO"
       },
