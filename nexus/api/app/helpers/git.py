@@ -4,7 +4,9 @@ a repository. The repository's secret holds a long-lived credential, which the p
 (fednode.clients.git.factory) exchanges for a token of about an hour, restricted to that repository and the
 permission it needs: read for a trigger repository, write for a results repository.
 
-The process keeps one session per repository and permission (`repository_session`). Its login is that exchange, and
+The process keeps one session per repository and permission (`repository_session`), built again when the secret
+record's updated time is not the one it was built at (every secret change goes through the API, so every replica sees
+rotated credentials on its next token request). Its login is that exchange, and
 its token is kept in the same secret, under CACHED_TOKEN_<repository id>_<permission> and the same with _EXPIRES_AT
 (SecretTokenStore), so every replica reuses it until it is within the session's reuse margin of expiring. A static
 TOKEN has no expiry and is never written to the secret. There is no lock across replicas: two that both find no valid
@@ -35,6 +37,8 @@ if TYPE_CHECKING:
 # The git sessions of the process (ADR 0039), one per provider API and one per repository and permission
 _sessions: dict[tuple, GitProvider] = {}
 _sessions_lock = threading.Lock()
+# When the repository's secret record was last updated, as of building each repository session
+_session_secret_times: dict[tuple, datetime] = {}
 
 
 def provider_session(provider_type: str, api_uri: str) -> GitProvider:
@@ -53,7 +57,8 @@ def repository_session(
     The session that reaches the repository's provider with a token of the permission, kept for the life of the
     process: it takes its token from the secret when it first needs one, mints one when there is none or it is about
     to expire, and mints again when the provider refuses it. What the session depends on is in its key, so a
-    repository moved to another provider, path or secret gets a new one. A secret with no credential for the
+    repository moved to another provider, path or secret gets a new one, and so does one whose secret was updated since
+    (rotated credentials): the old session's token may be revoked. A secret with no credential for the
     repository's provider is a 409: the request is fine, the secret is not set up.
     """
     secret = repository.secret
@@ -63,7 +68,7 @@ def repository_session(
         secret.key, secret.namespace, secret.label,
     )
     with _sessions_lock:
-        if key not in _sessions:
+        if key not in _sessions or _session_secret_times[key] != secret.updated_at:
             # Plain values, not the request's database objects: they are gone when the token is minted again, later
             # and on another thread
             repository_id, repo_path = repository.id, repository.repo_path
@@ -87,6 +92,7 @@ def repository_session(
                 provider_type, api_uri, mint,
                 store=SecretTokenStore(k8s, secret_key, namespace, f"CACHED_TOKEN_{repository_id}_{permission}"),
             )
+            _session_secret_times[key] = secret.updated_at
         return _sessions[key]
 
 
