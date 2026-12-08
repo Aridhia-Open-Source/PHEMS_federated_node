@@ -78,6 +78,7 @@ def build_backend_api(monkeypatch):
         "SERVICES_NEXUS_URI": "http://nexus-api.fn.svc:5000",
         "SERVICES_NEXUS_USER": "dagster",
         "SERVICES_NEXUS_PASSWORD_FILE": "/etc/secrets/dagster/DAGSTER_KC_PASSWORD",
+        "SERVICES_DAGSTER_URI": "http://fn-dagster-webserver.fn.svc:80",
     }.items():
         monkeypatch.setenv(key, value)
 

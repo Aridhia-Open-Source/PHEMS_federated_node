@@ -907,11 +907,40 @@
                             "default": "STOPPED",
                             "description": "Status every Dagster sensor starts in. Only applies to a sensor Dagster has not seen before"
                         },
-                        "minIntervalSeconds": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "default": 30,
-                            "description": "Minimum seconds between ticks of every Dagster sensor"
+                        "defaults": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "description": "What every Dagster sensor uses unless sensors names it. Fixed when the code location loads",
+                            "properties": {
+                                "enabled": {
+                                    "type": "boolean",
+                                    "default": true,
+                                    "description": "Whether the sensor runs when it has no setting row"
+                                },
+                                "minIntervalSeconds": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "default": 30,
+                                    "description": "Minimum seconds between ticks of the sensor"
+                                }
+                            }
+                        },
+                        "sensors": {
+                            "type": "object",
+                            "description": "Per sensor name, what it changes from defaults; a sensor left out uses defaults",
+                            "additionalProperties": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "enabled": {
+                                        "type": "boolean"
+                                    },
+                                    "minIntervalSeconds": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                }
+                            }
                         },
                         "retryIntervalSeconds": {
                             "type": "integer",
@@ -935,7 +964,7 @@
                                 "string",
                                 "null"
                             ],
-                            "description": "In-cluster URL of the Dagster webserver, used by the API to read and toggle sensors. Empty derives it from the release name and namespace"
+                            "description": "In-cluster URL of the Dagster webserver, used by the settings_sync sensor to start and stop the other sensors. Empty derives it from the release name and namespace"
                         }
                     }
                 },
@@ -972,7 +1001,7 @@
                         "module": {
                             "type": "string",
                             "default": "app.definitions",
-                            "description": "Python module passed to `dagster api grpc -m`"
+                            "description": "Python module passed to `dagster code-server start -m`"
                         },
                         "resources": {
                             "type": "object"
@@ -1067,6 +1096,16 @@
                 },
                 "resources": {
                     "type": "object"
+                }
+            }
+        },
+        "settings": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "seed": {
+                    "type": "object",
+                    "description": "Node settings (nexus-api /global/settings), name -> any JSON value, inserted after the migrations when missing and never overwritten. A sensor has a row (sensor.<name>) only when overridden; with none it uses fnDagster.sensors"
                 }
             }
         },

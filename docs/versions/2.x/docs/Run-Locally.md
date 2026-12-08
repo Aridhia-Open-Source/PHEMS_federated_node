@@ -258,7 +258,7 @@ Nothing is deleted in your GitHub repository, and the dataset stays.
 | A resource in `kubectl get fn -n fn-operator` is not synced | Read its `Message`: a Kubernetes Secret that is missing (`fncli gitea setup`, or `kubectl create secret` for GitHub), a dataset that is not on the node (the `fncli experiment` steps), or a repository not applied yet |
 | `No experiments deployment: run fncli experiment deploy first` | `fncli experiment deploy` |
 | `Writing to a GitHub repo needs RESEARCHER_GIT_TOKEN, or gh auth login` | Step 8, item 5 |
-| A merged pull request does nothing | `fncli sensor-status`. Sensors are stopped by default: `fncli start-sensor --group all` |
+| A merged pull request does nothing | `fncli sensor-status`. A sensor turned off by its node setting: `fncli start-sensor --group all` |
 | `fncli demo`: `Project ... is not synced to the node yet` | `kubectl get fn -n fn-operator`, fix what the `Message` names, `kubectl apply -f config/` again, then the demo |
 | A demo step failed | Fix the cause and rerun with `--from N` |
 | `Connection refused` on localhost 5000, 4000 or 3000 | Tilt must be running (`tilt up --stream`) |

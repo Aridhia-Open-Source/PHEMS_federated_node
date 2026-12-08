@@ -3,6 +3,7 @@
 #   role: the caller's node role (Keycloak realm role); groups: its Keycloak groups, role groups included
 #   resource: a record type, or a list of them (each is checked); Global is Global::"0"
 #   revoked: the dataset's revoked flag (Dataset only)
+#   setting: the setting group's name (Setting only; results when left out)
 #   by: action -> the @ids of the rules that decide it (allow or deny), sorted; a denied action with nothing allowing
 #     it has none
 #   grants: the caller's grants on the record, relation -> never (no expiry), future (expires in an hour) or
@@ -11,7 +12,7 @@ cases:
   # Grants
   - name: manage allows everything
     role: Administrator
-    resource: [Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
+    resource: [Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository, Setting]
     grants: {manage: never}
     allow: [read, write, execute, assign, operate, manage]
     by: {write: ["*.all.owner"]}
@@ -50,7 +51,7 @@ cases:
   - name: write and manage granted to a Users account or group change nothing
     role: Users
     groups: [/roles/users]
-    resource: [Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
+    resource: [Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository, Setting]
     grants: {manage: never, write: never}
     allow: [read, execute, assign, operate]
     deny: [write, manage]
@@ -63,7 +64,7 @@ cases:
   - name: no grant allows nothing
     role: Users
     groups: [/roles/users]
-    resource: [Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
+    resource: [Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository, Setting]
     deny: [read, write, execute, assign, operate, manage]
     by: {read: []}
 
@@ -89,6 +90,36 @@ cases:
     deny: [write, manage]
     by: {write: ["*.write.users"]}
 
+  # Setting: a group of node settings, checked on the group
+  - name: admins read the settings but change nothing without a grant
+    role: Administrator
+    groups: [/roles/admins]
+    resource: Setting
+    allow: [read, assign]
+    deny: [write, execute, operate, manage]
+    by: {read: ["global.read.all", "setting.read.all"], assign: ["global.assign.all"], write: []}
+  - name: admins with an operate grant switch settings and change values, not add them
+    role: Administrator
+    groups: [/roles/admins]
+    resource: Setting
+    grants: {operate: never}
+    allow: [read, operate]
+    deny: [write, manage]
+    by: {read: ["*.read.granted", "global.read.all", "setting.read.all"], operate: ["*.operate.granted"], write: []}
+  - name: the operator reads and changes every group, and adds and removes settings
+    role: Service
+    groups: [/roles/service]
+    resource: Setting
+    allow: [read, operate, write]
+    deny: [assign, manage]
+    by: {read: ["setting.write.all"], operate: ["setting.write.all"], write: ["setting.write.all"], assign: []}
+  - name: users may not read or change settings without a grant
+    role: Users
+    groups: [/roles/users]
+    resource: Setting
+    deny: [read, operate, write]
+    by: {operate: []}
+
   # Admins on global records
   - name: admins read and assign any global record with no grant, but cannot change it
     role: Administrator
@@ -110,13 +141,14 @@ cases:
   - name: the operator manages global records only through its group's grant
     role: Service
     groups: [/roles/service]
-    resource: Dataset
-    deny: [read, write, assign, manage]
+    resource: [Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
+    deny: [read, write, assign, operate, manage]
+    by: {read: []}
 
   # SuperUser
   - name: SuperUser may do anything without a grant
     role: SuperUser
-    resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
+    resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository, Setting]
     allow: [read, write, execute, assign, operate, manage]
     by: {read: ["*.all.superuser"]}
 
@@ -137,10 +169,18 @@ cases:
     deny: [execute]
 
   # Dagster
-  - name: Dagster reads every record but changes none
+  - name: Dagster reads every record but changes none, outside the sensor settings
     role: Dagster
     groups: [/roles/dagster]
-    resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
+    resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository, Setting]
+    allow: [read]
+    deny: [write, execute, assign, operate, manage]
+    by: {read: ["*.read.all"], write: []}
+  - name: Dagster reads the sensor settings and changes none
+    role: Dagster
+    groups: [/roles/dagster]
+    resource: Setting
+    setting: sensor
     allow: [read]
     deny: [write, execute, assign, operate, manage]
     by: {read: ["*.read.all"], write: []}

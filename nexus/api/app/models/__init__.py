@@ -108,6 +108,16 @@ class ModelRegistry:
         return Grant
 
     @cached_property
+    def NodeSetting(self):
+        from app.models.node_setting import NodeSetting
+        return NodeSetting
+
+    @cached_property
+    def SettingGroup(self):
+        from app.models.setting_group import SettingGroup
+        return SettingGroup
+
+    @cached_property
     def PolicyVersion(self):
         from app.models.policy_version import PolicyVersion
         return PolicyVersion
@@ -150,6 +160,8 @@ _ = (
     Models.User,
     Models.Grant,
     Models.PolicyVersion,
+    Models.NodeSetting,
+    Models.SettingGroup,
     Models.Dataset,
     Models.ProjectDataset,
     Models.Project,

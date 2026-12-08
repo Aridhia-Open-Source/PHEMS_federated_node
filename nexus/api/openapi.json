@@ -4608,14 +4608,14 @@
         }
       }
     },
-    "/dagster/sensors": {
+    "/global/settings/groups": {
       "get": {
         "tags": [
-          "dagster"
+          "setting_groups"
         ],
-        "summary": "Get Sensors",
-        "description": "GET /dagster/sensors \u2014 every sensor with its status and latest tick",
-        "operationId": "get_sensors_dagster_sensors_get",
+        "summary": "Get Groups",
+        "description": "GET /global/settings/groups \u2014 the groups the caller may read, by name",
+        "operationId": "get_groups_global_settings_groups_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4623,44 +4623,40 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/SensorDTO"
+                    "$ref": "#/components/schemas/SettingGroupDTO"
                   },
                   "type": "array",
-                  "title": "Response Get Sensors Dagster Sensors Get"
+                  "title": "Response Get Groups Global Settings Groups Get"
                 }
               }
             }
           }
         }
       },
-      "patch": {
+      "post": {
         "tags": [
-          "dagster"
+          "setting_groups"
         ],
-        "summary": "Patch Sensors",
-        "description": "PATCH /dagster/sensors \u2014 start or stop every sensor, or only those in `names`.\n    Unknown names change nothing. Returns every sensor after the change.",
-        "operationId": "patch_sensors_dagster_sensors_patch",
+        "summary": "Post Group",
+        "description": "POST /global/settings/groups \u2014 create a custom group; the name is unique (409). The creator manages it.\nBody: {\"name\": \"lab\"}: lower case letters, digits, \"_\" and \"-\", no dot.",
+        "operationId": "post_group_global_settings_groups_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SensorsStatusRequest"
+                "$ref": "#/components/schemas/SettingGroupRequest"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/SensorDTO"
-                  },
-                  "type": "array",
-                  "title": "Response Patch Sensors Dagster Sensors Patch"
+                  "$ref": "#/components/schemas/SettingGroupDTO"
                 }
               }
             }
@@ -4678,22 +4674,22 @@
         }
       }
     },
-    "/dagster/sensors/{name}": {
+    "/global/settings/groups/{group_id}": {
       "get": {
         "tags": [
-          "dagster"
+          "setting_groups"
         ],
-        "summary": "Get One Sensor",
-        "description": "GET /dagster/sensors/<name> \u2014 a single sensor",
-        "operationId": "get_one_sensor_dagster_sensors__name__get",
+        "summary": "Get Group",
+        "description": "GET /global/settings/groups/<id> \u2014 one group",
+        "operationId": "get_group_global_settings_groups__group_id__get",
         "parameters": [
           {
-            "name": "name",
+            "name": "group_id",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string",
-              "title": "Name"
+              "type": "integer",
+              "title": "Group Id"
             }
           }
         ],
@@ -4703,7 +4699,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SensorDTO"
+                  "$ref": "#/components/schemas/SettingGroupDTO"
                 }
               }
             }
@@ -4722,11 +4718,235 @@
       },
       "patch": {
         "tags": [
-          "dagster"
+          "setting_groups"
         ],
-        "summary": "Patch Sensor",
-        "description": "PATCH /dagster/sensors/<name> \u2014 start or stop a single sensor",
-        "operationId": "patch_sensor_dagster_sensors__name__patch",
+        "summary": "Patch Group",
+        "description": "PATCH /global/settings/groups/<id> \u2014 rename a custom group, and the settings in it with it. A built-in group is\nrefused (409), so is a name in use (409).",
+        "operationId": "patch_group_global_settings_groups__group_id__patch",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingGroupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingGroupDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "setting_groups"
+        ],
+        "summary": "Delete Group",
+        "description": "DELETE /global/settings/groups/<id> \u2014 delete a custom group and its grants. A built-in group is refused (409),\nso is one that still has settings (409).",
+        "operationId": "delete_group_global_settings_groups__group_id__delete",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/global/settings": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Get Settings",
+        "description": "GET /global/settings \u2014 every setting in the groups the caller may read, by name; ?group=<name> keeps one group",
+        "operationId": "get_settings_global_settings_get",
+        "parameters": [
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the settings in this group",
+              "title": "Group"
+            },
+            "description": "Only the settings in this group"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NodeSettingDTO"
+                  },
+                  "title": "Response Get Settings Global Settings Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Post Setting",
+        "description": "POST /global/settings \u2014 create a setting (write on its group; 404 if its name starts with no group, 409 if it\nexists).\nBody: {\"name\": \"sensor.task_launcher_sensor\", \"value\": <any JSON value>, \"enabled\": true}. enabled defaults to true.",
+        "operationId": "post_setting_global_settings_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewNodeSettingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeSettingDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/global/settings/{name}": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Get Setting",
+        "description": "GET /global/settings/<name> \u2014 one setting",
+        "operationId": "get_setting_global_settings__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeSettingDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Put Setting",
+        "description": "PUT /global/settings/<name> \u2014 replace the setting's value, and its enabled if sent (operate on its group), or\ncreate it (write on its group; 404 if its name starts with no group).\nBody: {\"value\": <any JSON value>, \"enabled\": true}. enabled is optional.",
+        "operationId": "put_setting_global_settings__name__put",
         "parameters": [
           {
             "name": "name",
@@ -4743,7 +4963,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SensorStatusRequest"
+                "$ref": "#/components/schemas/NodeSettingRequest"
               }
             }
           }
@@ -4754,10 +4974,44 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SensorDTO"
+                  "$ref": "#/components/schemas/NodeSettingDTO"
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Delete Setting",
+        "description": "DELETE /global/settings/<name> \u2014 remove the setting (write on its group); whoever reads it then uses its own\ndefault.",
+        "operationId": "delete_setting_global_settings__name__delete",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -6149,6 +6403,213 @@
           }
         }
       }
+    },
+    "/global/settings/groups/{group_id}/grants": {
+      "get": {
+        "tags": [
+          "setting_groups"
+        ],
+        "summary": "Get Grants",
+        "description": "The record's grants, oldest first.",
+        "operationId": "get_grants_global_settings_groups__group_id__grants_get",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GrantDTO"
+                  },
+                  "title": "Response Get Grants Global Settings Groups  Group Id  Grants Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "setting_groups"
+        ],
+        "summary": "Post Grant",
+        "description": "Adds a grant. Body: {\"relation\": \"read\", \"subject_type\": \"group\", \"subject_id\": \"/studies/uc1\",\n\"expires_at\": \"2027-01-01T00:00:00Z\"}; expires_at is optional.",
+        "operationId": "post_grant_global_settings_groups__group_id__grants_post",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/global/settings/groups/{group_id}/grants/{grant_id}": {
+      "delete": {
+        "tags": [
+          "setting_groups"
+        ],
+        "summary": "Delete Grant",
+        "description": "Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).",
+        "operationId": "delete_grant_global_settings_groups__group_id__grants__grant_id__delete",
+        "parameters": [
+          {
+            "name": "grant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Grant Id"
+            }
+          },
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/global/settings/groups/{group_id}/owner": {
+      "put": {
+        "tags": [
+          "setting_groups"
+        ],
+        "summary": "Put Owner",
+        "description": "SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has\ncalled nexus-api ({\"user_id\": \"...\"}, 404 if unknown). Returns the record's grants.",
+        "operationId": "put_owner_global_settings_groups__group_id__owner_put",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/OwnerRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GrantDTO"
+                  },
+                  "title": "Response Put Owner Global Settings Groups  Group Id  Owner Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7089,6 +7550,30 @@
         ],
         "title": "HealthCheckDTO"
       },
+      "NewNodeSettingRequest": {
+        "properties": {
+          "value": {
+            "title": "Value"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "name"
+        ],
+        "title": "NewNodeSettingRequest",
+        "description": "A new setting: its name, value and whether it is enabled (default true)."
+      },
       "NewUserDTO": {
         "properties": {
           "email": {
@@ -7195,6 +7680,69 @@
         ],
         "title": "NodeHealthDTO",
         "description": "GET /health_check: whether the node's Keycloak answers. \"ok\" or \"non operational\"."
+      },
+      "NodeSettingDTO": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "title": "Value"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserRefDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value",
+          "enabled",
+          "updated_by",
+          "updated_at"
+        ],
+        "title": "NodeSettingDTO"
+      },
+      "NodeSettingRequest": {
+        "properties": {
+          "value": {
+            "title": "Value"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "title": "NodeSettingRequest",
+        "description": "A setting's new value (any JSON value) and, if sent, whether it is enabled."
       },
       "OwnerRequest": {
         "properties": {
@@ -9347,96 +9895,72 @@
         "title": "SecretRequest",
         "description": "A secret in a create request: the values go to the secret store, never to the database."
       },
-      "SensorDTO": {
+      "SettingGroupDTO": {
         "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
           "name": {
             "type": "string",
             "title": "Name"
           },
-          "status": {
-            "type": "string",
-            "enum": [
-              "RUNNING",
-              "STOPPED"
-            ],
-            "title": "Status"
-          },
-          "last_tick": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Tick"
-          },
-          "error": {
+          "builtin": {
             "type": "boolean",
-            "title": "Error"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "status",
-          "last_tick",
-          "error"
-        ],
-        "title": "SensorDTO"
-      },
-      "SensorStatusRequest": {
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "RUNNING",
-              "STOPPED"
-            ],
-            "title": "Status"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "status"
-        ],
-        "title": "SensorStatusRequest",
-        "description": "The status to set on a sensor."
-      },
-      "SensorsStatusRequest": {
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "RUNNING",
-              "STOPPED"
-            ],
-            "title": "Status"
+            "title": "Builtin"
           },
-          "names": {
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "created_by": {
             "anyOf": [
               {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
+                "$ref": "#/components/schemas/UserRefDTO"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Names"
+            ]
+          },
+          "owned_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserRefDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "builtin",
+          "created_at",
+          "created_by",
+          "owned_by"
+        ],
+        "title": "SettingGroupDTO"
+      },
+      "SettingGroupRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 253,
+            "pattern": "^[a-z][a-z0-9_-]*$",
+            "title": "Name"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "status"
+          "name"
         ],
-        "title": "SensorsStatusRequest",
-        "description": "The status to set on every sensor, or only on those in names."
+        "title": "SettingGroupRequest",
+        "description": "A setting group's name, for a create and a rename."
       },
       "TaskConfigDTO": {
         "properties": {

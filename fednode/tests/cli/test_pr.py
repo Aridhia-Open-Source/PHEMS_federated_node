@@ -140,8 +140,9 @@ class FakeBackend:
             url="http://gitea.fn.svc:4000/gitea_admin/results/pulls/3" if opened else None,
         )]
 
-    def get_sensor_status(self, name):
-        return self.sensors.get(name, "RUNNING")
+    def get_setting(self, name):
+        sensor = name.removeprefix("sensor.")
+        return {"name": name, "value": {}, "enabled": self.sensors[sensor] == "RUNNING"} if sensor in self.sensors else None
 
     def find_repository(self, uri, project_id):
         return SimpleNamespace(trigger_repository=SimpleNamespace(id=7), repo_path="gitea_admin/trigger")

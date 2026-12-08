@@ -13,9 +13,10 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi_pagination import add_pagination
 
-from app.routers import auth_api, dagster_api, grants_api, healthcheck_api
+from app.routers import auth_api, grants_api, healthcheck_api
 from app.routers.globals import (
-    datasets_api, git_providers_api, results_repositories_api, secrets_api, trigger_repositories_api, users_api,
+    datasets_api, git_providers_api, results_repositories_api, secrets_api, setting_groups_api, settings_api,
+    trigger_repositories_api, users_api,
 )
 from app.routers.projects import project_trigger_repositories_api, projects_api, results_api, tasks_api
 from app.errors import register_error_handlers
@@ -48,7 +49,8 @@ def list_routers() -> tuple:
         healthcheck_api.probes_router, auth_api.router, projects_api.router, datasets_api.router, tasks_api.router,
         results_api.router, users_api.router, trigger_repositories_api.router,
         project_trigger_repositories_api.router, secrets_api.router, git_providers_api.router,
-        results_repositories_api.router, dagster_api.router, healthcheck_api.router, tasks_api.all_router,
+        results_repositories_api.router, setting_groups_api.router, settings_api.router, healthcheck_api.router,
+        tasks_api.all_router,
         *grants_api.routers,
     )
 

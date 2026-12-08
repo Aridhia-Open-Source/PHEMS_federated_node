@@ -33,10 +33,10 @@ metadata:
   namespace: {{ . }}
 rules:
 - apiGroups: ["fn.aridhia.com"]
-  resources: ["gitproviders", "nodesecrets", "repositories", "datasets", "projects"]
+  resources: ["gitproviders", "nodesecrets", "repositories", "datasets", "projects", "settings"]
   verbs: ["get", "list", "watch", "patch"]
 - apiGroups: ["fn.aridhia.com"]
-  resources: ["gitproviders/status", "nodesecrets/status", "repositories/status", "datasets/status", "projects/status"]
+  resources: ["gitproviders/status", "nodesecrets/status", "repositories/status", "datasets/status", "projects/status", "settings/status"]
   verbs: ["get", "patch"]
 - apiGroups: [""]
   resources: ["secrets"]
