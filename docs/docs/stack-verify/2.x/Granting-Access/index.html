@@ -693,34 +693,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../Flux-Site-Repository-Mirror/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Flux site repository mirror
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../Deploy-Azure/" class="md-nav__link">
         
   
@@ -1870,8 +1842,8 @@
 <p>A project's secrets, repositories and assignments have no grants of their own: every check on them is a check on the project.</p>
 <h2 id="who-can-grant">Who can grant<a class="headerlink" href="#who-can-grant" title="Permanent link">&para;</a></h2>
 <p>Only a <code>manage</code> holder, or the <code>SuperUser</code>. A user with <code>write</code> cannot give access to others.</p>
-<p>Whoever creates a project or global record gets <code>manage</code> on it, and is its <code>owned_by</code> user. That grant cannot be removed while they own it. Records the operator creates give <code>manage</code> to the <code>/roles/service</code> group, so admins can read and assign them but not edit them.</p>
-<p>Creating a global record or a project needs no grant: the <code>Administrator</code> and <code>Service</code> roles may. Adding a dataset to a project needs <code>write</code> on the project and <code>assign</code> on the dataset; admins hold <code>assign</code> on every global record.</p>
+<p>Whoever creates a project or global record gets <code>manage</code> on it. Records the operator creates give <code>manage</code> to the <code>/roles/operator</code> group, so admins can read and assign them but not edit them.</p>
+<p>Creating a global record or a project needs no grant: the <code>Administrator</code>, <code>NodeAdmin</code> and <code>Operator</code> roles may; the creator gets a <code>manage</code> grant on it. Adding a dataset to a project needs <code>write</code> on the project and <code>assign</code> on the dataset; admins hold <code>assign</code> on every global record.</p>
 <h2 id="grant-access">Grant access<a class="headerlink" href="#grant-access" title="Permanent link">&para;</a></h2>
 <p>Each project and global record has the same three routes. Here, for a project:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># List the grants</span>
@@ -1893,14 +1865,12 @@ curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span
 <p>A user's id is their Keycloak user id. Prefer groups: membership is managed in Keycloak, and a grant to a group needs no ids.</p>
 <p>Revoking a grant applies at once. Removing someone from a group applies when their token next refreshes, within minutes.</p>
 <h2 id="a-refused-call">A refused call<a class="headerlink" href="#a-refused-call" title="Permanent link">&para;</a></h2>
-<p>A call the caller has no grant for is a <code>409</code> that names the record's <code>owned_by</code> user: ask them. Nothing changes.</p>
+<p>A call the caller has no grant for is a <code>409</code> that names the record: ask someone who holds <code>manage</code> on it. Nothing changes.</p>
 <h2 id="when-the-owner-leaves">When the owner leaves<a class="headerlink" href="#when-the-owner-leaves" title="Permanent link">&para;</a></h2>
-<p>Only the <code>SuperUser</code> can take over a record:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Claim it, or give it to a user who has called nexus-api</span>
-curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/projects/3/owner"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span>
-curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/projects/3/owner"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"user_id": "&lt;erin-keycloak-user-id&gt;"}'</span>
+<p>A <code>manage</code> holder (or the <code>SuperUser</code>) gives <code>manage</code> to the new owner with a grant, then removes the old owner's grant:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/projects/3/grants"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"relation": "manage", "subject_type": "user", "subject_id": "&lt;erin-keycloak-user-id&gt;"}'</span>
+curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>DELETE<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/projects/3/grants/&lt;old-owner-grant-id&gt;"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span>
 </code></pre></div>
-<p>The new owner gets <code>manage</code>. The old owner's grant stays until a <code>manage</code> holder removes it.</p>
 <h2 id="not-covered-by-grants-yet">Not covered by grants yet<a class="headerlink" href="#not-covered-by-grants-yet" title="Permanent link">&para;</a></h2>
 <p>Tasks started by a merged pull request are not checked against <code>execute</code>: the trigger repository's permissions and the review of the pull request are the gate (<a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0037-cedar-authorization-grants-and-policies.md">ADR 0037</a>). <code>execute</code> is checked for tasks asked for through the API.</p>
 

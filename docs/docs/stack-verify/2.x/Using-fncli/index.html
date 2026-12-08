@@ -693,34 +693,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../Flux-Site-Repository-Mirror/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Flux site repository mirror
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../Deploy-Azure/" class="md-nav__link">
         
   
@@ -2104,7 +2076,7 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 <tbody>
 <tr>
 <td><code>start-sensor</code> / <code>stop-sensor</code> (<code>--group G</code> or <code>--name N</code>)</td>
-<td>Starts or stops Dagster sensors. Groups: <code>ingest</code>, <code>evaluate</code>, <code>launcher</code>, <code>status</code>, <code>delivery</code>, <code>all</code>. A group stops in reverse order</td>
+<td>Starts or stops Dagster sensors, by writing the node settings <code>sensor.&lt;name&gt;</code> and waiting for the <code>settings_sync</code> sensor to apply them. Groups: <code>ingest</code>, <code>evaluate</code>, <code>launcher</code>, <code>status</code>, <code>delivery</code>, <code>all</code>. A group stops in reverse order</td>
 </tr>
 <tr>
 <td><code>sensor-status</code></td>
