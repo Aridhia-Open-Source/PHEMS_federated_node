@@ -52,19 +52,20 @@ mise run images                       # Flux pulls the dev images (localhost:500
 E2E_DEPLOY=flux dagster/.venv/bin/python -m pytest fednode --e2e success -v -x -p no:cacheprovider
 ```
 
-The session fixture runs `scripts/e2e_flux.sh deploy` (Docker Gitea, `flux publish` and `flux up`, the installation PR merged, `fncli experiment deploy` and `seed demo`) unless the HelmRelease is already Ready, and starts the port-forwards it needs. Setup and teardown run `scripts/e2e_flux.sh node-config FILE...` instead of `kubectl apply` and `kubectl delete`; the files are copies of `config/gitea.yaml` and `config/e2e/` with the Docker Gitea URIs, in `.local/e2e-config/`. A project patch (`patch_project`) is a merged site PR too (about 7 s with the reconcile); the second projects are kubectl-applied, which Flux leaves alone. `success` and `failure` run under Flux; `failure_long` has not been run under it yet.
+The session fixture runs `scripts/e2e_flux.sh deploy` (Docker Gitea, `flux publish` and `flux up`, the installation PR merged, `fncli experiment deploy` and `seed demo`) unless the HelmRelease is already Ready, and starts the port-forwards it needs. Setup and teardown run `scripts/e2e_flux.sh node-config FILE...` instead of `kubectl apply` and `kubectl delete`; the files are copies of `config/gitea.yaml` and `config/e2e/` with the Docker Gitea URIs, in `.local/e2e-config/`. A project patch (`patch_project`) is a merged site PR too (about 7 s with the reconcile); the second projects are kubectl-applied, which Flux leaves alone. `success`, `failure` and `failure_long` run under Flux.
 
 ## Removed for now
 
 The scenarios that stop and start sensors were removed from the suites and will be looked at again later. The reconcile sensor is expected to make up for sensors being down. These behaviours are not checked end to end until they are added back (the rules are in [revoke-and-enabled.md](../../../docs/architecture/revoke-and-enabled.md)):
 
 - `failure` or `failure_long`: restarting the ingest sensor does not duplicate pull requests or tasks, also after a trigger resource was revoked and un-revoked.
-- `failure` or `failure_long`: a task whose results resource's `target_dir` changes before it launches fails, and its cause names the change ("May a waiting task launch?": the pinned configuration changed).
 - `failure` or `failure_long`: sensors that were all stopped while a pull request was merged catch up when started: the pull request gets one trigger and one task, and no task stays `PENDING`.
-- `failure` or `failure_long`: a results resource revoked after the task succeeded and before its delivery leaves the result `REVOKED` and `FAILED`, never delivered, and un-revoking the resource delivers nothing ("May a finished task's result be delivered?").
 - `failure` or `failure_long`: a results resource's `target_dir` changed after the task succeeded and before its delivery leaves the result `STALE` and `FAILED`, never delivered, and restoring the `target_dir` delivers nothing.
-- `failure` or `failure_long`: a dataset resource revoked while the task is `PENDING` makes the task fail at launch with a cause that starts "revoked: " and names the dataset, with no result.
-- `failure` or `failure_long`: a global dataset switched off while the task is `PENDING` makes the task fail at launch with a cause saying the dataset is not active and naming it, with no result.
+
+`failure_long` covers these again by stopping one sensor through its setting (as NodeAdmin) instead: tasks held
+`PENDING` with the launcher stopped fail at launch when their dataset resource is revoked, their global dataset or its
+Secret is switched off, or the results `target_dir` changes; a result held with the delivery sensor stopped is `REVOKED`
+when its results resource is revoked, and un-revoking delivers nothing.
 
 ## After a failure
 
