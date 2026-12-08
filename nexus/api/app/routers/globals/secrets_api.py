@@ -90,7 +90,10 @@ def post_secret(req: SecretRequest, caller: Caller = Depends(get_caller)):
 
 
 @router.patch('/{label}', response_model=SecretDTO)
-def patch_secret(req: SecretPatchRequest, *, secret: Secret = Depends(Access(model=Secret, action=Action.WRITE))):
+def patch_secret(
+    req: SecretPatchRequest, *,
+    secret: Secret = Depends(Access(model=Secret, action=Action.OPERATE)),
+):
     """
     PATCH /global/secrets/<label> — replace the stored values, e.g. to rotate a token, and/or turn it on
     or off (enabled). The secret then holds exactly these keys, so send every key it needs: any other,
@@ -103,7 +106,7 @@ def patch_secret(req: SecretPatchRequest, *, secret: Secret = Depends(Access(mod
     row keeps the secret's own namespace, which is what makes it unreadable there meanwhile. A disabled
     secret cannot be rotated (409), unless the same request turns it on. Rotation comes before the move
     when both are asked for.
-    Body: {"values": {"KEY": "value", ...}, "enabled": true}, any of them.
+    Body: {"values": {"KEY": "value", ...}, "enabled": true}, any of them. Both need operate.
     """
     if not req.model_fields_set:
         raise InvalidRequest("values or enabled is required")
