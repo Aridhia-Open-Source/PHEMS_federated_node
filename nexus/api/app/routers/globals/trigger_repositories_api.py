@@ -129,7 +129,7 @@ def post_token(
 
 @router.delete('/{repo_id}', status_code=HTTPStatus.NO_CONTENT)
 def delete_repository(
-    force: bool = False, *, repo: TriggerRepository = Depends(Access(model=TriggerRepository, action=Action.WRITE)),
+    force: bool = False, *, repo: TriggerRepository = Depends(Access(model=TriggerRepository, action=Action.MANAGE)),
     caller: Caller = Depends(get_caller),
 ):
     """

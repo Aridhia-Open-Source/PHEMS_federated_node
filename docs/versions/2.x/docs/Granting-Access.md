@@ -15,8 +15,8 @@ A grant gives one user or one Keycloak group one relation on one record, optiona
 | `assign` | add it to a project, without changing it; read it |
 | `execute` | run tasks with it; read it |
 | `operate` | turn a project and its parts on or off, and backfill; read it. Not secrets, repository settings or assignments |
-| `write` | change or delete it; turn it on or off; revoke it; read it |
-| `manage` | everything, plus adding and removing the record's grants |
+| `write` | change it; turn it on or off; revoke it; read it |
+| `manage` | everything, including deleting the record, plus adding and removing the record's grants |
 
 Normal users get at most `read`, `execute` and `operate` on a project. `write` and `manage` stay with admins.
 
