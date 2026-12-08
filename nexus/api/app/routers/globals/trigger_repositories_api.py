@@ -26,7 +26,7 @@ from app.dtos.trigger_repository import (
 from app.database.base_model import db
 from app.helpers.exceptions import InvalidRequest
 from app.helpers.git import repository_token
-from app.rules.ownership import set_owner
+from app.rules.ownership import set_creator
 from app.database.soft_delete import delete_global
 from app.rules.authz import Access, Action, Global, Listing, Readable, require, require_each
 from app.helpers.wrappers import Caller, get_caller
@@ -161,7 +161,7 @@ def post_repository(req: TriggerRepositoryRequest, caller: Caller = Depends(get_
         raise InvalidRequest(
             f"Trigger repository {provider.uri}/{repo.repo_path} already exists", code=HTTPStatus.CONFLICT
         )
-    set_owner(repo, caller)
+    set_creator(repo, caller)
     repo.add()
 
     return TriggerRepositoryDTO.from_model(repo)

@@ -1,6 +1,6 @@
 """
 A Keycloak identity that has called nexus-api (ADR 0036). Identity only: what a caller may do stays in
-Keycloak. Records point at it to say who created them and who owns them.
+Keycloak. Records point at it to say who created them.
 """
 from datetime import timedelta
 
@@ -66,9 +66,9 @@ class CreatedByMixin:
         return relationship("User", foreign_keys=f"[{cls.__name__}.created_by_id]")
 
 
-class OwnedMixin(CreatedByMixin):
+class GrantableMixin(CreatedByMixin):
     """
-    A project or a global record, which has grants (ADR 0037); its owner is whoever holds manage. A model
+    A project or a global record, which has grants (ADR 0037); whoever holds manage on it may manage it. A model
     declares authz_type, the name its grants and the policies use; it is never derived from the class or table name.
     """
     authz_type: str
