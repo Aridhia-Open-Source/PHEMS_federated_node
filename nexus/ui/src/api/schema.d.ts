@@ -1562,8 +1562,8 @@ export interface paths {
         /**
          * Put Setting
          * @description PUT /global/settings/<name> — replace the setting's value, and its enabled if sent (operate on its group), or
-         *     create it (write on its group; 404 if its name starts with no group).
-         *     Body: {"value": <any JSON value>, "enabled": true}. enabled is optional.
+         *     create it (write on its group; 404 if its name starts with no group; 422 without a value).
+         *     Body: {"value": <any JSON value>, "enabled": true}. Both are optional for a setting that exists.
          */
         put: operations["put_setting_global_settings__name__put"];
         post?: never;
@@ -2322,11 +2322,11 @@ export interface components {
         };
         /**
          * NodeSettingRequest
-         * @description A setting's new value (any JSON value) and, if sent, whether it is enabled.
+         * @description A setting's new value (any JSON value, left as it is if not sent) and, if sent, whether it is enabled.
          */
         NodeSettingRequest: {
             /** Value */
-            value: unknown;
+            value?: unknown;
             /** Enabled */
             enabled?: boolean | null;
         };
