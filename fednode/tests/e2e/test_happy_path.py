@@ -3,8 +3,9 @@ A PR in the Gitea trigger repo, through a task, to a merged results PR in the re
 One test per fncli command or state change, run in order on one project: a failure names the
 hop, and the first failure stops the run.
 
-The sensors start on their own after a deploy (settings_sync registers a sensor.<name> setting for each); the run
-does not start them. With E2E_DEPLOY=flux the node is deployed through Flux first (conftest.flux_node).
+The sensors start on their own after a deploy (settings_sync starts each from the chart's sensors defaults, or from its
+sensor.<name> setting when one overrides them); the run does not start them.
+With E2E_DEPLOY=flux the node is deployed through Flux first (conftest.flux_node).
 """
 
 import base64
@@ -23,16 +24,19 @@ from fednode.cli.cmds.pr import (
     new_branch_name,
 )
 from fednode.cli.backend import FncliBackendAPI
-from fednode.cli.cmds.common import NamespaceConfig
+from fednode.cli.cmds.common import DagsterConfig, NamespaceConfig
+from fednode.clients.dagster.client import DagsterClient
 from fednode.http import BackendSession
 from fednode.tests.e2e.conftest import (
     PR_STATES,
     RESULT_STEPS,
     SETUP_STEPS,
     TASK_STATUSES,
+    QUIET_SENSORS,
     TEARDOWN_STEPS,
     pull_requests,
     reached,
+    wait_for,
 )
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_success, pytest.mark.usefixtures("final_teardown")]
@@ -76,12 +80,20 @@ def token_groups(token: str) -> list[str]:
 
 
 def test_first_user_login(fncli):
-    """The first user logs in as a NodeAdmin and reads the node settings, which have a row for every sensor."""
+    """The first user logs in as a NodeAdmin and reads the sensor settings. A sensor has a row only when it is overridden,
+    so the list may be empty; the pipeline sensors run from the chart defaults."""
     username, password = fncli.admin_login
     session = BackendSession(fncli.context.node.url, username, lambda: password)
     assert NODE_ADMIN_GROUP in token_groups(session.access_token)
-    sensors = [row["name"] for row in FncliBackendAPI(session).list_settings(group="sensor")]
-    assert sensors and all(name.startswith("sensor.") for name in sensors), sensors
+    rows = FncliBackendAPI(session).list_settings(group="sensor")
+    assert all(row["name"].startswith("sensor.") for row in rows), rows
+
+    api = DagsterClient(DagsterConfig().dagster_url)
+
+    def running():
+        return all(api.get_sensor_state(name)["status"] == "RUNNING" for name in QUIET_SENSORS) or None
+
+    wait_for(running, 120, f"{QUIET_SENSORS} running")
 
 
 @pytest.mark.parametrize("step", TEARDOWN_STEPS)
