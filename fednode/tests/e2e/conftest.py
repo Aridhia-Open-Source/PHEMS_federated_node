@@ -558,12 +558,11 @@ class Fncli:
         self.context = load_context(CONTEXT_FILE)
         # fncli logs in as FN_USERNAME / FN_PASSWORD. The suite acts as Dagster (System), whose routes it calls (a
         # repository's git token, the pull request writes), as the first Keycloak user (NodeAdmin) to switch records
-        # on and off (as_admin), and as revoke_login to revoke (as_revoker).
+        # on and off (as_admin), and as revoke_login (the same login) to revoke (as_revoker).
         self.system_login = self.secret_login("dagster-keycloak-creds", "DAGSTER_KC_USER", "DAGSTER_KC_PASSWORD")
         self.admin_login = self.secret_login("keycloak-first-user", "EMAIL", "PASSWORD")
-        # Revoking needs write, which NodeAdmin does not hold; fn-operator manages the records the operator made.
-        # Open question whether NodeAdmin may revoke: if so, this becomes self.admin_login.
-        self.revoke_login = self.secret_login("operator-keycloak-creds", "OPERATOR_KC_USER", "OPERATOR_KC_PASSWORD")
+        # NodeAdmin manages every record, so it revokes too.
+        self.revoke_login = self.admin_login
         os.environ["FN_USERNAME"], os.environ["FN_PASSWORD"] = self.system_login
         self.project = node_config.of_kind(project_resources(), "Project")[0]["metadata"]["name"]
         self.config = ProjectConfig(node=self.context.node, project_name=self.project)
