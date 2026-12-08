@@ -16,9 +16,8 @@ class FakeBackend:
     def get_task_results(self, project_id, task_id):
         return self.results
 
-    def get_sensor_status(self, name):
-        assert name == "results_pull_request_sync_sensor"
-        return self.sensor_status
+    def get_setting(self, name):
+        return {"name": name, "value": {}, "enabled": self.sensor_status == "RUNNING"}
 
     def get_pull_requests(self, project_id, repo_id):
         return [self.pr] if self.pr else []
@@ -216,8 +215,8 @@ class RepoBackend:
     def get_task_results(self, project_id, task_id):
         return [result_of()]
 
-    def get_sensor_status(self, name):
-        return "RUNNING"
+    def get_settings(self):
+        return {}
 
     def get_pull_requests(self, project_id, repo_id):
         return self.prs

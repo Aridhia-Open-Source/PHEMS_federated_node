@@ -26,7 +26,12 @@ tests:
           value: /nexus
       - equal:
           path: spec.template.spec.initContainers[1].args
-          value: ["-c", "python -m alembic upgrade head"]
+          value:
+            - "-c"
+            - python -m alembic upgrade head && python -m app.database.seed_settings /etc/nexus/settings-seed/settings.json
+      - equal:
+          path: spec.template.spec.initContainers[1].volumeMounts[0].mountPath
+          value: /etc/nexus/settings-seed
       - matchRegex:
           path: spec.template.spec.initContainers[1].image
           pattern: ^ghcr.io/aridhia-open-source/nexus_api:.+
@@ -156,14 +161,45 @@ tests:
           path: data.DATABASE_HOST
           value: db.default.svc
 
-  - it: supplies the required Dagster URI even when Dagster is disabled
-    template: nexus-api-configmap.yaml
+  - it: seeds an entry per Dagster sensor at its interval
+    template: nexus-settings-seed.yaml
+    asserts:
+      - matchRegex:
+          path: data["settings.json"]
+          pattern: '"sensor.task_launcher_sensor":\{"interval_seconds":30\}'
+
+  - it: gives a seeded sensor fnDagster.sensors.minIntervalSeconds unless it sets its own
+    template: nexus-settings-seed.yaml
     set:
-      dagster.enabled: false
+      fnDagster.sensors.minIntervalSeconds: 5
+      settings.seed:
+        sensor.task_launcher_sensor: {interval_seconds: 60}
+        results.other: 1
+    asserts:
+      - matchRegex:
+          path: data["settings.json"]
+          pattern: '"sensor.task_reconcile_sensor":\{"interval_seconds":5\}'
+      - matchRegex:
+          path: data["settings.json"]
+          pattern: '"sensor.task_launcher_sensor":\{"interval_seconds":60\}'
+      - matchRegex:
+          path: data["settings.json"]
+          pattern: '"results.other":1'
+
+  - it: seeds nothing with an empty settings.seed
+    template: nexus-settings-seed.yaml
+    set:
+      settings.seed: null
     asserts:
       - equal:
+          path: data["settings.json"]
+          value: "{}"
+
+  - it: gives nexus-api no Dagster address
+    template: nexus-api-configmap.yaml
+    asserts:
+      - notExists:
           path: data.SERVICES_DAGSTER_URI
-          value: http://federatednode-dagster-webserver.federatednode.svc:80
 
   - it: passes the allowed Keycloak clients as a comma-separated list
     template: nexus-api-configmap.yaml

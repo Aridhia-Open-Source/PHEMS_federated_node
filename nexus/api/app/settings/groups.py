@@ -34,11 +34,6 @@ class DatabaseSettings(shared.DatabaseSettings):
     ssl: str = ""
 
 
-class DagsterSettings(shared.DagsterSettings):
-    """Dagster webserver endpoint."""
-    uri: str
-
-
 class KeycloakSettings(shared.KeycloakSettings):
     """Keycloak endpoint and credential settings."""
     url: str
@@ -65,7 +60,6 @@ class KeycloakSettings(shared.KeycloakSettings):
 
 class ServicesSettings(shared.EnvSettings):
     """External services called by the API."""
-    dagster: DagsterSettings = Field(default_factory=DagsterSettings)
     keycloak: KeycloakSettings = Field(default_factory=KeycloakSettings)
 
 

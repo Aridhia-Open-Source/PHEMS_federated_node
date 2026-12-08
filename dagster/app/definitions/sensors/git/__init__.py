@@ -5,6 +5,7 @@ from dagster import OpExecutionContext as OpExecCtx
 
 from fednode.clients.nexus.client import BackendAPI
 from app.settings import settings
+from app.definitions.sensors.intervals import interval
 from app.definitions.sensors.git.base import GitAPIFactory
 from app.definitions.sensors.git.ingest_job import ingest_pull_requests_job
 from app.definitions.sensors.git.pr_ingest import PullRequestIngestSensor
@@ -13,7 +14,7 @@ from app.definitions.sensors.git.pr_evaluate import PullRequestEvaluateSensor
 
 
 @dg.sensor(
-    minimum_interval_seconds=settings.sensors.min_interval_seconds,
+    minimum_interval_seconds=interval("git_pull_request_ingest_sensor"),
     default_status=settings.sensors.initial_status,
     required_resource_keys={"backend_api", "git_apis"},
     job=ingest_pull_requests_job,
@@ -38,7 +39,7 @@ def git_pull_request_ingest_sensor(context: OpExecCtx):
 
 
 @dg.sensor(
-    minimum_interval_seconds=settings.sensors.min_interval_seconds,
+    minimum_interval_seconds=interval("git_pull_request_evaluate_sensor"),
     default_status=settings.sensors.initial_status,
     required_resource_keys={"backend_api", "git_apis"},
     job=evaluate_repository_pull_requests_job,

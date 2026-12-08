@@ -8,7 +8,7 @@ A Dagster sensor is a function the Dagster daemon calls on a timer (a tick). It 
 
 A sensor keeps no state of its own. The state is in the backend (pull requests, tasks, results) and in Dagster (runs and run keys).
 
-All sensors are registered by `dagster/app/definitions/__init__.py`, which takes `SENSORS` and `JOBS` from `sensors/__init__.py`, which joins `sensors/git/__init__.py` and `sensors/task/__init__.py`. That is 12 sensors and 4 jobs of their own, plus `k8s_pipes_job`.
+All sensors are registered by `dagster/app/definitions/__init__.py`, which takes `SENSORS` and `JOBS` from `sensors/__init__.py`, which joins `sensors/git/__init__.py`, `sensors/task/__init__.py` and `sensors/settings_sync.py`. That is 13 sensors and 4 jobs of their own, plus `k8s_pipes_job`. The node settings decide which of them run: [settings-sync](settings-sync.md).
 
 | Sensor | Kind | Launches or writes | Document |
 |---|---|---|---|
@@ -20,6 +20,7 @@ All sensors are registered by `dagster/app/definitions/__init__.py`, which takes
 | `task_results_delivery_sensor` | run status (`SUCCESS`) | `deliver_results_job` | [run-status](run-status.md) (the job: [results-delivery](results-delivery.md)) |
 | `results_delivery_retry_sensor` | interval | `deliver_results_job` | [results-delivery](results-delivery.md) |
 | `results_pull_request_sync_sensor` | interval | `open_results_pull_request_job`, `sync_results_pull_requests_job` | [results-pr-sync](results-pr-sync.md) |
+| `settings_sync` | interval, always on | starts and stops the other sensors from the node settings | [settings-sync](settings-sync.md) |
 
 Shared helpers (`BaseSensor`, `run_key`, `run_in_flight`, the launching tick loop): [base](base.md).
 
@@ -57,7 +58,7 @@ Read once, when the code location loads (`dagster/app/config.py`).
 
 | Setting | Default | Effect |
 |---|---|---|
-| `DAGSTER_SENSORS_INITIAL_STATUS` | `STOPPED` | Status of a sensor Dagster has not seen before. A sensor started or stopped since keeps its status. |
+| `DAGSTER_SENSORS_INITIAL_STATUS` | `STOPPED` | Status of a sensor Dagster has not seen before, until the first `settings_sync` tick sets it from its node setting (no setting is on). |
 | `DAGSTER_SENSORS_MIN_INTERVAL_SECONDS` | 30 | Minimum seconds between ticks, for every sensor. |
 | `DAGSTER_SENSORS_RETRY_INTERVAL_SECONDS` | 60 | Length of the run key slot: a failed run is retried at most once per interval. See [base](base.md). |
 | `DAGSTER_DELIVERY_MAX_ATTEMPTS` | 5 | Failed delivery attempts after which the retry sensor gives up. |

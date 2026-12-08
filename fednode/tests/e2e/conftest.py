@@ -229,8 +229,8 @@ def tick_seconds() -> float:
 def set_sensor_interval(seconds: int, retry_seconds: int) -> tuple[str | None, str | None]:
     """Patch the sensor interval and the retry interval in the cluster's Dagster config and restart the code server so they take effect.
 
-    Returns the previous values, to restore them with the same call. The restart stops the sensors (their initial status is
-    STOPPED unless the chart says otherwise), so start them again afterwards.
+    Returns the previous values, to restore them with the same call. After the restart the settings_sync sensor sets each
+    sensor from its node setting again (sensor.<name>, on when unset) on its next tick.
     """
     load_dotenv(find_dotenv(".dev.env", usecwd=True))  # the autouse fast_sensors fixture runs before the fncli fixture loads it
     namespace = NamespaceConfig().namespace
@@ -259,8 +259,8 @@ def fast_sensors(request):
     """With E2E_FAST_SENSORS=1, run every e2e module with a 1 s sensor interval, and put the cluster's interval back afterwards,
     even when a test failed. Otherwise the cluster's interval and code server are left alone.
 
-    The code server restarts both times, which stops the sensors. With E2E_FAST_SENSORS=1 start them again before the run
-    (`fncli start-sensor --group all`); the restore leaves them stopped, as a fresh install does.
+    The code server restarts both times; the settings_sync sensor then sets each sensor from its node setting again, so
+    the sensors `fncli start-sensor` turned on come back on their own.
     """
     if os.environ.get("E2E_FAST_SENSORS") != "1":
         yield
