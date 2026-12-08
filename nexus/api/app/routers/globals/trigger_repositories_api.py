@@ -28,7 +28,7 @@ from app.helpers.exceptions import InvalidRequest
 from app.helpers.git import repository_token
 from app.rules.ownership import set_owner
 from app.database.soft_delete import delete_global
-from app.rules.authz import Access, Action, Global, Listing, Readable, require_each
+from app.rules.authz import Access, Action, Global, Listing, Readable, require, require_each
 from app.helpers.wrappers import Caller, get_caller
 from app.models.git_provider import GitProvider
 from app.models.project_trigger_repository import ProjectTriggerRepository
@@ -169,20 +169,22 @@ def post_repository(req: TriggerRepositoryRequest, caller: Caller = Depends(get_
 
 @router.patch('/{repo_id}', response_model=TriggerRepositoryDTO)
 def patch_repository(
-    req: RepositoryPatchRequest, *,
-    repo: TriggerRepository = Depends(Access(model=TriggerRepository, action=Action.WRITE)),
+    req: RepositoryPatchRequest, *, caller: Caller = Depends(get_caller),
+    repo: TriggerRepository = Depends(Access(model=TriggerRepository, action=Action.OPERATE)),
 ):
     """
     PATCH /global/repositories/triggers/<id> — update repository. The tasks created
     before are pinned to the old setup and fail instead of running against the new one. A disabled secret cannot be
     named (400), unless it is the one already in use. Enabling the repository is a 409 while its secret (the new one,
     if secret_label is also sent) is disabled or deleted. `revoked` (a boolean) withdraws the repository from every
-    project at once, or restores it, and does not change `enabled`: see Task.revoked_resources.
+    project at once, or restores it, and does not change `enabled`: see Task.revoked_resources. Switching `enabled` alone needs operate; any other field needs write.
     """
 
     sent = req.model_fields_set
     if not sent:
         raise InvalidRequest("No fields provided to update")
+    if not sent <= {'enabled'}:
+        require(caller, Action.WRITE, repo)
 
     secret = repo.secret
     if 'secret_label' in sent:
