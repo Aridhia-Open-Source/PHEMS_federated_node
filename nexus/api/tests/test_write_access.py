@@ -111,7 +111,7 @@ def test_the_operator_needs_an_assign_grant_to_assign_an_admins_record(client, g
 
 
 def test_running_a_task_needs_execute_on_the_project(client, project, mocker):
-    mocker.patch("app.routers.projects.tasks_api.Task.validate", return_value={"dataset": None})
+    mocker.patch("app.routers.projects.tasks_api.Task.validate", return_value=None)
     response = client.post(f"/projects/{project.id}/tasks", json={}, headers=as_("other_token"))
     assert response.status_code == 409
     assert "execute" in response.json()["error"]
@@ -130,7 +130,7 @@ def test_retrying_or_cancelling_a_task_needs_execute_on_the_project_not_write(cl
 def test_nobody_runs_a_task_on_a_revoked_dataset_not_even_the_superuser(client, enabled_project, global_dataset, mocker):
     Dataset.get_by_id(global_dataset.id).revoked = True
     db.session.commit()
-    mocker.patch("app.routers.projects.tasks_api.Task.validate", return_value={"dataset": Dataset.get_by_id(global_dataset.id)})
+    mocker.patch("app.routers.projects.tasks_api.Task.validate", return_value=Dataset.get_by_id(global_dataset.id))
     mocker.patch("app.routers.projects.tasks_api.TaskSpecRequest.from_api_body")
     response = client.post(f"/projects/{enabled_project.id}/tasks", json={}, headers=as_("super_token"))
     assert response.status_code == 409
