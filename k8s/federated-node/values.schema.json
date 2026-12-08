@@ -915,7 +915,7 @@
                                 "enabled": {
                                     "type": "boolean",
                                     "default": true,
-                                    "description": "Whether the sensor's setting row is created enabled, when settings_sync first registers it"
+                                    "description": "Whether the sensor runs when it has no setting row"
                                 },
                                 "minIntervalSeconds": {
                                     "type": "integer",
@@ -1105,7 +1105,7 @@
             "properties": {
                 "seed": {
                     "type": "object",
-                    "description": "Node settings (nexus-api /global/settings), name -> any JSON value, inserted after the migrations when missing and never overwritten. Dagster registers its sensors' rows (sensor.<name>) itself"
+                    "description": "Node settings (nexus-api /global/settings), name -> any JSON value, inserted after the migrations when missing and never overwritten. A sensor has a row (sensor.<name>) only when overridden; with none it uses fnDagster.sensors"
                 }
             }
         },

@@ -1,5 +1,5 @@
 {{- /* The node settings nexus-api seeds after its migrations (db-migrations in nexus-api-deployment.yaml): each
-       missing one is inserted, none is overwritten. Dagster registers its sensors' rows itself. */}}
+       missing one is inserted, none is overwritten. A sensor with no row uses the chart default. */}}
 {{- $seed := (.Values.settings).seed | default dict }}
 apiVersion: v1
 kind: ConfigMap

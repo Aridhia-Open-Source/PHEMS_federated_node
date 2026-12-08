@@ -403,7 +403,7 @@ traefik:
 # area. nexus-api inserts each seed entry that is missing after its migrations, and never
 # overwrites one, so a change made since (an admin's PUT, or a Setting resource) stays.
 settings:
-  # Dagster registers its sensors' rows (sensor.<name>) itself, from fnDagster.sensors.
+  # A sensor has a row (sensor.<name>) only when overridden; with none it uses fnDagster.sensors.
   seed: {}
 
 fnDagster:
@@ -428,8 +428,8 @@ fnDagster:
     # Fixed when the code location loads; nothing is read from nexus-api for them.
     # Each sensor takes `defaults` unless `sensors` names it, e.g.
     #   task_reconcile_sensor: {minIntervalSeconds: 120, enabled: false}
-    # `enabled` is the value settings_sync gives a sensor's setting row when it first registers it;
-    # after that the row's enabled switches the sensor (PUT /global/settings/<name>, fncli start-sensor / stop-sensor).
+    # `enabled` is the default for a sensor with no setting row;
+    # a row (sensor.<name>) overrides it and its enabled switches the sensor (PUT /global/settings/<name>, fncli start-sensor / stop-sensor).
     # Dev values use a minIntervalSeconds of 5.
     defaults:
       enabled: true

@@ -5,7 +5,7 @@ How to look after a running Federated Node 2.x: switch the sensors and other thi
 
 ## Start the sensors
 
-The node settings decide which Dagster sensors run. Dagster's `settings_sync` sensor is always on: every tick it creates the node setting `sensor.<name>` (value `{}`) of each sensor that has none, enabled as the chart's `fnDagster.sensors` says (on by default), and starts or stops each other sensor to match the setting's `enabled` flag. The chart never changes an existing setting. A `Setting` resource (`config/settings.yaml`) puts one in git: the operator writes it. An admin changes a setting with an `operate` grant on its setting group (`sensor`). A change takes effect within one sensor interval. The order does not matter.
+The node settings decide which Dagster sensors run. Dagster's `settings_sync` sensor is always on: every tick it starts or stops each other sensor to match its node setting `sensor.<name>` (value `{}`): the setting's `enabled` flag, or the chart's `fnDagster.sensors` default (on) for a sensor with no setting. Dagster only reads the settings; it never creates or changes one. A `Setting` resource (`config/settings.yaml`) puts one in git: the operator writes its `spec.value` and `spec.enabled` (each optional, applied when set, so `enabled: false` switches a sensor off; give `value: {}` too, since a sensor with no setting yet needs one created and a new setting needs a value), and its next apply wins over an admin's change. An admin changes a setting with an `operate` grant on its setting group (`sensor`). A change takes effect within one sensor interval. The order does not matter.
 
 **With the API** (admin):
 
@@ -83,7 +83,7 @@ Open the Dagster UI by port-forward (above), and go to **Runs**. A task's run is
 | It was merged before the trigger repository was assigned or the project enabled | Skipped by design. Enable with `backfill`, or merge a new one |
 | It adds more than one spec file, or the spec is not valid | The trigger is `REJECTED` and `state_cause` says why |
 | A token is wrong or expired | The resource's healthcheck fails and names it. Rotate it with `PATCH /global/secrets/<label>` |
-| The task stays pending | `state_cause` on the task: usually the dataset assignment is inactive or its secret is disabled. Fix the cause, then `POST /projects/<id>/tasks/<task_id>/retry` |
+| The task stays pending | `state_cause` on the task: usually the dataset assignment is inactive or its secret is disabled. Fix the cause, then run the task again with a new pull request (task retry is not implemented) |
 | The task starts but its container cannot reach the database | The container times out connecting. The database is not in `taskNetworkPolicy.datasetEgress` ([Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset)) |
 
 ### Results not delivered
