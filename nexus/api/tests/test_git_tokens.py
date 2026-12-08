@@ -492,3 +492,17 @@ def test_a_project_without_the_repository_is_refused(client, system_headers, oth
     with responses.RequestsMock():
         response = client.post(kit.url, json={"project_id": project_id}, headers=system_headers)
     assert response.status_code == 403, response.json()
+
+
+def test_a_session_is_built_again_when_the_secret_was_updated(k8s_client, global_secret, global_trigger_repo):
+    """Rotated credentials, on any replica: the secret record's updated time moved, so the next token is a new session's."""
+    use_secret(k8s_client, **GITHUB_KEYS)
+    with responses.RequestsMock() as rsps:
+        rsps.add(responses.POST, GITHUB_TOKEN_URL, json=github_answer("ghs_first"), status=201)
+        rsps.add(responses.POST, GITHUB_TOKEN_URL, json=github_answer("ghs_second"), status=201)
+        first = repository_session(global_trigger_repo, "read")
+        assert repository_token(global_trigger_repo, "read")[0] == "ghs_first"
+        global_secret.updated_at = now()
+        db.session.commit()
+        assert repository_session(global_trigger_repo, "read") is not first
+        assert repository_token(global_trigger_repo, "read")[0] == "ghs_second"
