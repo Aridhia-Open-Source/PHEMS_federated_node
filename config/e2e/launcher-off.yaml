@@ -1,0 +1,13 @@
+# The e2e settings group: switches the launcher sensor off through a Setting (ADR 0032). It carries a value so the
+# operator can create the setting when it has no row (a new setting needs one). The failure suite applies it (under
+# Flux: commits it to the site repository with the dev project's files) and removes it again.
+#   kubectl apply -f config/e2e/launcher-off.yaml; kubectl delete -f config/e2e/launcher-off.yaml
+apiVersion: fn.aridhia.com/v1alpha1
+kind: Setting
+metadata:
+  name: e2e-task-launcher-sensor
+  namespace: fn-operator
+spec:
+  name: sensor.task_launcher_sensor
+  value: {}
+  enabled: false
