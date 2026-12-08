@@ -39,7 +39,7 @@ dagster/.venv/bin/python -m pytest fednode --e2e failure -v -x -p no:cacheprovid
 dagster/.venv/bin/python -m pytest fednode --e2e failure_long -v -x -p no:cacheprovider
 ```
 
-The sensors start on their own after a deploy (`fncli sensor-status` shows them); the suites do not start them. `--e2e` alone runs all three in that order: `success`, `failure`, then `failure_long`. The project is cleared at the start of each run and left in place afterwards for inspection; `E2E_TEARDOWN=1` tears it down at the end. `E2E_FAST_SENSORS=1` sets the default sensor interval to 1 s for the run (it patches `SENSORS_CONFIG` in the Dagster config and restarts the code server; not under Flux, which owns that config). `E2E_TASK_TIMEOUT` (default 600 s) bounds a task that has to start. Wrap a run in `timeout 3600` if `pytest-timeout` is not installed.
+The sensors start on their own after a deploy (`fncli sensor-status` shows them); the suites do not start them. `--e2e` alone runs all three in that order: `success`, `failure`, then `failure_long`. The project is cleared at the start of each run and left in place afterwards for inspection; `E2E_TEARDOWN=1` tears it down at the end. `E2E_FAST_SENSORS=1` sets the default sensor interval to 1 s for the run (it patches `SENSORS_CONFIG` in the Dagster config and restarts the code server; under Flux it is a merged site PR to the site values instead, about 2 minutes each way). `E2E_TASK_TIMEOUT` (default 600 s) bounds a task that has to start. Wrap a run in `timeout 3600` if `pytest-timeout` is not installed.
 
 The `failing task` scenario needs the run image to honour `DEMO_FORCE_EXIT_CODE`, which the rebuilt `demo-fn` does.
 
@@ -52,7 +52,7 @@ mise run images                       # Flux pulls the dev images (localhost:500
 E2E_DEPLOY=flux dagster/.venv/bin/python -m pytest fednode --e2e success -v -x -p no:cacheprovider
 ```
 
-The session fixture runs `scripts/e2e_flux.sh deploy` (Docker Gitea, `flux publish` and `flux up`, the installation PR merged, `fncli experiment deploy` and `seed demo`) unless the HelmRelease is already Ready, and starts the port-forwards it needs. Setup and teardown run `scripts/e2e_flux.sh node-config FILE...` instead of `kubectl apply` and `kubectl delete`; the files are copies of `config/gitea.yaml` and `config/e2e/` with the Docker Gitea URIs, in `.local/e2e-config/`. Only the happy path runs under Flux so far: the failure suites patch and kubectl-apply resources that Flux would put back.
+The session fixture runs `scripts/e2e_flux.sh deploy` (Docker Gitea, `flux publish` and `flux up`, the installation PR merged, `fncli experiment deploy` and `seed demo`) unless the HelmRelease is already Ready, and starts the port-forwards it needs. Setup and teardown run `scripts/e2e_flux.sh node-config FILE...` instead of `kubectl apply` and `kubectl delete`; the files are copies of `config/gitea.yaml` and `config/e2e/` with the Docker Gitea URIs, in `.local/e2e-config/`. A project patch (`patch_project`) is a merged site PR too (about 7 s with the reconcile); the second projects are kubectl-applied, which Flux leaves alone. `success` and `failure` run under Flux; `failure_long` has not been run under it yet.
 
 ## Removed for now
 
