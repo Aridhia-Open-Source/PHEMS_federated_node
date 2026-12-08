@@ -568,6 +568,9 @@ class Fncli:
         self.project = node_config.of_kind(project_resources(), "Project")[0]["metadata"]["name"]
         self.config = ProjectConfig(node=self.context.node, project_name=self.project)
         self.backend_api = build_backend_api(self.config)
+        # The polls reach nexus-api through kubectl port-forward, which keeps the local socket open after uvicorn
+        # closes an idle keep-alive connection (5 s): a poll after a longer pause then reads a dead connection.
+        self.backend_api.session.headers["Connection"] = "close"
         # For fncli.run of a step command (verify-project, ...)
         self.step_args = ["--context", str(CONTEXT_FILE), "--project", self.project]
 
