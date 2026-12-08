@@ -125,10 +125,14 @@ def apply_node(fncli):
 
 def delete_node(fncli):
     """kubectl delete of the dev project's node config and its stand-in dataset. The Gitea provider stays: the
-    demos are on it too. Under Flux, a merged site PR removes all of it (Flux prunes it) and the wait is until it is gone."""
+    demos are on it too. Under Flux, a merged site PR removes all of it (Flux prunes it), the provider too, and the wait
+    is until it is gone: the operator deletes the provider only once its repositories are gone (a 409 retried each
+    minute), and a setup that re-applies it before then leaves it stuck in deletion."""
     if FLUX:
         subprocess.run([str(E2E_FLUX), "node-config"], cwd=REPO_ROOT, check=True)
-        node_config.kubectl("wait", "--for=delete", "--timeout=180s", *node_config.file_args([PROJECT_FILE, DATASET_FILE]))
+        node_config.kubectl(
+            "wait", "--for=delete", "--timeout=300s", *node_config.file_args([GITEA_FILE, PROJECT_FILE, DATASET_FILE]),
+        )
     else:
         node_config.delete([PROJECT_FILE, DATASET_FILE])
 
