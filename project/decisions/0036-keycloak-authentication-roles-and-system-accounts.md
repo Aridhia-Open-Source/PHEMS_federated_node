@@ -30,9 +30,9 @@ Each account holds exactly one node role, a realm role. The roles are fixed in c
 | Role | Role group | Held by | What it is for |
 |---|---|---|---|
 | `SuperUser` | `/roles/superuser` | the break-glass account | recovering records: may read, change, delete, grant, claim and re-assign any record without a grant |
-| `Administrator` | `/roles/admins` | admins | setting up the node: creates global records and projects, assigns global records to projects |
+| `Administrator` | `/roles/admins` | admins | setting up the node: reads every project and global record, creates them, manages the ones it created, assigns global records to projects |
 | `Operator` | `/roles/operator` | the operator's client | applying node config from git; manages the records it creates |
-| `NodeAdmin` | `/roles/nodeadmin` | the people who run the node day to day, the first user included | everything an `Administrator` can, plus reads and operates any project and any global record; cannot write or manage them |
+| `NodeAdmin` | `/roles/nodeadmin` | the people who run the node day to day, the first user included | everything an `Administrator` can, plus writes and manages any project and any global record, and manages every setting |
 | `Users` | `/roles/users` | normal users | the access their grants give them, nothing more |
 | `System` | `/roles/system` | the Dagster client | carrying out what nexus-api decided: pipeline state writes and token mints (Cedar `system`, checked on the node) |
 
