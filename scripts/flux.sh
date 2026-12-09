@@ -280,6 +280,11 @@ YAML
     : "${SITE_REPO_TOKEN:?set SITE_REPO_TOKEN to a read token for SITE_REPO_URL}"
     FORCE_OWNER=1 ./scripts/deploy_owner.sh claim
     if kubectl get namespace "$FLUX_NS" >/dev/null 2>&1; then
+      # `down` keeps what the old site applied, so the new site would inherit its node config. Delete that
+      # config while the operator still runs to take it out of nexus-api (suspended first, so Flux won't put it back).
+      flux suspend kustomization "$SITE_REPO" -n "$FLUX_NS"
+      kubectl delete "$(kubectl api-resources --api-group=fn.aridhia.com -o name | paste -sd,)" -A \
+        -l "kustomize.toolkit.fluxcd.io/name=$SITE_REPO" --timeout=5m
       "$0" down
     fi
     ./scripts/teardown.sh
