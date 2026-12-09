@@ -181,8 +181,8 @@ jobs:
             git fetch -q --depth=1 origin "+refs/heads/$b:refs/remotes/origin/$b" || return 1
             built_sha=$(git rev-parse "refs/remotes/origin/$b") || return 1
             git cat-file -e "$built_sha:docs/versions" 2>/dev/null || return 2
-            # The hooks, and the openapi.json that the swagger-ui pages link to
-            for p in docs/hooks nexus/api/openapi.json webserver/app/static/openapi.json; do
+            # The hooks, the openapi.json that the swagger-ui pages link to, and the code the code-docs pages read
+            for p in docs/hooks nexus/api/openapi.json webserver/app/static/openapi.json fednode nexus/api/app; do
               if git cat-file -e "$built_sha:$p" 2>/dev/null; then paths+=("$p"); fi
             done
             git archive "$built_sha" "${paths[@]}" | tar -x -C "$src" || return 1
