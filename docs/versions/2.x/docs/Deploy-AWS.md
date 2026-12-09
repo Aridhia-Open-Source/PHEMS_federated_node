@@ -54,7 +54,6 @@ db:
   host: &dbHost your-instance.xxxxxxxx.eu-west-1.rds.amazonaws.com
   port: 5432
   superuser: fn_admin          # the RDS master user
-  enforceSSL: true
   secret:
     name: postgres-superuser
     key: password
@@ -63,8 +62,6 @@ dagster:
   enabled: true
   postgresql:
     postgresqlHost: *dbHost
-    postgresqlParams:
-      sslmode: require
 ```
 
 Create the `postgres-superuser` secret as in [Deploy: Core](./Deploy-Core#3-create-the-namespace-and-the-secrets-you-must-provide). If a DBA owns the databases and you have no admin login, see [Deploy: Core](./Deploy-Core#databases). Put the instance in the cluster's VPC, and let the node security group reach port 5432 on it.
@@ -134,7 +131,7 @@ certs:
 - **Add a RoleBinding for cert-manager's service account.** The chart's RoleBinding grants `serviceaccounts/token` to the service account `cert-manager` in the namespace `cert-manager`. The cert-manager subchart's service account is `<release>-cert-manager` (for example `federatednode-cert-manager`) in `fn-certmanager`. Check with `kubectl get serviceaccounts -n fn-certmanager`, and create a RoleBinding in `fn-certmanager` that binds the Role `cert-manager-acme-dns01-route53-tokenrequest` to it.
 - **Pods stuck in `ContainerCreating` with an EFS mount error.** Almost always the security group (NFS 2049 from the nodes), a missing mount target in a node's subnet, or the EFS CSI driver not installed.
 - **A dataset on a public address is blocked by default.** The task network policy only allows private address ranges. List it in `taskNetworkPolicy.datasetEgress` ([Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset)).
-- **RDS refuses the connection because SSL is off.** Set `db.enforceSSL: true` *and* `dagster.postgresql.postgresqlParams.sslmode: require`. The chart refuses to render if you set only the first.
+- **RDS refuses the connection.** Every database connection from the node requires TLS, so the instance must accept TLS connections (RDS does by default).
 
 
 ## Next step

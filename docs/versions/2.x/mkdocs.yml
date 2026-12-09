@@ -75,6 +75,8 @@ nav:
   - Home: Home.md
   - Concepts:
       - Architecture overview: Architecture.md
+      - Design decisions: Design-Decisions.md
+      - Security and governance: Security-And-Governance.md
   - Getting started:
       - Prerequisites: Prerequisites.md
       - "Deploy: Core": Deploy-Core.md
@@ -108,3 +110,6 @@ nav:
   - API reference: api/index.md
   - Code docs:
       - code-docs/index.md
+      - nexus-api state rules: code-docs/nexus-api-state-rules.md
+      - Dagster task launcher: code-docs/dagster-task-launcher.md
+      - fednode tokens: code-docs/fednode-tokens.md

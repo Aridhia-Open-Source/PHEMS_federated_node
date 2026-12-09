@@ -1,6 +1,6 @@
 # Projects
 
-An **project** is a real task image run against a real Postgres database with dummy data, on the development node. Its dataset's credentials go through nexus-api's secret, and its results are delivered to Gitea, so it exercises the whole path. This page is for people developing analytics images or the node itself. For a real node, see [Set up a project](./Set-Up-A-Project).
+A **project** is a real task image run against a real Postgres database with dummy data, on the development node. Its dataset's credentials go through nexus-api's secret, and its results are delivered to Gitea, so it exercises the whole path. This page is for people developing analytics images or the node itself. For a real node, see [Set up a project](./Set-Up-A-Project).
 
 The projects' databases are their own Helm release in the `projects` namespace, apart from the FN chart. The node only sees the dataset that the chart registers (as a Dataset and a NodeSecret resource that the nexus operator syncs to nexus-api), at `db-datasets.projects.svc`. You need the development cluster running ([Run locally](./Run-Locally)).
 
@@ -46,6 +46,11 @@ fncli project run NAME --local
 
 It needs `fncli` directly. The results land under `projects/results/NAME/`.
 
+### Example: running uc1
+
+A developer changes the uc1 task image and wants to see it run on the dev node. `fncli project build uc1` pushes the image to the local registry, and `fncli project run uc1` opens and merges a pull request with `projects/uc1/trigger.json` in uc1's trigger repository. The node turns it into a task for uc1's project and starts the pod against its default dataset, `uc1-omop`. The command follows the task, and when it succeeds the results arrive as a pull request in uc1's results repository in Gitea.
+
+
 ## Post-install hooks
 
 A site that installs the `projects` release without `fncli` can have the chart seed a database and register its Gitea repositories. Set `dbs.<name>.bootstrap.enabled: true` (off by default, so `fncli project deploy` is unchanged; `projects/demo/values.yaml` holds the demo's `seedSql` and `gitea.config`). The chart then renders two `post-install,post-upgrade` hook Jobs per database, after `db-datasets-init`:
@@ -83,7 +88,7 @@ Dev images are tagged `latest`. `mise run deploy` builds the default group for y
 
 `attacker` is a hostile task image, not a project. It tries to read other runs' folders, plant symbolic links and `../` paths in its output, reach nexus-api, Gitea and the Kubernetes API, read a service account token or another task's secret, and keep privileges. Each attempt prints `BLOCKED` or `LEAKED`, and the `PLANTED` lines are judged by what delivery does with them.
 
-Run it like any project (`up`, `build attacker`, `seed attacker`, `setup attacker`, `run attacker`), then read `attack-report.txt` in the delivered `results.zip`, and check the zip holds no symbolic link or file from outside the run's folder. See [Architecture](./Architecture#task-isolation) for what is being tested.
+Run it like any project (`deploy`, `build attacker`, `seed attacker`, `setup attacker`, `run attacker`), then read `attack-report.txt` in the delivered `results.zip`, and check the zip holds no symbolic link or file from outside the run's folder. See [Architecture](./Architecture#task-isolation) for what is being tested.
 
 
 ## Clean up
@@ -92,4 +97,4 @@ Run it like any project (`up`, `build attacker`, `seed attacker`, `setup attacke
 - `fncli project down` does that for every project, then uninstalls the release, which removes the datasets' resources. The secrets and database files stay, so a later `setup` gets the same data back. If a demo project still uses `demo-db`, the dataset stays `Terminating`: delete the demo project first.
 - To start from empty: `kubectl delete ns projects`, then delete `~/.fn/data/projects`. Postgres owns it, so that needs root or the kind node.
 
-The repo's [projects/README.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/projects/README.md) is the source for this page.
+The repo's [projects/README.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/projects/README.md) is the source for this page.

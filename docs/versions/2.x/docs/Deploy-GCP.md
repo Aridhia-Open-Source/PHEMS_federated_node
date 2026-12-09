@@ -54,7 +54,6 @@ db:
   host: &dbHost 10.20.0.5
   port: 5432
   superuser: fn_admin
-  enforceSSL: true
   secret:
     name: postgres-superuser
     key: password
@@ -63,8 +62,6 @@ dagster:
   enabled: true
   postgresql:
     postgresqlHost: *dbHost
-    postgresqlParams:
-      sslmode: require
 ```
 
 Create the `postgres-superuser` secret as in [Deploy: Core](./Deploy-Core#3-create-the-namespace-and-the-secrets-you-must-provide). If a DBA owns the databases and you have no admin login, see [Deploy: Core](./Deploy-Core#databases).

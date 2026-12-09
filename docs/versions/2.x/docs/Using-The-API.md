@@ -2,7 +2,7 @@
 
 This guide covers everyday interactions with the nexus-api of a Federated Node 2.x: logging in, what the routes are for, and the conventions they share. A researcher does not need the API to run a task: see the [Researcher guide](./Researcher-Guide).
 
-Every node serves its own interactive reference at `/docs`, for example `https://fn.your-institution.example.com/docs`, and the same description as `openapi.json` (also in the repo's [nexus/api](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/beta/nexus/api) folder). Treat those as the source of truth for request and response bodies.
+Every node serves its own interactive reference at `/docs`, for example `https://fn.your-institution.example.com/docs`, and the same description as `openapi.json` (also in the repo's [nexus/api](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/dagster-develop/nexus/api) folder). Treat those as the source of truth for request and response bodies.
 
 
 ## Setup
@@ -51,7 +51,7 @@ How sign-in works and who may do what is in [Sign-in and roles](./Sign-In-And-Ro
 | Projects | `/projects`, `/projects/<id>` | Admin to create |
 | Assignments | `/projects/<id>/datasets`, `.../secrets`, `.../repositories/triggers`, `.../repositories/results` | Admin |
 | Tasks and results | `/projects/<id>/tasks`, `/projects/<id>/results` | Task rights. `GET /tasks` (every task) is admin |
-| Node settings (which sensors run) | `/global/settings` | Read: admins and Dagster; change: the operator, or a grant on the setting group (`/global/settings/groups`) |
+| Node settings (which sensors run) | `/global/settings` | Read: admins and Dagster; change: a `NodeAdmin`, the operator, or a grant on the setting group (`/global/settings/groups`) |
 | Health checks | `GET .../healthcheck` on the node, a project, and each resource | Admin |
 
 The pattern for each kind of resource is the same: `GET` lists or reads, `POST` creates (globals), `PUT` assigns (to a project), `PATCH` changes, `DELETE` removes. The id in the URL of an assignment is the **global resource's id**, not the assignment's.
@@ -59,7 +59,7 @@ The pattern for each kind of resource is the same: `GET` lists or reads, `POST` 
 
 ## Conventions
 
-- **Enabled and revoked.** Every resource has an `enabled` flag, which anyone allowed to manage it can flip, and a `revoked` flag, which is admin only and takes effect at once. Only a resource that is enabled and not revoked is used. See [Operations](./Operations#switch-things-on-and-off).
+- **Enabled and revoked.** Every resource has an `enabled` flag, which anyone allowed to manage it can flip, and a `revoked` flag, which needs `write` on the resource (so never a `Users` account) and takes effect at once. Only a resource that is enabled and not revoked is used. See [Operations](./Operations#switch-things-on-and-off).
 - **Soft delete.** `DELETE` hides the record and frees its name. A resource that projects still use gives a `409` that lists them.
 - **Health checks.** A failing check is reported in the response body with a status of 200, never a 500, and never contains a secret value.
 - **Secrets are write-only.** No call returns a secret's values or even its key names.
@@ -88,7 +88,7 @@ Only `email` is required. `username` defaults to the email, and `role` to `Users
 
 The new user changes the temporary password with `PUT /global/users/reset-password` and the body `{"email": "...", "tempPassword": "...", "newPassword": "..."}`, which needs no login.
 
-A user is a `Users` account, or an `Administrator` when the `SuperUser` asks. The five roles, and what each may do, are in [Sign-in and roles](./Sign-In-And-Roles). The first admin is created at install time from `firstUserSecret` ([Auth setup](./Auth-Setup)).
+A user is a `Users` account, or an `Administrator` when the `SuperUser` or a `NodeAdmin` asks. The six roles, and what each may do, are in [Sign-in and roles](./Sign-In-And-Roles). The first admin (a `NodeAdmin`) is created at install time from `firstUserSecret` ([Auth setup](./Auth-Setup)).
 
 
 ## Datasets, repositories, projects
@@ -128,7 +128,7 @@ Read a run's logs in the Dagster UI ([Operations](./Operations#reading-a-run)).
 
 ## Sensors
 
-The node setting `sensor.<name>` (value `{}`) belongs to a Dagster sensor, and its `enabled` flag turns the sensor on or off. A sensor with no setting runs as the chart says (on by default); Dagster only reads the settings. The interval is a chart value, not a setting. A setting belongs to a setting group, its name before the first dot; an `operate` grant on the group lets a caller switch a setting or change its value, `write` adds or removes settings, `manage` grants. A disabled setting (`enabled: false`) counts as unset for whoever reads it, except a sensor: a disabled sensor setting stops the sensor. Dagster's `settings_sync` sensor applies the settings on its next tick. As an admin:
+The node setting `sensor.<name>` (value `{}`) belongs to a Dagster sensor, and its `enabled` flag turns the sensor on or off. A sensor with no setting runs as the chart says (on by default); Dagster only reads the settings. The interval is a chart value, not a setting. A setting belongs to a setting group, its name before the first dot; an `operate` grant on the group lets a caller switch a setting or change its value, `write` adds or removes settings, `manage` grants. A disabled setting (`enabled: false`) counts as unset for whoever reads it, except a sensor: a disabled sensor setting stops the sensor. Dagster's `settings_sync` sensor applies the settings on its next tick. As a `NodeAdmin` (or the operator):
 
 ```sh
 # Stop one

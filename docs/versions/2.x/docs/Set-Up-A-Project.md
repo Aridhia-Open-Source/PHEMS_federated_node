@@ -22,12 +22,12 @@ Create them in this order, because each one refers to the one before:
 | 5 | Dataset | secret | A database the tasks read, and where they may write |
 | 6 | Project | nothing | The unit of work. Created **disabled** |
 | 7 | Assignments | project, and 3, 4, 5 | The trigger repository (`watch_dir`, `base_branch`), the results repository (`target_dir`), the dataset |
-| 8 | Enable the project, start the sensors | 7 | Nothing runs before this |
+| 8 | Enable the project | 7 | Nothing runs for a project before this |
 
 
 ## Before you start
 
-You need the admin login (the first user from the install) and the node's address.
+You need an `Administrator` or `NodeAdmin` login (the first user from the install is a `NodeAdmin`) and the node's address. See [Sign-in and roles](./Sign-In-And-Roles).
 
 ```sh
 FN=https://fn.your-institution.example.com
@@ -39,7 +39,7 @@ TOKEN=$(curl -sS -X POST "$FN/login" \
 AUTH=(-H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json")
 ```
 
-`/login` takes form fields, not JSON. The token lasts 8 hours, and `POST /refresh_token` renews it. Creating global resources and revoking things is **admin only**.
+`/login` takes form fields, not JSON. The access token lasts 5 minutes. `POST /refresh_token`, with the refresh token as the Bearer, returns a new pair. Creating global resources is for the `Administrator` and `NodeAdmin` roles, and you can change or delete only the records you created or hold a grant on (a `NodeAdmin` can manage any).
 
 
 ## Git hosts and credentials
@@ -195,7 +195,7 @@ curl -sS -X PATCH "$FN/projects/$PROJECT_ID" "${AUTH[@]}" -d '{"enabled": true}'
 
 Enabling skips pull requests that were stored while the project was off. To have them run, send `{"enabled": true, "backfill": true}` instead.
 
-Finally, **start the sensors**. Nothing is polled until you do: see [Operations](./Operations#start-the-sensors). Then a researcher can ask for a task: [Researcher guide](./Researcher-Guide).
+The sensors already run from the chart's defaults, so there is nothing to start ([Operations](./Operations#start-the-sensors)). A researcher can now ask for a task: [Researcher guide](./Researcher-Guide).
 
 
 ## Add another project
@@ -216,4 +216,4 @@ A merged pull request is stored once, whatever the number of projects watching t
 
 ## More detail
 
-The repo's [MANAGEMENT.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/MANAGEMENT.md) has the same walk with more notes, and [SETUP_GIT_APPS.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/SETUP_GIT_APPS.md) covers the git credentials.
+The repo's [MANAGEMENT.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/MANAGEMENT.md) has the same walk with more notes, and [SETUP_GIT_APPS.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/SETUP_GIT_APPS.md) covers the git credentials.
