@@ -171,6 +171,11 @@ def test_a_plain_user_cannot_write_a_global_record(client):
     assert client.post("/global/providers", json=body, headers=as_("user_token")).status_code == 409
 
 
+def test_the_owner_route_is_gone(client, global_dataset):
+    response = client.put(f"/global/datasets/{global_dataset.id}/owner", json={}, headers=as_("admin_token"))
+    assert response.status_code in (404, 405)
+
+
 def test_a_task_body_with_an_unknown_key_is_a_422(client, enabled_project):
     response = client.post(f"/projects/{enabled_project.id}/tasks", json={"bogus": 1}, headers=as_("admin_token"))
     assert response.status_code == 422
