@@ -90,8 +90,10 @@ def describe(error: requests.HTTPError) -> str:
 
 
 def flux_annotations(meta) -> dict:
-    """Who applied it: the Flux annotations on the resource, for the log and the Event"""
-    return {key: value for key, value in meta.get("annotations", {}).items() if "fluxcd.io" in key}
+    """Who applied it: the Flux labels and annotations on the resource, for the log and the Event.
+    The kustomize-controller marks what it applies with labels (kustomize.toolkit.fluxcd.io/name, /namespace)."""
+    marks = {**meta.get("labels", {}), **meta.get("annotations", {})}
+    return {key: value for key, value in marks.items() if "fluxcd.io" in key}
 
 
 def reconcile(plural, body, name, namespace, spec, status, meta, patch, logger, **_):
