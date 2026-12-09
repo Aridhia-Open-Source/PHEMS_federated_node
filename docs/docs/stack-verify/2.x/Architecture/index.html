@@ -51,8 +51,6 @@
       
     
     
-      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
-    
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -340,26 +338,6 @@
 
       </a>
     </li>
-  
-
-      
-        
-  
-  
-  
-  
-    
-    
-      <li class="md-tabs__item">
-        <a href="../code-docs/" class="md-tabs__link">
-          
-  
-  
-  Code docs
-
-        </a>
-      </li>
-    
   
 
       
@@ -1891,177 +1869,6 @@
   
 
     
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
-        
-          
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Code docs
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Code docs
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Code docs
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    nexus-api state rules
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Dagster task launcher
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    fednode tokens
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
   </ul>
 </nav>
                   </div>
@@ -2587,8 +2394,6 @@
 <li><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0013-results-delivered-as-branch-and-pull-request.md">ADR 0013</a>: why results come back as a branch and a pull request.</li>
 <li><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/entities.md">entities.md</a>: the schema and every state machine.</li>
 <li><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/flows.md">flows.md</a>: the detailed flow of a task, sensor by sensor.</li>
-<li><a href="../code-docs/nexus-api-state-rules/">nexus-api state rules</a>: Code docs, generated from the docstrings, of the functions that check a move.</li>
-<li><a href="../code-docs/dagster-task-launcher/">Task launcher sensor</a>: Code docs of the sensor that launches pending tasks.</li>
 </ul>
 <h2 id="global-resources-and-projects">Global resources and projects<a class="headerlink" href="#global-resources-and-projects" title="Permanent link">&para;</a></h2>
 <p>An admin creates the things a node needs once, and then assigns them to projects. Keeping one copy of each repository and dataset means one poll per repository however many projects watch it, and one place to switch it off (<a href="../Design-Decisions/#state-and-records">Design decisions: state and records</a>).</p>
@@ -2643,7 +2448,6 @@
 <h3 id="read-more_3">Read more<a class="headerlink" href="#read-more_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0010-git-api-protocol-and-factory.md">ADR 0010</a> and <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0024-github-app-tokens-minted-by-the-backend.md">0024</a>: one git interface over GitHub and Gitea, and short-lived tokens minted by nexus-api.</li>
-<li><a href="../code-docs/fednode-tokens/">fednode token stores</a>: Code docs of where a session keeps its access token.</li>
 </ul>
 <h2 id="task-isolation">Task isolation<a class="headerlink" href="#task-isolation" title="Permanent link">&para;</a></h2>
 <p>A task runs an image that you did not write, next to your data. Four limits keep it to what it was given: its own run's folder, one dataset's login, and no route to the node's own services or the internet (<a href="../Design-Decisions/#access-and-authorization">Design decisions: access and authorization</a>). <a href="../Security-And-Governance/">Security and governance</a> draws what runs inside the node, what crosses out, and where the approval gate is.</p>
