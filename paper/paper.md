@@ -52,7 +52,7 @@ bibliography: paper.bib
 The Federated Node is an open-source software component for running
 federated analytics. It is based on existing open standards and is
 designed to be easy to deploy, manage and integrate with existing
-infrastructure within data controller's environment for a wide variety of
+infrastructure within a data controller's environment for a wide variety of
 data types and use cases. It has been developed for the PHEMS consortium
 and is already deployed at multiple partner sites, forming the basis of
 their federated data sharing network.
@@ -77,7 +77,7 @@ Regulation (GDPR) and equivalent frameworks worldwide has been vital in
 safeguarding individual rights. Yet, the resulting regulatory and
 technical fragmentation has made it increasingly difficult for
 researchers to move, share, or co-analyse data across national borders
-e.g. [@Mourby2019]. The European Health Data Space (EHDS) and
+[e.g., @Mourby2019]. The European Health Data Space (EHDS) and
 similar policy initiatives recognise that secure federated approaches,
 where data remain within their source environments but can be analysed
 collectively, are essential to balance privacy with scientific utility.
@@ -90,7 +90,7 @@ custodians, ensuring data never leave institutional boundaries. This
 paradigm directly addresses legal and ethical constraints on
 cross-border data movement while maintaining auditability and governance
 alignment with local policies [@EradatOskoui2025]. The success
-of nationwide federated EHR networks in routine emergency-care research
+of nationwide federated electronic health record (EHR) networks in routine emergency-care research
 [@Bienzeisler2025] demonstrates that such infrastructures are now
 technically feasible and not merely conceptual.
 
@@ -143,7 +143,7 @@ managed in a shared GitHub organisation; approved changes are pulled into
 each hospital's FN via ArgoCD, so no inbound connections to hospital
 networks are required [@AridhiaPHEMS2025].
 
-The first test of the core network, in March 2025, ran the PHEMS clinical benchmarking use case on data mapped to the OMOP Common Data Model, using FNs deployed at Great Ormond Street Hospital and Helsinki University Hospital, with results returned either to GitHub or directly to an analysis workspace [@AridhiaPHEMS2025]. Onboarding of the four founding
+The first test of the core network, in March 2025, ran the PHEMS clinical benchmarking use case on data mapped to the Observational Medical Outcomes Partnership (OMOP) Common Data Model, using FNs deployed at Great Ormond Street Hospital and Helsinki University Hospital, with results returned either to GitHub or directly to an analysis workspace [@AridhiaPHEMS2025]. Onboarding of the four founding
 hospitals followed [@AridhiaPHEMS2026a], and the network now provides a
 production-ready federated benchmarking capability that allows members to
 compare clinical outcomes [@AridhiaPHEMS2026b]. The network is intended to
@@ -151,7 +151,7 @@ form the basis of the Paediatric Health Data Space, presented publicly in
 2026 [@AridhiaPHEMS2026a; @i4KIDS2026]. 
 
 # Software Design
-The International Covid-19 Data Alliance ([ICODA](https://icoda-research.org/ICODA)) developed the [Federated Data Sharing Common API](https://github.com/federated-data-sharing/common-api) or "Common API" as an open standard for a federated data sharing API, as described elsewhere. The Common API is a constrained implementation of the Global Alliance for Genomics and Health [Task Execution Service](https://www.ga4gh.org/product/task-execution-service-tes/), containing components for meta-data browsing, remote data selection and federated computation.
+The International Covid-19 Data Alliance ([ICODA](https://icoda-research.org/ICODA)) developed the [Federated Data Sharing Common API](https://github.com/federated-data-sharing/common-api) or "Common API" as an open standard for a federated data sharing API [@ICODACommonAPI]. The Common API is a constrained implementation of the Global Alliance for Genomics and Health [Task Execution Service](https://www.ga4gh.org/product/task-execution-service-tes/), containing components for metadata browsing, remote data selection and federated computation.
 
 The Federated Node (FN) builds upon this open standard, and provides a
 practical, working implementation of the standard that can be easily
@@ -200,16 +200,16 @@ initiated by an authenticated user:
 - *1b* The task pod is created, and the results are saved in the
   configured persistent storage.
 
-- *2* On calls to the `/tasks/{id}/results` endpoint, if the task pod is on completed status, a job
+- *2* On calls to the `/tasks/{id}/results` endpoint, if the task pod has completed, a job
   is created.
 
 - *3* The job’s pod mounts both the task's and the webserver's
   persistent storage. It fetches the task's results folder and zips it.
 
 - *4* The webserver reads the zip contents from the live job pod and
-  saves it in its own persistent storage.
+  saves the archive in its own persistent storage.
 
-- *5* The resulting archive is returned to the end user
+- *5* The resulting archive is returned to the end user.
 
 This architecture gives data owners several layers of control over what
 is run against their data and what leaves their environment. Task images
@@ -220,7 +220,7 @@ can only access their own tasks; and task-related API calls are recorded
 in an audit log. Data owners can additionally enable result review, in
 which case results are released to users only after an administrator
 approves them. These controls operate alongside the hosting
-institution's own Kubernetes RBAC, network and registry access policies.
+institution's own Kubernetes role-based access control (RBAC), network and registry access policies.
 
 ## Experimental AI extension
 An experimental fork,
@@ -287,22 +287,24 @@ rather than listed individually in the author list:
 - Dace Ševčenko, Children's University Hospital Latvia
 - Ignus Sinkovski, Children's University Hospital Latvia
 - Ieva Studente, Children's University Hospital Latvia 
-- Azadeh Tafreshiha,The Hyve 
+- Azadeh Tafreshiha, The Hyve 
 - Andrew Taylor, Great Ormond Street Hospital 
 - Jan van den Brand, Erasmus University Medical Centre 
 - Aida Felipe Villalobos, Sant Joan de Déu Barcelona Hospital
 - Anniina Wäyrynen, Veil AI
 
 # Author contributions
-R.C. and R.S. designed and developed the software.  S.R., R.B. and D.S provided oversight of the project. PHEMS contributed use cases that informed requirements and validation. All authors contributed to the writing and/or review of the manuscript.
+R.C. and R.S. designed and developed the software.  S.R., R.B. and D.S. provided oversight of the project. PHEMS contributed use cases that informed requirements and validation. All authors contributed to the writing and/or review of the manuscript.
 
 # AI usage disclosure
 No generative AI coding assistants were used in writing the Federated
 Node code up to version 1.9.0, the version submitted for review. Some
 later changes included fixes suggested by GitHub Copilot Autofix, and
 Claude (Anthropic) was used to draft design documents on
-development branches. Generative AI tools may also have been used to
-assist with parts of the project documentation. All such changes were
+development branches. Generative AI tools were also used by other
+members of the team to draft documentation for the next major version
+on development branches, which is not part of the software version
+described in this paper. All such changes were
 reviewed by the development team before being merged.
 
 The original manuscript was written by the authors without AI
