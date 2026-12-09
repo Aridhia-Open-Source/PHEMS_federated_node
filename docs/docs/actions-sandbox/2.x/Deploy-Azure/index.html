@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1702,6 +1758,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1930,12 +2070,11 @@
 </table>
 <p>The chart mounts the share with <code>file_mode=0777</code>, <code>dir_mode=0777</code>, <code>nosharesock</code> and <code>actimeo=30</code>, so that a task image running as any user can write. Override them with <code>fnDagster.artifacts.fileMode</code>, <code>fnDagster.artifacts.dirMode</code>, or replace the whole list with <code>fnDagster.artifacts.mountOptions</code>.</p>
 <h2 id="2-postgresql-azure-database-for-postgresql">2. PostgreSQL: Azure Database for PostgreSQL<a class="headerlink" href="#2-postgresql-azure-database-for-postgresql" title="Permanent link">&para;</a></h2>
-<p>Azure's flexible server has no role called <code>postgres</code>, and it requires TLS. Set both:</p>
+<p>Azure's flexible server has no role called <code>postgres</code>, so set <code>db.superuser</code> to the admin login. The node always connects over TLS, which the flexible server requires anyway:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">db</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="nl">&amp;dbHost</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-server.postgres.database.azure.com</span>
 <span class="w">  </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5432</span>
 <span class="w">  </span><span class="nt">superuser</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fn_admin</span><span class="w">          </span><span class="c1"># the admin login you created with the server</span>
-<span class="w">  </span><span class="nt">enforceSSL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">  </span><span class="nt">secret</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres-superuser</span>
 <span class="w">    </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">password</span>
@@ -1944,8 +2083,6 @@
 <span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">  </span><span class="nt">postgresql</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">postgresqlHost</span><span class="p">:</span><span class="w"> </span><span class="nv">*dbHost</span>
-<span class="w">    </span><span class="nt">postgresqlParams</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">sslmode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">require</span>
 </code></pre></div>
 <p>Create the <code>postgres-superuser</code> secret as in <a href="../Deploy-Core/#3-create-the-namespace-and-the-secrets-you-must-provide">Deploy: Core</a>. If a DBA owns the databases and you have no admin login, see <a href="../Deploy-Core/#databases">Deploy: Core</a>.</p>
 <p>The server must accept connections from the cluster: allow the cluster's outbound address, or use private access in the same virtual network.</p>
@@ -1963,8 +2100,9 @@
 <h2 id="4-tls">4. TLS<a class="headerlink" href="#4-tls" title="Permanent link">&para;</a></h2>
 <p>You have two choices.</p>
 <p><strong>Bring your own certificate.</strong> Create the <code>tls</code> secret from <a href="../Deploy-Core/#3-create-the-namespace-and-the-secrets-you-must-provide">Deploy: Core</a> and set <code>tls.secretName</code>. Nothing else is needed.</p>
-<p><strong>Automatic renewal with cert-manager and Azure DNS.</strong> The chart can issue and renew a Let's Encrypt certificate with a DNS-01 challenge against an Azure DNS zone. It needs a service principal with the <em>DNS Zone Contributor</em> role on the zone, and two objects that you create <strong>before</strong> you install: the ConfigMap in the release namespace, and the secret in the cert-manager namespace (<code>cert-manager.namespace</code>), where the issuer reads it. The install fails at the start, naming whichever is missing.</p>
-<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>fn-azure-ssl-sp<span class="w"> </span>-n<span class="w"> </span>federated-node<span class="w"> </span><span class="se">\</span>
+<p><strong>Automatic renewal with cert-manager and Azure DNS.</strong> The chart can issue and renew a Let's Encrypt certificate with a DNS-01 challenge against an Azure DNS zone. It needs a service principal with the <em>DNS Zone Contributor</em> role on the zone, and two objects that you create <strong>before</strong> you install: the ConfigMap in the release namespace, and the secret in the cert-manager namespace (<code>cert-manager.namespace</code>, <code>fn-certmanager</code> by default), where the issuer reads it. Create that namespace yourself, and set <code>global.createNamespaces: false</code>. The install fails at the start, naming whichever is missing.</p>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>create<span class="w"> </span>namespace<span class="w"> </span>fn-certmanager
+kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>fn-azure-ssl-sp<span class="w"> </span>-n<span class="w"> </span>fn-certmanager<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--from-literal<span class="o">=</span><span class="nv">SP_SECRET</span><span class="o">=</span><span class="s1">'&lt;service-principal-secret&gt;'</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
@@ -1980,7 +2118,7 @@
 <span class="w">  </span><span class="nt">SUBSCRIPTION_ID</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-subscription-id</span>
 <span class="w">  </span><span class="nt">TENANT_ID</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-tenant-id</span>
 </code></pre></div>
-<p>The ConfigMap keys are exactly those six names. The chart copies the secret into the cert-manager namespace.</p>
+<p>The ConfigMap keys are exactly those six names.</p>
 <h2 id="5-add-the-azure-block-to-valuesyaml">5. Add the Azure block to values.yaml<a class="headerlink" href="#5-add-the-azure-block-to-valuesyaml" title="Permanent link">&para;</a></h2>
 <p>On top of the file from <a href="../Deploy-Core/#4-write-your-values-file">Deploy: Core</a>, replacing its <code>storage</code> block:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">on_aks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
@@ -2006,7 +2144,7 @@
 <li><strong>The file share is not created for you.</strong> A missing share or a wrong key shows up as task pods and the Dagster run pod stuck in <code>ContainerCreating</code> with a mount error.</li>
 <li><strong>Azure Files needs both secret keys.</strong> The names are <code>azurestorageaccountname</code> and <code>azurestorageaccountkey</code>. The chart fails to render if <code>storage.azure</code> has no <code>secretName</code> or <code>shareName</code>.</li>
 <li><strong>A dataset on an Azure SQL public endpoint is blocked by default.</strong> The task network policy only allows private address ranges. List the database in <code>taskNetworkPolicy.datasetEgress</code>, with both <code>to</code> and <code>ports</code> (<a href="../Deploy-Core/#let-tasks-reach-their-dataset">Deploy: Core</a>). Azure SQL in <em>redirect</em> connection mode, and private endpoints whose addresses change, cannot be listed reliably. For those set <code>taskNetworkPolicy.enabled: false</code> and manage the tasks namespace's policies yourself.</li>
-<li><strong>Postgres refuses connections because SSL is off.</strong> Set <code>db.enforceSSL: true</code> <em>and</em> <code>dagster.postgresql.postgresqlParams.sslmode: require</code>: the first covers nexus-api, the second Dagster. The chart refuses to render if you set only the first.</li>
+<li><strong>Postgres refuses connections.</strong> Every database connection from the node requires TLS, so the server must accept TLS connections (the flexible server does by default).</li>
 <li><strong>Tasks cannot write to the share.</strong> The default mount options make it writable by any user. If you replaced them with <code>fnDagster.artifacts.mountOptions</code>, keep <code>file_mode</code> and <code>dir_mode</code>.</li>
 </ul>
 <h2 id="next-step">Next step<a class="headerlink" href="#next-step" title="Permanent link">&para;</a></h2>

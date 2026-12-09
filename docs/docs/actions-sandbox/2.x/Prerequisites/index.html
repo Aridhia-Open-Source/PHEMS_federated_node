@@ -11,7 +11,7 @@
         <link rel="canonical" href="https://aridhia-open-source.github.io/PHEMS_federated_node/docs/actions-sandbox/2.x/Prerequisites/">
       
       
-        <link rel="prev" href="../Architecture/">
+        <link rel="prev" href="../Security-And-Governance/">
       
       
         <link rel="next" href="../Deploy-Core/">
@@ -502,6 +502,62 @@
     
   
     Architecture overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
   
 
     
@@ -1741,6 +1797,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1964,7 +2104,7 @@
 <p>The cluster's network plugin (CNI) must <strong>enforce NetworkPolicy</strong>: Calico, Cilium, or your cloud's network policy add-on. The chart denies a task pod all traffic except cluster DNS, the private address ranges in <code>taskNetworkPolicy.privateEgress</code> and the dataset databases you list in <code>taskNetworkPolicy.datasetEgress</code>. On a CNI that ignores NetworkPolicy, that rule does nothing.</p>
 <h3 id="postgresql">PostgreSQL<a class="headerlink" href="#postgresql" title="Permanent link">&para;</a></h3>
 <p>The FN needs a PostgreSQL server that the cluster can reach, with an admin login. It needs its own databases on it (<code>fn_nexus</code> for nexus-api, <code>keycloak_db</code> and <code>dagster</code>), not your research data. By default the chart creates them and their roles for you, and nexus-api creates its tables on first start.</p>
-<p>Have ready the hostname, the port, and the admin login and password. On a managed service (Azure, RDS, Cloud SQL) the admin is not called <code>postgres</code>: you set it in <code>db.superuser</code>. If the server requires TLS, set <code>db.enforceSSL</code>.</p>
+<p>Have ready the hostname, the port, and the admin login and password. On a managed service (Azure, RDS, Cloud SQL) the admin is not called <code>postgres</code>: you set it in <code>db.superuser</code>. The node always connects over TLS, so the server must offer it.</p>
 <p>If a DBA owns the databases and you have no admin login, the chart can instead use roles and databases that already exist. <a href="../Deploy-Core/#databases">Deploy: Core</a> covers both.</p>
 <p>Back up Keycloak's database as well as nexus-api's. They are separate databases on the same server. Restoring only nexus-api's gives you a node that knows its datasets and projects but has lost every login.</p>
 <h3 id="shared-storage">Shared storage<a class="headerlink" href="#shared-storage" title="Permanent link">&para;</a></h3>

@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1724,6 +1780,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2038,7 +2178,7 @@
 </tr>
 <tr>
 <td><strong>Network</strong></td>
-<td>DNS and the dataset database only. No internet, no other services, no node API, no git.</td>
+<td>DNS and databases on private addresses or listed by the operator. No internet, no other services, no node API, no git.</td>
 </tr>
 <tr>
 <td><strong>Kubernetes</strong></td>
@@ -2058,7 +2198,7 @@
 </tr>
 </tbody>
 </table>
-<p>The design is <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0022-task-isolation.md">ADR 0022</a>. The dataset database is only reachable if the operator has listed it in the chart's <code>taskNetworkPolicy.datasetEgress</code>: if your container hangs on connecting, start there (<a href="../Deploy-Core/#let-tasks-reach-their-dataset">Deploy: Core</a>).</p>
+<p>The design is <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0022-task-isolation.md">ADR 0022</a>. The dataset database is reachable if it is on a private address (<code>10.0.0.0/8</code>, <code>172.16.0.0/12</code> or <code>192.168.0.0/16</code>) or the operator has listed it in the chart's <code>taskNetworkPolicy.datasetEgress</code>: if your container hangs on connecting, start there (<a href="../Deploy-Core/#let-tasks-reach-their-dataset">Deploy: Core</a>).</p>
 <h2 id="container-requirements">Container requirements<a class="headerlink" href="#container-requirements" title="Permanent link">&para;</a></h2>
 <p>The pod runs your container as a non-root user (uid and gid 1001 by default) with all Linux capabilities dropped. Your image must work like that:</p>
 <ul>

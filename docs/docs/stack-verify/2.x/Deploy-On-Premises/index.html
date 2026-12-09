@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1880,6 +1936,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2287,10 +2427,11 @@ chown<span class="w"> </span><span class="m">1000</span>:1000<span class="w"> </
 <div class="highlight"><pre><span></span><code><span class="nt">traefik</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">  </span><span class="nt">service</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">externalIPs</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">192.168.1.200</span>
+<span class="w">    </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">externalIPs</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">192.168.1.200</span>
 </code></pre></div>
-<p>The key is <code>traefik.service.externalIPs</code>.</p>
+<p>The key is <code>traefik.service.spec.externalIPs</code>.</p>
 <h3 id="a-nodeport-behind-a-reverse-proxy">A NodePort behind a reverse proxy<a class="headerlink" href="#a-nodeport-behind-a-reverse-proxy" title="Permanent link">&para;</a></h3>
 <p>If you cannot run MetalLB, expose Traefik as a NodePort and point an existing reverse proxy (nginx, HAProxy) at it:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">traefik</span><span class="p">:</span>
@@ -2325,7 +2466,7 @@ kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="
 <li><strong>Standalone PostgreSQL</strong> on a VM or bare-metal host outside the cluster.</li>
 <li><strong>Patroni</strong> for high availability.</li>
 </ul>
-<p>The FN does not need a dedicated server. A shared one is fine: the chart creates its own databases and roles on it (<code>fn_nexus</code>, <code>keycloak_db</code> and <code>dagster</code>). The <code>db.superuser</code> login needs the right to create them. Set <code>db.enforceSSL: true</code> unless the database is on the same host, and then also set <code>dagster.postgresql.postgresqlParams.sslmode: require</code>. Size it for the FN's metadata only: 1 vCPU and 2 GB RAM is enough to start.</p>
+<p>The FN does not need a dedicated server. A shared one is fine: the chart creates its own databases and roles on it (<code>fn_nexus</code>, <code>keycloak_db</code> and <code>dagster</code>). The <code>db.superuser</code> login needs the right to create them. Every connection from the node requires TLS, so the server must offer it. Size it for the FN's metadata only: 1 vCPU and 2 GB RAM is enough to start.</p>
 <p>If a DBA owns the databases and you have no admin login, see <a href="../Deploy-Core/#databases">Deploy: Core</a>.</p>
 <h2 id="pod-security">Pod security<a class="headerlink" href="#pod-security" title="Permanent link">&para;</a></h2>
 <p>The FN pods run non-root with <code>allowPrivilegeEscalation: false</code>, all Linux capabilities dropped and a <code>RuntimeDefault</code> seccomp profile. That fits RKE2's default Pod Security Standards and CIS-hardened profiles.</p>
@@ -2341,7 +2482,6 @@ kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="
 <span class="w">  </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="nl">&amp;dbHost</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres.db.svc.cluster.local</span><span class="w">   </span><span class="c1"># or your external PostgreSQL host</span>
 <span class="w">  </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5432</span>
 <span class="w">  </span><span class="nt">superuser</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fn_admin</span>
-<span class="w">  </span><span class="nt">enforceSSL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">  </span><span class="nt">secret</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres-superuser</span>
 <span class="w">    </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">password</span>
@@ -2363,8 +2503,9 @@ kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="
 <span class="nt">traefik</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">  </span><span class="nt">service</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">externalIPs</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">192.168.1.200</span><span class="w">   </span><span class="c1"># MetalLB or static address</span>
+<span class="w">    </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">externalIPs</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">192.168.1.200</span><span class="w">   </span><span class="c1"># MetalLB or static address</span>
 
 <span class="nt">tls</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">secretName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tls</span><span class="w">       </span><span class="c1"># the pre-created TLS secret</span>
@@ -2377,8 +2518,6 @@ kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="
 <span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">  </span><span class="nt">postgresql</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">postgresqlHost</span><span class="p">:</span><span class="w"> </span><span class="nv">*dbHost</span>
-<span class="w">    </span><span class="nt">postgresqlParams</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">sslmode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">require</span>
 </code></pre></div>
 <h2 id="networking-checklist">Networking checklist<a class="headerlink" href="#networking-checklist" title="Permanent link">&para;</a></h2>
 <p>Before deploying, confirm that:</p>

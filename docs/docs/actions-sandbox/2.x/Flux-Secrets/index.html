@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1636,6 +1692,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1712,7 +1852,7 @@
 
 
 <h1 id="flux-secrets">Flux secrets<a class="headerlink" href="#flux-secrets" title="Permanent link">&para;</a></h1>
-<p>A site's Secrets come from one of two places (<a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0031-gitops-deployment-with-flux.md">ADR 0031</a>), each a folder in the site repository that makes the same Secrets:</p>
+<p>A site's Secrets come from one of two places (<a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0031-gitops-deployment-with-flux.md">ADR 0031</a>), each a folder in the site repository that makes the same Secrets:</p>
 <ul>
 <li><code>secrets/sops</code> (the default): committed encrypted with <a href="https://getsops.io">SOPS</a> and an age key; Flux decrypts them when it applies them.</li>
 <li><code>secrets/vault</code>: kept in Azure Key Vault; the <a href="https://external-secrets.io">External Secrets Operator</a> copies them into the cluster.</li>
@@ -1724,7 +1864,7 @@
 <li>Against the site's <code>kubectl</code> context: <code>mise run flux sops-key</code>. It makes the age key if there is none and loads it into Flux as Secret <code>flux-system/sops-age</code>. The private half is kept in <code>bootstrap/sops/&lt;kubectl context&gt;.agekey</code> (gitignored, one file per cluster): back it up, it is the only way to decrypt the site's Secrets.</li>
 <li>In the site repository's <code>.sops.yaml</code>, replace <code>AGE_PUBLIC_KEY</code> with the public key it printed.</li>
 <li>The Flux Kustomization needs <code>--decryption-provider=sops --decryption-secret=sops-age</code> (<a href="../Deploy-With-Flux/">Deploy with Flux</a>, step 5).</li>
-<li>Fill in <code>secrets/sops/first-user-secret.yaml</code> and encrypt it in place: <code>sops encrypt -i secrets/sops/first-user-secret.yaml</code>. Only <code>data</code> and <code>stringData</code> are encrypted, so the rest stays readable in review.</li>
+<li>Fill in <code>secrets/sops/first-user-secret.yaml</code> and encrypt it in place: <code>sops encrypt -i secrets/sops/first-user-secret.yaml</code>. Only <code>data</code> and <code>stringData</code> are encrypted, so the rest stays readable in review. <code>secrets/sops/superuser-secret.yaml</code> (the break-glass superuser's login; an empty <code>USERNAME</code> creates none) is filled in and encrypted the same way.</li>
 <li>Another Secret: a file in <code>secrets/sops</code> whose name matches <code>*secret*.yaml</code> (the rule in <code>.sops.yaml</code>), encrypted the same way and listed in <code>secrets/sops/kustomization.yaml</code>. Edit one later with <code>sops &lt;file&gt;</code> (needs the private key, e.g. <code>SOPS_AGE_KEY_FILE=bootstrap/sops/&lt;kubectl context&gt;.agekey</code>).</li>
 </ol>
 <p><code>secrets/sops/first-user-secret.yaml</code> makes <code>keycloak-first-user</code> in two namespaces: <code>keycloak</code> for the Keycloak realm controller, the release namespace for the <code>HelmRelease</code>'s email. The chart copies no Secret, so each goes where it is read; <code>namespaces.yaml</code> makes the namespaces first (<code>global.createNamespaces: false</code>). <code>secrets/vault</code> fills the same two.</p>

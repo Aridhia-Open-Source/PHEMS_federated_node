@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1774,6 +1830,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2048,14 +2188,14 @@
 </tr>
 <tr>
 <td>8</td>
-<td>Enable the project, start the sensors</td>
+<td>Enable the project</td>
 <td>7</td>
-<td>Nothing runs before this</td>
+<td>Nothing runs for a project before this</td>
 </tr>
 </tbody>
 </table>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
-<p>You need the admin login (the first user from the install) and the node's address.</p>
+<p>You need an <code>Administrator</code> or <code>NodeAdmin</code> login (the first user from the install is a <code>NodeAdmin</code>) and the node's address. See <a href="../Sign-In-And-Roles/">Sign-in and roles</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="nv">FN</span><span class="o">=</span>https://fn.your-institution.example.com
 
 <span class="nv">TOKEN</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/login"</span><span class="w"> </span><span class="se">\</span>
@@ -2064,7 +2204,7 @@
 
 <span class="nv">AUTH</span><span class="o">=(</span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="o">)</span>
 </code></pre></div>
-<p><code>/login</code> takes form fields, not JSON. The token lasts 8 hours, and <code>POST /refresh_token</code> renews it. Creating global resources and revoking things is <strong>admin only</strong>.</p>
+<p><code>/login</code> takes form fields, not JSON. The access token lasts 5 minutes. <code>POST /refresh_token</code>, with the refresh token as the Bearer, returns a new pair. Creating global resources is for the <code>Administrator</code> and <code>NodeAdmin</code> roles, and you can change or delete only the records you created or hold a grant on (a <code>NodeAdmin</code> can manage any).</p>
 <h2 id="git-hosts-and-credentials">Git hosts and credentials<a class="headerlink" href="#git-hosts-and-credentials" title="Permanent link">&para;</a></h2>
 <p>The node never stores a long-lived git token. Each repository's secret holds app credentials, and nexus-api mints a short-lived token from them each time Dagster needs one. The keys in the secret say which kind it is:</p>
 <table>
@@ -2191,7 +2331,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/projects/</span><span class="nv">$PROJECT_ID</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"enabled": true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
 </code></pre></div>
 <p>Enabling skips pull requests that were stored while the project was off. To have them run, send <code>{"enabled": true, "backfill": true}</code> instead.</p>
-<p>Finally, <strong>start the sensors</strong>. Nothing is polled until you do: see <a href="../Operations/#start-the-sensors">Operations</a>. Then a researcher can ask for a task: <a href="../Researcher-Guide/">Researcher guide</a>.</p>
+<p>The sensors already run from the chart's defaults, so there is nothing to start (<a href="../Operations/#start-the-sensors">Operations</a>). A researcher can now ask for a task: <a href="../Researcher-Guide/">Researcher guide</a>.</p>
 <h2 id="add-another-project">Add another project<a class="headerlink" href="#add-another-project" title="Permanent link">&para;</a></h2>
 <p>A second project reuses the global resources: create the project, then assign the same ids.</p>
 <div class="highlight"><pre><span></span><code><span class="nv">PROJECT2_ID</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/projects"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"name": "second-project"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.id<span class="k">)</span>
@@ -2203,7 +2343,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span
 </code></pre></div>
 <p>A merged pull request is stored once, whatever the number of projects watching the repository, and each project whose <code>watch_dir</code> and <code>base_branch</code> match gets its own task. The project's own dataset assignment decides which dataset its tasks use.</p>
 <h2 id="more-detail">More detail<a class="headerlink" href="#more-detail" title="Permanent link">&para;</a></h2>
-<p>The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/MANAGEMENT.md">MANAGEMENT.md</a> has the same walk with more notes, and <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/SETUP_GIT_APPS.md">SETUP_GIT_APPS.md</a> covers the git credentials.</p>
+<p>The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/MANAGEMENT.md">MANAGEMENT.md</a> has the same walk with more notes, and <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/SETUP_GIT_APPS.md">SETUP_GIT_APPS.md</a> covers the git credentials.</p>
 
 
 

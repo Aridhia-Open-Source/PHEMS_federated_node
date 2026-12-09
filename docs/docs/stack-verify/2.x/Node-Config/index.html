@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1100,6 +1156,17 @@
     <span class="md-ellipsis">
       
         Check it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#node-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Node settings
       
     </span>
   </a>
@@ -1702,6 +1769,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1802,6 +1953,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#node-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Node settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#turn-it-off-or-uninstall" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1845,14 +2007,14 @@
 
 <h1 id="node-config">Node config<a class="headerlink" href="#node-config" title="Permanent link">&para;</a></h1>
 <p>A node's config is what it needs before it can run a task: git providers, secrets, trigger and results repositories, datasets, and projects with what they are assigned. With the <strong>nexus operator</strong> on, that config lives in git as Helm values, and the operator applies it to nexus-api. This page is for the admin who keeps that config. For the secrets, see <a href="../Node-Secrets/">Node secrets</a>.</p>
-<p>The design is in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/716">ADR 0032</a>.</p>
+<p>The design is in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0032-declarative-node-config-through-an-operator.md">ADR 0032</a>.</p>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The chart turns each <code>nodeConfig</code> entry into a Kubernetes custom resource of group <code>fn.aridhia.com/v1alpha1</code>: <code>GitProvider</code>, <code>NodeSecret</code>, <code>Repository</code>, <code>Dataset</code> or <code>Project</code>.</li>
 <li>They live in the operator's own namespace, <code>fn-operator</code> (<code>global.namespaces.operator</code>), never the release namespace.</li>
 <li>The operator watches them. For each one it creates or updates the record in nexus-api, and on removal soft-deletes it.</li>
 <li>It logs in to nexus-api as its own Keycloak user, <code>fn-operator</code>, with the <code>Operator</code> role. The chart generates its password, and the credential rotation job rotates it.</li>
-<li>The records it creates are managed by the group <code>/roles/operator</code>, so only the operator (and the superuser) may change them. Admins can still read them and assign them to projects.</li>
+<li>The records it creates are managed by the group <code>/roles/operator</code>, so only the operator, a NodeAdmin and the superuser may change them. Administrators can still read them and assign them to projects.</li>
 <li>Without the operator, set the node up through the API instead: <a href="../Set-Up-A-Project/">Set up a project</a>. Do not mix the two for the same record.</li>
 </ul>
 <h2 id="turn-it-on">Turn it on<a class="headerlink" href="#turn-it-on" title="Permanent link">&para;</a></h2>
@@ -1919,7 +2081,7 @@
 <tbody>
 <tr>
 <td>Add or change</td>
-<td>Edit the values, review and merge, <code>helm upgrade</code>. With Flux (<a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/701">ADR 0031</a>), the merge is the upgrade</td>
+<td>Edit the values, review and merge, <code>helm upgrade</code>. With Flux (<a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0031-gitops-deployment-with-flux.md">ADR 0031</a>), the merge is the upgrade</td>
 </tr>
 <tr>
 <td>Remove</td>
@@ -1932,8 +2094,9 @@
 </tbody>
 </table>
 <p>Flux is optional: <code>helm upgrade</code> by hand with the same values does the same.</p>
+<p>The operator applies a resource when it changes and when the operator restarts. The one timer is for NodeSecrets: it re-reads each source Kubernetes Secret about every minute, to catch a rotated value.</p>
 <p>Removal is never forced. A global record that a project still uses is refused by nexus-api; its resource stays <code>Terminating</code>, with the reason in <code>Message</code>, and the operator retries every minute. Remove the project's use of it first.</p>
-<p>An edit in the UI or the API to a record the operator manages is refused (409): change it in git. A record someone made by hand before is theirs, so the operator cannot adopt it until the superuser re-assigns it to the operator's account (<code>PUT &lt;record path&gt;/owner</code>); until then the resource shows the 409 in <code>Message</code>.</p>
+<p>An edit in the UI or the API to a record the operator manages is refused (409): change it in git. A record someone made by hand is theirs, so the operator cannot take it over: the resource shows the 409 in <code>Message</code>. Delete the hand-made record and the operator creates it from git.</p>
 <h2 id="who-may-use-it">Who may use it<a class="headerlink" href="#who-may-use-it" title="Permanent link">&para;</a></h2>
 <p>Any entry can list Keycloak groups and what each may do with the record:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">nodeConfig</span><span class="p">:</span>
@@ -1945,13 +2108,15 @@
 </code></pre></div>
 <ul>
 <li><code>group</code> is the group's full path in Keycloak, starting with <code>/</code>. Membership stays in Keycloak or the hospital's directory; git names only groups.</li>
-<li><code>relation</code> is one of <code>read</code>, <code>assign</code>, <code>execute</code>, <code>operate</code>, <code>write</code> (<a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/694">ADR 0037</a>). <code>manage</code> stays with the operator.</li>
+<li><code>relation</code> is one of <code>read</code>, <code>assign</code>, <code>execute</code>, <code>operate</code>, <code>write</code> (<a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0037-cedar-authorization-grants-and-policies.md">ADR 0037</a>). <code>manage</code> stays with the operator.</li>
 <li>The operator adds a group grant for each line, and removes a grant when its line is removed. Grants made at runtime, such as an approved data access request, are left alone.</li>
 </ul>
 <h2 id="check-it">Check it<a class="headerlink" href="#check-it" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>fn<span class="w"> </span>-n<span class="w"> </span>fn-operator
 </code></pre></div>
 <p>Each resource shows <code>Synced</code> and, when it is not synced, a <code>Message</code>: a NodeSecret's Kubernetes Secret that is missing, a dataset a project names that is not there yet, or an error from nexus-api. The operator retries every minute, so fix the cause and wait. Its log is <code>kubectl logs -n fn-operator deploy/nexus-operator</code>. With Flux, its annotations on the resource are in the log and the resource's events.</p>
+<h2 id="node-settings">Node settings<a class="headerlink" href="#node-settings" title="Permanent link">&para;</a></h2>
+<p>A sensor setting (<code>sensor.&lt;name&gt;</code>) is also a resource, kind <code>Setting</code>. The chart does not render these from <code>nodeConfig</code>: apply the file <code>config/settings.yaml</code> as a template. Without one, the sensors run from the chart defaults. See <a href="../Operations/#start-the-sensors">Operations</a>.</p>
 <h2 id="turn-it-off-or-uninstall">Turn it off or uninstall<a class="headerlink" href="#turn-it-off-or-uninstall" title="Permanent link">&para;</a></h2>
 <p>Setting <code>operator.enabled: false</code>, or <code>helm uninstall</code>, keeps the records in nexus-api. A hook first stops the operator and strips the finalizers from its resources, so they go without being soft-deleted. The chart renders <code>nodeConfig</code> only while the operator is on.</p>
 <p>To remove records, delete their entries and upgrade <strong>before</strong> turning the operator off.</p>

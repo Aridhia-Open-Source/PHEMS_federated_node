@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -963,17 +1019,6 @@
     <span class="md-ellipsis">
       
         Hand sign-in to your directory
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#upgrading-from-an-older-2x" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Upgrading from an older 2.x
       
     </span>
   </a>
@@ -1669,6 +1714,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1746,17 +1875,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#upgrading-from-an-older-2x" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Upgrading from an older 2.x
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -1780,7 +1898,7 @@
 <h1 id="auth-setup-for-operators">Auth setup for operators<a class="headerlink" href="#auth-setup-for-operators" title="Permanent link">&para;</a></h1>
 <p>What to set when you install a node: the first admin, the break-glass superuser, and the realm. For what the roles mean, see <a href="../Sign-In-And-Roles/">Sign-in and roles</a>.</p>
 <h2 id="the-first-admin">The first admin<a class="headerlink" href="#the-first-admin" title="Permanent link">&para;</a></h2>
-<p><code>firstUserSecret</code> creates the first admin, in <code>/roles/admins</code>. The password is a Secret you create; the rest is in values (<a href="../Deploy-Core/#3-create-the-namespace-and-the-secrets-you-must-provide">Deploy: Core</a>):</p>
+<p><code>firstUserSecret</code> creates the first admin, a <code>NodeAdmin</code>, in <code>/roles/nodeadmin</code>. The password is a Secret you create; the rest is in values (<a href="../Deploy-Core/#3-create-the-namespace-and-the-secrets-you-must-provide">Deploy: Core</a>):</p>
 <div class="highlight"><pre><span></span><code><span class="nt">firstUserSecret</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fn-first-user</span>
 <span class="w">  </span><span class="nt">passKey</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">password</span>
@@ -1804,15 +1922,13 @@
 <ul>
 <li>It is created once, like the first admin.</li>
 <li>It has a password only, no second factor yet. Keep it out of daily use and treat the Secret as the most sensitive one on the node.</li>
-<li>Use it to <a href="../Granting-Access/#when-the-owner-leaves">claim or re-assign a record</a> and little else.</li>
+<li>Use it to <a href="../Granting-Access/#when-the-owner-leaves">take over a record whose owner has left</a> and little else.</li>
 </ul>
 <h2 id="the-realm">The realm<a class="headerlink" href="#the-realm" title="Permanent link">&para;</a></h2>
 <p><code>keycloak.realm</code> names the realm the node's users, roles and clients live in (default <code>FederatedNode</code>). Keycloak, the realm setup job and nexus-api all read it from there, so several nodes can share one Keycloak with a realm each. Changing it on an existing node starts a new, empty realm.</p>
 <p>Tokens are issued for the node's host (<code>https://&lt;host&gt;/keycloak</code>), so <code>host</code> must be the address people use.</p>
 <h2 id="hand-sign-in-to-your-directory">Hand sign-in to your directory<a class="headerlink" href="#hand-sign-in-to-your-directory" title="Permanent link">&para;</a></h2>
-<p>Add Entra ID, GitHub or LDAP as an identity provider in the Keycloak admin console, then put the people who should be admins in the <code>/roles/admins</code> group (or map a directory group to it). nexus-api sees the same three claims either way.</p>
-<h2 id="upgrading-from-an-older-2x">Upgrading from an older 2.x<a class="headerlink" href="#upgrading-from-an-older-2x" title="Permanent link">&para;</a></h2>
-<p>Earlier 2.x versions held access in Keycloak's Authorization Services and in an <code>ownerGroups</code> chart value. Both are gone: access is <a href="../Granting-Access/">grants</a> and <code>ownerGroups</code> no longer exists. The realm migration moves existing accounts into the role groups on upgrade.</p>
+<p>Add Entra ID, GitHub or LDAP as an identity provider in the Keycloak admin console, then put the people who should run the node in the <code>/roles/nodeadmin</code> group, and other admins in <code>/roles/admins</code> (or map a directory group to either). nexus-api sees the same three claims either way.</p>
 
 
 

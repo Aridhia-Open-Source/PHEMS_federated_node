@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1647,6 +1703,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1734,8 +1874,8 @@
 
 
 <h1 id="node-secrets">Node secrets<a class="headerlink" href="#node-secrets" title="Permanent link">&para;</a></h1>
-<p>A <strong>NodeSecret</strong> is a nexus-api secret (git credentials, a database login) given by reference: it names the Kubernetes Secret its values are in, never the values. The operator reads that Secret and writes the values to nexus-api. This page is for the admin who sets them up. For the rest of the node's config, see <a href="../Node-Config/">Node config</a>.</p>
-<p>The design is in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/716">ADR 0032</a>.</p>
+<p>A <strong>NodeSecret</strong> is a nexus-api secret (git credentials, a database login) given by reference: it names the Kubernetes Secret its values are in, never the values. The operator reads that Secret and writes the values to nexus-api. You can also create a secret straight through the API (<code>POST /global/secrets</code>); a NodeSecret is the GitOps way, and optional. This page is for the admin who sets them up. For the rest of the node's config, see <a href="../Node-Config/">Node config</a>.</p>
+<p>The design is in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0032-declarative-node-config-through-an-operator.md">ADR 0032</a>.</p>
 <h2 id="name-the-secret">Name the Secret<a class="headerlink" href="#name-the-secret" title="Permanent link">&para;</a></h2>
 <p>A NodeSecret's name is the nexus-api secret label that repositories and datasets refer to. It takes one of two forms:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">nodeConfig</span><span class="p">:</span>
@@ -1785,7 +1925,7 @@
 </code></pre></div>
 <p>A NodeSecret whose Secret is missing shows <code>Synced</code> false and says so in <code>Message</code> (<code>kubectl get nodesecrets -n fn-operator</code>). Create the Secret and the operator picks it up within a minute.</p>
 <h2 id="rotate-a-value">Rotate a value<a class="headerlink" href="#rotate-a-value" title="Permanent link">&para;</a></h2>
-<p>Change the Kubernetes Secret. The operator checks every NodeSecret's Secret every <code>operator.syncIntervalSeconds</code> (60 by default) and writes a changed value to nexus-api. Work already running gets the new value.</p>
+<p>Change the Kubernetes Secret. The operator re-reads the Secret of every NodeSecret every <code>operator.syncIntervalSeconds</code> (60 by default) and writes a changed value to nexus-api, like any other change to a secret. Each nexus-api pod then rebuilds a repository's git session the next time it needs one, so a rotated git credential is used from then on without a restart.</p>
 <p>The operator reads only the Secrets its NodeSecrets name, in the operator namespace. External Secrets and SOPS can create those source Secrets; the operator does not need to know where a value came from.</p>
 
 

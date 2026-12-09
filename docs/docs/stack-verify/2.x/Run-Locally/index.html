@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -964,10 +1020,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-the-demo-database-and-the-sensors" class="md-nav__link">
+  <a href="#6-the-demo-database" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. The demo database and the sensors
+        6. The demo database
       
     </span>
   </a>
@@ -1735,6 +1791,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1835,10 +1975,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-the-demo-database-and-the-sensors" class="md-nav__link">
+  <a href="#6-the-demo-database" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. The demo database and the sensors
+        6. The demo database
       
     </span>
   </a>
@@ -1911,7 +2051,7 @@
 
 <h1 id="run-locally">Run Locally<a class="headerlink" href="#run-locally" title="Permanent link">&para;</a></h1>
 <p>This guide takes a Linux or WSL2 machine with nothing installed, and a fresh clone of the repository, to a working Federated Node 2.x on a local cluster, and walks a pull request through it to a results pull request. You do it once against a Gitea that runs inside the cluster, and once against a GitHub repository and GitHub App of your own.</p>
-<p>This is for trying and developing the FN. For a real cluster, use <a href="../Prerequisites/">Prerequisites</a> and <a href="../Deploy-Core/">Deploy: Core</a>. The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/FRESH_SETUP.md">FRESH_SETUP.md</a> and <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/DEMO.md">DEMO.md</a> are the sources for this page, and the repo wins where they differ.</p>
+<p>This is for trying and developing the FN. For a real cluster, use <a href="../Prerequisites/">Prerequisites</a> and <a href="../Deploy-Core/">Deploy: Core</a>. The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/FRESH_SETUP.md">FRESH_SETUP.md</a> and <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/DEMO.md">DEMO.md</a> are the sources for this page, and the repo wins where they differ.</p>
 <h2 id="what-you-end-up-with">What you end up with<a class="headerlink" href="#what-you-end-up-with" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A local <a href="https://kind.sigs.k8s.io/">kind</a> cluster with the FN installed, and a Gitea running inside it.</li>
@@ -1968,7 +2108,7 @@ sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> <
 <h2 id="2-clone">2. Clone<a class="headerlink" href="#2-clone" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/Aridhia-Open-Source/PHEMS_federated_node.git
 <span class="nb">cd</span><span class="w"> </span>PHEMS_federated_node
-git<span class="w"> </span>checkout<span class="w"> </span>beta
+git<span class="w"> </span>checkout<span class="w"> </span>dagster-develop
 </code></pre></div>
 <p>Run every command from here on from the repo root, unless a step says otherwise.</p>
 <p>One dev cluster has one owner at a time. To work in a second copy of the repo, tear the first down, or deploy with <code>--force-owner</code>. <code>mise run worktree --name &lt;dir&gt; --branch &lt;branch&gt;</code> makes a sibling copy with your local config files copied over.</p>
@@ -2063,22 +2203,18 @@ curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span
 <span class="w">  </span>-F<span class="w"> </span><span class="s2">"password=</span><span class="nv">$KEYCLOAK_FIRST_USER_PASSWORD</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.token
 </code></pre></div>
 <p>The login prints a token when nexus-api and Keycloak work. Do not paste it anywhere.</p>
-<h2 id="6-the-demo-database-and-the-sensors">6. The demo database and the sensors<a class="headerlink" href="#6-the-demo-database-and-the-sensors" title="Permanent link">&para;</a></h2>
+<h2 id="6-the-demo-database">6. The demo database<a class="headerlink" href="#6-the-demo-database" title="Permanent link">&para;</a></h2>
 <p>Both demos use one dataset, <code>demo-db</code>: a tiny Postgres with a <code>cdm.person</code> table of three rows and an empty <code>results</code> schema, in its own <code>projects</code> release.</p>
 <div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>project<span class="w"> </span>deploy<span class="w">                 </span><span class="c1"># the release: the database, its role and secret</span>
 fncli<span class="w"> </span>project<span class="w"> </span>seed<span class="w"> </span>demo<span class="w">          </span><span class="c1"># the schemas and rows</span>
 fncli<span class="w"> </span>project<span class="w"> </span>setup<span class="w"> </span>demo<span class="w">         </span><span class="c1"># waits for demo-db (and its secret) to sync to the node</span>
 kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>projects<span class="w">     </span><span class="c1"># the database Running</span>
 </code></pre></div>
-<p>Every Dagster sensor starts stopped, and nothing runs a merged pull request until you start them:</p>
-<div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>start-sensor<span class="w"> </span>--group<span class="w"> </span>all
-fncli<span class="w"> </span>sensor-status
-</code></pre></div>
-<p>If it says a sensor is not found, Dagster is still loading its code: wait a minute and run it again. After a new <code>mise run deploy</code> or <code>mise run teardown</code>, start the sensors again.</p>
+<p>The Dagster sensors run from the chart's defaults, so there is nothing to start. <code>fncli sensor-status</code> shows them; if it says a sensor is not found, Dagster is still loading its code: wait a minute and run it again. Switching sensors off and on is in <a href="../Operations/#start-the-sensors">Operations</a>.</p>
 <h2 id="7-the-gitea-demo">7. The Gitea demo<a class="headerlink" href="#7-the-gitea-demo" title="Permanent link">&para;</a></h2>
 <p>Everything lives in the cluster's Gitea, so nothing outside is needed. The demo is two files in <code>config/</code>: <code>gitea.yaml</code> (the git provider) and <code>demo.yaml</code> (the OAuth app secrets, the two repositories and the project, which assigns the dataset).</p>
 <div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>gitea<span class="w"> </span>setup<span class="w"> </span>-f<span class="w"> </span>config/gitea.yaml<span class="w"> </span>-f<span class="w"> </span>config/demo.yaml<span class="w">    </span><span class="c1"># the Gitea repositories, and a Kubernetes Secret with each one's OAuth app</span>
-kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>config/<span class="w">                 </span><span class="c1"># the provider, NodeSecrets, repositories and the project (uses demo-db)</span>
+kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>config/gitea.yaml<span class="w"> </span>-f<span class="w"> </span>config/demo.yaml<span class="w">   </span><span class="c1"># the provider, NodeSecrets, repositories and the project (uses demo-db)</span>
 kubectl<span class="w"> </span>get<span class="w"> </span>fn<span class="w"> </span>-n<span class="w"> </span>fn-operator<span class="w">                     </span><span class="c1"># each resource's Synced and Message: wait for them all to sync</span>
 fncli<span class="w"> </span>demo<span class="w"> </span>--project<span class="w"> </span>demo-gitea<span class="w">          </span><span class="c1"># the guided pull request walk</span>
 </code></pre></div>
@@ -2201,11 +2337,11 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> 
 </tr>
 <tr>
 <td>A merged pull request does nothing</td>
-<td><code>fncli sensor-status</code>. A sensor turned off by its node setting: <code>fncli start-sensor --group all</code></td>
+<td><code>fncli sensor-status</code>. A sensor turned off by its node setting: <code>fncli start-sensor --group all</code>. Do not apply <code>config/settings.yaml</code> here: it switches the task launcher off</td>
 </tr>
 <tr>
 <td><code>fncli demo</code>: <code>Project ... is not synced to the node yet</code></td>
-<td><code>kubectl get fn -n fn-operator</code>, fix what the <code>Message</code> names, <code>kubectl apply -f config/</code> again, then the demo</td>
+<td><code>kubectl get fn -n fn-operator</code>, fix what the <code>Message</code> names, <code>kubectl apply -f config/gitea.yaml -f config/demo.yaml</code> again, then the demo</td>
 </tr>
 <tr>
 <td>A demo step failed</td>
@@ -2276,7 +2412,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> 
 </tr>
 </tbody>
 </table>
-<p><code>mise run teardown</code> wipes the node's data and releases the cluster's owner. It keeps the <code>projects</code> release, so the demo database survives. After <code>mise run teardown</code> and <code>mise run deploy</code>, or the full reset above, run <code>tilt up --stream</code> again, then <code>fncli start-sensor --group all</code>, then the demo. Your <code>.dev.env</code>, <code>dev.values.yaml</code>, <code>bootstrap/context.yaml</code>, your files under <code>config/</code> and the App's key file are untouched. The node resources and Secrets in namespace <code>fn</code> go with the namespace: run the <code>fncli gitea setup</code> and <code>kubectl apply</code> of the demo again. After the full reset, run <code>fncli project deploy</code> again if <code>kubectl get pods -n projects</code> shows nothing.</p>
+<p><code>mise run teardown</code> wipes the node's data and releases the cluster's owner. It keeps the <code>projects</code> release, so the demo database survives. After <code>mise run teardown</code> and <code>mise run deploy</code>, or the full reset above, run <code>tilt up --stream</code> again, then the demo. Your <code>.dev.env</code>, <code>dev.values.yaml</code>, <code>bootstrap/context.yaml</code>, your files under <code>config/</code> and the App's key file are untouched. The node resources and Secrets in namespace <code>fn</code> go with the namespace: run the <code>fncli gitea setup</code> and <code>kubectl apply</code> of the demo again. After the full reset, run <code>fncli project deploy</code> again if <code>kubectl get pods -n projects</code> shows nothing.</p>
 <p><code>fncli project down</code> deletes every project's node project and uninstalls the release, which removes the datasets' resources. <code>demo-db</code> stays <code>Terminating</code> while a demo project still uses it: delete that project first (<code>kubectl delete -f config/demo.yaml</code>).</p>
 
 

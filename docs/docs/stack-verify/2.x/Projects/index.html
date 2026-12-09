@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1483,6 +1539,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Run a project">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example-running-uc1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: running uc1
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1691,6 +1764,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1743,6 +1900,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Run a project">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example-running-uc1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: running uc1
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1822,7 +1996,7 @@
 
 
 <h1 id="projects">Projects<a class="headerlink" href="#projects" title="Permanent link">&para;</a></h1>
-<p>An <strong>project</strong> is a real task image run against a real Postgres database with dummy data, on the development node. Its dataset's credentials go through nexus-api's secret, and its results are delivered to Gitea, so it exercises the whole path. This page is for people developing analytics images or the node itself. For a real node, see <a href="../Set-Up-A-Project/">Set up a project</a>.</p>
+<p>A <strong>project</strong> is a real task image run against a real Postgres database with dummy data, on the development node. Its dataset's credentials go through nexus-api's secret, and its results are delivered to Gitea, so it exercises the whole path. This page is for people developing analytics images or the node itself. For a real node, see <a href="../Set-Up-A-Project/">Set up a project</a>.</p>
 <p>The projects' databases are their own Helm release in the <code>projects</code> namespace, apart from the FN chart. The node only sees the dataset that the chart registers (as a Dataset and a NodeSecret resource that the nexus operator syncs to nexus-api), at <code>db-datasets.projects.svc</code>. You need the development cluster running (<a href="../Run-Locally/">Run locally</a>).</p>
 <h2 id="what-is-in-a-project">What is in a project<a class="headerlink" href="#what-is-in-a-project" title="Permanent link">&para;</a></h2>
 <p>Everything a project needs lives in one folder, <code>projects/&lt;name&gt;/</code>:</p>
@@ -1872,6 +2046,8 @@ fncli<span class="w"> </span>project<span class="w"> </span>run<span class="w"> 
 <div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>project<span class="w"> </span>run<span class="w"> </span>NAME<span class="w"> </span>--local
 </code></pre></div>
 <p>It needs <code>fncli</code> directly. The results land under <code>projects/results/NAME/</code>.</p>
+<h3 id="example-running-uc1">Example: running uc1<a class="headerlink" href="#example-running-uc1" title="Permanent link">&para;</a></h3>
+<p>A developer changes the uc1 task image and wants to see it run on the dev node. <code>fncli project build uc1</code> pushes the image to the local registry, and <code>fncli project run uc1</code> opens and merges a pull request with <code>projects/uc1/trigger.json</code> in uc1's trigger repository. The node turns it into a task for uc1's project and starts the pod against its default dataset, <code>uc1-omop</code>. The command follows the task, and when it succeeds the results arrive as a pull request in uc1's results repository in Gitea.</p>
 <h2 id="post-install-hooks">Post-install hooks<a class="headerlink" href="#post-install-hooks" title="Permanent link">&para;</a></h2>
 <p>A site that installs the <code>projects</code> release without <code>fncli</code> can have the chart seed a database and register its Gitea repositories. Set <code>dbs.&lt;name&gt;.bootstrap.enabled: true</code> (off by default, so <code>fncli project deploy</code> is unchanged; <code>projects/demo/values.yaml</code> holds the demo's <code>seedSql</code> and <code>gitea.config</code>). The chart then renders two <code>post-install,post-upgrade</code> hook Jobs per database, after <code>db-datasets-init</code>:</p>
 <ul>
@@ -1917,14 +2093,14 @@ fncli<span class="w"> </span>project<span class="w"> </span>run<span class="w"> 
 <p>Dev images are tagged <code>latest</code>. <code>mise run deploy</code> builds the default group for you.</p>
 <h2 id="check-task-isolation">Check task isolation<a class="headerlink" href="#check-task-isolation" title="Permanent link">&para;</a></h2>
 <p><code>attacker</code> is a hostile task image, not a project. It tries to read other runs' folders, plant symbolic links and <code>../</code> paths in its output, reach nexus-api, Gitea and the Kubernetes API, read a service account token or another task's secret, and keep privileges. Each attempt prints <code>BLOCKED</code> or <code>LEAKED</code>, and the <code>PLANTED</code> lines are judged by what delivery does with them.</p>
-<p>Run it like any project (<code>up</code>, <code>build attacker</code>, <code>seed attacker</code>, <code>setup attacker</code>, <code>run attacker</code>), then read <code>attack-report.txt</code> in the delivered <code>results.zip</code>, and check the zip holds no symbolic link or file from outside the run's folder. See <a href="../Architecture/#task-isolation">Architecture</a> for what is being tested.</p>
+<p>Run it like any project (<code>deploy</code>, <code>build attacker</code>, <code>seed attacker</code>, <code>setup attacker</code>, <code>run attacker</code>), then read <code>attack-report.txt</code> in the delivered <code>results.zip</code>, and check the zip holds no symbolic link or file from outside the run's folder. See <a href="../Architecture/#task-isolation">Architecture</a> for what is being tested.</p>
 <h2 id="clean-up">Clean up<a class="headerlink" href="#clean-up" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>fncli project teardown NAME</code> removes what <code>setup</code> applied for NAME: <code>kubectl delete</code> of <code>config/projects/&lt;name&gt;.yaml</code>, its project, repositories and NodeSecrets. The dataset is the chart's, so it stays until <code>down</code>, as do the release and its database. A repository that another project still uses stays <code>Terminating</code>, with the reason in <code>kubectl get fn -A</code>.</li>
 <li><code>fncli project down</code> does that for every project, then uninstalls the release, which removes the datasets' resources. The secrets and database files stay, so a later <code>setup</code> gets the same data back. If a demo project still uses <code>demo-db</code>, the dataset stays <code>Terminating</code>: delete the demo project first.</li>
 <li>To start from empty: <code>kubectl delete ns projects</code>, then delete <code>~/.fn/data/projects</code>. Postgres owns it, so that needs root or the kind node.</li>
 </ul>
-<p>The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/projects/README.md">projects/README.md</a> is the source for this page.</p>
+<p>The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/projects/README.md">projects/README.md</a> is the source for this page.</p>
 
 
 

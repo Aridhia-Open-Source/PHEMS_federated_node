@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1669,6 +1725,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1859,7 +1999,7 @@
 </ul>
 <p><strong><code>tags</code>:</strong> a key is 1 to 63 letters, digits, <code>_</code>, <code>.</code> or <code>-</code> (so no <code>/</code>), and a value is text.</p>
 <p><strong><code>compute</code>:</strong> values are Kubernetes quantities (<code>500m</code>, <code>2</code>, <code>512Mi</code>, <code>4Gi</code>). A limit cannot be lower than its request, and nothing can be over the node's maximum. A request with no limit of its own cannot be over the node's default limit. Without <code>compute</code>, the node's defaults apply. Ask your admin for the numbers (<code>taskCompute</code> in the chart).</p>
-<p>The whole file is at most 64 KiB. The exact rules are in the <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/docs/schemas/spec.schema.json">spec schema</a>, which your editor can use to check the file.</p>
+<p>The whole file is at most 64 KiB. The exact rules are in the <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/schemas/spec.schema.json">spec schema</a>, which your editor can use to check the file.</p>
 <h2 id="2-open-and-merge-the-pull-request">2. Open and merge the pull request<a class="headerlink" href="#2-open-and-merge-the-pull-request" title="Permanent link">&para;</a></h2>
 <ol>
 <li>In the trigger repository, on a branch, add the spec file under the <strong>watch directory</strong>, for example <code>specs/first-task.json</code>.</li>
@@ -1901,7 +2041,7 @@
 <p>The task is named <code>&lt;project name&gt;:PR#&lt;pull request number&gt;</code>.</p>
 <h2 id="3-wait-for-the-task">3. Wait for the task<a class="headerlink" href="#3-wait-for-the-task" title="Permanent link">&para;</a></h2>
 <p>The node checks for new pull requests every 30 seconds or so, then queues the task and starts a pod. The task goes through <code>PENDING</code>, <code>QUEUED</code>, <code>RUNNING</code> and then <code>SUCCESS</code> or <code>FAILED</code> (<code>CANCELED</code> if it is stopped). Your admin can see the run and its logs in Dagster, and can read the task through the API (<code>GET /projects/&lt;id&gt;/tasks</code>).</p>
-<p>If nothing seems to happen after a few minutes, the usual causes are on the admin's side: the sensors are stopped, the project or one of its resources is switched off, or your pull request was one of the ignored kinds above. A rejected pull request or a task that cannot start has its reason in <code>state_cause</code>.</p>
+<p>If nothing seems to happen after a few minutes, the usual causes are on the admin's side: a sensor has been switched off, the project or one of its resources is switched off, or your pull request was one of the ignored kinds above. A rejected pull request or a task that cannot start has its reason in <code>state_cause</code>.</p>
 <p>A task that <strong>fails</strong> delivers nothing. The container must exit with status 0 to succeed.</p>
 <h2 id="4-get-your-results">4. Get your results<a class="headerlink" href="#4-get-your-results" title="Permanent link">&para;</a></h2>
 <p>When the task succeeds, the node pushes the results to the project's results repository and opens a <strong>results pull request</strong> from a new branch into the project's results <code>base_branch</code>. Under the project's <code>target_dir</code>, the branch and the files are laid out like this:</p>
@@ -1911,7 +2051,7 @@
     run.json        the node, project, trigger, task and delivery details
 </code></pre></div>
 <p>The branch is named <code>&lt;target_dir&gt;/&lt;trigger repository name&gt;/&lt;pr number&gt;/&lt;task id&gt;-&lt;merge commit sha, first 7&gt;</code>.</p>
-<p>The <code>results.zip</code> can be at most 10 MiB (the node's setting <code>fnDagster.results.maxZipBytes</code>). Over that, the delivery fails. Symbolic links in your output are skipped. The structure of <code>run.json</code> is in the <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/docs/schemas/run.schema.json">run schema</a>.</p>
+<p>The <code>results.zip</code> can be at most 10 MiB (the node's setting <code>fnDagster.results.maxZipBytes</code>). Over that, the delivery fails. Symbolic links in your output are skipped. The structure of <code>run.json</code> is in the <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/schemas/run.schema.json">run schema</a>.</p>
 <p>The results pull request is the review step. Someone at the institution reads it, and merging it releases the results. Closing it without merging does not. The node records which happened.</p>
 <p>The outcome is not commented back on your trigger pull request, so look in the results repository.</p>
 <h2 id="trying-it">Trying it<a class="headerlink" href="#trying-it" title="Permanent link">&para;</a></h2>

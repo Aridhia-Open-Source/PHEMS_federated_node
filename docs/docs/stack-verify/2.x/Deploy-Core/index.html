@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1774,6 +1830,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1989,6 +2129,7 @@
 
 <h1 id="deploy-core">Deploy: Core<a class="headerlink" href="#deploy-core" title="Permanent link">&para;</a></h1>
 <p>This guide installs the Federated Node 2.x on a cluster you already have. It covers the steps common to <strong>all platforms</strong>. Work through <a href="../Prerequisites/">Prerequisites</a> first, then use the guide for your platform alongside this one.</p>
+<p>Everything here works through the API alone: you install with Helm and then set the node up by calling the API (or with <code>fncli</code>). Keeping the node's config in git with Flux and the operator is optional, for all of the config or only part of it. See <a href="../Deploy-With-Flux/">Deploy with Flux</a>.</p>
 <h2 id="platform-guides">Platform guides<a class="headerlink" href="#platform-guides" title="Permanent link">&para;</a></h2>
 <p>Each platform has its own prerequisites, storage, database, ingress and DNS, and certificate settings, and its own known issues. This page does not repeat them.</p>
 <table>
@@ -2092,20 +2233,23 @@ kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="
 <p>Git and dataset credentials are <strong>not</strong> Helm secrets. You register them through the API after the install, as global secrets.</p>
 <h2 id="4-write-your-values-file">4. Write your values file<a class="headerlink" href="#4-write-your-values-file" title="Permanent link">&para;</a></h2>
 <p>Start from this example, then replace its <code>storage</code> block with the one in your platform guide. It renders cleanly with <code>helm template</code>.</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># The public hostname. Needs a DNS record pointing at Traefik, and a certificate.</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Keycloak and tasks namespaces are created by you in step 3, not by the chart.</span>
+<span class="nt">global</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">createNamespaces</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+
+<span class="c1"># The public hostname. Needs a DNS record pointing at Traefik, and a certificate.</span>
 <span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fn.your-institution.example.com</span>
 
 <span class="c1"># Names this node in the results it delivers (run.json, node.id). Required.</span>
 <span class="nt">nodeId</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-institution</span>
 
-<span class="c1"># One external Postgres server shared by every component.</span>
+<span class="c1"># One external Postgres server shared by every component. Every connection to it uses TLS.</span>
 <span class="nt">db</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="nl">&amp;dbHost</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres.your-institution.example.com</span>
 <span class="w">  </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5432</span>
 <span class="w">  </span><span class="c1"># The admin login the *-db-init jobs use to create each database and role.</span>
 <span class="w">  </span><span class="c1"># Managed Postgres has no role called "postgres" (Azure, RDS, Cloud SQL): set yours.</span>
 <span class="w">  </span><span class="nt">superuser</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fn_admin</span>
-<span class="w">  </span><span class="nt">enforceSSL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">  </span><span class="nt">secret</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres-superuser</span><span class="w">     </span><span class="c1"># the secret from step 3</span>
 <span class="w">    </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">password</span>
@@ -2145,9 +2289,6 @@ kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="
 <span class="w">    </span><span class="c1"># Must equal db.host. Helm cannot template a subchart value, so it is written</span>
 <span class="w">    </span><span class="c1"># twice (the anchor keeps them together). The chart fails to render if they differ.</span>
 <span class="w">    </span><span class="nt">postgresqlHost</span><span class="p">:</span><span class="w"> </span><span class="nv">*dbHost</span>
-<span class="w">    </span><span class="c1"># Needed when db.enforceSSL is true, and the chart insists on it:</span>
-<span class="w">    </span><span class="nt">postgresqlParams</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">sslmode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">require</span>
 </code></pre></div>
 <p>Things that are easy to get wrong:</p>
 <ul>
@@ -2159,7 +2300,7 @@ kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="
 <li><strong>Task CPU and memory</strong> come from <code>taskCompute.default</code> and <code>taskCompute.max</code>. A task spec that asks for more than the max is rejected.</li>
 <li>Optional: <code>smoketests: true</code> lets <code>helm test</code> create and delete real rows.</li>
 </ul>
-<p>Every value, with comments, is in the chart's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/k8s/federated-node/values.yaml">values.yaml</a>, and <code>values.schema.json</code> beside it says which are required.</p>
+<p>Every value, with comments, is in the chart's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/k8s/federated-node/values.yaml">values.yaml</a>, and <code>values.schema.json</code> beside it says which are required.</p>
 <h3 id="shared-storage">Shared storage<a class="headerlink" href="#shared-storage" title="Permanent link">&para;</a></h3>
 <p>Set exactly one backend under <code>storage</code>. The same volume class is used for task results and for Dagster's artifacts.</p>
 <table>
@@ -2223,7 +2364,7 @@ kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="
 <div class="highlight"><pre><span></span><code>helm<span class="w"> </span>template<span class="w"> </span>federatednode<span class="w"> </span>federated-node/federated-node<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--devel<span class="w"> </span>--version<span class="w"> </span>&lt;VERSION&gt;<span class="w"> </span>-f<span class="w"> </span>values.yaml<span class="w"> </span>--namespace<span class="w"> </span>federated-node<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
 </code></pre></div>
-<p>Then install. The release name is <code>federatednode</code> throughout the docs, and some service names derive from it (<code>federatednode-dagster-webserver</code>), so keep it.</p>
+<p>Then install. The release name is <code>federatednode</code> throughout the docs, and some resource names derive from it (for example the <code>federatednode-dagster-artifacts</code> StorageClass), so keep it.</p>
 <div class="highlight"><pre><span></span><code>helm<span class="w"> </span>upgrade<span class="w"> </span>--install<span class="w"> </span>federatednode<span class="w"> </span>federated-node/federated-node<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--devel<span class="w"> </span>--version<span class="w"> </span>&lt;VERSION&gt;<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-f<span class="w"> </span>values.yaml<span class="w"> </span><span class="se">\</span>
@@ -2232,7 +2373,7 @@ kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="
 </code></pre></div>
 <p>The install reads the live cluster, so missing CRDs and missing secrets fail it at the start with a message that says what to create. Fix it and run the same command again.</p>
 <h2 id="6-check-it">6. Check it<a class="headerlink" href="#6-check-it" title="Permanent link">&para;</a></h2>
-<p>Follow <a href="../Post-Deploy-Testing/">Post-deploy testing</a>. All Dagster sensors start <strong>stopped</strong>, so nothing runs until you set up a project and start them (<a href="../Operations/#start-the-sensors">Operations</a>).</p>
+<p>Follow <a href="../Post-Deploy-Testing/">Post-deploy testing</a>. The Dagster sensors run from the chart's defaults (<code>fnDagster.sensors.defaults</code>: on, every 30 seconds), so there is nothing to start. Until you set up a project there is nothing for them to do. To switch one off or change it, see <a href="../Operations/#start-the-sensors">Operations</a>.</p>
 <blockquote>
 <p><strong>Never publish the Dagster UI.</strong> It has no login of its own. Anyone who can reach it can start, cancel and read runs. The chart creates no route for it on purpose: reach it with a port-forward, and treat that access as cluster access.</p>
 </blockquote>
@@ -2294,7 +2435,7 @@ helm<span class="w"> </span>upgrade<span class="w"> </span>--install<span class=
 </tr>
 </tbody>
 </table>
-<p>Use <code>--devel</code> for anything with a suffix. The full install guide is the repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/DEPLOYMENT.md">DEPLOYMENT.md</a>.</p>
+<p>Use <code>--devel</code> for anything with a suffix. The full install guide is the repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/DEPLOYMENT.md">DEPLOYMENT.md</a>.</p>
 
 
 

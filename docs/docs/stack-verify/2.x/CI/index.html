@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1647,6 +1703,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1734,13 +1874,13 @@
 
 
 <h1 id="continuous-integration">Continuous integration<a class="headerlink" href="#continuous-integration" title="Permanent link">&para;</a></h1>
-<p>The repository's CI is defined in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/.github/workflows/build.yml"><code>.github/workflows/build.yml</code></a>. It validates pull requests, merge queues, release tags and the supported development branches without requiring a local cluster.</p>
+<p>The repository's CI is defined in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/.github/workflows/build.yml"><code>.github/workflows/build.yml</code></a>. It validates pull requests, merge queues, release tags and the supported development branches without requiring a local cluster.</p>
 <h2 id="when-it-runs">When it runs<a class="headerlink" href="#when-it-runs" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Pull requests always receive a <code>ci-ok</code> check. The workflow first detects which areas changed and runs only the relevant checks.</li>
 <li><code>merge_group</code> runs the same required checks against the merge-queue commit.</li>
 <li>Pushes to <code>main</code>, <code>develop</code>, <code>dagster-main</code>, <code>dagster-develop</code> and <code>actions-sandbox</code> run the trunk workflow. Tags build and publish release images.</li>
-<li>Documentation-only changes are ignored by the image-build workflow. The separate <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/.github/workflows/docs.yml"><code>Docs</code></a> workflow builds strict previews for pull requests and publishes branch previews to GitHub Pages.</li>
+<li>A documentation-only change selects none of the area checks below, and <code>ci-ok</code> still passes. The separate <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/.github/workflows/docs.yml"><code>Docs</code></a> workflow builds strict previews for pull requests and publishes branch previews to GitHub Pages.</li>
 </ul>
 <p>The workflow cancels obsolete pull-request runs, but does not cancel a merge-queue run. This keeps the required check for the commit GitHub is about to merge.</p>
 <h2 id="checks">Checks<a class="headerlink" href="#checks" title="Permanent link">&para;</a></h2>
@@ -1754,12 +1894,20 @@
 </thead>
 <tbody>
 <tr>
-<td><code>nexus/api</code></td>
+<td><code>nexus/api</code>, <code>fednode</code></td>
 <td>pylint, image build and the API test suite</td>
 </tr>
 <tr>
 <td><code>dagster</code></td>
 <td>pylint, image build and Dagster/fncli tests</td>
+</tr>
+<tr>
+<td><code>nexus/ui</code></td>
+<td>the nexus-ui image build</td>
+</tr>
+<tr>
+<td><code>nexus/operator</code></td>
+<td>the operator tests and image build</td>
 </tr>
 <tr>
 <td><code>k8s/federated-node</code></td>

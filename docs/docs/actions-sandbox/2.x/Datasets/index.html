@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1298,6 +1354,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#example-a-dataset-moves-while-a-task-waits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: a dataset moves while a task waits
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#switch-it-off" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1797,6 +1864,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1976,6 +2127,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#example-a-dataset-moves-while-a-task-waits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: a dataset moves while a task waits
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#switch-it-off" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2035,7 +2197,7 @@
 
 <h1 id="datasets">Datasets<a class="headerlink" href="#datasets" title="Permanent link">&para;</a></h1>
 <p>A dataset tells the Federated Node where a research database lives and how a task connects to it. The node stores the connection details. It never copies or centralises the data.</p>
-<p>This page covers the database types a node supports, how to register one, what each field does, how a project gets to use it, and what changes when you edit or switch it off. Registering, editing and deleting datasets is an admin job.</p>
+<p>This page covers the database types a node supports, how to register one, what each field does, how a project gets to use it, and what changes when you edit or switch it off. Registering a dataset is for the <code>Administrator</code> and <code>NodeAdmin</code> roles. Editing, revoking or deleting one needs <code>write</code> on it: the creator has <code>manage</code>, and a <code>NodeAdmin</code> can manage any (<a href="../Granting-Access/">Granting access</a>).</p>
 <p>Every example assumes <code>$FN</code> is your node's address and <code>${AUTH[@]}</code> is an admin's bearer token header, as set up in <a href="../Using-The-API/#authentication">Using the API</a>.</p>
 <h2 id="how-datasets-fit-in">How datasets fit in<a class="headerlink" href="#how-datasets-fit-in" title="Permanent link">&para;</a></h2>
 <p>A dataset is a <strong>global resource</strong>: an admin registers it once, and then <strong>assigns</strong> it to each project that may use it. A task runs against one dataset, which is:</p>
@@ -2142,7 +2304,7 @@
 </tr>
 </tbody>
 </table>
-<p>Field types are strict: <code>port</code> must be a number, not <code>"5432"</code>, and <code>enabled</code> a boolean. <code>revoked</code> is not accepted on create: an admin revokes a dataset with a <code>PATCH</code>.</p>
+<p>Field types are strict: <code>port</code> must be a number, not <code>"5432"</code>, and <code>enabled</code> a boolean. <code>revoked</code> is not accepted on create: an admin revokes a dataset with a <code>PATCH</code> (it needs <code>write</code> on the dataset).</p>
 <p><code>username</code>, <code>password</code> and <code>project_id</code> are refused with a message saying what to do instead: credentials go in a secret, and a dataset is assigned to a project afterwards.</p>
 <p><strong>Create ignores fields it does not know.</strong> A misspelled field still returns <code>201</code>, with that value unset. Read the dataset back to check it. (<code>PATCH</code> is stricter: it refuses unknown fields.)</p>
 <h2 id="register-a-dataset">Register a dataset<a class="headerlink" href="#register-a-dataset" title="Permanent link">&para;</a></h2>
@@ -2226,6 +2388,8 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 </code></pre></div>
 <p>A task is <strong>pinned</strong> to the configuration it was created with. The dataset's host, port, type and schemas are copied into each task when it is created, and the node checks before launch that they still hold. If you change them, tasks created earlier that have not started yet fail, with a message saying what changed.</p>
 <p>To switch a dataset to another login, send a new <code>secret_label</code>. To rotate the password, write the secret again: <code>PATCH /global/secrets/&lt;label&gt;</code> with <code>{"values": {"USERNAME": "...", "PASSWORD": "..."}}</code>. It reaches work already running.</p>
+<h3 id="example-a-dataset-moves-while-a-task-waits">Example: a dataset moves while a task waits<a class="headerlink" href="#example-a-dataset-moves-while-a-task-waits" title="Permanent link">&para;</a></h3>
+<p>An admin moves the dataset <code>omop-cdm</code> to a new host while a task made against it is still <code>PENDING</code>. The task holds a copy of the old host, port, type and schemas from when it was made. Before launch, the node compares that copy with the dataset as it is now and finds the host changed. The task ends <code>FAILED</code> with a <code>state_cause</code> naming the host, and never connects to either database. The researcher's next pull request makes a new task against the new host.</p>
 <h3 id="switch-it-off">Switch it off<a class="headerlink" href="#switch-it-off" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2241,7 +2405,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 </tr>
 <tr>
 <td>Every project using it</td>
-<td><code>PATCH /global/datasets/&lt;id&gt;</code> with <code>{"enabled": false}</code> (or <code>{"revoked": true}</code>, admin only)</td>
+<td><code>PATCH /global/datasets/&lt;id&gt;</code> with <code>{"enabled": false}</code> (or <code>{"revoked": true}</code>, which needs <code>write</code> on the dataset)</td>
 </tr>
 <tr>
 <td>Its login</td>

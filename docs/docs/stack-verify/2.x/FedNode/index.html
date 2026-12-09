@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1658,6 +1714,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1756,19 +1896,19 @@
 
 
 <h1 id="federated-node-tooling">Federated Node tooling<a class="headerlink" href="#federated-node-tooling" title="Permanent link">&para;</a></h1>
-<p>The Federated Node is the deployable unit that runs analysis against a site's data. <code>nexus-api</code> owns records and rules, Dagster carries out the pipeline, and task pods run the partner-supplied analysis. The shared <code>nexus.fednode</code> package provides the common settings and command-line entry points used by the node components.</p>
+<p>The Federated Node is the deployable unit that runs analysis against a site's data. <code>nexus-api</code> owns records and rules, Dagster carries out the pipeline, and task pods run the partner-supplied analysis. The shared <code>fednode</code> package provides the common settings and command-line entry points used by the node components.</p>
 <h2 id="configure-a-node-with-fncli">Configure a node with fncli<a class="headerlink" href="#configure-a-node-with-fncli" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/fednode/cli"><code>fncli</code></a> is the development and operations CLI. It reads bootstrap files, validates the target node, and calls nexus-api; it does not write the database directly.</p>
+<p><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/dagster-develop/fednode/cli"><code>fncli</code></a> is the development and demo CLI. It checks the target node (the context file), makes the Gitea repositories and credentials a development node needs, asks the node to run a task and checks what happened. It calls nexus-api and does not write the database directly. The node's own configuration is Kubernetes custom resources that you apply with <code>kubectl</code>, and the nexus operator syncs them to nexus-api.</p>
 <p>Typical development flow:</p>
-<div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>node.yaml<span class="w">       </span><span class="c1"># create or update the declared resources</span>
-fncli<span class="w"> </span>diff<span class="w"> </span>-f<span class="w"> </span>node.yaml<span class="w">        </span><span class="c1"># inspect the changes first</span>
-fncli<span class="w"> </span>demo<span class="w"> </span>-f<span class="w"> </span>node.yaml<span class="w">        </span><span class="c1"># walk one pull request through the pipeline</span>
-fncli<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> </span>node.yaml<span class="w">      </span><span class="c1"># soft-delete declared resources</span>
+<div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>gitea<span class="w"> </span>setup<span class="w"> </span>-f<span class="w"> </span>config/gitea.yaml<span class="w"> </span>-f<span class="w"> </span>config/demo.yaml<span class="w">   </span><span class="c1"># Gitea repositories and OAuth apps</span>
+kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>config/<span class="w">                                     </span><span class="c1"># the operator syncs the node config</span>
+fncli<span class="w"> </span>demo<span class="w">                                                   </span><span class="c1"># walk one pull request through the pipeline</span>
+kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> </span>config/demo.yaml<span class="w">                           </span><span class="c1"># soft-delete the declared resources</span>
 </code></pre></div>
-<p>Apply is additive. Delete is a soft delete and reports resources that cannot be removed because another project still uses them. Secret values are never stored in bootstrap files; the files refer to Kubernetes or node secrets by name. See <a href="../Using-fncli/">Using fncli</a> and <a href="../Set-Up-A-Project/">Set up a project</a> for the file layout and project workflow.</p>
+<p>Applying again changes only what differs. A delete is a soft delete and keeps resources that another project still uses. Secret values are never stored in these files; they refer to Kubernetes Secrets by name. See <a href="../Using-fncli/">Using fncli</a> and <a href="../Set-Up-A-Project/">Set up a project</a> for the file layout and project workflow.</p>
 <h2 id="shared-settings">Shared settings<a class="headerlink" href="#shared-settings" title="Permanent link">&para;</a></h2>
 <p>The API, Dagster and fncli use the same nested settings model. Settings are grouped by concern (for example database, Keycloak, task isolation and git providers), are loaded from the component's supported environment/configuration sources, and are validated before startup. A setting that is not used by a component is not silently accepted as a second configuration path: use the owning component's documented group.</p>
-<p>The node target and defaults are separate from global resources. This lets one bootstrap file describe the node while project, repository, dataset and trigger files remain reusable. The file split and the additive/delete rules are recorded in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0025-fncli-bootstrap-files-diff-apply-delete.md">ADR 0025</a>, <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0026-apply-is-additive-delete-is-a-soft-delete.md">ADR 0026</a> and <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0027-bootstrap-files-split-by-stage-of-use.md">ADR 0027</a>.</p>
+<p>The node target and defaults (the context file) are separate from the node config, so the same config files serve a demo, the end-to-end tests and your own node. The decisions behind this, since replaced by the operator, are recorded in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0025-fncli-bootstrap-files-diff-apply-delete.md">ADR 0025</a>, <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0026-apply-is-additive-delete-is-a-soft-delete.md">ADR 0026</a> and <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0027-bootstrap-files-split-by-stage-of-use.md">ADR 0027</a>.</p>
 <h2 id="database-layout">Database layout<a class="headerlink" href="#database-layout" title="Permanent link">&para;</a></h2>
 <p>The chart uses one PostgreSQL server but separate databases and roles for nexus-api, Keycloak and Dagster. The component-specific values are configured under <code>db</code>, <code>keycloak.db</code> and <code>dagster.postgresql</code>; the old single <code>fnDagster.db</code> setting is not supported. The <code>*-db-init</code> hooks create or check the databases and roles, depending on <code>db.manageRolesAndDatabases</code>.</p>
 <p>For an external PostgreSQL server, provide the administrator secret when the chart manages roles and databases. If a DBA owns them, set <code>db.manageRolesAndDatabases: false</code> and provide the component credentials as documented in <a href="../Deploy-Core/">Deploy: Core</a>. Never commit database passwords or generated values files.</p>
@@ -1776,8 +1916,8 @@ fncli<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> </
 <ul>
 <li><a href="../Deploy-Core/">Deploy: Core</a> for chart installation and database setup.</li>
 <li><a href="../Operations/">Operations</a> for health checks, upgrades and recovery.</li>
-<li><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/fednode/cli">fncli README</a> for command details.</li>
-<li><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0039-fednode-shared-package.md">ADR 0039</a> for the shared package boundary.</li>
+<li><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/dagster-develop/fednode/cli">fncli README</a> for command details.</li>
+<li><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0039-fednode-shared-package.md">ADR 0039</a> for the shared package boundary.</li>
 </ul>
 
 

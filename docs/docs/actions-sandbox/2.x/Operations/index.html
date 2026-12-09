@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1697,6 +1753,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1836,8 +1976,14 @@
 <h1 id="operations">Operations<a class="headerlink" href="#operations" title="Permanent link">&para;</a></h1>
 <p>How to look after a running Federated Node 2.x: switch the sensors and other things on and off, check that it is healthy, and work out why a pull request did nothing.</p>
 <h2 id="start-the-sensors">Start the sensors<a class="headerlink" href="#start-the-sensors" title="Permanent link">&para;</a></h2>
-<p>The node settings decide which Dagster sensors run. Dagster's <code>settings_sync</code> sensor is always on: every tick it starts or stops each other sensor to match its node setting <code>sensor.&lt;name&gt;</code> (value <code>{}</code>): the setting's <code>enabled</code> flag, or the chart's <code>fnDagster.sensors</code> default (on) for a sensor with no setting. Dagster only reads the settings; it never creates or changes one. A <code>Setting</code> resource (<code>config/settings.yaml</code>) puts one in git: the operator writes its <code>spec.value</code> and <code>spec.enabled</code> (each optional, applied when set, so <code>enabled: false</code> switches a sensor off; give <code>value: {}</code> too, since a sensor with no setting yet needs one created and a new setting needs a value), and its next apply wins over an admin's change. An admin changes a setting with an <code>operate</code> grant on its setting group (<code>sensor</code>). A change takes effect within one sensor interval. The order does not matter.</p>
-<p><strong>With the API</strong> (admin):</p>
+<p>The sensors run from the chart's defaults, so nothing needs starting after an install: each is on and ticks every 30 seconds (<code>fnDagster.sensors.defaults</code>; <code>fnDagster.sensors.sensors.&lt;name&gt;</code> overrides one sensor). This section is for switching one off or on again.</p>
+<p>A node setting <code>sensor.&lt;name&gt;</code> (value <code>{}</code>) overrides the default for one sensor. It does not exist until someone writes it, and its <code>enabled</code> flag is the switch. Dagster's <code>settings_sync</code> sensor is always on: every tick it starts or stops each other sensor to match its setting, or the chart default when there is none. Dagster only reads the settings; it never creates or changes one. A change takes effect within one sensor interval. The order does not matter.</p>
+<p>Two ways to write a setting:</p>
+<ul>
+<li><strong>A <code>Setting</code> resource</strong> (<code>config/settings.yaml</code>) puts it in git. The operator writes its <code>spec.value</code> and <code>spec.enabled</code> (each optional, applied when set) when the resource changes or the operator restarts, and its next apply wins over a change made through the API. A new setting needs a <code>value</code>, so give <code>value: {}</code> with <code>enabled: false</code> to switch a sensor off. Deleting the resource deletes the setting, and the sensor follows the chart default again.</li>
+<li><strong>The API</strong>, as a NodeAdmin (or an account with an <code>operate</code> grant on the <code>sensor</code> setting group), below.</li>
+</ul>
+<p><strong>With the API</strong> (NodeAdmin):</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Stop one, then start it again</span>
 curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/global/settings/sensor.task_launcher_sensor"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"value": {}, "enabled": false}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
 curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/global/settings/sensor.task_launcher_sensor"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"value": {}, "enabled": true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
@@ -1845,7 +1991,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 </code></pre></div>
 <p><strong>With fncli:</strong> <code>fncli stop-sensor --group launcher</code>, <code>fncli start-sensor --group all</code>; each writes the settings and waits until Dagster shows the change.</p>
 <p><strong>The Dagster UI</strong> shows each sensor's status and ticks. It has no login, so reach it by port-forward and never publish it:</p>
-<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>port-forward<span class="w"> </span>-n<span class="w"> </span>federated-node<span class="w"> </span>svc/federatednode-dagster-webserver<span class="w"> </span><span class="m">3000</span>:80
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>port-forward<span class="w"> </span>-n<span class="w"> </span>federated-node<span class="w"> </span>svc/dagster-webserver<span class="w"> </span><span class="m">3000</span>:80
 </code></pre></div>
 <p>Open http://localhost:3000 and go to <strong>Automation</strong>. A sensor switched there is switched back on the next <code>settings_sync</code> tick: change the setting instead.</p>
 <p>The sensors, by group:</p>
@@ -1885,7 +2031,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 </tr>
 </tbody>
 </table>
-<p>How often they tick is the chart value <code>fnDagster.sensors.defaults.minIntervalSeconds</code> (30 seconds by default; <code>fnDagster.sensors.sensors.&lt;name&gt;</code> sets one sensor's interval and its starting <code>enabled</code>), and how long a failed run waits before a retry is <code>retryIntervalSeconds</code> (60 seconds). To pause the node, stop the sensors the same way, with <code>{"status": "STOPPED"}</code>.</p>
+<p>How often they tick is the chart value <code>fnDagster.sensors.defaults.minIntervalSeconds</code> (30 seconds by default; <code>fnDagster.sensors.sensors.&lt;name&gt;</code> sets one sensor's interval and its starting <code>enabled</code>), and how long a failed run waits before a retry is <code>retryIntervalSeconds</code> (60 seconds). To pause the node, stop the sensors the same way (<code>fncli stop-sensor --group all</code>).</p>
 <h2 id="switch-things-on-and-off">Switch things on and off<a class="headerlink" href="#switch-things-on-and-off" title="Permanent link">&para;</a></h2>
 <p>Two flags sit on every resource. <strong>Enabled</strong> is a switch anyone allowed to manage the resource can flip. <strong>Revoked</strong> is admin only and takes effect at once. A resource is <strong>active</strong> only when it is enabled and not revoked, and only active ones are used.</p>
 <table>
@@ -1920,7 +2066,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 <li>A result for a revoked or deleted results repository is recorded as <code>REVOKED</code> and nothing is delivered.</li>
 <li>A result for a disabled one is retried once it is switched back on.</li>
 </ul>
-<p><code>DELETE</code> is a soft delete: the record leaves the API, its assignments go with it, and the name is free again. Deleting a dataset or repository that projects still use is a <code>409</code> listing them. The full table of what each state does is in the repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/docs/architecture/revoke-and-enabled.md">revoke-and-enabled.md</a>.</p>
+<p><code>DELETE</code> is a soft delete: the record leaves the API, its assignments go with it, and the name is free again. Deleting a dataset or repository that projects still use is a <code>409</code> listing them. The full table of what each state does is in the repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/revoke-and-enabled.md">revoke-and-enabled.md</a>.</p>
 <h2 id="checking-on-it">Checking on it<a class="headerlink" href="#checking-on-it" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1948,7 +2094,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 </tr>
 <tr>
 <td>Whole-node checklist</td>
-<td>The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/QA/deploy-and-health.md">deploy and health checklist</a></td>
+<td>The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/QA/deploy-and-health.md">deploy and health checklist</a></td>
 </tr>
 </tbody>
 </table>
@@ -2005,7 +2151,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 <li>A result over the size cap has no other route: it fails.</li>
 <li>The Dagster UI has no login. Reach it only by port-forward.</li>
 </ul>
-<p>The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/QA/known-issues.md">known issues</a> list the details.</p>
+<p>The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/QA/known-issues.md">known issues</a> list the details.</p>
 
 
 

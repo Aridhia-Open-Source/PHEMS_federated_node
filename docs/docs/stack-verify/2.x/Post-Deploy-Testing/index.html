@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1702,6 +1758,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1883,9 +2023,9 @@ kubectl<span class="w"> </span>logs<span class="w"> </span>&lt;pod&gt;<span clas
 <p>A failing check shows in the body with a status of 200, never a 500, and never contains a secret value. On a new node with nothing registered yet, it has little to check.</p>
 <h2 id="5-check-dagster">5. Check Dagster<a class="headerlink" href="#5-check-dagster" title="Permanent link">&para;</a></h2>
 <p>The Dagster UI has no login and no route, so reach it with a port-forward. It listens on port 80, so <code>3000:3000</code> fails:</p>
-<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>port-forward<span class="w"> </span>-n<span class="w"> </span>federated-node<span class="w"> </span>svc/federatednode-dagster-webserver<span class="w"> </span><span class="m">3000</span>:80
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>port-forward<span class="w"> </span>-n<span class="w"> </span>federated-node<span class="w"> </span>svc/dagster-webserver<span class="w"> </span><span class="m">3000</span>:80
 </code></pre></div>
-<p>Open http://localhost:3000 and check that the code location loads with no error. Under <strong>Automation</strong> you should see twelve sensors, all stopped. That is how a new node starts.</p>
+<p>Open http://localhost:3000 and check that the code location loads with no error. Under <strong>Automation</strong> you should see the sensors. They start stopped and the <code>settings_sync</code> sensor switches them on within a minute or so, from the chart's defaults. With no project yet, they find nothing to do.</p>
 <h2 id="6-register-a-test-dataset">6. Register a test dataset<a class="headerlink" href="#6-register-a-test-dataset" title="Permanent link">&para;</a></h2>
 <p>A dataset registration tells the node where a research database lives. The node stores the connection details and never copies the data. This step proves the node can reach a database from inside the cluster. Use a database you have, with a login that can read it. The full list of fields and types is in <a href="../Datasets/">Datasets</a>.</p>
 <p>Store the login as a secret (the keys are <code>USERNAME</code> and <code>PASSWORD</code>), then register the dataset:</p>
@@ -1914,11 +2054,11 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 <h2 id="7-run-the-charts-own-tests">7. Run the chart's own tests<a class="headerlink" href="#7-run-the-charts-own-tests" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>helm<span class="w"> </span><span class="nb">test</span><span class="w"> </span>federatednode<span class="w"> </span>-n<span class="w"> </span>federated-node<span class="w"> </span>--logs
 </code></pre></div>
-<p>With <code>smoketests: true</code> in your values, the tests also create and delete real rows. The full list of checks for a node is the repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/QA/deploy-and-health.md">deploy and health checklist</a>.</p>
+<p>With <code>smoketests: true</code> in your values, the tests also create and delete real rows. The full list of checks for a node is the repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/QA/deploy-and-health.md">deploy and health checklist</a>.</p>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../Datasets/">Datasets</a>: register the databases tasks will read from.</li>
-<li>Set up a project: its repositories, its dataset, and the sensors. The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/MANAGEMENT.md">MANAGEMENT.md</a> walks through it.</li>
+<li>Set up a project: its repositories, its dataset, and the sensors. The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/MANAGEMENT.md">MANAGEMENT.md</a> walks through it.</li>
 <li><a href="../Researcher-Guide/">Researcher guide</a>: how a researcher asks for a task, once the project is enabled.</li>
 <li><a href="../Operations/">Operations</a>: looking after a running node.</li>
 </ul>

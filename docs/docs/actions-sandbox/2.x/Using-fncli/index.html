@@ -515,6 +515,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Design-Decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Security-And-Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1741,6 +1797,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2007,7 +2147,7 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 <li><strong>The operator reports in each resource's status.</strong> <code>kubectl get fn -n fn-operator</code> shows Synced and a Message, for example a Secret or dataset that is not there yet.</li>
 <li>Names may use only lowercase letters, digits, <code>-</code> and <code>.</code>.</li>
 </ul>
-<p>The format, the operator and more examples are in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0032-declarative-node-config-through-an-operator.md">ADR 0032</a>.</p>
+<p>The format, the operator and more examples are in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0032-declarative-node-config-through-an-operator.md">ADR 0032</a>.</p>
 <h3 id="trigger-files">Trigger files<a class="headerlink" href="#trigger-files" title="Permanent link">&para;</a></h3>
 <p>A trigger file is the JSON that asks the node to run a task: <code>{"spec": {"image": "...", "env": {...}}}</code>. It is the same task spec a researcher adds in a pull request (<a href="../Researcher-Guide/">Researcher guide</a>). A path, or one relative to <code>triggers/</code>, works. The repo has <code>triggers/examples/demo.json</code>, and <code>demo-failing.json</code>, whose task fails on purpose.</p>
 <h2 id="kubectl-apply-delete-and-gitea-setup">kubectl apply, delete and gitea setup<a class="headerlink" href="#kubectl-apply-delete-and-gitea-setup" title="Permanent link">&para;</a></h2>
@@ -2108,11 +2248,11 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 </tr>
 </tbody>
 </table>
-<p><code>KIND</code> is <code>trigger</code>, <code>results</code>, <code>dataset</code> or <code>secret</code>. The <code>--revoked</code> options need an Administrator login (<code>FN_USERNAME</code>).</p>
+<p><code>KIND</code> is <code>trigger</code>, <code>results</code>, <code>dataset</code> or <code>secret</code>. The <code>--revoked</code> options need a login with <code>write</code> on the record, such as a <code>NodeAdmin</code> (<code>FN_USERNAME</code>). <code>start-sensor</code> and <code>stop-sensor</code> need a <code>NodeAdmin</code> login too.</p>
 <h2 id="projects">Projects<a class="headerlink" href="#projects" title="Permanent link">&para;</a></h2>
 <p><code>fncli project</code> runs a real project image against the development node: see <a href="../Projects/">Projects</a>.</p>
 <h2 id="more-detail">More detail<a class="headerlink" href="#more-detail" title="Permanent link">&para;</a></h2>
-<p>The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/fednode/cli/README.md">fncli README</a> has every command and option. The design is in the decision records <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0032-declarative-node-config-through-an-operator.md">0032</a> (node config as Kubernetes resources) and, for history, <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0025-fncli-bootstrap-files-diff-apply-delete.md">0025</a> to <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0030-fncli-demo-only-walks-the-pull-request-process.md">0030</a>.</p>
+<p>The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/fednode/cli/README.md">fncli README</a> has every command and option. The design is in the decision records <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0032-declarative-node-config-through-an-operator.md">0032</a> (node config as Kubernetes resources) and, for history, <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0025-fncli-bootstrap-files-diff-apply-delete.md">0025</a> to <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0030-fncli-demo-only-walks-the-pull-request-process.md">0030</a>.</p>
 
 
 
