@@ -1,3 +1,5 @@
+import json
+import subprocess
 from typing import cast
 
 from kubernetes import client
@@ -64,9 +66,13 @@ def get_node_config(plural: str, namespace: str, name: str) -> dict | None:
 
 
 def patch_node_config(plural: str, namespace: str, name: str, operations: list[dict]) -> dict:
-    """A JSON patch of one fn.aridhia.com resource; returns the resource as patched"""
-    load_kube_config()
-    return client.CustomObjectsApi().patch_namespaced_custom_object(GROUP, VERSION, namespace, plural, name, operations)
+    """A JSON patch of one fn.aridhia.com resource; returns the resource as patched. kubectl, because the Python client
+    sends a list body as a merge patch, which the API server refuses."""
+    output = subprocess.run(
+        ["kubectl", "patch", f"{plural}.{GROUP}", name, "-n", namespace, "--type=json", "-p", json.dumps(operations), "-o", "json"],
+        check=True, capture_output=True, text=True,
+    ).stdout
+    return json.loads(output)
 
 
 def remove_k8s_secret_keys(secret_name: str, namespace: str, keys: list[str]):

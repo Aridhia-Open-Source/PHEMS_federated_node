@@ -8,7 +8,9 @@ everything switched back on. The quick groups, which never wait for a task to ru
 It starts with a second project on the same repository, a lost token and its recovery, and a failing task. Then a project that
 is disabled while a pull request is merged gets that pull request's task when it is enabled with backfill. The last group is
 work in flight: a results resource switched off before delivery (the result is held FAILED and the delivery retry sensor delivers
-it once the resource is on). The rules are in ../../../docs/architecture/revoke-and-enabled.md.
+it once the resource and its Secret are on). Then tasks held PENDING (the launcher sensor stopped) fail at launch when their dataset
+resource is revoked, their global dataset or its Secret is switched off, or the results target_dir changes; and a result held
+before delivery (the delivery sensor stopped) is REVOKED when its results resource is revoked. The rules are in ../../../docs/architecture/revoke-and-enabled.md.
 
 It clears and sets up the project itself, so it runs on its own on a fresh project.
 
@@ -25,8 +27,14 @@ import pytest
 from fednode.cli.cmds.common import DagsterConfig, build_backend_api
 from fednode.cli.cmds.project import project_healthcheck_command
 from fednode.cli.cmds.secret import delete_gitea_token_command, verify_git_secret_command
-from fednode.cli.cmds.sensor import DELIVERY_RETRY_SENSOR, sensor_status_command
-from fednode.cli.cmds.state import resource_set_command
+from fednode.cli.cmds.sensor import (
+    DELIVERY_RETRY_SENSOR,
+    DELIVERY_SENSOR,
+    sensor_status_command,
+    start_sensor_command,
+    stop_sensor_command,
+)
+from fednode.cli.cmds.state import global_set_command, resource_set_command, secret_set_command
 from fednode.clients.dagster.client import DagsterClient
 from fednode.tests.e2e.conftest import (
     DELIVERED_STEPS,
@@ -62,12 +70,12 @@ from fednode.tests.e2e.conftest import (
     summary,
     task_has_status,
     tasks_finished,
-    teardown_step,
     trigger_resource,
+    wait_for_sensor,
     yielded_with_task,
 )
 
-pytestmark = [pytest.mark.e2e, pytest.mark.e2e_failure_long]
+pytestmark = [pytest.mark.e2e, pytest.mark.e2e_failure_long, pytest.mark.usefixtures("final_teardown")]
 
 
 @pytest.fixture(scope="module")
@@ -79,16 +87,15 @@ def flow():
 # --- Preflight: the admin login the revoke tests need -----------------------------------------
 
 
-def test_admin_login(fncli):
-    """Revoking is admin only: log in as the first Keycloak user once, here, so a bad login fails with its cause."""
+@pytest.mark.parametrize("login", ["as_admin", "as_revoker"])
+def test_admin_login(fncli, login):
+    """Switching records on and off (the first Keycloak user) and revoking (fn-operator) need their own logins: log in
+    as each once, here, so a bad login fails with its cause."""
     try:
-        with fncli.as_admin():
+        with getattr(fncli, login)():
             build_backend_api(fncli.config).session.access_token
     except Exception as error:
-        pytest.fail(
-            "admin login failed: check the first Keycloak user exists and the keycloak-first-user Secret "
-            f"matches it ({type(error).__name__}: {error})"
-        )
+        pytest.fail(f"{login} login failed: check its Keycloak user and Secret ({type(error).__name__}: {error})")
 
 
 # --- Setup: a fresh project and the sensors running -------------------------------------------
@@ -102,7 +109,7 @@ def test_teardown_leftover_second_project(fncli):
 
 @pytest.mark.parametrize("step", TEARDOWN_STEPS)
 def test_teardown_leftovers(fncli, step):
-    teardown_step(fncli, step)
+    step(fncli)
 
 
 @pytest.mark.parametrize("step", SETUP_STEPS)
@@ -160,7 +167,7 @@ def test_second_project_both_projects_get_a_task(fncli, flow):
 
 
 def test_second_project_revoke_second_projects_resource(fncli):
-    with fncli.as_admin():
+    with fncli.as_revoker():
         fncli.call(resource_set_command, kind="trigger", revoked="true", project=SECOND_PROJECT, expect=200)
 
 
@@ -403,8 +410,30 @@ def test_switched_off_results_resource_not_delivered_while_off(fncli, flow):
     assert [(r["step"], r["state"]) for r in results] == [("UNKNOWN", "FAILED")], f"unexpected results\n{json.dumps(summary(snapshot), indent=2)}"
 
 
+def test_switched_off_results_resource_switch_off_secret(fncli):
+    """Switching the results Secret off switches its repository off too: the result stays held once the resource is on."""
+    with fncli.as_admin():
+        fncli.call(secret_set_command, entity="results", enabled="false", expect=200)
+
+
 def test_switched_off_results_resource_switch_on_resource():
     patch_project(set_spec("repositories/results/enabled", True))
+
+
+def test_switched_off_results_resource_held_while_secret_off(fncli, flow):
+    fncli.wait_for_state("the results repository switched off by its Secret", STEP_TIMEOUT,
+                         lambda s: s["results_resources"][0]["global_enabled"] is False)
+    quiet_wait(QUIET_TICKS, [*QUIET_SENSORS, DELIVERY_RETRY_SENSOR])
+    snapshot = fncli.snapshot()
+    results = results_of(snapshot, flow["switched_off_results_resource_task"])
+    assert [(r["step"], r["state"]) for r in results] == [("UNKNOWN", "FAILED")], f"delivered with the Secret off\n{json.dumps(summary(snapshot), indent=2)}"
+
+
+def test_switched_off_results_resource_switch_on_secret_and_repository(fncli):
+    """Switching the Secret on changes only the Secret: the repository is switched on by itself."""
+    with fncli.as_admin():
+        fncli.call(secret_set_command, entity="results", enabled="true", expect=200)
+        fncli.call(global_set_command, kind="results", enabled="true", expect=200)
 
 
 def test_switched_off_results_resource_retry_sensor_delivers(fncli, flow):
@@ -417,9 +446,178 @@ def test_switched_off_results_resource_retry_sensor_delivers(fncli, flow):
     assert result["number"] and result["url"], f"delivered without a results PR: {result}"
 
 
-# --- Teardown ---------------------------------------------------------------------------------
+# --- tasks held PENDING (the launcher stopped) fail at launch when what they use is withdrawn or changed ----------------
+# One hold per case: a task is made while the launcher is stopped, the change is made, the launcher started (the task
+# fails at once, nothing runs) and stopped again. NodeAdmin switches records and sensors; fn-operator revokes.
+
+LAUNCHER = "task_launcher_sensor"
+DATASET = "dev-dataset"
 
 
-@pytest.mark.parametrize("step", TEARDOWN_STEPS)
-def test_teardown_final(fncli, step):
-    teardown_step(fncli, step, final=True)
+def stop_sensor(fncli, name):
+    with fncli.as_admin():
+        fncli.call(stop_sensor_command, name=name)
+    wait_for_sensor(name, "STOPPED")
+
+
+def start_sensor(fncli, name):
+    with fncli.as_admin():
+        fncli.call(start_sensor_command, name=name)
+    wait_for_sensor(name, "RUNNING")
+
+
+def dataset_resource(snapshot):
+    return snapshot["dataset_resources"][0]
+
+
+def merge_pr_pending(fncli, flow, key):
+    """A watched PR merged and its task created, which stays PENDING while the launcher is stopped."""
+    merge_pr_with_task(fncli, flow, key)
+    task = next(t for t in fncli.snapshot()["tasks"] if t["id"] == flow[f"{key}_task"])
+    assert task["status"] == "PENDING", f"the task left PENDING with the launcher stopped: {task}"
+
+
+def fails_at_launch(fncli, flow, key, cause_start):
+    """The launcher started: the held task FAILED with that cause and no result; the launcher stopped again."""
+    start_sensor(fncli, LAUNCHER)
+    task = fncli.wait_for_state("the held task FAILED at launch", STEP_TIMEOUT, task_has_status(flow, f"{key}_task", "FAILED"))
+    assert (task["state_cause"] or "").startswith(cause_start), f"unexpected cause: {task}"
+    assert DATASET in task["state_cause"] or cause_start.startswith("task configuration"), f"the cause does not name {DATASET}: {task}"
+    assert not results_of(fncli.snapshot(), flow[f"{key}_task"]), "a task that failed at launch has a result"
+    stop_sensor(fncli, LAUNCHER)
+
+
+def test_held_launch_wait_for_tasks_to_finish(fncli):
+    fncli.wait_for_state("no task in flight and every result settled", TASK_TIMEOUT, drained)
+
+
+def test_held_launch_stop_launcher(fncli):
+    stop_sensor(fncli, LAUNCHER)
+
+
+def test_held_launch_revoked_dataset_merge_pr(fncli, flow):
+    merge_pr_pending(fncli, flow, "revoked_dataset")
+
+
+def test_held_launch_revoked_dataset_revoke_resource(fncli):
+    with fncli.as_revoker():
+        fncli.call(resource_set_command, kind="dataset", revoked="true", expect=200)
+
+
+def test_held_launch_revoked_dataset_task_fails(fncli, flow):
+    fails_at_launch(fncli, flow, "revoked_dataset", "revoked: ")
+
+
+def test_held_launch_revoked_dataset_restore_resource(fncli):
+    with fncli.as_revoker():
+        fncli.call(resource_set_command, kind="dataset", revoked="false", expect=200)
+    fncli.wait_for_state("the dataset resource active", STEP_TIMEOUT, lambda s: dataset_resource(s)["active"] is True)
+
+
+def test_held_launch_global_dataset_off_merge_pr(fncli, flow):
+    merge_pr_pending(fncli, flow, "global_dataset_off")
+
+
+def test_held_launch_global_dataset_off_switch_off(fncli):
+    with fncli.as_admin():
+        fncli.call(global_set_command, kind="dataset", enabled="false", expect=200)
+
+
+def test_held_launch_global_dataset_off_task_fails(fncli, flow):
+    fails_at_launch(fncli, flow, "global_dataset_off", f"Dataset {DATASET} is not active")
+
+
+def test_held_launch_global_dataset_off_switch_on(fncli):
+    with fncli.as_admin():
+        fncli.call(global_set_command, kind="dataset", enabled="true", expect=200)
+    fncli.wait_for_state("the dataset resource active", STEP_TIMEOUT, lambda s: dataset_resource(s)["active"] is True)
+
+
+def test_held_launch_dataset_secret_off_merge_pr(fncli, flow):
+    merge_pr_pending(fncli, flow, "dataset_secret_off")
+
+
+def test_held_launch_dataset_secret_off_switch_off(fncli):
+    """Switching the dataset's Secret off switches the dataset off, and the dataset cannot be switched on while it is."""
+    with fncli.as_admin():
+        fncli.call(secret_set_command, entity="dataset", enabled="false", expect=200)
+        fncli.call(global_set_command, kind="dataset", enabled="true", expect=409)
+
+
+def test_held_launch_dataset_secret_off_task_fails(fncli, flow):
+    fails_at_launch(fncli, flow, "dataset_secret_off", f"Dataset {DATASET} is not active")
+
+
+def test_held_launch_dataset_secret_off_switch_on(fncli):
+    """The Secret on changes only the Secret: the dataset is switched on by itself."""
+    with fncli.as_admin():
+        fncli.call(secret_set_command, entity="dataset", enabled="true", expect=200)
+        assert dataset_resource(fncli.snapshot())["active"] is False, "the dataset came back on with its Secret"
+        fncli.call(global_set_command, kind="dataset", enabled="true", expect=200)
+    fncli.wait_for_state("the dataset resource active", STEP_TIMEOUT, lambda s: dataset_resource(s)["active"] is True)
+
+
+def test_held_launch_target_dir_merge_pr(fncli, flow):
+    merge_pr_pending(fncli, flow, "target_dir")
+
+
+def test_held_launch_target_dir_change():
+    """Through the Project custom resource (under Flux a site PR): the task is pinned to the old target_dir (ADR 0024)."""
+    patch_project(set_spec("repositories/results/targetDir", "results-moved/"))
+
+
+def test_held_launch_target_dir_task_fails(fncli, flow):
+    fails_at_launch(fncli, flow, "target_dir", "task configuration changed since the task was created: ")
+
+
+def test_held_launch_target_dir_restore():
+    patch_project(set_spec("repositories/results/targetDir", "results/"))
+
+
+# --- a result held before delivery (the delivery sensor stopped) is REVOKED when its results resource is revoked -----
+
+
+def test_revoked_results_stop_delivery(fncli):
+    stop_sensor(fncli, DELIVERY_SENSOR)
+
+
+def test_revoked_results_start_launcher(fncli):
+    start_sensor(fncli, LAUNCHER)
+
+
+def test_revoked_results_merge_pr(fncli, flow):
+    merge_pr_with_task(fncli, flow, "revoked_results")
+
+
+def test_revoked_results_task_succeeds(fncli, flow):
+    fncli.wait_for_state("the task SUCCESS", TASK_TIMEOUT, task_has_status(flow, "revoked_results_task", "SUCCESS"))
+    assert not results_of(fncli.snapshot(), flow["revoked_results_task"]), "a result was recorded with the delivery sensor stopped"
+
+
+def test_revoked_results_revoke_resource(fncli):
+    with fncli.as_revoker():
+        fncli.call(resource_set_command, kind="results", revoked="true", expect=200)
+
+
+def test_revoked_results_start_delivery(fncli):
+    start_sensor(fncli, DELIVERY_SENSOR)
+
+
+def test_revoked_results_result_revoked(fncli, flow):
+    """The backend records the delivery as REVOKED (final): nothing is pushed."""
+    fncli.wait_for_state("the result REVOKED", STEP_TIMEOUT, result_with(flow, "revoked_results_task", "REVOKED", "FAILED"))
+
+
+def test_revoked_results_restore_resource(fncli):
+    with fncli.as_revoker():
+        fncli.call(resource_set_command, kind="results", revoked="false", expect=200)
+    fncli.wait_for_state("the results resource active", STEP_TIMEOUT, lambda s: s["results_resources"][0]["active"] is True)
+
+
+def test_revoked_results_nothing_delivered_after_restore(fncli, flow):
+    quiet_wait(QUIET_TICKS, [*QUIET_SENSORS, DELIVERY_SENSOR, DELIVERY_RETRY_SENSOR])
+    snapshot = fncli.snapshot()
+    results = results_of(snapshot, flow["revoked_results_task"])
+    assert [(r["step"], r["state"], r["number"]) for r in results] == [("REVOKED", "FAILED", None)], (
+        f"the revoked result moved on after the restore\n{json.dumps(summary(snapshot), indent=2)}"
+    )
