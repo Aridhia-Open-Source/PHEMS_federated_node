@@ -255,7 +255,9 @@ YAML
     sed -i "s/AGE_PUBLIC_KEY/$(age_public_key)/" "$target/.sops.yaml"
     EMAIL="$KEYCLOAK_FIRST_USER_EMAIL" PASSWORD="$KEYCLOAK_FIRST_USER_PASSWORD" \
       yq -i '.stringData.EMAIL = strenv(EMAIL) | .stringData.PASSWORD = strenv(PASSWORD)' "$target"/secrets/sops/first-user-secret.yaml
-    USERNAME="${KEYCLOAK_SUPERUSER_USERNAME:-}" PASSWORD="${KEYCLOAK_SUPERUSER_PASSWORD:-}" \
+    # sops leaves empty values in plain text, and the site PR check refuses them: both must be set
+    USERNAME="${KEYCLOAK_SUPERUSER_USERNAME:?set KEYCLOAK_SUPERUSER_USERNAME in .dev.env}" \
+      PASSWORD="${KEYCLOAK_SUPERUSER_PASSWORD:?set KEYCLOAK_SUPERUSER_PASSWORD in .dev.env}" \
       yq -i '.stringData.USERNAME = strenv(USERNAME) | .stringData.PASSWORD = strenv(PASSWORD)' "$target/secrets/sops/superuser-secret.yaml"
     sops --config "$target/.sops.yaml" encrypt -i "$target/secrets/sops/first-user-secret.yaml"
     sops --config "$target/.sops.yaml" encrypt -i "$target/secrets/sops/superuser-secret.yaml"
