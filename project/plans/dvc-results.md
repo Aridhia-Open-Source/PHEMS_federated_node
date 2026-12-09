@@ -4,10 +4,10 @@ One delivery path: DVC pushes the data to the results repository's remote, git c
 
 ## 0. Local storage for development and tests
 
-- Run Azurite (Azure Blob emulator) and MinIO (S3) in the dev cluster: a `dev.k8s/` deployment each, like the dev databases, and a `mise run dev-storage` task to start them and create a container/bucket with object versioning on.
-- Point a results repository's DVC remote at them; credentials as a Kubernetes Secret, as on a real site.
-- First check there: `dvc push` to a worktree remote puts every file under the chosen path with its real name, and a re-push of the same task is a no-op. If Azurite's blob versioning falls short, test worktree remotes against MinIO locally and against a real Azure account once.
-- Unit tests use a `local` remote; the dev cluster and e2e use Azurite and MinIO.
+- Run Azurite (Azure Blob emulator) in the dev cluster: a `dev.k8s/` deployment like the dev databases, and a `mise run dev-storage` task to start it and create a container with blob versioning on. An S3 emulator (SeaweedFS) comes later, for the S3 route.
+- Point a results repository's DVC remote at it; credentials as a Kubernetes Secret, as on a real site.
+- First check there: `dvc push` to a worktree remote puts every file under the chosen path with its real name, and a re-push of the same task is a no-op. If Azurite's blob versioning falls short, test worktree remotes against a real Azure account once.
+- Unit tests use a `local` remote; the dev cluster and e2e use Azurite.
 
 ## 1. Configuration of the remote
 
@@ -30,7 +30,7 @@ One delivery path: DVC pushes the data to the results repository's remote, git c
 - Unit (`dagster/app/tests/`): delivery with a `local` remote in a temp dir: pointers committed, data in the remote, nothing large in git, credentials absent from the git config and logs; a re-run is a no-op.
 - nexus-api: remote settings validation, DTOs, the result's data fields.
 - Chart: the local remote PVC and its mount (helm-unittest).
-- E2E (on request): one task end to end with the node-local remote, one with Azurite, one with MinIO.
+- E2E (on request): one task end to end with the node-local remote, one with Azurite (SeaweedFS for S3 later).
 
 ## 4. Docs
 
