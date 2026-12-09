@@ -34,7 +34,6 @@ TEMPLATE_FILES = (
 # never generated; they are supplied separately, SOPS-encrypted.
 SANDBOX_TEMPLATE_FILES = (
     "node-config/gitea.yaml",
-    "node-config/demo-project.yaml",
     "node-config/kustomization.yaml",
     "projects/gitrepository.yaml",
     "projects/helmrelease.yaml",
