@@ -1,9 +1,11 @@
 # Code docs
 
-These pages are generated from the docstrings of the Python source (`fednode`, `nexus/api` and `dagster`) each time the docs are built. They describe modules, classes and functions for people working on the code, not the REST API, which is documented separately in [Using the API](../Using-The-API.md) and the [API reference](../api/index.md). Each page holds one or more `::: module.path` directives that render that module's documentation.
+One page per Python module, generated from the docstrings each time the docs are built. They are for people working on the code. The REST API is documented in [Using the API](../Using-The-API.md) and the [API reference](../api/index.md).
 
-These pages are samples of the approach:
+Three packages, each with its own section in the menu:
 
-- [nexus-api: state rules](nexus-api-state-rules.md), from `nexus/api`.
-- [Dagster: task launcher sensor](dagster-task-launcher.md), from `dagster`.
-- [fednode: token stores](fednode-tokens.md), from the shared `fednode` package.
+- **fednode**: the shared clients, settings and `fncli`.
+- **nexus-api**: the backend (`nexus/api/app`). Modules are named `nexus_api.*`.
+- **Dagster**: the pipelines (`dagster/app`). Modules are named `dagster_app.*`.
+
+Tests and migrations are left out.

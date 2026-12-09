@@ -45,14 +45,19 @@ markdown_extensions:
 plugins:
   - search
   - swagger-ui-tag
+  - gen-files:
+      scripts:
+        - ../../hooks/gen_code_docs.py
+  - literate-nav:
+      nav_file: SUMMARY.md
   - mkdocstrings:
       handlers:
         python:
           # Paths are relative to this file. Source is parsed statically; nothing is imported.
           paths:
-            - ../../..  # repo root, for the fednode package
-            - ../../../nexus/api
-            - ../../../dagster
+            # nexus/api/app and dagster/app are both called `app`, so docs/code-src links them
+            # as nexus_api and dagster_app (and fednode) and the pages use those names
+            - ../../code-src
           options:
             docstring_style: google
             show_source: false
@@ -108,8 +113,4 @@ nav:
       - Projects: Projects.md
       - Flux dev loop: Flux-Dev-Loop.md
   - API reference: api/index.md
-  - Code docs:
-      - code-docs/index.md
-      - nexus-api state rules: code-docs/nexus-api-state-rules.md
-      - Dagster task launcher: code-docs/dagster-task-launcher.md
-      - fednode tokens: code-docs/fednode-tokens.md
+  - Code docs: code-docs/
