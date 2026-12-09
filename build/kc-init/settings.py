@@ -33,6 +33,8 @@ class Settings:
   dagster_kc_email:str = ""
   operator_kc_user:str = ""
   operator_kc_email:str = ""
+  # Set by the chart when operator.enabled: the operator account settings are then required.
+  operator_enabled:bool = False
   manage_realm:bool = True
   keycloak_realm:str = "FederatedNode"
   realm:str = "master"

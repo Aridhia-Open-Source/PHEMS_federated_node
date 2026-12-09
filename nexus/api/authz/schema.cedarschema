@@ -45,7 +45,7 @@ type Context = {
 
 // The verbs are action groups. A request asks for a model action, <model>.<verb> (dataset.read, project.operate),
 // which sits in its verb's group, so a rule about every model says action in Action::"read".
-action read, write, execute, assign, operate, manage;
+action read, write, execute, assign, operate, manage, system, enrol;
 
 // read
 action "global.read", "project.read", "dataset.read", "git_provider.read", "secret.read", "trigger_repository.read", "results_repository.read", "setting.read"
@@ -87,5 +87,20 @@ action "global.manage", "project.manage", "dataset.manage", "git_provider.manage
   in [manage] appliesTo {
   principal: [User],
   resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository, Setting],
+  context: Context,
+};
+// system: what system accounts do after nexus-api decides (ADR 0021): pipeline state writes and token mints. Checked
+// on the node, so it applies to Global only.
+action "global.system"
+  in [system] appliesTo {
+  principal: [User],
+  resource: [Global],
+  context: Context,
+};
+// enrol: adding user accounts to the node
+action "global.enrol", "project.enrol", "dataset.enrol", "git_provider.enrol", "secret.enrol", "trigger_repository.enrol", "results_repository.enrol", "setting.enrol"
+  in [enrol] appliesTo {
+  principal: [User],
+  resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository],
   context: Context,
 };

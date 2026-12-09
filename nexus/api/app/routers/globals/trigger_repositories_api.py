@@ -28,7 +28,7 @@ from app.helpers.exceptions import InvalidRequest
 from app.helpers.git import repository_token
 from app.rules.ownership import set_owner
 from app.database.soft_delete import delete_global
-from app.rules.authz import Access, Action, Global, Listing, Readable, SYSTEM_ONLY, require_each
+from app.rules.authz import Access, Action, Global, Listing, Readable, require, require_each
 from app.helpers.wrappers import Caller, get_caller
 from app.models.git_provider import GitProvider
 from app.models.project_trigger_repository import ProjectTriggerRepository
@@ -82,11 +82,11 @@ def get_pull_requests(*, repo: TriggerRepository = Depends(Access(model=TriggerR
     return page_of(query, PullRequestDTO)
 
 
-@router.post(
-    '/{repo_id}/pull_requests', status_code=HTTPStatus.CREATED, response_model=PullRequestBatchDTO,
-    dependencies=SYSTEM_ONLY
-)
-def post_pull_requests_batch(repo_id: int, req: PullRequestBatchRequest):
+@router.post('/{repo_id}/pull_requests', status_code=HTTPStatus.CREATED, response_model=PullRequestBatchDTO)
+def post_pull_requests_batch(
+    req: PullRequestBatchRequest,
+    repo: TriggerRepository = Depends(Access(model=TriggerRepository, action=Action.SYSTEM)),
+):
     """
     POST /global/repositories/triggers/<id>/pull_requests — store up to 100 pull requests of the
     repository and create their triggers for every active assignment. Idempotent: a number
@@ -95,7 +95,6 @@ def post_pull_requests_batch(repo_id: int, req: PullRequestBatchRequest):
     Body: {"pull_requests": [pull requests, see PullRequestRequest]}, an invalid one refuses the whole batch.
     The Dagster ingest sensor must chunk its posts.
     """
-    repo = TriggerRepository.get_by_id(repo_id)
     if not repo.active:
         raise InvalidRequest(f"Trigger repository {repo.uri} is disabled or revoked")
     created, existing = repo.ingest(req.pull_requests)
@@ -106,8 +105,11 @@ def post_pull_requests_batch(repo_id: int, req: PullRequestBatchRequest):
     }
 
 
-@router.post('/{repo_id}/token', response_model=GitTokenDTO, dependencies=SYSTEM_ONLY)
-def post_token(repo_id: int, req: GitTokenRequest = Body(default_factory=GitTokenRequest)):
+@router.post('/{repo_id}/token', response_model=GitTokenDTO)
+def post_token(
+    req: GitTokenRequest = Body(default_factory=GitTokenRequest),
+    repo: TriggerRepository = Depends(Access(model=TriggerRepository, action=Action.SYSTEM)),
+):
     """
     POST /global/repositories/triggers/<id>/token — a short-lived read token for the repository, minted from the
     credential in its secret or taken from the secret's cache (helpers/git.py). Refused with 403 when the
@@ -117,7 +119,6 @@ def post_token(repo_id: int, req: GitTokenRequest = Body(default_factory=GitToke
     Body: {"project_id": int | null}
     Responds with token and expires_at (UTC).
     """
-    repo = TriggerRepository.get_by_id(repo_id)
     assignment = None if req.project_id is None else ProjectTriggerRepository.query.filter_by(
         project_id=req.project_id, trigger_repository_id=repo.id
     ).execution_options(include_deleted=True).order_by(ProjectTriggerRepository.id.desc()).first()
@@ -168,20 +169,22 @@ def post_repository(req: TriggerRepositoryRequest, caller: Caller = Depends(get_
 
 @router.patch('/{repo_id}', response_model=TriggerRepositoryDTO)
 def patch_repository(
-    req: RepositoryPatchRequest, *,
-    repo: TriggerRepository = Depends(Access(model=TriggerRepository, action=Action.WRITE)),
+    req: RepositoryPatchRequest, *, caller: Caller = Depends(get_caller),
+    repo: TriggerRepository = Depends(Access(model=TriggerRepository, action=Action.OPERATE)),
 ):
     """
     PATCH /global/repositories/triggers/<id> — update repository. The tasks created
     before are pinned to the old setup and fail instead of running against the new one. A disabled secret cannot be
     named (400), unless it is the one already in use. Enabling the repository is a 409 while its secret (the new one,
     if secret_label is also sent) is disabled or deleted. `revoked` (a boolean) withdraws the repository from every
-    project at once, or restores it, and does not change `enabled`: see Task.revoked_resources.
+    project at once, or restores it, and does not change `enabled`: see Task.revoked_resources. Switching `enabled` alone needs operate; any other field needs write.
     """
 
     sent = req.model_fields_set
     if not sent:
         raise InvalidRequest("No fields provided to update")
+    if not sent <= {'enabled'}:
+        require(caller, Action.WRITE, repo)
 
     secret = repo.secret
     if 'secret_label' in sent:

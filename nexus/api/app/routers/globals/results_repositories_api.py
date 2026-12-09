@@ -23,7 +23,7 @@ from app.helpers.git import repository_token
 from app.rules.ownership import set_owner
 from app.database.soft_delete import delete_global
 from app.models.project_results_repository import ProjectResultsRepository
-from app.rules.authz import Access, Action, Global, Listing, Readable, SYSTEM_ONLY, require_each
+from app.rules.authz import Access, Action, Global, Listing, Readable, require, require_each
 from app.helpers.wrappers import Caller, get_caller
 from app.models.git_provider import GitProvider
 from app.models.results_repository import ResultsRepository
@@ -54,8 +54,11 @@ def get_repository(*, repo: ResultsRepository = Depends(Access(model=ResultsRepo
     return ResultsRepositoryDTO.from_model(repo)
 
 
-@router.post('/{repo_id}/token', response_model=GitTokenDTO, dependencies=SYSTEM_ONLY)
-def post_token(repo_id: int, req: GitTokenRequest = Body(default_factory=GitTokenRequest)):
+@router.post('/{repo_id}/token', response_model=GitTokenDTO)
+def post_token(
+    req: GitTokenRequest = Body(default_factory=GitTokenRequest),
+    repo: ResultsRepository = Depends(Access(model=ResultsRepository, action=Action.SYSTEM)),
+):
     """
     POST /global/repositories/results/<id>/token — a short-lived write token for the repository, minted from the
     credential in its secret or taken from the secret's cache (helpers/git.py). Refused with 403 when the
@@ -65,7 +68,6 @@ def post_token(repo_id: int, req: GitTokenRequest = Body(default_factory=GitToke
     Body: {"project_id": int | null}
     Responds with token and expires_at (UTC).
     """
-    repo = ResultsRepository.get_by_id(repo_id)
     assignment = None if req.project_id is None else ProjectResultsRepository.latest(req.project_id, repo.id)
     repo.require_token_allowed(req.project_id, assignment)
     token, expires_at = repository_token(repo, repo.TOKEN_PERMISSION)
@@ -116,20 +118,22 @@ def post_repository(req: RepositoryRequest, caller: Caller = Depends(get_caller)
 
 @router.patch('/{repo_id}', response_model=ResultsRepositoryDTO)
 def patch_repository(
-    req: RepositoryPatchRequest, *,
-    repo: ResultsRepository = Depends(Access(model=ResultsRepository, action=Action.WRITE)),
+    req: RepositoryPatchRequest, *, caller: Caller = Depends(get_caller),
+    repo: ResultsRepository = Depends(Access(model=ResultsRepository, action=Action.OPERATE)),
 ):
     """
     PATCH /global/repositories/results/<id> — update repository. The tasks created
     before are pinned to the old setup and fail instead of running against the new one. A disabled secret cannot be
     named (400), unless it is the one already in use. Enabling the repository is a 409 while its secret (the new one,
     if secret_label is also sent) is disabled or deleted. `revoked` (a boolean) withdraws the repository from every
-    project at once, or restores it, and does not change `enabled`: see Task.revoked_resources.
+    project at once, or restores it, and does not change `enabled`: see Task.revoked_resources. Switching `enabled` alone needs operate; any other field needs write.
     """
 
     sent = req.model_fields_set
     if not sent:
         raise InvalidRequest("No fields provided to update")
+    if not sent <= {'enabled'}:
+        require(caller, Action.WRITE, repo)
 
     secret = repo.secret
     if 'secret_label' in sent:

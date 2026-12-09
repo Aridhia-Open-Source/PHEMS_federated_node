@@ -52,7 +52,7 @@ flowchart LR
 
 Keycloak signs people and programs in; nexus-api decides what each may do.
 
-- Every account holds one of five fixed roles: `SuperUser` (recovery), `Administrator` (sets up the node), `Service` (the operator), `Users` and `Dagster`. A role is a Keycloak group under `/roles`, so a hospital can feed it from its own directory.
+- Every account holds one of five fixed roles: `SuperUser` (recovery), `Administrator` (sets up the node), `Operator` (the nexus operator), `Users` and `System` (Dagster). A role is a Keycloak group under `/roles`, so a hospital can feed it from its own directory.
 - What a person may do to a project or global record is a list of grants in nexus-api: `read`, `assign`, `execute`, `operate`, `write` or `manage`, for a user or a Keycloak group, optionally until a date. Every call is checked, reads included, by one reviewed Cedar policy file (`nexus/api/authz/`). Revoking applies at once.
 - Install sets a first admin (`firstUserSecret`) and a break-glass superuser (`superuserSecret`).
 

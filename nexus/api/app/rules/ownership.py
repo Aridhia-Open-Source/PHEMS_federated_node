@@ -1,7 +1,7 @@
 """
 Who created and who owns a record (ADR 0037). Every record a caller creates carries the caller's users row as
 created_by. A project or a global record (OwnedMixin) is also owned_by the caller, who gets a manage grant on it in
-the same transaction; for the operator (role Service) the grant goes to group /roles/service, so a second operator
+the same transaction; for the operator (role Operator) the grant goes to group /roles/operator, so a second operator
 client manages it too.
 """
 from app.database.base_model import db
@@ -10,7 +10,7 @@ from app.models.grant import GROUP, MANAGE, USER, Grant
 from app.models.node_role import NodeRole
 from app.models.user import CreatedByMixin, OwnedMixin
 
-SERVICE_GROUP = "/roles/service"
+OPERATOR_GROUP = "/roles/operator"
 
 
 def set_owner(record: CreatedByMixin, caller: Caller) -> None:
@@ -24,8 +24,8 @@ def set_owner(record: CreatedByMixin, caller: Caller) -> None:
     record.owned_by_id = caller.user.id
     db.session.add(record)
     db.session.flush()
-    if caller.role == NodeRole.SERVICE:
-        add_manage(record, GROUP, SERVICE_GROUP, caller)
+    if caller.role == NodeRole.OPERATOR:
+        add_manage(record, GROUP, OPERATOR_GROUP, caller)
     else:
         add_manage(record, USER, caller.user.id, caller)
 

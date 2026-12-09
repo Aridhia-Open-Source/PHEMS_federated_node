@@ -17,19 +17,6 @@ UNCHECKED_ROUTES = {
     "GET /", "GET /ready_check", "GET /health_check", "POST /login", "POST /refresh_token",
     # a new user swaps their temporary password, with no token
     "PUT /global/users/reset-password",
-    # Keycloak accounts, not records; admin roles only
-    "GET /global/users", "POST /global/users",
-    # Dagster's pipeline state writes and token mints (SYSTEM_ONLY)
-    "POST /global/repositories/triggers/{repo_id}/pull_requests",
-    "POST /global/repositories/triggers/{repo_id}/token",
-    "POST /global/repositories/results/{repo_id}/token",
-    "PATCH /projects/{project_id}/repositories/triggers/{repo_id}/pull_requests/{number}",
-    "POST /projects/{project_id}/repositories/triggers/{repo_id}/pull_requests/{number}/task",
-    "POST /projects/{project_id}/results",
-    "PATCH /projects/{project_id}/results/{result_id}",
-    "PATCH /projects/{project_id}/tasks/{task_id}",
-    "POST /projects/{project_id}/tasks/{task_id}/launch",
-    "POST /projects/{project_id}/tasks/{task_id}/runs/{run_id}/resources",
 }
 
 
