@@ -693,34 +693,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../Flux-Site-Repository-Mirror/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Flux site repository mirror
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../Deploy-Azure/" class="md-nav__link">
         
   
@@ -1879,8 +1851,8 @@
 <li>The chart turns each <code>nodeConfig</code> entry into a Kubernetes custom resource of group <code>fn.aridhia.com/v1alpha1</code>: <code>GitProvider</code>, <code>NodeSecret</code>, <code>Repository</code>, <code>Dataset</code> or <code>Project</code>.</li>
 <li>They live in the operator's own namespace, <code>fn-operator</code> (<code>global.namespaces.operator</code>), never the release namespace.</li>
 <li>The operator watches them. For each one it creates or updates the record in nexus-api, and on removal soft-deletes it.</li>
-<li>It logs in to nexus-api as its own Keycloak user, <code>fn-operator</code>, with the <code>Service</code> role. The chart generates its password, and the credential rotation job rotates it.</li>
-<li>The records it creates are managed by the group <code>/roles/service</code>, so only the operator (and the superuser) may change them. Admins can still read them and assign them to projects.</li>
+<li>It logs in to nexus-api as its own Keycloak user, <code>fn-operator</code>, with the <code>Operator</code> role. The chart generates its password, and the credential rotation job rotates it.</li>
+<li>The records it creates are managed by the group <code>/roles/operator</code>, so only the operator (and the superuser) may change them. Admins can still read them and assign them to projects.</li>
 <li>Without the operator, set the node up through the API instead: <a href="../Set-Up-A-Project/">Set up a project</a>. Do not mix the two for the same record.</li>
 </ul>
 <h2 id="turn-it-on">Turn it on<a class="headerlink" href="#turn-it-on" title="Permanent link">&para;</a></h2>

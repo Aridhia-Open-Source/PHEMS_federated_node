@@ -811,34 +811,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../Flux-Site-Repository-Mirror/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Flux site repository mirror
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../Deploy-Azure/" class="md-nav__link">
         
   
@@ -1832,7 +1804,7 @@
 <ul>
 <li>The <strong>site repository</strong> holds what the site owns: a <code>HelmRepository</code> (where the chart comes from), a <code>HelmRelease</code> that pins the chart version, the site's <code>values.yaml</code>, and its Secrets, SOPS-encrypted. <code>site-example/</code> is the template.</li>
 <li><strong>Flux</strong> pulls the site repository and upgrades the node to whatever it pins. Nothing reaches into the cluster.</li>
-<li>The site repository lives in the node's own <strong>Gitea</strong>, so Flux needs nothing outside the cluster for it. If the site keeps it elsewhere, Gitea mirrors it: <a href="../Flux-Site-Repository-Mirror/">Flux site repository mirror</a>.</li>
+<li>The site repository lives in the node's own <strong>Gitea</strong>, so Flux needs nothing outside the cluster for it.</li>
 <li>The chart and images come from <code>ghcr.io/aridhia-open-source</code>, published by a <code>v*</code> tag.</li>
 </ul>
 <h2 id="set-up-a-site">Set up a site<a class="headerlink" href="#set-up-a-site" title="Permanent link">&para;</a></h2>

@@ -693,34 +693,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../Flux-Site-Repository-Mirror/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Flux site repository mirror
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../Deploy-Azure/" class="md-nav__link">
         
   
@@ -1862,17 +1834,20 @@
 
 
 <h1 id="operations">Operations<a class="headerlink" href="#operations" title="Permanent link">&para;</a></h1>
-<p>How to look after a running Federated Node 2.x: start the sensors, switch things on and off, check that it is healthy, and work out why a pull request did nothing.</p>
+<p>How to look after a running Federated Node 2.x: switch the sensors and other things on and off, check that it is healthy, and work out why a pull request did nothing.</p>
 <h2 id="start-the-sensors">Start the sensors<a class="headerlink" href="#start-the-sensors" title="Permanent link">&para;</a></h2>
-<p>Every Dagster sensor starts <strong>stopped</strong>, so nothing is polled and no task runs until you start them. Do it once the first project is enabled. The order does not matter, and after a reinstall you start them again.</p>
+<p>The node settings decide which Dagster sensors run. Dagster's <code>settings_sync</code> sensor is always on: every tick it starts or stops each other sensor to match its node setting <code>sensor.&lt;name&gt;</code> (value <code>{}</code>): the setting's <code>enabled</code> flag, or the chart's <code>fnDagster.sensors</code> default (on) for a sensor with no setting. Dagster only reads the settings; it never creates or changes one. A <code>Setting</code> resource (<code>config/settings.yaml</code>) puts one in git: the operator writes its <code>spec.value</code> and <code>spec.enabled</code> (each optional, applied when set, so <code>enabled: false</code> switches a sensor off; give <code>value: {}</code> too, since a sensor with no setting yet needs one created and a new setting needs a value), and its next apply wins over an admin's change. An admin changes a setting with an <code>operate</code> grant on its setting group (<code>sensor</code>). A change takes effect within one sensor interval. The order does not matter.</p>
 <p><strong>With the API</strong> (admin):</p>
-<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/dagster/sensors"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"status": "RUNNING"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
-curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/dagster/sensors"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w">        </span><span class="c1"># every sensor, its status and latest tick</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Stop one, then start it again</span>
+curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/global/settings/sensor.task_launcher_sensor"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"value": {}, "enabled": false}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
+curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/global/settings/sensor.task_launcher_sensor"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"value": {}, "enabled": true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
+curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/global/settings"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w">        </span><span class="c1"># every setting</span>
 </code></pre></div>
-<p><strong>With the Dagster UI.</strong> It has no login, so reach it by port-forward and never publish it:</p>
+<p><strong>With fncli:</strong> <code>fncli stop-sensor --group launcher</code>, <code>fncli start-sensor --group all</code>; each writes the settings and waits until Dagster shows the change.</p>
+<p><strong>The Dagster UI</strong> shows each sensor's status and ticks. It has no login, so reach it by port-forward and never publish it:</p>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>port-forward<span class="w"> </span>-n<span class="w"> </span>federated-node<span class="w"> </span>svc/federatednode-dagster-webserver<span class="w"> </span><span class="m">3000</span>:80
 </code></pre></div>
-<p>Open http://localhost:3000, go to <strong>Automation</strong>, and turn on all twelve sensors.</p>
+<p>Open http://localhost:3000 and go to <strong>Automation</strong>. A sensor switched there is switched back on the next <code>settings_sync</code> tick: change the setting instead.</p>
 <p>The sensors, by group:</p>
 <table>
 <thead>
@@ -1910,7 +1885,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 </tr>
 </tbody>
 </table>
-<p>How often they tick is the chart value <code>fnDagster.sensors.minIntervalSeconds</code> (30 seconds by default), and how long a failed run waits before a retry is <code>retryIntervalSeconds</code> (60 seconds). To pause the node, stop the sensors the same way, with <code>{"status": "STOPPED"}</code>.</p>
+<p>How often they tick is the chart value <code>fnDagster.sensors.defaults.minIntervalSeconds</code> (30 seconds by default; <code>fnDagster.sensors.sensors.&lt;name&gt;</code> sets one sensor's interval and its starting <code>enabled</code>), and how long a failed run waits before a retry is <code>retryIntervalSeconds</code> (60 seconds). To pause the node, stop the sensors the same way, with <code>{"status": "STOPPED"}</code>.</p>
 <h2 id="switch-things-on-and-off">Switch things on and off<a class="headerlink" href="#switch-things-on-and-off" title="Permanent link">&para;</a></h2>
 <p>Two flags sit on every resource. <strong>Enabled</strong> is a switch anyone allowed to manage the resource can flip. <strong>Revoked</strong> is admin only and takes effect at once. A resource is <strong>active</strong> only when it is enabled and not revoked, and only active ones are used.</p>
 <table>
@@ -1957,7 +1932,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 <tbody>
 <tr>
 <td>Can everything be reached?</td>
-<td><code>GET /global/healthcheck</code>, <code>GET /projects/&lt;id&gt;/healthcheck</code>, and per resource <code>GET /global/datasets/&lt;id&gt;/healthcheck</code>, <code>/global/secrets/&lt;label&gt;/healthcheck</code>, <code>/global/providers/&lt;id&gt;/healthcheck</code>, <code>/global/repositories/triggers/&lt;id&gt;/healthcheck</code>, <code>/global/repositories/results/&lt;id&gt;/healthcheck</code></td>
+<td><code>GET /projects/&lt;id&gt;/healthcheck</code>, and per resource <code>GET /global/datasets/&lt;id&gt;/healthcheck</code>, <code>/global/secrets/&lt;label&gt;/healthcheck</code>, <code>/global/providers/&lt;id&gt;/healthcheck</code>, <code>/global/repositories/triggers/&lt;id&gt;/healthcheck</code>, <code>/global/repositories/results/&lt;id&gt;/healthcheck</code></td>
 </tr>
 <tr>
 <td>What is this project doing?</td>
@@ -1969,7 +1944,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 </tr>
 <tr>
 <td>Are the sensors running?</td>
-<td><code>GET /dagster/sensors</code>, or the Dagster UI <strong>Automation</strong> page</td>
+<td>The Dagster UI <strong>Automation</strong> page, or <code>fncli sensor-status</code>; <code>GET /global/settings</code> shows which are turned off</td>
 </tr>
 <tr>
 <td>Whole-node checklist</td>
@@ -1989,8 +1964,8 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 </thead>
 <tbody>
 <tr>
-<td>Sensors are stopped (the default)</td>
-<td><code>GET /dagster/sensors</code>: <code>STOPPED</code></td>
+<td>A sensor is turned off</td>
+<td><code>GET /global/settings</code>: <code>sensor.&lt;name&gt;</code> has <code>"enabled": false</code> (on the row, not in the value)</td>
 </tr>
 <tr>
 <td>The project is disabled, or an assignment is inactive</td>
@@ -2014,7 +1989,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 </tr>
 <tr>
 <td>The task stays pending</td>
-<td><code>state_cause</code> on the task: usually the dataset assignment is inactive or its secret is disabled. Fix the cause, then <code>POST /projects/&lt;id&gt;/tasks/&lt;task_id&gt;/retry</code></td>
+<td><code>state_cause</code> on the task: usually the dataset assignment is inactive or its secret is disabled. Fix the cause, then run the task again with a new pull request (task retry is not implemented)</td>
 </tr>
 <tr>
 <td>The task starts but its container cannot reach the database</td>
