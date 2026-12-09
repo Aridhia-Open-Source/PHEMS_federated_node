@@ -3,6 +3,8 @@
 
 **Concepts**
 - [Architecture overview](./Architecture)
+- [Design decisions](./Design-Decisions)
+- [Security and governance](./Security-And-Governance)
 
 
 **Getting started**
@@ -36,7 +38,7 @@
 **Development**
 - [Using fncli](./Using-fncli)
 - [FedNode tooling](./FedNode)
-- [Experiments](./Experiments)
+- [Projects](./Projects)
 - [Flux dev loop](./Flux-Dev-Loop)
 
 - [Continuous integration](./CI)

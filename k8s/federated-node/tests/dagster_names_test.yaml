@@ -1,0 +1,30 @@
+suite: Dagster fixed resource names
+release:
+  namespace: federatednode
+  name: whatever-release
+values:
+  - values/values-local.yaml
+set:
+  dagster:
+    enabled: true
+    postgresql:
+      postgresqlHost: db.default.svc   # values-local's db.host
+  fnDagster:
+    createDB: true
+tests:
+  - it: names the daemon after dagster, not the release
+    template: charts/dagster/templates/deployment-daemon.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: dagster-daemon
+
+  - it: has a dagster-webserver Service whatever the release is called
+    template: dagster-webserver-service.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: dagster-webserver
+      - equal:
+          path: spec.selector["app.kubernetes.io/instance"]
+          value: whatever-release

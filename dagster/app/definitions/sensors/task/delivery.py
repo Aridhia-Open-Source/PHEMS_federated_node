@@ -39,7 +39,7 @@ def deliver_results_job():
     default_status=settings.sensors.initial_status,
     monitored_jobs=[k8s_pipes_job],
     request_job=deliver_results_job,
-    minimum_interval_seconds=settings.sensors.min_interval_seconds,
+    minimum_interval_seconds=settings.sensors.sensor("task_results_delivery_sensor").min_interval_seconds,
 )
 def task_results_delivery_sensor(context: RunStatusSensorContext):
     """
@@ -111,7 +111,7 @@ class ResultsDeliveryRetrySensor(LaunchingSensor):
 
 
 @dg.sensor(
-    minimum_interval_seconds=settings.sensors.min_interval_seconds,
+    minimum_interval_seconds=settings.sensors.sensor("results_delivery_retry_sensor").min_interval_seconds,
     default_status=settings.sensors.initial_status,
     required_resource_keys={"backend_api"},
     job=deliver_results_job,

@@ -12,6 +12,8 @@ from fednode.clients.nexus.models import (
 
 default_logger = logging.getLogger(__name__)
 
+UNSET = object()  # "not given", for a setting value that may itself be null
+
 
 class BackendAPI:
     """
@@ -638,10 +640,47 @@ class BackendAPI:
             return repo
         return self.create_results_repository(provider_id, repo_path_of(uri), secret_label)
 
-    def get_sensor_status(self, name: str) -> str:
-        """The sensor's status on the node, RUNNING or STOPPED: nexus-api's GET /dagster/sensors/<name>"""
-        self.logger.info(f"Fetching the status of sensor {name}")
-        return self.session.get(f"/dagster/sensors/{name}").json()["status"]
+    def list_settings(self, group: str | None = None) -> list[dict]:
+        """The node setting rows (name, value, enabled, updated_by, updated_at), disabled too; one group's if given"""
+        params = None if group is None else {"group": group}
+        return self.session.get("/global/settings", params=params).json()
+
+    def create_setting(self, name: str, value, enabled: bool) -> bool:
+        """Create the node setting. False if it already exists (409)."""
+        self.logger.info(f"Creating setting {name} with enabled {enabled}")
+        response = self.session.post(
+            "/global/settings", json={"name": name, "value": value, "enabled": enabled}, raise_for_status=False
+        )
+        if response.status_code == HTTPStatus.CONFLICT:
+            return False
+        response.raise_for_status()
+        return True
+
+    def get_setting(self, name: str) -> dict | None:
+        """The node setting (name, value, enabled, updated_by, updated_at), or None if there is none"""
+        response = self.session.get(f"/global/settings/{name}", raise_for_status=False)
+        if response.status_code == HTTPStatus.NOT_FOUND:
+            return None
+        response.raise_for_status()
+        return response.json()
+
+    def put_setting(self, name: str, value=UNSET, enabled: bool | None = None) -> None:
+        """
+        Create the node setting or change it: the value (any JSON value) and enabled are changed only when given.
+        A new setting needs a value.
+        """
+        body = {}
+        if value is not UNSET:
+            body["value"] = value
+        if enabled is not None:
+            body["enabled"] = enabled
+        self.logger.info(f"Setting {name} to {body}")
+        self.session.put(f"/global/settings/{name}", json=body)
+
+    def delete_setting(self, name: str) -> None:
+        """Remove the node setting; whoever reads it then uses its own default"""
+        self.logger.info(f"Removing setting {name}")
+        self.session.delete(f"/global/settings/{name}")
 
     def get_project_results_repositories(self, project_id: int) -> list[ProjectResultsRepository]:
         """The project's results repositories (it has at most one), inactive ones included"""

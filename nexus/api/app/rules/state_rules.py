@@ -18,3 +18,9 @@ def forward_only(order: dict[str, int], current: str, new: str) -> None:
     """
     if new != current and order[new] <= order[current]:
         raise InvalidRequest(f"Cannot move from {current} to {new}", HTTPStatus.CONFLICT)
+
+
+def not_builtin(name: str, builtin: bool, what: str) -> None:
+    """A built-in setting group is never renamed or deleted."""
+    if builtin:
+        raise InvalidRequest(f"Setting group {name} is built in and cannot be {what}", HTTPStatus.CONFLICT)

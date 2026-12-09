@@ -7,7 +7,7 @@ import click
 import pytest
 from pydantic import ValidationError
 
-from fednode.cli.cmds import common
+from fednode.cli.cmds import common, target
 from fednode.cli.cmds.common import (
     GiteaConfig,
     RepoConfig,
@@ -53,6 +53,27 @@ def test_gitea_config_takes_the_admin_user_from_the_node():
 ])
 def test_to_host_url_only_swaps_an_in_cluster_hostname(url, expected):
     assert to_host_url(url) == expected
+
+
+def test_a_pod_reaches_an_in_cluster_url_as_it_is(monkeypatch):
+    monkeypatch.setenv("KUBERNETES_SERVICE_HOST", "10.0.0.1")
+
+    assert to_host_url("http://gitea.fn.svc:4000/api/v1") == "http://gitea.fn.svc:4000/api/v1"
+
+
+def test_a_pod_does_not_check_the_kubectl_context(monkeypatch):
+    monkeypatch.setenv("KUBERNETES_SERVICE_HOST", "10.0.0.1")
+    monkeypatch.setattr(target, "current_context", MagicMock(side_effect=AssertionError("no kubeconfig in a pod")))
+
+    target.check_kube_context(SimpleNamespace(node=NODE.model_copy(update={"kube_context": "in-cluster", "env_file": None})))
+
+
+def test_a_host_refuses_another_kubectl_context(monkeypatch):
+    monkeypatch.delenv("KUBERNETES_SERVICE_HOST", raising=False)
+    monkeypatch.setattr(target, "current_context", lambda: "other")
+
+    with pytest.raises(click.ClickException, match="current one is other"):
+        target.check_kube_context(SimpleNamespace(path="context.yaml", node=NODE))
 
 
 def test_the_provider_uri_is_the_api_scheme_and_the_repo_host():

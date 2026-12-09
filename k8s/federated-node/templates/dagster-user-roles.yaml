@@ -11,7 +11,7 @@ Namespaced to the secrets namespace, which holds nothing else: the release names
 database and Keycloak secrets are out of reach, and so is quarantine, where a disabled
 secret's value sits. The task pod itself holds no token.
 */}}
-{{- $subjects := list (include "dagsterCodeServerServiceAccount" .) (((.Values.dagster.serviceAccount).name) | default (printf "%s-dagster" .Release.Name)) }}
+{{- $subjects := list (include "dagsterCodeServerServiceAccount" .) (((.Values.dagster.serviceAccount).name) | default "dagster") }}
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:

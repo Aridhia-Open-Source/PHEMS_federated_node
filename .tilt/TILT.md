@@ -225,10 +225,10 @@ tilt open
 kubectl logs -f deployment/nexus-api -n fn
 
 # Dagster daemon logs
-kubectl logs -f deployment/fn-dev-dagster-daemon -n fn
+kubectl logs -f deployment/dagster-daemon -n fn
 
 # Dagster user code pod logs
-kubectl logs -f deployment/fn-dev-dagster-user-deployments-dagster-fn -n fn
+kubectl logs -f deployment/dagster-fn -n fn
 ```
 
 ### Force Rebuild a Service
@@ -238,14 +238,14 @@ kubectl logs -f deployment/fn-dev-dagster-user-deployments-dagster-fn -n fn
 tilt trigger nexus-api
 
 # Rebuild and redeploy Dagster
-tilt trigger fn-dev-dagster-user-deployments-dagster-fn
+tilt trigger dagster-fn
 ```
 
 ### Restart a Pod
 
 ```bash
 kubectl rollout restart deployment/nexus-api -n fn
-kubectl rollout restart deployment/fn-dev-dagster-daemon -n fn
+kubectl rollout restart deployment/dagster-daemon -n fn
 ```
 
 ### Check Resource Status

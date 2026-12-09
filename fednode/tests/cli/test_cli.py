@@ -7,7 +7,7 @@ from fednode.cli.cli import cli
 from fednode.cli.cmds import common, state
 
 EXPECTED_COMMANDS = {
-    "hello-world", "demo", "experiment", "gitea",
+    "hello-world", "demo", "project", "gitea",
     "open-pr", "trigger", "verify-project", "verify-repo", "verify-git-secret", "delete-gitea-token", "project-healthcheck",
     "project-show", "project-set", "resource-set", "global-set", "secret-set",
     "simulate-setup", "simulate-run", "simulate-check", "simulate-teardown",

@@ -1,15 +1,32 @@
+import json
+import os
+import subprocess
 from typing import cast
 
 from kubernetes import client
 from kubernetes.client import V1Secret
 from kubernetes.client.exceptions import ApiException
-from kubernetes.config import list_kube_config_contexts, load_kube_config
+from kubernetes.config import list_kube_config_contexts, load_incluster_config
+from kubernetes.config import load_kube_config as load_kube_config_file
 
 from fednode.clients.kubernetes.client import KubernetesAppsClient, KubernetesClient
 
 # The node config resources (ADR 0032)
 GROUP = "fn.aridhia.com"
 VERSION = "v1alpha1"
+
+
+def in_cluster() -> bool:
+    """Whether fncli runs in a pod (a bootstrap Job of the projects chart), not on a developer's host"""
+    return bool(os.environ.get("KUBERNETES_SERVICE_HOST"))
+
+
+def load_kube_config():
+    """The pod's service account in a pod, else the kubeconfig"""
+    if in_cluster():
+        load_incluster_config()
+    else:
+        load_kube_config_file()
 
 
 def current_context() -> str:
@@ -19,7 +36,7 @@ def current_context() -> str:
 
 def get_k8s_secret(secret_name: str, namespace: str, key: str) -> str:
     """The decoded value stored under key in a Kubernetes secret."""
-    secret = cast(V1Secret, KubernetesClient(in_cluster=False).read_namespaced_secret(secret_name, namespace))
+    secret = cast(V1Secret, KubernetesClient(in_cluster=in_cluster()).read_namespaced_secret(secret_name, namespace))
     if secret.data is None:
         raise ValueError(f"Secret {secret_name} has no data")
     return KubernetesClient.decode_secret_value(secret.data[key])
@@ -64,9 +81,13 @@ def get_node_config(plural: str, namespace: str, name: str) -> dict | None:
 
 
 def patch_node_config(plural: str, namespace: str, name: str, operations: list[dict]) -> dict:
-    """A JSON patch of one fn.aridhia.com resource; returns the resource as patched"""
-    load_kube_config()
-    return client.CustomObjectsApi().patch_namespaced_custom_object(GROUP, VERSION, namespace, plural, name, operations)
+    """A JSON patch of one fn.aridhia.com resource; returns the resource as patched. kubectl, because the Python client
+    sends a list body as a merge patch, which the API server refuses."""
+    output = subprocess.run(
+        ["kubectl", "patch", f"{plural}.{GROUP}", name, "-n", namespace, "--type=json", "-p", json.dumps(operations), "-o", "json"],
+        check=True, capture_output=True, text=True,
+    ).stdout
+    return json.loads(output)
 
 
 def remove_k8s_secret_keys(secret_name: str, namespace: str, keys: list[str]):

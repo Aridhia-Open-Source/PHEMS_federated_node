@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Node config as custom resources (ADR 0032), synced into nexus-api by the nexus operator.
+# Projects are added by site PR: copy site-example/node-config/demo-project.yaml from the Federated Node repo
+# here and list it below. Its NodeSecrets read Kubernetes Secrets (demo-*-repo-creds) that
+# `fncli gitea setup -f gitea.yaml -f demo-project.yaml` creates from Gitea OAuth apps, so they are not in git.
+resources:
+  - gitea.yaml

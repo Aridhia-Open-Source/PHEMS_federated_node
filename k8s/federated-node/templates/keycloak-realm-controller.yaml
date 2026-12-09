@@ -42,6 +42,10 @@ spec:
               value: http://keycloak.{{ include "kc_namespace" . }}.svc.cluster.local
             - name: MANAGE_REALM
               value: {{ .Values.keycloak.manageRealm | default true | quote }}
+            {{- if (.Values.operator).enabled }}
+            - name: OPERATOR_ENABLED
+              value: "true"
+            {{- end }}
             {{- if (.Values.firstUserSecret).name }}
             - name: FIRST_USER_PASS
               valueFrom:

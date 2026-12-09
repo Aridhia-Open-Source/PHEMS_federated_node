@@ -33,12 +33,12 @@ Run commands from anywhere inside the repo: `.dev.env` is found by searching up 
 Three kinds of file, none with a secret value:
 
 - **The context** (`bootstrap/context.yaml`, from `bootstrap/examples/context.yaml`): which node fncli works on (its url, the kubectl context it must be on, its env file) and the `defaults` of the commands. Every command that talks to the node reads it. It is found from the current directory up, or give `--context FILE` (`FNCLI_CONTEXT`). Without one the command stops and tells you to copy the example.
-- **Node config** (`config/*.yaml`, `config/*/*.yaml`): Kubernetes custom resources (`fn.aridhia.com/v1alpha1`: GitProvider, NodeSecret, Repository, Dataset, Project) for the dev flows: `gitea.yaml`, `demo.yaml`, `github/`, `experiments/` and `e2e/`. They are applied with `kubectl apply -f`, and the nexus operator syncs them to nexus-api; `kubectl get fn -n fn-operator` shows each resource's Synced and Message. A NodeSecret names a Kubernetes Secret, never a value. [ADR 0032](../../project/decisions/0032-declarative-node-config-through-an-operator.md) has the format and examples.
+- **Node config** (`config/*.yaml`, `config/*/*.yaml`): Kubernetes custom resources (`fn.aridhia.com/v1alpha1`: GitProvider, NodeSecret, Repository, Dataset, Project) for the dev flows: `gitea.yaml`, `demo.yaml`, `github/`, `projects/` and `e2e/`. They are applied with `kubectl apply -f`, and the nexus operator syncs them to nexus-api; `kubectl get fn -n fn-operator` shows each resource's Synced and Message. A NodeSecret names a Kubernetes Secret, never a value. [ADR 0032](../../project/decisions/0032-declarative-node-config-through-an-operator.md) has the format and examples.
 - **Trigger files** (`triggers/*.json`, examples in `triggers/examples/`; a path, or one relative to the nearest `triggers/`): the JSON that asks the node to run a task, `{"spec": {"image": "...", "env": {...}}}`, the same file whether it is sent in a pull request or (later) to the API.
 
 ```bash
 cp bootstrap/examples/context.yaml bootstrap/context.yaml
-fncli experiment deploy                     # the demo database, which the dev project's stand-in dataset reads
+fncli project deploy                     # the demo database, which the dev project's stand-in dataset reads
 fncli gitea setup -f config/gitea.yaml -f config/e2e/fn-dev.yaml # the Gitea repos of the dev project, and the Secrets with their OAuth apps
 kubectl apply -f config/gitea.yaml -f config/e2e/dev-dataset.yaml -f config/e2e/fn-dev.yaml   # provider, dataset, secrets, repos, project
 kubectl get fn -n fn-operator                        # each resource's Synced and Message
@@ -48,7 +48,7 @@ kubectl delete -f config/e2e/fn-dev.yaml -f config/e2e/dev-dataset.yaml   # dele
 fncli demo [--project demo-gitea] [TRIGGER] [-y] [--from N]   # on an applied node: the pull request walk, one confirmed step at a time (see Demo)
 ```
 
-- `gitea setup -f FILE [-f FILE ...] [--rotate NODESECRET]`: for the Repository resources of the files that are on a Gitea provider (a GitProvider of `type: gitea`, in the files or on the cluster), creates the repository in Gitea under the node's Gitea admin user, and for each NodeSecret they name, a Gitea OAuth app named after the NodeSecret, authorized, with `CLIENT_ID`, `CLIENT_SECRET` and `REFRESH_TOKEN` written into the Kubernetes Secret the NodeSecret's `fromSecret` names. A Secret that exists is kept; `--rotate NODESECRET` authorizes the app again, which rotates its client secret, and rewrites the Secret. Run it before `kubectl apply` of the same file. Secrets that do not come from Gitea (a GitHub App's, a dataset login) are made with `kubectl create secret`, or by the experiments chart. Dev only: production Secrets come from SOPS or External Secrets.
+- `gitea setup -f FILE [-f FILE ...] [--rotate NODESECRET]`: for the Repository resources of the files that are on a Gitea provider (a GitProvider of `type: gitea`, in the files or on the cluster), creates the repository in Gitea under the node's Gitea admin user, and for each NodeSecret they name, a Gitea OAuth app named after the NodeSecret, authorized, with `CLIENT_ID`, `CLIENT_SECRET` and `REFRESH_TOKEN` written into the Kubernetes Secret the NodeSecret's `fromSecret` names. A Secret that exists is kept; `--rotate NODESECRET` authorizes the app again, which rotates its client secret, and rewrites the Secret. Run it before `kubectl apply` of the same file. Secrets that do not come from Gitea (a GitHub App's, a dataset login) are made with `kubectl create secret`, or by the projects chart. Dev only: production Secrets come from SOPS or External Secrets.
 - `trigger FILE [--project P] [--pr | --api] [--merge] [--watch] [--timeout N]`: asks the node to run a task with a trigger file. With `--pr`, it adds the file in a new branch and a PR under the watch directory of the project's trigger repository (taken from the project's record in the node, not from the env), and with `--merge` merges the PR, which is what the sensor picks up; with `--watch` it then follows the PR, its task and its run. `--api` is reserved for sending the same file to the task API and says it is not built yet. The project and the way default to the context's `defaults` (`project`, `trigger_type`), `FNCLI_DEFAULT_PROJECT` and `FNCLI_DEFAULT_TRIGGER_TYPE` in the env win over those, and a flag wins over both. When a default is used, the first line of the output says which: `Using the defaults of bootstrap/context.yaml: project demo-gitea, via pr`. So with the defaults set, `fncli trigger triggers/examples/demo.json --merge --watch` is enough.
 - `open-pr [--kind watched|unwatched|invalid|failing] [--merge] [--trigger FILE]`: the end-to-end checks' version of the same, on `--project` (else the context's default) and able to open the kinds of pull request the sensor must ignore or reject (see the pull request commands). Use `trigger` for your own work.
 
@@ -58,7 +58,7 @@ Secrets, datasets and the trigger and results repositories are global: they belo
 
 ### Step commands, by entity
 
-**Project** (`cmds/project.py`)
+**Project** (`cmds/node_project.py`)
 
 | Command | What it does |
 |---|---|
@@ -90,11 +90,11 @@ with an unknown field added to its spec, so the PR is rejected; `failing` adds `
 
 | Command | What it does |
 |---|---|
-| `start-sensor (--group G \| --name N)` | Starts Dagster sensors. Give one of the two. `--group` is `ingest` (`git_pull_request_ingest_sensor`), `evaluate` (`git_pull_request_evaluate_sensor`), `launcher` (`task_launcher_sensor`), `status` (the five run-status sensors and `task_reconcile_sensor`), `delivery` (`task_results_delivery_sensor`, `results_pull_request_sync_sensor`, `results_delivery_retry_sensor`) or `all` (the twelve). `--name` is one sensor by its Dagster name, e.g. `task_reconcile_sensor` |
+| `start-sensor (--group G \| --name N)` | Starts Dagster sensors: writes the node setting `sensor.<name>` true for each and waits (up to 120s) until the `settings_sync` sensor has started them. Give one of the two. `--group` is `ingest` (`git_pull_request_ingest_sensor`), `evaluate` (`git_pull_request_evaluate_sensor`), `launcher` (`task_launcher_sensor`), `status` (the five run-status sensors and `task_reconcile_sensor`), `delivery` (`task_results_delivery_sensor`, `results_pull_request_sync_sensor`, `results_delivery_retry_sensor`) or `all` (the twelve). `--name` is one sensor by its Dagster name, e.g. `task_reconcile_sensor` |
 | `stop-sensor (--group G \| --name N)` | Stops them, the same choices; a group stops in reverse order, so `all` stops the launcher first |
 | `sensor-status` | Prints every sensor's status and last 3 ticks (status, skip reason or error) |
 
-Everything is STOPPED in Dagster by default. The whole path from a merged PR is: `ingest` polls the repository once and stores the PR, which nexus-api fans out to every project assigned to the repository (a trigger per assignment, UNKNOWN), `evaluate` turns each into a task (YIELDED, or REJECTED with a cause), `launcher`
+Every sensor runs unless its node setting turns it off. The whole path from a merged PR is: `ingest` polls the repository once and stores the PR, which nexus-api fans out to every project assigned to the repository (a trigger per assignment, UNKNOWN), `evaluate` turns each into a task (YIELDED, or REJECTED with a cause), `launcher`
 starts a Dagster run for each PENDING task, and the run-status sensors copy the run's status onto the
 task. The reconcile sensor sets every unfinished task to the current status of its run on each tick,
 so the start order of the sensors does not matter. `start-sensor --group all` starts them all.
@@ -140,26 +140,26 @@ fncli demo --project demo-gitea --from 5             # start at step 5, e.g. aft
 kubectl delete -f config/demo.yaml                   # last: clean up
 ```
 
-It needs the dev cluster with Tilt running and the Dagster sensors already running, and the demo database (`fncli experiment deploy`, `seed demo` and `setup demo`). The demo's names are the Project resource's: the project from `--project`, else the context's `defaults.project` (the first line says), with that project's first trigger repository, results repository and dataset, so it never touches the e2e project. The repositories' hosts and providers are read from the node. It can be rerun. The pull request step is `fncli trigger --pr --merge --watch` with the trigger file.
+It needs the dev cluster with Tilt running and the Dagster sensors already running, and the demo database (`fncli project deploy`, `seed demo` and `setup demo`). The demo's names are the Project resource's: the project from `--project`, else the context's `defaults.project` (the first line says), with that project's first trigger repository, results repository and dataset, so it never touches the e2e project. The repositories' hosts and providers are read from the node. It can be rerun. The pull request step is `fncli trigger --pr --merge --watch` with the trigger file.
 
 On GitHub the repo must already exist, and its NodeSecret reads a Kubernetes Secret with the App's `APP_ID`, `INSTALLATION_ID` and `PRIVATE_KEY` (made with `kubectl create secret`, see `config/github/demo-github.yaml` and [SETUP_GIT_APPS.md](../../SETUP_GIT_APPS.md)); the backend mints installation tokens from them. fncli works out the provider from the node. Everything the node does (reading the repos, `verify-git-secret`, `merge-results-pr`) uses tokens the backend mints, built like Dagster's clients (`GitAPIFactory`). The trigger repo's branches, files and pull requests (`trigger`, `open-pr`, `create-gitea-branch`, `commit-gitea-file`, `create-gitea-pr`, `merge-gitea-pr`) are the researcher's work: on Gitea the admin login, on GitHub `RESEARCHER_GIT_TOKEN`, or else the token of `gh auth login`. fncli never creates or deletes GitHub repos, tokens or Apps.
 
-## Real experiments
+## Real projects
 
-`fncli experiment` runs a real experiment against the dev node. Each experiment is a folder `experiments/NAME/`: its database for the chart (`values.yaml`), its dataset (`readSchema` and `writeSchema` in `values.yaml`, rendered by the chart as a Dataset and NodeSecret resource), its trigger file (`trigger.json`: the image, and anything else the task is asked for), and the settings of `run` in `project.env` (`RUN_TIMEOUT`), which wins over `.dev.env` and the shell. Its node project is in `config/experiments/NAME.yaml`, if it has one. Run it from inside the repo. `setup`, `run`, `teardown` and `down` talk to the node, so they need the context file (`--context`).
+`fncli project` runs a real project against the dev node. Each project is a folder `projects/NAME/`: its database for the chart (`values.yaml`), its dataset (`readSchema` and `writeSchema` in `values.yaml`, rendered by the chart as a Dataset and NodeSecret resource), its trigger file (`trigger.json`: the image, and anything else the task is asked for), and the settings of `run` in `project.env` (`RUN_TIMEOUT`), which wins over `.dev.env` and the shell. Its node project is in `config/projects/NAME.yaml`, if it has one. Run it from inside the repo. `setup`, `run`, `teardown` and `down` talk to the node, so they need the context file (`--context`).
 
 ```bash
-fncli experiment deploy              # install/upgrade the release: Postgres + every experiment's database
-fncli experiment build NAME      # docker build + push of the image
-fncli experiment seed NAME       # load the dummy data (recreates its schemas); needs `deploy`; safe to rerun
-fncli experiment setup NAME      # wait for the dataset to sync, then `gitea setup` and `kubectl apply` of config/experiments/NAME.yaml if it has one; needs `deploy`; safe to rerun
-fncli experiment run NAME        # start-sensor, then trigger --pr --merge --watch with trigger.json; DEV_ENV in the shell is added to the task's env, FULL=1 leaves it out
-fncli experiment run NAME --local  # the image of trigger.json in docker against the database, no node
-fncli experiment teardown NAME   # kubectl delete config/experiments/NAME.yaml: NAME's project and repositories (dataset, Gitea repos stay)
-fncli experiment down            # teardown every experiment, then uninstall the release and with it the datasets (secrets and database files stay)
+fncli project deploy              # install/upgrade the release: Postgres + every project's database
+fncli project build NAME      # docker build + push of the image
+fncli project seed NAME       # load the dummy data (recreates its schemas); needs `deploy`; safe to rerun
+fncli project setup NAME      # wait for the dataset to sync, then `gitea setup` and `kubectl apply` of config/projects/NAME.yaml if it has one; needs `deploy`; safe to rerun
+fncli project run NAME        # start-sensor, then trigger --pr --merge --watch with trigger.json; DEV_ENV in the shell is added to the task's env, FULL=1 leaves it out
+fncli project run NAME --local  # the image of trigger.json in docker against the database, no node
+fncli project teardown NAME   # kubectl delete config/projects/NAME.yaml: NAME's project and repositories (dataset, Gitea repos stay)
+fncli project down            # teardown every project, then uninstall the release and with it the datasets (secrets and database files stay)
 ```
 
-`deploy` runs `helm upgrade --install` of the `experiments` release. `seed` and `setup` check it is installed (if not, they tell you to run `deploy`). `seed` runs the experiment's `seed.sh` over `kubectl exec` (which recreates its schemas). The chart renders each database's Dataset and NodeSecret, which reads the generated login from the chart's secret. `setup` waits for them to sync, then, if `config/experiments/NAME.yaml` exists, runs `fncli gitea setup` and `kubectl apply` of it with `config/gitea.yaml`, and waits for every resource to sync. See [experiments/README.md](../../experiments/README.md).
+`deploy` runs `helm upgrade --install` of the `projects` release. `seed` and `setup` check it is installed (if not, they tell you to run `deploy`). `seed` runs the project's `seed.sh` over `kubectl exec` (which recreates its schemas). The chart renders each database's Dataset and NodeSecret, which reads the generated login from the chart's secret. `setup` waits for them to sync, then, if `config/projects/NAME.yaml` exists, runs `fncli gitea setup` and `kubectl apply` of it with `config/gitea.yaml`, and waits for every resource to sync. See [projects/README.md](../../projects/README.md).
 
 ## Maintenance
 
@@ -184,10 +184,10 @@ fednode/cli/
     target.py       the context option, the project of a step command, and the backend client for the node
     gitea.py        `fncli gitea setup`: Gitea repos and OAuth Secrets for a node config file
     demo.py         the pull request walk on a synced Project resource
-    experiment.py   real experiments: release, seed, image, setup (wait, gitea setup, kubectl apply), run, teardown (kubectl delete)
+    project.py      `fncli project`: real projects: release, seed, image, setup (wait, gitea setup, kubectl apply), run, teardown (kubectl delete)
     trigger.py      trigger: a trigger file by pull request, or (later) by API
     actions.py      open-pr, the e2e checks' version of it
-    project.py      the project healthcheck, and the find/init helpers the others use
+    node_project.py the project healthcheck, and the find/init helpers the others use
     repository.py   Gitea repos and nexus-api repository records, for the simulation and the commands that read them
     secret.py       verify-git-secret, and the OAuth secret the simulation writes
     pr.py           the individual PR steps

@@ -206,7 +206,7 @@ With the Dagster UI (it has no login, so reach it by port-forward and never publ
 kubectl port-forward -n federated-node svc/federatednode-dagster-webserver 3000:80
 ```
 
-Open http://localhost:3000, go to **Automation**, and turn on all twelve sensors. With `fncli`: `fncli start-sensor --group all` (see below).
+Open http://localhost:3000 and go to **Automation** to see them. The node settings switch them: each sensor's setting `sensor.<name>` has `enabled` true or false (Dagster creates it, on unless the chart says otherwise), which `fncli stop-sensor` writes and `fncli start-sensor --group all` undoes (see below). A sensor switched in the UI is switched back by the `settings_sync` sensor.
 
 The sensors, by group (`fncli` uses the group names):
 
@@ -218,7 +218,7 @@ The sensors, by group (`fncli` uses the group names):
 | `status` | five run-status sensors, `task_reconcile_sensor` | Copy the run's status onto the task |
 | `delivery` | `task_results_delivery_sensor`, `results_pull_request_sync_sensor`, `results_delivery_retry_sensor` | Push results, track the results pull request, retry failures |
 
-How often they tick (`fnDagster.sensors.minIntervalSeconds`, default 30 s) and how long a failed run waits before a retry (`retryIntervalSeconds`, default 60 s) are chart values. Why they start stopped and why order does not matter: [ADR 0014](project/decisions/0014-dagster-pipeline-ops-sensors-and-retries.md).
+How often they tick (`fnDagster.sensors.defaults.minIntervalSeconds`, default 30 s; `fnDagster.sensors.sensors.<name>` for one sensor) and how long a failed run waits before a retry (`retryIntervalSeconds`, default 60 s) are chart values. Why they start stopped and why order does not matter: [ADR 0014](project/decisions/0014-dagster-pipeline-ops-sensors-and-retries.md).
 
 ## Run the first task
 
@@ -282,7 +282,7 @@ fncli hello-world        # prints "Hello, world!"
 ### The short way
 
 ```bash
-fncli experiment deploy                       # the experiments release; the dev project's stand-in dataset reads the demo database's login
+fncli project deploy                       # the projects release; the dev project's stand-in dataset reads the demo database's login
 fncli gitea setup -f config/gitea.yaml -f config/e2e/fn-dev.yaml   # the Gitea repos of the dev project, and the Secrets with their OAuth apps
 kubectl apply -f config/gitea.yaml -f config/e2e/dev-dataset.yaml -f config/e2e/fn-dev.yaml   # provider, dataset, secrets, repos, project
 kubectl get fn -n fn-operator                          # each resource's Synced and Message; wait for every row to be synced
@@ -292,7 +292,7 @@ fncli project-show --project fn-dev | jq                       # watch it: proje
 kubectl delete -f config/e2e/fn-dev.yaml -f config/e2e/dev-dataset.yaml   # delete it all again (dev only; Gitea repos stay)
 ```
 
-The files in `config/` are Kubernetes custom resources (group `fn.aridhia.com/v1alpha1`: GitProvider, NodeSecret, Repository, Dataset, Project), described with examples in [ADR 0032](project/decisions/0032-declarative-node-config-through-an-operator.md). A NodeSecret says where a secret's values are read from (a Kubernetes Secret, never the value in the file); a Repository or Project names what it uses, and the operator reports in its status why it cannot sync yet (a secret or dataset that is not there). `kubectl get fn -n fn-operator` lists each resource's Synced and Message; `kubectl diff -f FILE` shows what an apply would change. The operator creates what is missing, changes what differs and, on `kubectl delete`, soft-deletes the record in nexus-api: a global resource another project still uses stays `Terminating`, with the reason in its Message, until the project is deleted. The dev flows have one file per use: `config/gitea.yaml` (the provider), `config/demo.yaml`, `config/github/demo-github.yaml`, `config/experiments/*.yaml` and `config/e2e/*.yaml`.
+The files in `config/` are Kubernetes custom resources (group `fn.aridhia.com/v1alpha1`: GitProvider, NodeSecret, Repository, Dataset, Project), described with examples in [ADR 0032](project/decisions/0032-declarative-node-config-through-an-operator.md). A NodeSecret says where a secret's values are read from (a Kubernetes Secret, never the value in the file); a Repository or Project names what it uses, and the operator reports in its status why it cannot sync yet (a secret or dataset that is not there). `kubectl get fn -n fn-operator` lists each resource's Synced and Message; `kubectl diff -f FILE` shows what an apply would change. The operator creates what is missing, changes what differs and, on `kubectl delete`, soft-deletes the record in nexus-api: a global resource another project still uses stays `Terminating`, with the reason in its Message, until the project is deleted. The dev flows have one file per use: `config/gitea.yaml` (the provider), `config/demo.yaml`, `config/github/demo-github.yaml`, `config/projects/*.yaml` and `config/e2e/*.yaml`.
 
 `fncli gitea setup -f FILE [--rotate NODESECRET]` is the one step kubectl cannot do. It creates the Gitea repositories of the file's Repository resources and, for each NodeSecret they name, a Gitea OAuth app named after the NodeSecret, and writes `CLIENT_ID`, `CLIENT_SECRET` and `REFRESH_TOKEN` into the Kubernetes Secret the NodeSecret's `fromSecret` names. A Secret that exists is kept unless you pass `--rotate`. Run it before `kubectl apply` of the same file. Secrets from other sources are made with `kubectl create secret` (the GitHub App's, in [SETUP_GIT_APPS.md](SETUP_GIT_APPS.md)). Which node fncli talks to is in `bootstrap/context.yaml` (or `--context FILE`, `FNCLI_CONTEXT`): `fncli` refuses to run when `kubectl` points at another cluster.
 
@@ -320,7 +320,7 @@ These act on the project named by `--project NAME`, or the context's `defaults.p
 | Command | What it does |
 |---|---|
 | `sensor-status` | Every sensor's status and last three ticks (success, skip reason or error) |
-| `start-sensor` / `stop-sensor` (`--group G` or `--name N`) | Starts or stops sensors; a group stops in reverse order |
+| `start-sensor` / `stop-sensor` (`--group G` or `--name N`) | Writes the node settings that start or stop sensors and waits for Dagster to apply them (one sensor interval); a group stops in reverse order |
 | `project-show` | JSON of the project's resources, pull requests, tasks and results |
 | `project-set --enabled/--revoked true\|false [--backfill]` | Enables, disables, revokes or restores a project (`--revoked` is admin only) |
 | `resource-set KIND --enabled/--revoked ...` | The flags on a project resource (a project's use of a global resource). `KIND` is `trigger`, `results`, `dataset` or `secret` |
@@ -332,7 +332,7 @@ These act on the project named by `--project NAME`, or the context's `defaults.p
 
 - **On a real node, set up the git provider, repositories and secrets with the API.** `kubectl apply` of `config/` and `fncli gitea setup` are written for the dev and demo clusters: a node you care about gets its configuration through the chart values (ADR 0032).
 - **Never `kubectl delete` `config/` files against a node you care about.** It deletes the project, its dataset, repositories and secrets (their stored values too).
-- A project's dataset is whatever its `datasets:` entry names, and may be one that another file made. `fncli experiment deploy` renders each experiment database's Dataset and NodeSecret (namespace `experiments`); `fncli experiment setup uc1` waits for the UC1 dataset to sync, then runs `fncli gitea setup` and `kubectl apply` of `config/experiments/uc1.yaml` (its repositories and project).
+- A project's dataset is whatever its `datasets:` entry names, and may be one that another file made. `fncli project deploy` renders each project database's Dataset and NodeSecret (namespace `projects`); `fncli project setup uc1` waits for the UC1 dataset to sync, then runs `fncli gitea setup` and `kubectl apply` of `config/projects/uc1.yaml` (its repositories and project).
 
 ## Switch things on and off
 
@@ -384,4 +384,4 @@ A pull request was merged and nothing happened:
 | It was merged before the trigger repository was assigned or the project enabled | Skipped by design. Enable with `backfill`, or merge a new one |
 | The spec is not valid | The trigger is `REJECTED` and `state_cause` says why |
 | A token is wrong or expired | The resource's healthcheck fails and names it. Rotate it with `PATCH /global/secrets/<label>` |
-| The task stays pending | `state_cause` on the task: usually the dataset resource is inactive or its secret is disabled. Fix the cause, then `POST /projects/<id>/tasks/<task_id>/retry` |
+| The task stays pending | `state_cause` on the task: usually the dataset resource is inactive or its secret is disabled. Fix the cause, then run the task again with a new pull request (task retry is not implemented) |

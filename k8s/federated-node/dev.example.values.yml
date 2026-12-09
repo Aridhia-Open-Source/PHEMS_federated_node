@@ -15,7 +15,7 @@ local_development: true      # http instead of https, in-cluster test URLs
 create_db_deployment: true   # run Postgres in the cluster instead of a managed one
 
 # The task network policy is on by default: task pods reach cluster DNS, the private ranges and
-# datasetEgress (templates/task-network-policy.yaml). The dev dataset database, experiments/chart,
+# datasetEgress (templates/task-network-policy.yaml). The dev dataset database, projects/chart,
 # is in the private ranges already; this rule names it by pod label so it stays reachable if
 # privateEgress is narrowed.
 taskNetworkPolicy:
@@ -23,10 +23,10 @@ taskNetworkPolicy:
     - to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: experiments
+              kubernetes.io/metadata.name: projects
           podSelector:
             matchLabels:
-              app: experiments-postgres
+              app: projects-postgres
       ports:
         - protocol: TCP
           port: 5432
@@ -128,13 +128,13 @@ superuserSecret:
   passKey: PASSWORD
 
 # The nexus operator (ADR 0032). It runs in fn-operator (global.namespaces.operator), where config/ puts its
-# resources, and also watches experiments, where `fncli experiment` puts its dataset resources; deploy.sh creates
+# resources, and also watches projects, where `fncli project` puts its dataset resources; deploy.sh creates
 # that namespace first, for the operator's Role there.
 operator:
   enabled: true
   image: localhost:5001/nexus-operator-fn
   tag: *devTag
-  watchNamespaces: [experiments]
+  watchNamespaces: [projects]
 
 ## Subcharts
 
@@ -144,7 +144,8 @@ fnDagster:
   tag: *devTag
   createDB: true               # run the dagster-db-init job
   sensors:
-    minIntervalSeconds: 5
+    defaults:
+      minIntervalSeconds: 5
     retryIntervalSeconds: 10
   # Task pods run as uid/gid 1001 by default (artifacts.securityContext in values.yaml),
   # and write results as any uid without help. fsGroup does nothing except on storage.local.

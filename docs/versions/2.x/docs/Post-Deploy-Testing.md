@@ -74,10 +74,10 @@ A failing check shows in the body with a status of 200, never a 500, and never c
 The Dagster UI has no login and no route, so reach it with a port-forward. It listens on port 80, so `3000:3000` fails:
 
 ```sh
-kubectl port-forward -n federated-node svc/federatednode-dagster-webserver 3000:80
+kubectl port-forward -n federated-node svc/dagster-webserver 3000:80
 ```
 
-Open http://localhost:3000 and check that the code location loads with no error. Under **Automation** you should see twelve sensors, all stopped. That is how a new node starts.
+Open http://localhost:3000 and check that the code location loads with no error. Under **Automation** you should see the sensors. They start stopped and the `settings_sync` sensor switches them on within a minute or so, from the chart's defaults. With no project yet, they find nothing to do.
 
 
 ## 6. Register a test dataset
@@ -120,12 +120,12 @@ Whether a **task** can reach the database is a separate question, because task p
 helm test federatednode -n federated-node --logs
 ```
 
-With `smoketests: true` in your values, the tests also create and delete real rows. The full list of checks for a node is the repo's [deploy and health checklist](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/QA/deploy-and-health.md).
+With `smoketests: true` in your values, the tests also create and delete real rows. The full list of checks for a node is the repo's [deploy and health checklist](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/QA/deploy-and-health.md).
 
 
 ## Next steps
 
 - [Datasets](./Datasets): register the databases tasks will read from.
-- Set up a project: its repositories, its dataset, and the sensors. The repo's [MANAGEMENT.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/MANAGEMENT.md) walks through it.
+- Set up a project: its repositories, its dataset, and the sensors. The repo's [MANAGEMENT.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/MANAGEMENT.md) walks through it.
 - [Researcher guide](./Researcher-Guide): how a researcher asks for a task, once the project is enabled.
 - [Operations](./Operations): looking after a running node.

@@ -23,7 +23,7 @@ from fednode.clients.git.uri import repo_path_of
 from fednode.cli.cmds.common import DagsterConfig, OperatorNamespaceConfig, RepoConfig, to_host_url
 from fednode.cli.cmds.target import announce_defaults, context_option, open_target
 from fednode.cli.cmds.pr import DEFAULT_TRIGGER_FILE, merge_results_pr_command, resolve_trigger
-from fednode.cli.cmds.project import project_healthcheck_command
+from fednode.cli.cmds.node_project import project_healthcheck_command
 from fednode.cli.cmds.repository import load_repo_config
 from fednode.cli.cmds.secret import verify_git_secret_command
 from fednode.cli.cmds.state import get, snapshot
@@ -188,8 +188,8 @@ def check_dataset(ctx, demo):
     if health["status"] != "ok":
         click.echo(f"[FAIL] dataset {name} at {health['host']}:{health['port']}: {health['status']} ({detail})")
         raise click.ClickException(
-            "The node cannot connect to the dataset's database. For the demo database: fncli experiment deploy, "
-            "fncli experiment seed demo, then fncli experiment setup demo"
+            "The node cannot connect to the dataset's database. For the demo database: fncli project deploy, "
+            "fncli project seed demo, then fncli project setup demo"
         )
     click.echo(f"[  ok] dataset {name} at {health['host']}:{health['port']}: the node can log in ({detail})")
 
@@ -221,7 +221,7 @@ def merge_results_pr(ctx, demo):
 STEPS = [
     Step(
         "Check the node can log in to the dataset's database",
-        "Read-only. Global: the dataset {dataset} is already on the node (`fncli experiment setup demo` made it, "
+        "Read-only. Global: the dataset {dataset} is already on the node (`fncli project setup demo` made it, "
         "with its database address and its secret). The backend connects to the database with the dataset's "
         "secret, as a task will. Stops the demo unless it can.",
         "GET /global/datasets/ID/healthcheck   # nexus-api",
@@ -353,7 +353,7 @@ def demo_command(ctx, trigger_file, context, project, yes_to_all, from_step):
 
     Before each step it says what the step does, shows the command and asks: Enter runs it, s skips it, q quits.
     A failing step stops it: rerun with --from N. The names it uses are the Project resource's: its first trigger
-    repository, results repository and dataset. The dataset must be on the node already (`fncli experiment setup
+    repository, results repository and dataset. The dataset must be on the node already (`fncli project setup
     demo`). After each step it shows what the step made (links to open in the browser, and the backend objects as
     JSON). After a step that changes the project it waits for the change to show, polling every second.
 
@@ -378,8 +378,8 @@ def demo_command(ctx, trigger_file, context, project, yes_to_all, from_step):
     absent = [name for name in spec["datasets"] if api.find_dataset(name) is None]
     if absent:
         raise click.ClickException(
-            f"Dataset {', '.join(absent)} is not on the node. Make it first: fncli experiment deploy, fncli experiment "
-            "seed demo, fncli experiment setup demo"
+            f"Dataset {', '.join(absent)} is not on the node. Make it first: fncli project deploy, fncli project "
+            "seed demo, fncli project setup demo"
         )
     demo = Demo(context, trigger_file, api, project, spec)
     names = step_names(demo)

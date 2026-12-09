@@ -57,7 +57,7 @@ their old variables: `PUBLIC_URL` to `NODE_HOSTNAME`, namespace variables to `NA
 `KEYCLOAK_*`/`KC_SECRETS_PATH` to `SERVICES_KEYCLOAK_*`, `TASK_COMPUTE_*` to `TASKS_LIMITS_*`, and
 `PGHOST`, `PGPORT`, `NEXUS_DB_*`, `DB_SSL` to `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_*`, `DATABASE_SSL`.
 Dagster uses `SERVICES_NEXUS_URI`, `SERVICES_NEXUS_USER`, `SERVICES_NEXUS_PASSWORD_FILE`, `ARTIFACTS_*`,
-`TASKS_ACTIVE_DEADLINE_SECONDS`, `TASKS_SECURITY_*`, `RESULTS_MAX_ATTEMPTS` and `SENSORS_*`.
+`SERVICES_DAGSTER_URI`, `TASKS_ACTIVE_DEADLINE_SECONDS`, `TASKS_SECURITY_*`, `RESULTS_MAX_ATTEMPTS` and `SENSORS_*`.
 Mounted Secret keys retain their existing names. The chart supplies a Dagster URI even when Dagster is disabled;
 this does not enable Dagster. Database chart values remain `db.*` and `nexus.api.db.*`.
 
@@ -104,7 +104,7 @@ curl -X PATCH "$FN_URL/global/secrets/<label>" -H "Authorization: Bearer $TOKEN"
 Enable any disabled secret **before** upgrading: until its row is written again, a secret from before
 this change cannot be enabled, rotated or deleted, and its health check errors. Re-write them after.
 
-On a dev cluster, run `fncli experiment setup` (or tear down and deploy) instead. Then delete the old
+On a dev cluster, run `fncli project setup` (or tear down and deploy) instead. Then delete the old
 copy: `kubectl delete secret fn-secret-<label> -n <release namespace>`.
 
 ### Operator namespace

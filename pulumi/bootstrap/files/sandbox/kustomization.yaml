@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  # Secrets are supplied separately as SOPS-encrypted files, never by Pulumi. Once secrets/sops exists, add:
+  #   - secrets/sops
+  - namespaces.yaml
+  - helmrepository.yaml
+  - helmrelease.yaml
+  - node-config
+  - projects
+configMapGenerator:
+  - name: federated-node-values
+    namespace: {{NAMESPACE}}
+    files:
+      - values.yaml
+configurations:
+  - kustomizeconfig.yaml

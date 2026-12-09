@@ -20,10 +20,12 @@ data:
   DAGSTER_PG_NAME: {{ include "dagsterDbName" . | quote }}
   RESULTS_MAX_ZIP_BYTES: {{ .Values.fnDagster.results.maxZipBytes | int64 | quote }}
   SENSORS_INITIAL_STATUS: {{ .Values.fnDagster.sensors.initialStatus | quote }}
-  SENSORS_MIN_INTERVAL_SECONDS: {{ .Values.fnDagster.sensors.minIntervalSeconds | quote }}
+  SENSORS_CONFIG: {{ dict "defaults" .Values.fnDagster.sensors.defaults "sensors" .Values.fnDagster.sensors.sensors | toJson | quote }}
   SENSORS_RETRY_INTERVAL_SECONDS: {{ .Values.fnDagster.sensors.retryIntervalSeconds | quote }}
   RESULTS_MAX_ATTEMPTS: {{ .Values.fnDagster.sensors.deliveryMaxAttempts | quote }}
   SERVICES_NEXUS_URI: {{ include "nexusApiUrl" . | quote }}
+  # The webserver's GraphQL API, which the settings_sync sensor starts and stops the sensors through
+  SERVICES_DAGSTER_URI: {{ include "dagsterWebserverUri" . | quote }}
   # dagster-keycloak-creds, mounted at /etc/secrets/dagster on the code server and run pods.
   SERVICES_NEXUS_PASSWORD_FILE: /etc/secrets/dagster/DAGSTER_KC_PASSWORD
   NODE_ID: {{ .Values.nodeId | quote }}

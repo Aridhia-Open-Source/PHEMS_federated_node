@@ -30,7 +30,7 @@ Three kinds of file drive the dev setup. **None holds a secret value**, so they 
 | `bootstrap/context.yaml` | Which node fncli works on, and the defaults of its commands | No: gitignored. `bootstrap/examples/context.yaml` is the example |
 | `config/*.yaml`, `config/*/*.yaml` | The node config: git providers, secrets, repositories, datasets and projects, as Kubernetes resources (`kubectl apply -f`) | Yes |
 | `triggers/*.json` | A trigger file: the task spec a pull request adds | Yes |
-| `experiments/<name>/values.yaml` | An experiment's database, and (rendered by the chart) its dataset and its secret | Yes |
+| `projects/<name>/values.yaml` | A project's database, and (rendered by the chart) its dataset and its secret | Yes |
 
 The files are split by who writes them and when. The node fncli talks to is chosen apart from the node config, so the same files serve the demo, the end-to-end tests and your own node.
 
@@ -63,7 +63,7 @@ metadata:
   name: demo-gitea
   namespace: fn-operator
 spec:
-  datasets: [demo-db]                  # the experiments chart's
+  datasets: [demo-db]                  # the projects chart's
   repositories:
     triggers:
       - repository: http://gitea.fn.svc:4000/gitea_admin/demo-trigger-repo
@@ -80,7 +80,7 @@ spec:
 - **The operator reports in each resource's status.** `kubectl get fn -n fn-operator` shows Synced and a Message, for example a Secret or dataset that is not there yet.
 - Names may use only lowercase letters, digits, `-` and `.`.
 
-The format, the operator and more examples are in [ADR 0032](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0032-declarative-node-config-through-an-operator.md).
+The format, the operator and more examples are in [ADR 0032](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0032-declarative-node-config-through-an-operator.md).
 
 ### Trigger files
 
@@ -137,7 +137,7 @@ These act on the project in your context's defaults (or `--project NAME`), and t
 
 | Command | What it does |
 |---|---|
-| `start-sensor` / `stop-sensor` (`--group G` or `--name N`) | Starts or stops Dagster sensors. Groups: `ingest`, `evaluate`, `launcher`, `status`, `delivery`, `all`. A group stops in reverse order |
+| `start-sensor` / `stop-sensor` (`--group G` or `--name N`) | Starts or stops Dagster sensors, by writing the node settings `sensor.<name>` and waiting for the `settings_sync` sensor to apply them. Groups: `ingest`, `evaluate`, `launcher`, `status`, `delivery`, `all`. A group stops in reverse order |
 | `sensor-status` | Every sensor's status and last three ticks |
 | `project-show` | JSON of the project's resources, pull requests, tasks and results |
 | `project-set --enabled/--revoked true\|false [--backfill]` | Enables, disables, revokes or restores a project |
@@ -146,14 +146,14 @@ These act on the project in your context's defaults (or `--project NAME`), and t
 | `verify-git-secret [--entity trigger\|results]` | Asks nexus-api for a git token for the repository and checks the git host accepts it |
 | `merge-results-pr --number N` | Merges a results pull request, so the sync sensor records it as merged |
 
-`KIND` is `trigger`, `results`, `dataset` or `secret`. The `--revoked` options need an Administrator login (`FN_USERNAME`).
+`KIND` is `trigger`, `results`, `dataset` or `secret`. The `--revoked` options need a login with `write` on the record, such as a `NodeAdmin` (`FN_USERNAME`). `start-sensor` and `stop-sensor` need a `NodeAdmin` login too.
 
 
-## Experiments
+## Projects
 
-`fncli experiment` runs a real experiment image against the development node: see [Experiments](./Experiments).
+`fncli project` runs a real project image against the development node: see [Projects](./Projects).
 
 
 ## More detail
 
-The repo's [fncli README](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/fednode/cli/README.md) has every command and option. The design is in the decision records [0032](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0032-declarative-node-config-through-an-operator.md) (node config as Kubernetes resources) and, for history, [0025](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0025-fncli-bootstrap-files-diff-apply-delete.md) to [0030](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0030-fncli-demo-only-walks-the-pull-request-process.md).
+The repo's [fncli README](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/fednode/cli/README.md) has every command and option. The design is in the decision records [0032](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0032-declarative-node-config-through-an-operator.md) (node config as Kubernetes resources) and, for history, [0025](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0025-fncli-bootstrap-files-diff-apply-delete.md) to [0030](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0030-fncli-demo-only-walks-the-pull-request-process.md).

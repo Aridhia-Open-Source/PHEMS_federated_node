@@ -1,0 +1,16 @@
+# The projects chart is not published to a registry: it lives in the Federated Node repository.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: fn-source
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: https://github.com/Aridhia-Open-Source/PHEMS_federated_node
+  ref:
+    branch: stack/verify
+  secretRef:
+    name: fn-site-auth
+  ignore: |
+    /*
+    !/projects/chart

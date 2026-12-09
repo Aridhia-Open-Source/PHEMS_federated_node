@@ -50,7 +50,7 @@ def test_unparsable_policy_stops_startup(policy_dir):
 
 
 def test_action_missing_from_schema_stops_startup(policy_dir):
-    """operate is in Action but its model actions are taken out of the schema (and the rules, which would fail first)."""
+    """operate is in Action but its model actions are taken out of the schema: the rules that use it fail validation."""
     schema = (policy_dir / "schema.cedarschema").read_text()
     start = schema.index("// operate")
     end = schema.index("// manage")
@@ -58,11 +58,7 @@ def test_action_missing_from_schema_stops_startup(policy_dir):
         schema[:start].replace("action read, write, execute, assign, operate, manage",
                                "action read, write, execute, assign, manage") + schema[end:]
     )
-    policies = (policy_dir / "policies.cedar").read_text()
-    start = policies.index("// operate turns")
-    end = policies.index("// Any current grant")
-    (policy_dir / "policies.cedar").write_text(policies[:start] + policies[end:])
-    with pytest.raises(PolicyError, match="Action operate"):
+    with pytest.raises(PolicyError, match='unrecognized action `Action::"operate"`'):
         create_app()
 
 
@@ -73,7 +69,7 @@ def test_rule_without_an_id_stops_startup(policy_dir):
 
 
 def test_permission_without_a_rule_stops_startup(policy_dir):
-    edit(policy_dir / "roles.yaml", "Service: [global.write.all]", "Service: [global.write.all, global.delete.all]")
+    edit(policy_dir / "roles.yaml", "Operator: [global.write.all, setting.write.all]", "Operator: [global.write.all, setting.write.all, global.delete.all]")
     with pytest.raises(PolicyError, match="global.delete.all"):
         create_app()
 

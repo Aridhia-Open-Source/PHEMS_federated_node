@@ -543,7 +543,7 @@ export interface paths {
          * Patch Task
          * @description PATCH /projects/<project_id>/tasks/id endpoint. Records the progress of a task's run.
          *     A move not in TASK_MOVES is a 409, e.g. out of SUCCESS, FAILED or CANCELED; setting the same
-         *     status again is allowed. Only POST /projects/<project_id>/tasks/id/retry moves it back to PENDING.
+         *     status again is allowed.
          *     A task that reaches SUCCESS, FAILED or CANCELED has the Secret and ConfigMap of its run deleted (see
          *     RunResources.delete): before the status is saved, so that a failed delete leaves the task as it was and
          *     the next PATCH retries it.
@@ -562,8 +562,7 @@ export interface paths {
         put?: never;
         /**
          * Retry Task
-         * @description POST /projects/<project_id>/tasks/id/retry endpoint. Queues a failed or canceled task for another attempt.
-         *     Needs `execute` on the project and, as when the task was created, on the dataset it runs on.
+         * @description POST /projects/<project_id>/tasks/id/retry endpoint. Not implemented: a retry waits until tasks keep a run history
          */
         post: operations["retry_task_projects__project_id__tasks__task_id__retry_post"];
         delete?: never;
@@ -881,7 +880,8 @@ export interface paths {
         /**
          * Create User
          * @description POST /global/users endpoint. Creates a KC user, and sets a temp
-         *         password for them. The role is Users (default) or Administrator, which only the SuperUser may give.
+         *         password for them. The role is Users (default) or Administrator, which needs manage on Global (only the
+         *         SuperUser holds it).
          */
         post: operations["create_user_global_users_post"];
         delete?: never;
@@ -1465,7 +1465,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/dagster/sensors": {
+    "/global/settings/groups": {
         parameters: {
             query?: never;
             header?: never;
@@ -1473,24 +1473,24 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get Sensors
-         * @description GET /dagster/sensors — every sensor with its status and latest tick
+         * Get Groups
+         * @description GET /global/settings/groups — the groups the caller may read, by name
          */
-        get: operations["get_sensors_dagster_sensors_get"];
+        get: operations["get_groups_global_settings_groups_get"];
         put?: never;
-        post?: never;
+        /**
+         * Post Group
+         * @description POST /global/settings/groups — create a custom group; the name is unique (409). The creator manages it.
+         *     Body: {"name": "lab"}: lower case letters, digits, "_" and "-", no dot.
+         */
+        post: operations["post_group_global_settings_groups_post"];
         delete?: never;
         options?: never;
         head?: never;
-        /**
-         * Patch Sensors
-         * @description PATCH /dagster/sensors — start or stop every sensor, or only those in `names`.
-         *         Unknown names change nothing. Returns every sensor after the change.
-         */
-        patch: operations["patch_sensors_dagster_sensors_patch"];
+        patch?: never;
         trace?: never;
     };
-    "/dagster/sensors/{name}": {
+    "/global/settings/groups/{group_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1498,20 +1498,83 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get One Sensor
-         * @description GET /dagster/sensors/<name> — a single sensor
+         * Get Group
+         * @description GET /global/settings/groups/<id> — one group
          */
-        get: operations["get_one_sensor_dagster_sensors__name__get"];
+        get: operations["get_group_global_settings_groups__group_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Group
+         * @description DELETE /global/settings/groups/<id> — delete a custom group and its grants. A built-in group is refused (409),
+         *     so is one that still has settings (409).
+         */
+        delete: operations["delete_group_global_settings_groups__group_id__delete"];
         options?: never;
         head?: never;
         /**
-         * Patch Sensor
-         * @description PATCH /dagster/sensors/<name> — start or stop a single sensor
+         * Patch Group
+         * @description PATCH /global/settings/groups/<id> — rename a custom group, and the settings in it with it. A built-in group is
+         *     refused (409), so is a name in use (409).
          */
-        patch: operations["patch_sensor_dagster_sensors__name__patch"];
+        patch: operations["patch_group_global_settings_groups__group_id__patch"];
+        trace?: never;
+    };
+    "/global/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Settings
+         * @description GET /global/settings — every setting in the groups the caller may read, by name; ?group=<name> keeps one group
+         */
+        get: operations["get_settings_global_settings_get"];
+        put?: never;
+        /**
+         * Post Setting
+         * @description POST /global/settings — create a setting (write on its group; 404 if its name starts with no group, 409 if it
+         *     exists).
+         *     Body: {"name": "sensor.task_launcher_sensor", "value": <any JSON value>, "enabled": true}. enabled defaults to true.
+         */
+        post: operations["post_setting_global_settings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/settings/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Setting
+         * @description GET /global/settings/<name> — one setting
+         */
+        get: operations["get_setting_global_settings__name__get"];
+        /**
+         * Put Setting
+         * @description PUT /global/settings/<name> — replace the setting's value, and its enabled if sent (operate on its group), or
+         *     create it (write on its group; 404 if its name starts with no group; 422 without a value).
+         *     Body: {"value": <any JSON value>, "enabled": true}. Both are optional for a setting that exists.
+         */
+        put: operations["put_setting_global_settings__name__put"];
+        post?: never;
+        /**
+         * Delete Setting
+         * @description DELETE /global/settings/<name> — remove the setting (write on its group); whoever reads it then uses its own
+         *     default.
+         */
+        delete: operations["delete_setting_global_settings__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/projects/{project_id}/healthcheck": {
@@ -1599,30 +1662,9 @@ export interface paths {
         post?: never;
         /**
          * Delete Grant
-         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         * @description Removes a grant.
          */
         delete: operations["delete_grant_projects__project_id__grants__grant_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/owner": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Put Owner
-         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
-         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
-         */
-        put: operations["put_owner_projects__project_id__owner_put"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1665,30 +1707,9 @@ export interface paths {
         post?: never;
         /**
          * Delete Grant
-         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         * @description Removes a grant.
          */
         delete: operations["delete_grant_global_datasets__dataset_id__grants__grant_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/global/datasets/{dataset_id}/owner": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Put Owner
-         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
-         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
-         */
-        put: operations["put_owner_global_datasets__dataset_id__owner_put"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1731,30 +1752,9 @@ export interface paths {
         post?: never;
         /**
          * Delete Grant
-         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         * @description Removes a grant.
          */
         delete: operations["delete_grant_global_providers__provider_id__grants__grant_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/global/providers/{provider_id}/owner": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Put Owner
-         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
-         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
-         */
-        put: operations["put_owner_global_providers__provider_id__owner_put"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1797,30 +1797,9 @@ export interface paths {
         post?: never;
         /**
          * Delete Grant
-         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         * @description Removes a grant.
          */
         delete: operations["delete_grant_global_secrets__label__grants__grant_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/global/secrets/{label}/owner": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Put Owner
-         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
-         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
-         */
-        put: operations["put_owner_global_secrets__label__owner_put"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1863,30 +1842,9 @@ export interface paths {
         post?: never;
         /**
          * Delete Grant
-         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         * @description Removes a grant.
          */
         delete: operations["delete_grant_global_repositories_triggers__repo_id__grants__grant_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/global/repositories/triggers/{repo_id}/owner": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Put Owner
-         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
-         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
-         */
-        put: operations["put_owner_global_repositories_triggers__repo_id__owner_put"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1929,7 +1887,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Grant
-         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         * @description Removes a grant.
          */
         delete: operations["delete_grant_global_repositories_results__repo_id__grants__grant_id__delete"];
         options?: never;
@@ -1937,7 +1895,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/global/repositories/results/{repo_id}/owner": {
+    "/global/settings/groups/{group_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Grants
+         * @description The record's grants, oldest first.
+         */
+        get: operations["get_grants_global_settings_groups__group_id__grants_get"];
+        put?: never;
+        /**
+         * Post Grant
+         * @description Adds a grant. Body: {"relation": "read", "subject_type": "group", "subject_id": "/studies/uc1",
+         *     "expires_at": "2027-01-01T00:00:00Z"}; expires_at is optional.
+         */
+        post: operations["post_grant_global_settings_groups__group_id__grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/global/settings/groups/{group_id}/grants/{grant_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1945,14 +1928,13 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * Put Owner
-         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
-         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
-         */
-        put: operations["put_owner_global_repositories_results__repo_id__owner_put"];
+        put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Grant
+         * @description Removes a grant.
+         */
+        delete: operations["delete_grant_global_settings_groups__group_id__grants__grant_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2011,7 +1993,6 @@ export interface components {
             /** Url */
             url: string;
             created_by: components["schemas"]["UserRefDTO"] | null;
-            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
          * DatasetHealthDTO
@@ -2112,7 +2093,6 @@ export interface components {
             /** Updated At */
             updated_at: string;
             created_by: components["schemas"]["UserRefDTO"] | null;
-            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
          * GitProviderHealthDTO
@@ -2269,6 +2249,21 @@ export interface components {
             latency_ms: number | null;
         };
         /**
+         * NewNodeSettingRequest
+         * @description A new setting: its name, value and whether it is enabled (default true).
+         */
+        NewNodeSettingRequest: {
+            /** Value */
+            value: unknown;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled?: boolean;
+            /** Name */
+            name: string;
+        };
+        /**
          * NewUserDTO
          * @description The response of creating a user: the temporary password is shown once.
          */
@@ -2312,13 +2307,27 @@ export interface components {
             /** Keycloak */
             keycloak: boolean;
         };
+        /** NodeSettingDTO */
+        NodeSettingDTO: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: unknown;
+            /** Enabled */
+            enabled: boolean;
+            updated_by: components["schemas"]["UserRefDTO"] | null;
+            /** Updated At */
+            updated_at: string;
+        };
         /**
-         * OwnerRequest
-         * @description The new owner: a nexus-api user id. Leave it out to claim the record for the caller.
+         * NodeSettingRequest
+         * @description A setting's new value (any JSON value, left as it is if not sent) and, if sent, whether it is enabled.
          */
-        OwnerRequest: {
-            /** User Id */
-            user_id?: string | null;
+        NodeSettingRequest: {
+            /** Value */
+            value?: unknown;
+            /** Enabled */
+            enabled?: boolean | null;
         };
         /** Page[DatasetDTO] */
         Page_DatasetDTO_: {
@@ -2424,7 +2433,6 @@ export interface components {
             /** Updated At */
             updated_at: string;
             created_by: components["schemas"]["UserRefDTO"] | null;
-            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
          * ProjectDatasetDTO
@@ -2979,7 +2987,6 @@ export interface components {
             /** Revoked */
             revoked: boolean;
             created_by: components["schemas"]["UserRefDTO"] | null;
-            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /** ResultsRepositoryHealthDTO */
         ResultsRepositoryHealthDTO: {
@@ -3017,7 +3024,6 @@ export interface components {
             /** Updated At */
             updated_at: string;
             created_by: components["schemas"]["UserRefDTO"] | null;
-            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
          * SecretHealthDTO
@@ -3076,43 +3082,25 @@ export interface components {
              */
             enabled?: boolean;
         };
-        /** SensorDTO */
-        SensorDTO: {
+        /** SettingGroupDTO */
+        SettingGroupDTO: {
+            /** Id */
+            id: number;
             /** Name */
             name: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "RUNNING" | "STOPPED";
-            /** Last Tick */
-            last_tick: string | null;
-            /** Error */
-            error: boolean;
+            /** Builtin */
+            builtin: boolean;
+            /** Created At */
+            created_at: string;
+            created_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
-         * SensorStatusRequest
-         * @description The status to set on a sensor.
+         * SettingGroupRequest
+         * @description A setting group's name, for a create and a rename.
          */
-        SensorStatusRequest: {
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "RUNNING" | "STOPPED";
-        };
-        /**
-         * SensorsStatusRequest
-         * @description The status to set on every sensor, or only on those in names.
-         */
-        SensorsStatusRequest: {
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "RUNNING" | "STOPPED";
-            /** Names */
-            names?: string[] | null;
+        SettingGroupRequest: {
+            /** Name */
+            name: string;
         };
         /**
          * TaskConfigDTO
@@ -3309,7 +3297,6 @@ export interface components {
             /** Pr Cursor */
             pr_cursor: string;
             created_by: components["schemas"]["UserRefDTO"] | null;
-            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
          * TriggerRepositoryRefDTO
@@ -4650,7 +4637,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TaskDTO"];
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -5759,9 +5746,9 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                project_id: number;
                 repo_id: number;
                 number: number;
+                project_id: number;
             };
             cookie?: never;
         };
@@ -6399,7 +6386,7 @@ export interface operations {
             };
         };
     };
-    get_sensors_dagster_sensors_get: {
+    get_groups_global_settings_groups_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6414,12 +6401,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SensorDTO"][];
+                    "application/json": components["schemas"]["SettingGroupDTO"][];
                 };
             };
         };
     };
-    patch_sensors_dagster_sensors_patch: {
+    post_group_global_settings_groups_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6428,17 +6415,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SensorsStatusRequest"];
+                "application/json": components["schemas"]["SettingGroupRequest"];
             };
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SensorDTO"][];
+                    "application/json": components["schemas"]["SettingGroupDTO"];
                 };
             };
             /** @description Validation Error */
@@ -6452,7 +6439,167 @@ export interface operations {
             };
         };
     };
-    get_one_sensor_dagster_sensors__name__get: {
+    get_group_global_settings_groups__group_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingGroupDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_group_global_settings_groups__group_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_group_global_settings_groups__group_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingGroupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingGroupDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_global_settings_get: {
+        parameters: {
+            query?: {
+                /** @description Only the settings in this group */
+                group?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeSettingDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_setting_global_settings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewNodeSettingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeSettingDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_setting_global_settings__name__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6469,7 +6616,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SensorDTO"];
+                    "application/json": components["schemas"]["NodeSettingDTO"];
                 };
             };
             /** @description Validation Error */
@@ -6483,7 +6630,7 @@ export interface operations {
             };
         };
     };
-    patch_sensor_dagster_sensors__name__patch: {
+    put_setting_global_settings__name__put: {
         parameters: {
             query?: never;
             header?: never;
@@ -6494,7 +6641,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SensorStatusRequest"];
+                "application/json": components["schemas"]["NodeSettingRequest"];
             };
         };
         responses: {
@@ -6504,8 +6651,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SensorDTO"];
+                    "application/json": components["schemas"]["NodeSettingDTO"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_setting_global_settings__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -6681,41 +6857,6 @@ export interface operations {
             };
         };
     };
-    put_owner_projects__project_id__owner_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["OwnerRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrantDTO"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_grants_global_datasets__dataset_id__grants_get: {
         parameters: {
             query?: never;
@@ -6800,41 +6941,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_owner_global_datasets__dataset_id__owner_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dataset_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["OwnerRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrantDTO"][];
-                };
             };
             /** @description Validation Error */
             422: {
@@ -6943,41 +7049,6 @@ export interface operations {
             };
         };
     };
-    put_owner_global_providers__provider_id__owner_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                provider_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["OwnerRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrantDTO"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_grants_global_secrets__label__grants_get: {
         parameters: {
             query?: never;
@@ -7062,41 +7133,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_owner_global_secrets__label__owner_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                label: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["OwnerRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrantDTO"][];
-                };
             };
             /** @description Validation Error */
             422: {
@@ -7205,41 +7241,6 @@ export interface operations {
             };
         };
     };
-    put_owner_global_repositories_triggers__repo_id__owner_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                repo_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["OwnerRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrantDTO"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_grants_global_repositories_results__repo_id__grants_get: {
         parameters: {
             query?: never;
@@ -7336,20 +7337,16 @@ export interface operations {
             };
         };
     };
-    put_owner_global_repositories_results__repo_id__owner_put: {
+    get_grants_global_settings_groups__group_id__grants_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                repo_id: number;
+                group_id: number;
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["OwnerRequest"] | null;
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -7359,6 +7356,71 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GrantDTO"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_grant_global_settings_groups__group_id__grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_grant_global_settings_groups__group_id__grants__grant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: number;
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

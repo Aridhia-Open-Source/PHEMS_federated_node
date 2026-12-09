@@ -3,8 +3,15 @@ A PR in the Gitea trigger repo, through a task, to a merged results PR in the re
 One test per fncli command or state change, run in order on one project: a failure names the
 hop, and the first failure stops the run.
 
-All sensors must already be running before the run (`fncli start-sensor --group all`); the run does not start them.
+The sensors start on their own after a deploy (settings_sync starts each from the chart's sensors defaults, or from its
+sensor.<name> setting when one overrides them); the run does not start them.
+With E2E_DEPLOY=flux the node is deployed through Flux first (conftest.flux_node).
 """
+
+import base64
+import json
+import subprocess
+import urllib.request
 
 import pytest
 
@@ -16,21 +23,27 @@ from fednode.cli.cmds.pr import (
     merge_results_pr_command,
     new_branch_name,
 )
+from fednode.cli.backend import FncliBackendAPI
+from fednode.cli.cmds.common import DagsterConfig, NamespaceConfig
+from fednode.clients.dagster.client import DagsterClient
+from fednode.http import BackendSession
 from fednode.tests.e2e.conftest import (
     PR_STATES,
     RESULT_STEPS,
     SETUP_STEPS,
     TASK_STATUSES,
+    QUIET_SENSORS,
     TEARDOWN_STEPS,
     pull_requests,
     reached,
-    teardown_step,
+    wait_for,
 )
 
-pytestmark = [pytest.mark.e2e, pytest.mark.e2e_success]
+pytestmark = [pytest.mark.e2e, pytest.mark.e2e_success, pytest.mark.usefixtures("final_teardown")]
 
 TASK_TIMEOUT = 600
 STEP_TIMEOUT = 300
+NODE_ADMIN_GROUP = "/roles/nodeadmin"
 
 
 @pytest.fixture(scope="module")
@@ -49,6 +62,38 @@ def our_task(snapshot, flow):
 
 def our_result(snapshot, flow):
     return next((r for r in snapshot["results"] if r["task_id"] == flow["task_id"]), None)
+
+
+def test_deploy_healthy(fncli):
+    """Every deployment of the node and of Keycloak is available, and nexus-api answers its health check."""
+    for namespace in (NamespaceConfig().namespace, fncli.context.node.keycloak_namespace):
+        subprocess.run(
+            ["kubectl", "wait", "deployment", "--all", "-n", namespace, "--for=condition=Available", "--timeout=600s"], check=True,
+        )
+    with urllib.request.urlopen(f"{fncli.context.node.url}/health_check", timeout=10) as response:
+        assert response.status == 200
+
+
+def token_groups(token: str) -> list[str]:
+    payload = token.split(".")[1]
+    return json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))["groups"]
+
+
+def test_first_user_login(fncli):
+    """The first user logs in as a NodeAdmin and reads the sensor settings. A sensor has a row only when it is overridden,
+    so the list may be empty; the pipeline sensors run from the chart defaults."""
+    username, password = fncli.admin_login
+    session = BackendSession(fncli.context.node.url, username, lambda: password)
+    assert NODE_ADMIN_GROUP in token_groups(session.access_token)
+    rows = FncliBackendAPI(session).list_settings(group="sensor")
+    assert all(row["name"].startswith("sensor.") for row in rows), rows
+
+    api = DagsterClient(DagsterConfig().dagster_url)
+
+    def running():
+        return all(api.get_sensor_state(name)["status"] == "RUNNING" for name in QUIET_SENSORS) or None
+
+    wait_for(running, 120, f"{QUIET_SENSORS} running")
 
 
 @pytest.mark.parametrize("step", TEARDOWN_STEPS)
@@ -153,8 +198,3 @@ def test_verify_project_at_end(fncli):
 
 def test_verify_repo(fncli):
     fncli.run("verify-repo", "--tail", "1", *fncli.step_args)
-
-
-@pytest.mark.parametrize("step", TEARDOWN_STEPS)
-def test_teardown_final(fncli, step):
-    teardown_step(fncli, step, final=True)

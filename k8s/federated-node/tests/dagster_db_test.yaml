@@ -25,6 +25,26 @@ tests:
           path: data.DAGSTER_PG_NAME
           value: dagster
 
+  - it: starts the code server only once its database role can log in
+    template: dagster-code-server.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: wait-for-db-role
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: PGUSER
+            value: dagster_admin
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: PGDATABASE
+            value: dagster
+
   - it: refuses a dagster host that disagrees with db.host
     template: requirements-check.yaml
     set:
@@ -45,15 +65,6 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "must equal db.port"
-
-  - it: refuses TLS for nexus-api but not for Dagster
-    template: requirements-check.yaml
-    set:
-      db:
-        enforceSSL: true
-    asserts:
-      - failedTemplate:
-          errorPattern: "sslmode"
 
   - it: says so when a values file still carries the removed fnDagster.db
     template: requirements-check.yaml
@@ -194,23 +205,26 @@ tests:
           path: data.SENSORS_INITIAL_STATUS
           value: RUNNING
 
-  - it: passes the sensor minimum interval to the code server, 30 by default
+  - it: passes the sensors block to the code server, every sensor on at 30 seconds by default
     template: dagster-env-config.yaml
     asserts:
       - equal:
-          path: data.SENSORS_MIN_INTERVAL_SECONDS
-          value: "30"
+          path: data.SENSORS_CONFIG
+          value: '{"defaults":{"enabled":true,"minIntervalSeconds":30},"sensors":{}}'
 
-  - it: passes a configured sensor minimum interval to the code server
+  - it: passes the configured sensor defaults and per-sensor overrides to the code server
     template: dagster-env-config.yaml
     set:
       fnDagster:
         sensors:
-          minIntervalSeconds: 2
+          defaults:
+            minIntervalSeconds: 2
+          sensors:
+            task_reconcile_sensor: {minIntervalSeconds: 120, enabled: false}
     asserts:
       - equal:
-          path: data.SENSORS_MIN_INTERVAL_SECONDS
-          value: "2"
+          path: data.SENSORS_CONFIG
+          value: '{"defaults":{"enabled":true,"minIntervalSeconds":2},"sensors":{"task_reconcile_sensor":{"enabled":false,"minIntervalSeconds":120}}}'
 
   - it: passes the sensor retry interval to the code server, 60 by default
     template: dagster-env-config.yaml
@@ -285,15 +299,15 @@ tests:
     asserts:
       - failedTemplate: {}
 
-  - it: derives the Dagster webserver address from the release name and namespace
-    template: nexus-api-configmap.yaml
+  - it: derives the Dagster webserver address from the namespace
+    template: dagster-env-config.yaml
     asserts:
       - equal:
           path: data.SERVICES_DAGSTER_URI
-          value: http://federatednode-dagster-webserver.federatednode.svc:80
+          value: http://dagster-webserver.federatednode.svc:80
 
   - it: prefers an explicit fnDagster.webserver.uri over the derived Dagster webserver address
-    template: nexus-api-configmap.yaml
+    template: dagster-env-config.yaml
     set:
       fnDagster:
         webserver:

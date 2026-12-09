@@ -29,10 +29,10 @@ NAMESPACE = os.getenv('NAMESPACE', 'fn')
 OPERATOR_NAMESPACE = os.getenv('OPERATOR_NAMESPACE', 'fn-operator')
 RELEASE_NAME = os.getenv('RELEASE_NAME', 'fn-dev')
 # The code server is part of the Federated Node chart (templates/dagster-code-server.yaml),
-# so it is <release>-<fnDagster.codeServer.name>, not the dagster subchart's
-# <release>-dagster-user-deployments-dagster-<name>.
+# so it is <fnDagster.codeServer.name>, not the dagster subchart's
+# dagster-user-deployments-dagster-<name>.
 DAGSTER_LOCATION = os.getenv('DAGSTER_USER_DEPLOYMENT', 'dagster-fn')
-DAGSTER_DEPLOYMENT = RELEASE_NAME + '-' + DAGSTER_LOCATION
+DAGSTER_DEPLOYMENT = DAGSTER_LOCATION
 
 # What is reachable on localhost while Tilt is up. A section that sets up a port-forward adds
 # one line next to it: DEV_URLS.append(('Name', 'http://localhost:PORT')). The dagster-reload
@@ -136,8 +136,8 @@ DAGSTER_BUILD_IGNORE = [
 DAGSTER_BUILD_CMD = ' '.join(
   ['docker buildx build --load --build-context fednode=fednode'] + BUILD_SECRET + ['-t {ref} dagster'])
 
-# The image has no ENTRYPOINT or CMD: the chart passes the whole gRPC command as the
-# container args (templates/dagster-code-server.yaml). With an empty entrypoint Tilt's
+# The image has no ENTRYPOINT or CMD: the chart passes the whole `dagster code-server start`
+# command as the container args (templates/dagster-code-server.yaml). With an empty entrypoint Tilt's
 # command is just the restart wrapper, and Kubernetes appends those args to it, so the
 # wrapper runs the chart's own command. Don't set an entrypoint here and don't clear the
 # args: either one doubles the command or leaves the wrapper with nothing to run.
@@ -243,13 +243,13 @@ def port_forward_cmd(service, namespace, ports):
 # directly via kubectl instead.
 local_resource(
   'dagster-ui-port-forward',
-  serve_cmd=port_forward_cmd('fn-dev-dagster-webserver', NAMESPACE, '3000:80'),
+  serve_cmd=port_forward_cmd('dagster-webserver', NAMESPACE, '3000:80'),
   labels=['infrastructure'],
 )
 DEV_URLS.append(('Dagster', 'http://localhost:3000'))
 
 local_resource(
-  'db-internal-port-forward',
+  'postgres-port-forward',
   serve_cmd=port_forward_cmd('db', NAMESPACE, '5432:5432'),
   labels=['infrastructure'],
 )
@@ -261,19 +261,19 @@ local_resource(
 )
 DEV_URLS.append(('Gitea', 'http://localhost:4000'))
 
-# The experiments chart's database, in its own namespace and release rather than the node's.
-# Waits quietly until `fncli experiment deploy` (run by `mise run deploy`) has created it.
+# The projects chart's database, in its own namespace and release rather than the node's.
+# Waits quietly until `fncli project deploy` (run by `mise run deploy`) has created it.
 local_resource(
   'db-datasets-port-forward',
-  serve_cmd='while true; do kubectl get svc db-datasets -n experiments >/dev/null 2>&1 && ' +
-            'kubectl port-forward svc/db-datasets -n experiments 5433:5432; sleep 5; done',
+  serve_cmd='while true; do kubectl get svc db-datasets -n projects >/dev/null 2>&1 && ' +
+            'kubectl port-forward svc/db-datasets -n projects 5433:5432; sleep 5; done',
   labels=['infrastructure'],
 )
 
-# `mise run deploy` installs it; rerun this after adding an experiment to experiments/
+# `mise run deploy` installs it; rerun this after adding a project to projects/
 local_resource(
-  'experiments-deploy',
-  cmd='fncli experiment deploy',
+  'projects-deploy',
+  cmd='fncli project deploy',
   trigger_mode=TRIGGER_MODE_MANUAL,
   auto_init=False,
   labels=['infrastructure'],

@@ -60,6 +60,8 @@ nav:
   - Home: Home.md
   - Concepts:
       - Architecture overview: Architecture.md
+      - Design decisions: Design-Decisions.md
+      - Security and governance: Security-And-Governance.md
   - Getting started:
       - Prerequisites: Prerequisites.md
       - "Deploy: Core": Deploy-Core.md
@@ -88,6 +90,6 @@ nav:
       - Using fncli: Using-fncli.md
       - FedNode tooling: FedNode.md
       - CI: CI.md
-      - Experiments: Experiments.md
+      - Projects: Projects.md
       - Flux dev loop: Flux-Dev-Loop.md
   - API reference: api/index.md

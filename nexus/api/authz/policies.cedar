@@ -5,9 +5,13 @@
 
 // Grants. Every caller holds these; the grant on the record decides.
 
-// manage allows everything, including changing the record's grants.
-@id("*.all.owner")
-permit (principal, action, resource)
+// manage allows every grant verb, including changing the record's grants; system and enrol are not grant verbs.
+@id("*.manage.granted")
+permit (
+  principal,
+  action in [Action::"read", Action::"write", Action::"execute", Action::"assign", Action::"operate", Action::"manage"],
+  resource
+)
 when { context.grants has manage && context.grants.manage > context.now };
 
 // write, execute and assign each allow their own action, until they expire.
@@ -42,19 +46,49 @@ when {
 
 // Permissions held through roles.yaml.
 
-// Admins and the operator may create global records.
+// Admins, NodeAdmin and the operator may create global records and projects (deleting one is manage, see below).
 @id("global.write.all")
 permit (principal in Permission::"global.write.all", action == Action::"global.write", resource == Global::"0");
 
-// Admins may read and assign any global record.
+// Node settings are checked on their group (Setting); the levels are read, operate (on or off, values) and write
+// (add or remove settings), each including the one before. Administrators read them; the operator and NodeAdmin manage them.
+@id("setting.read.all")
+permit (principal in Permission::"setting.read.all", action in Action::"read", resource is Setting);
+@id("setting.write.all")
+permit (principal in Permission::"setting.write.all", action in [Action::"read", Action::"operate", Action::"write"], resource is Setting);
+@id("setting.manage.all")
+permit (principal in Permission::"setting.manage.all", action, resource is Setting);
+
+// Admins may read and assign any global record (and, with the grant creating one gives them, manage their own).
 @id("global.read.all")
 permit (principal in Permission::"global.read.all", action in Action::"read", resource in Global::"0");
 @id("global.assign.all")
 permit (principal in Permission::"global.assign.all", action in Action::"assign", resource in Global::"0");
 
-// Dagster reads every record: it runs the pipelines for all of them.
+// Administrators and NodeAdmin read any project. Changing one takes a grant (creating a record gives its creator manage).
+@id("project.read.all")
+permit (principal in Permission::"project.read.all", action in Action::"read", resource is Project);
+
+// NodeAdmin (runs the node) and the operator (syncs the node's records, deleting them too) read, operate, change and manage any project, and any record under Global::"0" (not the
+// node itself: making an Administrator stays with SuperUser).
+@id("project.manage.all")
+permit (principal in Permission::"project.manage.all", action in [Action::"read", Action::"operate", Action::"write", Action::"manage"], resource is Project);
+@id("global.manage.all")
+permit (principal in Permission::"global.manage.all", action in [Action::"read", Action::"operate", Action::"write", Action::"manage"], resource in Global::"0")
+unless { resource == Global::"0" };
+
+// System (Dagster) reads every record: it runs the pipelines for all of them. It writes only the sensor settings (above).
 @id("*.read.all")
 permit (principal in Permission::"*.read.all", action in Action::"read", resource);
+
+// System (Dagster) carries out what nexus-api decided (ADR 0021), checked on the node: pipeline state writes and
+// token mints. It holds no grants and gets no write.
+@id("global.system.node")
+permit (principal in Permission::"global.system.node", action == Action::"global.system", resource == Global::"0");
+
+// Admins may add user accounts to the node; only SuperUser may make one an Administrator (manage on Global::"0").
+@id("global.enrol.all")
+permit (principal in Permission::"global.enrol.all", action == Action::"global.enrol", resource == Global::"0");
 
 // SuperUser may do anything a forbid does not stop.
 @id("*.all.superuser")

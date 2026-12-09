@@ -8,8 +8,8 @@ Launches a run of `k8s_pipes_job` for each PENDING task of an enabled project, w
 
 ## 2. When it runs
 
-- Interval sensor, at most once per `DAGSTER_SENSORS_MIN_INTERVAL_SECONDS` (default 30 s).
-- Starts `STOPPED` (`DAGSTER_SENSORS_INITIAL_STATUS`).
+- Interval sensor, at most once per its minimum interval, from the chart (`fnDagster.sensors`, 30 s by default).
+- On unless the node setting `sensor.<name>` is disabled (`enabled: false`) ([settings-sync](settings-sync.md)).
 - Its run key has no retry slot: `task/<task id>/<attempt>`. See [base](base.md).
 
 ## 3. What it calls
@@ -58,7 +58,7 @@ The job: `k8s_pipes_job` has one op, `k8s_pipes_op`. It starts the task pod from
 
 ## 6. Retries and failure handling
 
-- The rules are final for that attempt. A failed task stays FAILED until a manual retry (`POST .../retry`), which sets it PENDING, adds one to `attempt` and clears `state_cause`. It then gets a new run key and launches once the cause is gone.
+- The rules are final for that attempt. A failed task stays FAILED: retry is not implemented, a new pull request makes a new task.
 - An error while handling a task (the launch call fails) is logged. The task stays PENDING and is checked on the next tick. No run was created, so its run key is unused. One bad task does not stop the others.
 - There is no retry slot and no in-flight check: one run per task attempt, de-duplicated by the run key. A run that fails is not relaunched; the task becomes FAILED through the status mirror.
 - A failure while listing projects or tasks fails the tick.

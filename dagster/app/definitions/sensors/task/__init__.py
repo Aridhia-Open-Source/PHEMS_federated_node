@@ -14,7 +14,7 @@ from app.definitions.sensors.task.run_status import TaskRunStatusSensor
 
 
 @dg.sensor(
-    minimum_interval_seconds=settings.sensors.min_interval_seconds,
+    minimum_interval_seconds=settings.sensors.sensor("task_launcher_sensor").min_interval_seconds,
     default_status=settings.sensors.initial_status,
     required_resource_keys={"backend_api"},
     job_name="k8s_pipes_job",
@@ -45,7 +45,7 @@ def _record_run_status(context: RunStatusSensorContext):
     run_status=dg.DagsterRunStatus.QUEUED,
     default_status=settings.sensors.initial_status,
     monitored_jobs=[k8s_pipes_job],
-    minimum_interval_seconds=settings.sensors.min_interval_seconds,
+    minimum_interval_seconds=settings.sensors.sensor("task_queued_sensor").min_interval_seconds,
 )
 def task_queued_sensor(context: RunStatusSensorContext):
     """Mark the task QUEUED when its run is queued."""
@@ -56,7 +56,7 @@ def task_queued_sensor(context: RunStatusSensorContext):
     run_status=dg.DagsterRunStatus.STARTED,
     default_status=settings.sensors.initial_status,
     monitored_jobs=[k8s_pipes_job],
-    minimum_interval_seconds=settings.sensors.min_interval_seconds,
+    minimum_interval_seconds=settings.sensors.sensor("task_started_sensor").min_interval_seconds,
 )
 def task_started_sensor(context: RunStatusSensorContext):
     """Mark the task RUNNING when its run starts."""
@@ -67,7 +67,7 @@ def task_started_sensor(context: RunStatusSensorContext):
     run_status=dg.DagsterRunStatus.SUCCESS,
     default_status=settings.sensors.initial_status,
     monitored_jobs=[k8s_pipes_job],
-    minimum_interval_seconds=settings.sensors.min_interval_seconds,
+    minimum_interval_seconds=settings.sensors.sensor("task_success_sensor").min_interval_seconds,
 )
 def task_success_sensor(context: RunStatusSensorContext):
     """Mark the task SUCCESS when its run succeeds."""
@@ -78,7 +78,7 @@ def task_success_sensor(context: RunStatusSensorContext):
     run_status=dg.DagsterRunStatus.FAILURE,
     default_status=settings.sensors.initial_status,
     monitored_jobs=[k8s_pipes_job],
-    minimum_interval_seconds=settings.sensors.min_interval_seconds,
+    minimum_interval_seconds=settings.sensors.sensor("task_failure_sensor").min_interval_seconds,
 )
 def task_failure_sensor(context: RunStatusSensorContext):
     """Mark the task FAILED when its run fails."""
@@ -89,7 +89,7 @@ def task_failure_sensor(context: RunStatusSensorContext):
     run_status=dg.DagsterRunStatus.CANCELED,
     default_status=settings.sensors.initial_status,
     monitored_jobs=[k8s_pipes_job],
-    minimum_interval_seconds=settings.sensors.min_interval_seconds,
+    minimum_interval_seconds=settings.sensors.sensor("task_canceled_sensor").min_interval_seconds,
 )
 def task_canceled_sensor(context: RunStatusSensorContext):
     """Mark the task CANCELED when its run is canceled."""

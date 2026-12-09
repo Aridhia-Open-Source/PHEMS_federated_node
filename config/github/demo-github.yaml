@@ -1,5 +1,5 @@
 # The GitHub demo: the phems-sandbox repository as both trigger and results repository, through a GitHub App, and
-# the project demo-github. The dataset demo-db is the experiments chart's (`fncli experiment setup demo`).
+# the project demo-github. The dataset demo-db is the projects chart's (`fncli project setup demo`).
 # The App's values go in a Kubernetes Secret first; no value is in this file:
 #   kubectl create secret generic phems-sandbox-github-app -n fn-operator \
 #     --from-literal=APP_ID="$GH_APP_ID" --from-literal=INSTALLATION_ID="$GH_INSTALLATION_ID" \

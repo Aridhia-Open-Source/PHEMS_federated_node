@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Validates a site repository (ADR 0031) before its pull request merges. Run from the repository root.
-#   1. kustomize build: what Flux applies builds, and so does each secrets/ option (sops, vault), listed or not.
+#   1. kustomize build: what Flux applies builds, and so does each secrets/ option (sops, vault) and notifications/, listed or not.
 #   2. helm template: the pinned chart renders with the site's values, which also checks them against the
 #      chart's values schema. The chart comes from the HelmRepository url and the HelmRelease version.
 #   3. SOPS: every file .sops.yaml says to encrypt is encrypted, and its data/stringData values are too; and so
@@ -21,7 +21,8 @@ trap 'rm -rf "$TMP"' EXIT
 echo "== kustomize build"
 kustomize build . > "$TMP/built.yaml"
 echo "ok: $(yq ea '[.kind] | length' "$TMP/built.yaml") objects"
-for dir in secrets/*/; do
+for dir in secrets/*/ notifications/; do
+  [ -d "$dir" ] || continue
   kustomize build "$dir" > /dev/null
   echo "ok: $dir"
 done
@@ -64,6 +65,10 @@ if [ -n "${SKIP_SOPS:-}" ]; then
 fi
 
 echo "== sops"
+if [ ! -f .sops.yaml ]; then
+  echo "skipped: no .sops.yaml in $PWD, so nothing says which files to encrypt"
+  exit 0
+fi
 failed=0
 checked=0
 while IFS= read -r regex; do
@@ -75,7 +80,7 @@ while IFS= read -r regex; do
     if [ "$(yq ea '[select(.sops.mac == null)] | length' "$file")" != "0" ]; then
       echo "NOT ENCRYPTED: $file has no sops metadata (sops encrypt -i $file)"
       failed=1
-    elif [ "$(yq ea '[(.data // {}, .stringData // {}) | .[] | select(test("^ENC\[") | not)] | length' "$file")" != "0" ]; then
+    elif [ "$(yq ea '[(.data // {}, .stringData // {}) | .[] | select(. != null) | select(test("^ENC\[") | not)] | length' "$file")" != "0" ]; then
       echo "NOT ENCRYPTED: $file has plain data or stringData values"
       failed=1
     fi
@@ -83,7 +88,7 @@ while IFS= read -r regex; do
 done < <(yq '.creation_rules[].path_regex' .sops.yaml)
 
 # A Secret in a file .sops.yaml does not match would reach the repository in plain text: check the build output
-plain="$(yq ea '[select(.kind == "Secret") | select(.sops.mac == null or ([(.data // {}, .stringData // {}) | .[] | select(test("^ENC\[") | not)] | length) != 0) | .metadata.name] | join(", ")' "$TMP/built.yaml")"
+plain="$(yq ea '[select(.kind == "Secret") | select(.sops.mac == null or ([(.data // {}, .stringData // {}) | .[] | select(. != null) | select(test("^ENC\[") | not)] | length) != 0) | .metadata.name] | join(", ")' "$TMP/built.yaml")"
 if [ -n "$plain" ]; then
   echo "NOT ENCRYPTED: Secret(s) in the kustomize build with plain or no sops values: $plain (sops encrypt -i the file, and name it so .sops.yaml matches)"
   failed=1

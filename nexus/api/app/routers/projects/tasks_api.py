@@ -6,7 +6,7 @@ tasks-related endpoints, under the project that owns the tasks. A task of anothe
 - POST /projects/<project_id>/tasks/validate
 - GET /projects/<project_id>/tasks/<task_id>
 - PATCH /projects/<project_id>/tasks/<task_id> (a finished task cannot change status: 409)
-- POST /projects/<project_id>/tasks/<task_id>/retry
+- POST /projects/<project_id>/tasks/<task_id>/retry (not implemented)
 - POST /projects/<project_id>/tasks/<task_id>/cancel
 - GET /projects/<project_id>/tasks/<task_id>/results
 - POST /projects/<project_id>/tasks/<task_id>/results/approve
@@ -34,7 +34,7 @@ from app.rules.project_state import require_accepts_tasks
 from app.rules.state_rules import transition
 from app.helpers.run_resources import RunResources
 from app.dtos.task_spec import TaskSpecRequest
-from app.rules.authz import Access, Action, Listing, Readable, SYSTEM_ONLY, require
+from app.rules.authz import Access, Action, Listing, Readable, require
 from app.helpers.wrappers import Caller, get_caller
 from app.dtos.dataset import DatasetDTO
 from app.dtos.base import page_of
@@ -47,13 +47,14 @@ from app.models.api_request_trigger import ApiRequestTrigger
 from app.models.project import Project
 from app.models.pull_request_trigger import PullRequestTrigger
 from app.models.task import Task
-from app.models.task_status import RETRYABLE, TASK_MOVES, TaskStatus
+from app.models.task_status import TASK_MOVES, TaskStatus
 from app.models.trigger_state import TriggerState
 
 router = APIRouter(prefix='/projects/{project_id}/tasks', tags=["tasks"])
 all_router = APIRouter(prefix='/tasks', tags=["tasks"])
 # A task's read checks its project
 READ_PROJECT = Depends(Access(model=Project, action=Action.READ))
+SYSTEM_PROJECT = Depends(Access(model=Project, action=Action.SYSTEM))
 
 # What a task request that fails validation raises. Such a request is kept, as REJECTED.
 VALIDATION_ERRORS = (
@@ -62,8 +63,7 @@ VALIDATION_ERRORS = (
 
 
 def get_project_task(project_id: int, task_id: int) -> Task:
-    """The task, which is a 404 if it belongs to another project or the project is deleted."""
-    Project.get_by_id(project_id)
+    """The task, which is a 404 if it belongs to another project. The route's Access check loads the project."""
     task = Task.get_by_id(task_id)
     if task.project_id != project_id:
         raise DBRecordNotFoundError(f"Task with id {task_id} does not exist in project {project_id}")
@@ -146,13 +146,13 @@ def get_task_id(project_id: int, task_id: int):
 
 @router.patch(
     '/{task_id}', response_model=TaskDTO,
-    dependencies=SYSTEM_ONLY
+    dependencies=[SYSTEM_PROJECT]
 )
 def patch_task(project_id: int, task_id: int, req: TaskPatchRequest):
     """
     PATCH /projects/<project_id>/tasks/id endpoint. Records the progress of a task's run.
     A move not in TASK_MOVES is a 409, e.g. out of SUCCESS, FAILED or CANCELED; setting the same
-    status again is allowed. Only POST /projects/<project_id>/tasks/id/retry moves it back to PENDING.
+    status again is allowed.
     A task that reaches SUCCESS, FAILED or CANCELED has the Secret and ConfigMap of its run deleted (see
     RunResources.delete): before the status is saved, so that a failed delete leaves the task as it was and
     the next PATCH retries it.
@@ -177,31 +177,12 @@ def patch_task(project_id: int, task_id: int, req: TaskPatchRequest):
     return TaskDTO.from_model(task)
 
 
-@router.post(
-    '/{task_id}/retry', response_model=TaskDTO, dependencies=[Depends(Access(model=Project, action=Action.EXECUTE))]
-)
-def retry_task(project_id: int, task_id: int, caller: Caller = Depends(get_caller)):
+@router.post('/{task_id}/retry', dependencies=[Depends(Access(model=Project, action=Action.EXECUTE))])
+def retry_task(project_id: int, task_id: int):
     """
-    POST /projects/<project_id>/tasks/id/retry endpoint. Queues a failed or canceled task for another attempt.
-    Needs `execute` on the project and, as when the task was created, on the dataset it runs on.
+    POST /projects/<project_id>/tasks/id/retry endpoint. Not implemented: a retry waits until tasks keep a run history
     """
-    task = get_project_task(project_id, task_id)
-    if task.spec.dataset:
-        require(caller, Action.EXECUTE, task.spec.dataset)
-
-    if task.status not in RETRYABLE:
-        raise InvalidRequest(f"Only a {TaskStatus.FAILED} or {TaskStatus.CANCELED} task can be retried")
-
-    task.status = TaskStatus.PENDING.value
-    task.attempt += 1
-    task.executor_run_id = None
-    task.started_at = None
-    task.completed_at = None
-    task.exit_code = None
-    task.state_cause = None
-
-    db.session.commit()
-    return TaskDTO.from_model(task)
+    raise NotImplementedException()
 
 
 @router.post('/{task_id}/cancel', dependencies=[Depends(Access(model=Project, action=Action.EXECUTE))])
@@ -210,6 +191,7 @@ def cancel_tasks(project_id: int, task_id: int):
     POST /projects/<project_id>/tasks/id/cancel endpoint. Cancels a task either scheduled or running one
     """
     raise NotImplementedException()
+
 
 
 @router.post('', status_code=HTTPStatus.CREATED, response_model=TaskCreatedDTO)
@@ -221,8 +203,6 @@ def post_tasks(
     POST /projects/<project_id>/tasks endpoint. Creates a new task from API request. Needs `execute` on the project
     and on the dataset the task runs on (ADR 0037); a dataset denied, or revoked, rejects the request.
     """
-    req_body["project_id"] = project_id
-
     require_accepts_tasks(project)
 
     # The request is recorded before it is evaluated. A rejected one is kept, with
@@ -237,11 +217,10 @@ def post_tasks(
         # Validate the task spec, and normalise it. The dataset it was validated
         # against, if any, is the one the task runs on.
         spec = TaskSpecRequest.from_api_body(req_body)
-        req_body["docker_image"] = spec.image
-        validated = Task.validate(req_body, caller.user_id)
-        if validated["dataset"]:
-            require(caller, Action.EXECUTE, validated["dataset"])
-        spec.dataset = validated["dataset"].name if validated["dataset"] else None
+        dataset = Task.validate(spec, project_id)
+        if dataset:
+            require(caller, Action.EXECUTE, dataset)
+        spec.dataset = dataset.name if dataset else None
         new_task = NewTaskDTO.from_spec(spec, api_request)
     except VALIDATION_ERRORS as error:
         api_request.set_state(TriggerState.REJECTED.value, str(error.description)[:1024])
@@ -266,15 +245,13 @@ def post_tasks(
     '/validate', response_class=PlainTextResponse,
     dependencies=[Depends(Access(model=Project, action=Action.EXECUTE))],
 )
-def post_tasks_validate(project_id: int, req_body: dict = Body(default_factory=dict), caller: Caller = Depends(get_caller)):
+def post_tasks_validate(project_id: int, req_body: dict = Body(default_factory=dict)):
     """
     POST /projects/<project_id>/tasks/validate endpoint.
         Allows task definition validation without creating the task. Needs `execute` on the project.
     """
-    req_body["project_id"] = project_id
     spec = TaskSpecRequest.from_api_body(req_body)
-    req_body["docker_image"] = spec.image
-    Task.validate(req_body, caller.user_id)
+    Task.validate(spec, project_id)
     return "Ok"
 
 
@@ -313,7 +290,7 @@ def get_task_config(project_id: int, task_id: int):
 
 @router.post(
     '/{task_id}/launch', response_model=TaskLaunchDTO,
-    dependencies=SYSTEM_ONLY
+    dependencies=[SYSTEM_PROJECT]
 )
 def launch_task(project_id: int, task_id: int):
     """
@@ -346,7 +323,7 @@ def launch_task(project_id: int, task_id: int):
 
 @router.post(
     '/{task_id}/runs/{run_id}/resources', status_code=HTTPStatus.CREATED, response_model=TaskResourcesDTO,
-    dependencies=SYSTEM_ONLY
+    dependencies=[SYSTEM_PROJECT]
 )
 def post_run_resources(project_id: int, task_id: int, run_id: str):
     """
