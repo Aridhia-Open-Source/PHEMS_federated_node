@@ -392,12 +392,14 @@ def delete_project(api: BackendAPI, name: str, spec: Mapping):
 
 def sync_setting(api: BackendAPI, name: str, spec: Mapping) -> Synced:
     """
-    Found by its setting name (spec.name). Written when missing or when its value differs.
+    Found by its setting name (spec.name). spec.value and spec.enabled are each optional and written only when set:
+    the setting is written when it is missing or when a field set here differs.
     """
     current = api.get_setting(spec["name"])
-    if current is not None and current["value"] == spec["value"]:
+    fields = {key: spec[key] for key in ("value", "enabled") if key in spec}
+    if current is not None and all(current[key] == value for key, value in fields.items()):
         return Synced(None, False)
-    api.put_setting(spec["name"], spec["value"])
+    api.put_setting(spec["name"], **fields)
     return Synced(None, True)
 
 
