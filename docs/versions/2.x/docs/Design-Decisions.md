@@ -26,7 +26,6 @@ A task is one run of an analysis image against a dataset, started from a trigger
 - [Flows and components](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/flows.md): the end-to-end flow from merged pull request to results, and the sensor and job inventory.
 - [Sensors](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/sensors/README.md): what each sensor reads, what it starts and the settings they share.
 - [Entities and state machines](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/entities.md#task-status): the trigger state and task status diagrams.
-- [Task launcher code docs](./code-docs/dagster-task-launcher): the launcher sensor's classes and functions.
 - [Architecture](./Architecture#how-a-task-runs): how a task runs, in six steps.
 
 
@@ -51,7 +50,6 @@ nexus-api is the only writer of the node's records. Shared things such as datase
 - [Entities and state machines](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/entities.md): the schema, the trigger and result inheritance trees, and each state diagram.
 - [Revoke and enabled](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/revoke-and-enabled.md): where each flag lives and what each state does to work waiting, running and being delivered.
 - [Flows and components](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/flows.md#global-resources-and-assignments): how global resources are assigned to projects.
-- [State rules code docs](./code-docs/nexus-api-state-rules): the helpers that refuse a move the tables do not allow.
 - [Operations](./Operations): switching projects and resources on and off on a running node.
 
 
@@ -100,7 +98,6 @@ People sign in through an OpenID Connect (OIDC) provider, Keycloak by default, w
 - [Granting access](./Granting-Access): adding, listing and removing grants, and claiming a record when its owner leaves.
 - [Authentication](./Authentication): accounts, tokens and the deployment checklist.
 - [Node secrets](./Node-Secrets): naming, storing and rotating a secret.
-- [Token stores code docs](./code-docs/fednode-tokens): where a `fednode` session keeps its access token between uses.
 
 
 ## Node configuration and deployment

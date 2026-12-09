@@ -166,8 +166,6 @@ Sensors run from the chart's defaults (on, checking every 30 seconds), so nothin
 - [ADR 0013](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0013-results-delivered-as-branch-and-pull-request.md): why results come back as a branch and a pull request.
 - [entities.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/entities.md): the schema and every state machine.
 - [flows.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/flows.md): the detailed flow of a task, sensor by sensor.
-- [nexus-api state rules](./code-docs/nexus-api-state-rules): Code docs, generated from the docstrings, of the functions that check a move.
-- [Task launcher sensor](./code-docs/dagster-task-launcher): Code docs of the sensor that launches pending tasks.
 
 
 ## Global resources and projects
@@ -209,7 +207,6 @@ Admins and researchers who use the API reach it over HTTPS through Traefik. The 
 ### Read more
 
 - [ADR 0010](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0010-git-api-protocol-and-factory.md) and [0024](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0024-github-app-tokens-minted-by-the-backend.md): one git interface over GitHub and Gitea, and short-lived tokens minted by nexus-api.
-- [fednode token stores](./code-docs/fednode-tokens): Code docs of where a session keeps its access token.
 
 
 ## Task isolation

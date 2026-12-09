@@ -112,7 +112,6 @@ Where to look in the code: `nexus/api/app/models/project.py` (`Project.resolve_d
 ### Read more
 
 - [ADR 0022, task isolation](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0022-task-isolation.md): the decision for storage, secrets, namespace and network, and the alternatives considered.
-- [Task launcher sensor](https://aridhia-open-source.github.io/PHEMS_federated_node/docs/main/2.x/code-docs/dagster-task-launcher/): the Code docs of the step that launches each pending task.
 - [Analytics container development](./Analytics-Container-Development#what-the-pod-is-and-is-not-allowed-to-do): the same limits as a researcher sees them.
 - [Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset): how to list a dataset database in `datasetEgress`.
 
@@ -222,7 +221,6 @@ A data controller withdraws dataset 12 from project 3 while two of its tasks wai
 - [ADR 0008, enabled, revoked and soft delete](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0008-enabled-revoked-and-soft-delete.md): the decision, what each flag does to each kind of work, and the alternatives considered.
 - [ADR 0026, apply is additive, delete is a soft delete](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0026-apply-is-additive-delete-is-a-soft-delete.md): why config tooling never deletes with `force`.
 - [revoke-and-enabled.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/revoke-and-enabled.md): the full tables of states and the launch and delivery flows.
-- [nexus-api state rules](https://aridhia-open-source.github.io/PHEMS_federated_node/docs/main/2.x/code-docs/nexus-api-state-rules/): the Code docs of the checks that refuse a move.
 - [Operations](./Operations#switch-things-on-and-off): the calls to switch each thing off.
 
 
@@ -279,7 +277,6 @@ Where to look in the code: `dagster/app/delivery/git_push.py` (`auth_env`), `nex
 - [ADR 0007, secrets and secret providers](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0007-secrets-and-secret-providers.md): why the database holds a reference and the store holds the value, and the alternatives considered.
 - [ADR 0024, short-lived git tokens minted by the backend](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0024-github-app-tokens-minted-by-the-backend.md): the decision for GitHub App and Gitea OAuth2 tokens, and the alternatives considered.
 - [revoke-and-enabled.md, Secrets](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/revoke-and-enabled.md#secrets): what disabling, rotating and deleting a secret does.
-- [fednode token stores](https://aridhia-open-source.github.io/PHEMS_federated_node/docs/main/2.x/code-docs/fednode-tokens/): the Code docs of where a session keeps its token.
 - [Node secrets](./Node-Secrets): naming, placing and rotating the node's own Secrets.
 
 
