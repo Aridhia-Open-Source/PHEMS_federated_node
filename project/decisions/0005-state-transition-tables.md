@@ -13,10 +13,10 @@ The allowed moves are data, in tables next to the enums in `nexus/api/app/models
 
 **Trigger** (`TRIGGER_MOVES` in `trigger_state.py`, checked by `Trigger.set_state`): `UNKNOWN` to `YIELDED` or `REJECTED`; `YIELDED` and `REJECTED` have no moves, so both are final. `state_cause` is required for `REJECTED` and refused otherwise. A task is created only from an `UNKNOWN` trigger of an active project resource; a `REJECTED` or `YIELDED` trigger gives 409.
 
-**Task** (`TASK_MOVES` and `RETRYABLE` in `task_status.py`, used by `patch_task` and `retry_task` in `tasks_api.py`): forward only.
+**Task** (`TASK_MOVES` in `task_status.py`, used by `patch_task` in `tasks_api.py`): forward only.
 - `PENDING` may go to `QUEUED`, `RUNNING` or a finished status (the sensors can see a run start before it is queued); `QUEUED` to `RUNNING` or a finished status; `RUNNING` to a finished status.
 - `SUCCESS`, `FAILED` and `CANCELED` have no moves.
-- The only way out is `POST /projects/<pid>/tasks/<id>/retry`. It needs `FAILED` or `CANCELED` (`RETRYABLE`), sets `PENDING`, adds 1 to `attempt` and clears the run fields. A retry of any other status is a 400, not a 409: `retry_task` raises `InvalidRequest` without a status.
+- There is no way out yet: retry is deferred until tasks keep a run history, like cancel (both answer 501).
 
 **Result step** (`RESULT_ORDER` in `pull_request_result_step.py`, checked by `PullRequestResult.set_step`, called from `PATCH /projects/<pid>/results/<id>`):
 - `UNKNOWN` (0) < `PUSHED` (1) < `OPENED` (2) < `MERGED` = `CLOSED` = `REVOKED` = `STALE` (all 3).
@@ -31,7 +31,7 @@ The allowed moves are data, in tables next to the enums in `nexus/api/app/models
 
 - A final state cannot be undone by a late or wrong write, and the check is in one place per entity.
 - A new status or step needs an entry in its table, or every move to it is refused. The Dagster enum is a separate manual step.
-- Retry is the only controlled reopening of a task. There is no stale-task retry: a `STALE` result stays final.
+- A task is never reopened for now. There is no stale-task retry: a `STALE` result stays final.
 
 ## Alternatives considered
 

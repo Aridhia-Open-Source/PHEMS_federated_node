@@ -41,8 +41,12 @@ spec:
           args:
             [
               '-c',
-              'python -m alembic upgrade head'
+              'python -m alembic upgrade head && python -m app.database.seed_settings /etc/nexus/settings-seed/settings.json'
             ]
+          volumeMounts:
+            - name: settings-seed
+              mountPath: /etc/nexus/settings-seed
+              readOnly: true
           envFrom:
             - configMapRef:
                 name: nexus-api-configmap
@@ -108,6 +112,9 @@ spec:
         - name: kc-secrets
           secret:
             secretName: kc-secrets
+        - name: settings-seed
+          configMap:
+            name: nexus-settings-seed
         {{- if include "fn.customCA.enabled" . }}
         {{- include "fn.customCA.volumes" . | nindent 8 }}
         {{- end }}

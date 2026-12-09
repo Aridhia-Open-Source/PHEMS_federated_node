@@ -2,7 +2,7 @@
 The Cedar access check (ADR 0037). The rules are nexus/api/authz/policies.cedar, checked against
 schema.cedarschema; this module builds each request from the caller, the record and the caller's grants on it,
 and asks Cedar. Routes declare an Access dependency, which loads their record, checks it and hands it over; other
-code calls can() or require(). A deny is a 409 naming the record's owned_by user.
+code calls can() or require(). A deny is a 409 naming the record.
 
 cedarpy is only called from this module, so swapping the wrapper stays local.
 """
@@ -28,11 +28,12 @@ from sqlalchemy.dialects.postgresql import insert
 from app.database.base_model import db, engine
 from app.dtos.caller import Caller
 from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
-from app.helpers.wrappers import get_caller, require_role, system_only
+from app.helpers.wrappers import get_caller, require_role
 from app.models.node_role import ADMIN_ROLES, NodeRole
 from app.models.grant import GROUP, USER, Grant
 from app.models.policy_version import PolicyVersion
 from app.models.secret import Secret
+from app.models.setting_group import SettingGroup
 
 AUTHZ_DIR = Path(__file__).resolve().parents[2] / "authz"
 POLICY_FILES = ("policies.cedar", "schema.cedarschema", "roles.yaml", "cases.yaml")
@@ -41,8 +42,9 @@ NEVER = 253402300799
 logger = logging.getLogger("authz")
 
 # The record types under Global::"0"; projects are created under it but are not its children
-GLOBAL_TYPES = frozenset({"Dataset", "GitProvider", "Secret", "TriggerRepository", "ResultsRepository"})
-# Every record type a request can be about; each has a model action per Action in the schema
+# Setting is a group of node settings (app/models/setting_group.py)
+GLOBAL_TYPES = frozenset({"Dataset", "GitProvider", "Secret", "TriggerRepository", "ResultsRepository", "Setting"})
+# Every record type a request can be about; each has a model action per Action in the schema, but SYSTEM (Global only)
 MODELS = ("Global", "Project", *sorted(GLOBAL_TYPES))
 
 
@@ -52,8 +54,11 @@ class Action(StrEnum):
     WRITE = "write"
     EXECUTE = "execute"
     ASSIGN = "assign"
-    OPERATE = "operate"       # turning a project and its parts on or off, and backfill
+    OPERATE = "operate"       # turning a project and its parts on or off, backfill, and a setting group's settings
     MANAGE = "manage"         # changing the record's grants
+    SYSTEM = "system"         # what system accounts do after nexus-api decides (ADR 0021): pipeline state writes,
+                              # token mints; checked on the node (Global)
+    ENROL = "enrol"           # adding user accounts to the node
     UNCHECKED = "unchecked"   # no record check; the route has no record
 
 
@@ -134,7 +139,7 @@ def model_action(model: str, action: Action) -> str:
 
 
 def validate(policies: str, schema: str) -> None:
-    """Raises PolicyError if the policies fail the schema, or an Action but UNCHECKED or its model action is missing."""
+    """Raises PolicyError if the policies fail the schema, or an Action but UNCHECKED or its model action is missing (SYSTEM only on Global)."""
     result = cedarpy.validate_policies(policies, schema)
     if not result.validation_passed:
         raise PolicyError(f"Cedar policies are not valid: {[error.error for error in result.errors]}")
@@ -142,7 +147,10 @@ def validate(policies: str, schema: str) -> None:
     # The verbs are groups no request names, so probe them with in; the model actions with ==
     scopes = [
         *(f'action in Action::"{verb}"' for verb in verbs),
-        *(f'action == Action::"{model_action(model, verb)}"' for verb in verbs for model in MODELS),
+        *(
+            f'action == Action::"{model_action(model, verb)}"'
+            for verb in verbs for model in MODELS if verb != Action.SYSTEM or model == "Global"
+        ),
     ]
 
     def permits(*probed: str) -> bool:
@@ -271,7 +279,11 @@ def grants_for(caller: Caller, record) -> dict[str, int]:
 
 def resource_of(record) -> Resource:
     """The record as a Cedar resource, with its attributes."""
-    attrs = {"revoked": bool(record.revoked)} if record.authz_type == "Dataset" else {}
+    attrs = {}
+    if record.authz_type == "Dataset":
+        attrs = {"revoked": bool(record.revoked)}
+    elif record.authz_type == "Setting":
+        attrs = {"name": record.name}
     return Resource(type=record.authz_type, id=str(record.id), attrs=attrs)
 
 
@@ -285,15 +297,12 @@ def can(caller: Caller, action: Action, record) -> bool:
 
 
 def require(caller: Caller, action: Action, record) -> None:
-    """can(), or a 409 naming the record's owned_by user."""
+    """can(), or a 409 naming the record."""
     if can(caller, action, record):
         return
     if isinstance(record, Global):
-        raise InvalidRequest(
-            f"Only admins and the operator can {action} global records", HTTPStatus.CONFLICT
-        )
-    owner = record.owned_by.username if getattr(record, "owned_by", None) else "nobody"
-    raise InvalidRequest(f"You cannot {action} {record!r}; it is owned by {owner}", HTTPStatus.CONFLICT)
+        raise InvalidRequest(f"Your role cannot {action} on the node", HTTPStatus.CONFLICT)
+    raise InvalidRequest(f"You cannot {action} {record!r}", HTTPStatus.CONFLICT)
 
 
 def require_each(caller: Caller, action: Action, records) -> None:
@@ -314,11 +323,17 @@ PATH_PARAMS = {
     "Secret": ("label", str),
     "TriggerRepository": ("repo_id", int),
     "ResultsRepository": ("repo_id", int),
+    "Setting": ("group_id", int),
 }
 
 
 def _load(model, key):
-    """The record the path names, 404 if missing. Secrets are addressed by label."""
+    """
+    The record the path names, 404 if missing. Secrets are addressed by label; a setting group by its id, or by the
+    name of a setting in it (the name is a str).
+    """
+    if model is SettingGroup and isinstance(key, str):
+        return SettingGroup.for_setting(key)
     if model is Secret:
         secret = Secret.query.filter(Secret.label == key).one_or_none()
         if secret is None:
@@ -334,11 +349,13 @@ class Access:
       caller may do the action on it (409 if not) and returns it, so the handler takes the record from here;
     - Access(model=Global, action=Action.WRITE): a global create, checked on Global::"0"; returns GLOBAL;
     - Access(action=Action.UNCHECKED): no check and no token needed; the route says why in a comment;
+    - Access(model=SettingGroup, action=Action.OPERATE, param="name", key_type=str): a setting's route, checked on
+      the group its name starts with;
     - param="repository_id" names the path parameter when the route does not use the one in PATH_PARAMS.
     create_app refuses to start if a route has none (see routes_without_access). List routes use Readable.
     """
 
-    def __init__(self, *, action: Action, model=None, param: str | None = None):
+    def __init__(self, *, action: Action, model=None, param: str | None = None, key_type: type | None = None):
         if action == Action.UNCHECKED and model is not None:
             raise TypeError("Access(action=UNCHECKED) takes no model")
         if action != Action.UNCHECKED and model is None:
@@ -353,6 +370,7 @@ class Access:
             if model is not Global:
                 name, type_ = PATH_PARAMS[model.authz_type]
                 name = param or name
+                type_ = key_type or type_
                 params.insert(0, inspect.Parameter(name, inspect.Parameter.KEYWORD_ONLY, annotation=type_))
         # FastAPI reads the dependency's parameters from here: the path parameter and the caller
         self.__signature__ = inspect.Signature(params)
@@ -361,7 +379,8 @@ class Access:
         if self.action == Action.UNCHECKED:
             return None
         record = GLOBAL if self.model is Global else _load(self.model, next(iter(path.values())))
-        require(caller, self.action, record)
+        # System accounts act on the node, not on the record; the record is still loaded for its 404
+        require(caller, self.action, GLOBAL if self.action == Action.SYSTEM else record)
         return record
 
     def __repr__(self):
@@ -392,7 +411,7 @@ class Readable(Access):
 class Listing:
     """
     What the caller may read of one model. If Cedar lets the caller read a record it holds no grant on (SuperUser,
-    Dagster, admins on global records, or a site rule), the query is left whole; otherwise it is joined on the
+    System, admins on global records, or a site rule), the query is left whole; otherwise it is joined on the
     caller's grants, before pagination, so pages and totals stay right. allowed() then asks Cedar about each row.
     """
 
@@ -400,9 +419,8 @@ class Listing:
         self.caller = caller
         self.model = model
         self.now = int(time.time())
-        probe = Resource(
-            type=model.authz_type, id="probe", attrs={"revoked": False} if model.authz_type == "Dataset" else {},
-        )
+        probe_attrs = {"Dataset": {"revoked": False}, "Setting": {"name": ""}}
+        probe = Resource(type=model.authz_type, id="probe", attrs=probe_attrs.get(model.authz_type, {}))
         self.without_grants = is_allowed(_principal(caller), Action.READ, probe, {}, self.now)
 
     def filter(self, query):
@@ -431,19 +449,14 @@ class Listing:
         return self.allowed(self.filter(query).all())
 
 
-# Dagster's pipeline state writes and token mints: Dagster carries out what nexus-api decided (ADR 0021) for every
-# record, holds no grants and gets no write from Cedar, so these are gated by its role, not checked per record
-SYSTEM_ONLY = [Depends(system_only), Depends(Access(action=Action.UNCHECKED))]
-# Sensor reads are also used by fncli while authenticated as Dagster; sensor mutations remain administrator-only.
-DAGSTER_READ_UNCHECKED = [Depends(require_role(*ADMIN_ROLES, NodeRole.DAGSTER)), Depends(Access(action=Action.UNCHECKED))]
-# Routes with no record (Keycloak users and the node-wide healthcheck): the admin roles gate them
+# Routes with no record: the admin roles gate them
 ADMIN_UNCHECKED = [Depends(require_role(*ADMIN_ROLES)), Depends(Access(action=Action.UNCHECKED))]
 
 
 # The methods create_app checks for an Access dependency
 CHECKED_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE"})
 # The dependencies that gate an unchecked route by role, now that every node role passes the router
-ROLE_GATES = frozenset({"_require_role", "system_only"})
+ROLE_GATES = frozenset({"_require_role"})
 
 
 def _has(dependant, test) -> bool:
@@ -470,7 +483,7 @@ def routes_without_access(routers) -> list[str]:
 
 def unchecked_without_gate(routers) -> list[str]:
     """
-    Every route with Access(action=UNCHECKED) and no role gate of its own (require_role or system_only), as
+    Every route with Access(action=UNCHECKED) and no role gate of its own (require_role), as
     "METHOD path". The routers let every node role through, so such a route would be open to Users.
     """
     def unchecked(call):

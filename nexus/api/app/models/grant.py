@@ -1,15 +1,15 @@
 """
 Grants (ADR 0037): which user or group may do what to a project or a global record. Recorded here; the Cedar
 check that reads them comes later. Nobody writes the table directly: grants come from creating a record
-(helpers/ownership.set_owner), the grants routes (grants_api) and claiming.
+(helpers/ownership.set_creator), the grants routes (grants_api) and claiming.
 """
 import sqlalchemy as sa
 
 from app.database.base_model import BaseModel, db
 from app.models import sqla_column
 
-# The authz_type of every model with grants (OwnedMixin)
-OBJECT_TYPES = ('Project', 'Dataset', 'GitProvider', 'Secret', 'TriggerRepository', 'ResultsRepository')
+# The authz_type of every model with grants (GrantableMixin)
+OBJECT_TYPES = ('Project', 'Dataset', 'GitProvider', 'Secret', 'TriggerRepository', 'ResultsRepository', 'Setting')
 # read < assign, execute, operate, write < manage
 RELATIONS = ('read', 'assign', 'execute', 'operate', 'write', 'manage')
 SUBJECT_TYPES = ('user', 'group')

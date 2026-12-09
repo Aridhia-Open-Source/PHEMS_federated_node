@@ -312,7 +312,6 @@ db:
   # The admin login the *-db-init jobs use to create each database and role.
   # Managed Postgres has no role called "postgres" (Azure, RDS, Cloud SQL): set yours.
   superuser: fn_admin
-  enforceSSL: true
   secret:
     name: postgres-superuser     # the secret from step 4
     key: password
@@ -352,14 +351,11 @@ dagster:
     # Must equal db.host. Helm cannot template a subchart value, so it is written
     # twice (the anchor keeps them together). The chart fails to render if they differ.
     postgresqlHost: *dbHost
-    # Needed when db.enforceSSL is true, and the chart insists on it:
-    postgresqlParams:
-      sslmode: require
 ```
 
 Things that are easy to get wrong:
 
-- **Do not copy values from `dev.values.yaml`.** `local_development`, `create_db_deployment`, `gitea`, the `localhost:5001` images and `fnDagster.sensors.minIntervalSeconds: 5` are for development only.
+- **Do not copy values from `dev.values.yaml`.** `local_development`, `create_db_deployment`, `gitea`, the `localhost:5001` images and `fnDagster.sensors.defaults.minIntervalSeconds: 5` are for development only.
 - **`fnDagster.db` is removed** and the chart fails if you set it. Dagster's database name and user come from `dagster.postgresql.postgresqlDatabase` and `postgresqlUsername`.
 - **`namespaces` lives under `global`** (`global.namespaces.keycloak`, `.tasks`, `.quarantine`). A top-level `namespaces` fails the render.
 - **Datasets** are not configured here. Register them through the API (`/global/datasets`). For a development dataset database, see [experiments/README.md](experiments/README.md).

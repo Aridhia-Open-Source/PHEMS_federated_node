@@ -1,11 +1,21 @@
 name: federated_node_tests
 services:
   db:
-    image: 'postgres:17-alpine'
+    image: 'postgres:17'
     environment:
       POSTGRES_DB: test_app
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: test_app
+    entrypoint:
+      - sh
+      - -c
+      # TLS is always required, so the test database serves a throwaway self-signed certificate
+      - >-
+        openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=db
+        -keyout /tmp/tls.key -out /tmp/tls.crt
+        && chown postgres /tmp/tls.key /tmp/tls.crt && chmod 600 /tmp/tls.key
+        && exec docker-entrypoint.sh postgres -c ssl=on
+        -c ssl_cert_file=/tmp/tls.crt -c ssl_key_file=/tmp/tls.key
     volumes:
       - federated_node_tests_data:/var/lib/postgresql/data
     healthcheck:
@@ -48,7 +58,6 @@ services:
       SERVICES_KEYCLOAK_SERVICE_USER:
       SERVICES_KEYCLOAK_SERVICE_PASSWORD:
       SERVICES_KEYCLOAK_SECRET:
-      SERVICES_DAGSTER_URI:
       NAMESPACES_SECRETS:
       NAMESPACES_TASKS:
       NODE_HOSTNAME:

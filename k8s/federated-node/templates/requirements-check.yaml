@@ -24,9 +24,6 @@
 {{- if and .Values.db.manageRolesAndDatabases (ne (toString $port) (toString (include "dbPort" .))) }}
   {{ fail (printf "dagster.postgresql.service.port (%v) must equal db.port (%v) while db.manageRolesAndDatabases is true, because dagster-db-init connects to db.host with the one superuser credential." $port (include "dbPort" .)) }}
 {{- end }}
-{{- if and .Values.db.enforceSSL (not ((.Values.dagster.postgresql).postgresqlParams).sslmode) }}
-  {{ fail "db.enforceSSL is set but dagster.postgresql.postgresqlParams.sslmode is not, so the dagster daemon and webserver would connect without TLS. Add:\n\n  dagster:\n    postgresql:\n      postgresqlParams:\n        sslmode: require\n" }}
-{{- end }}
 {{- end }}
 {{- if .Values.fnDagster.db }}
   {{ fail "fnDagster.db has been removed. Dagster's database name, user and password secret are now derived from the dagster: block (postgresqlDatabase / postgresqlUsername / global.postgresqlSecretName) and its host from db.host, so each one is written exactly once. Delete fnDagster.db from your values file." }}

@@ -257,7 +257,7 @@ class ResultsPullRequestSyncSensor(LaunchingSensor, GitSensor):
 
 
 @dg.sensor(
-    minimum_interval_seconds=settings.sensors.min_interval_seconds,
+    minimum_interval_seconds=settings.sensors.sensor("results_pull_request_sync_sensor").min_interval_seconds,
     default_status=settings.sensors.initial_status,
     required_resource_keys={"backend_api", "git_apis"},
     jobs=[sync_results_pull_requests_job, open_results_pull_request_job],

@@ -323,7 +323,7 @@ def grant(grant_id, relation, subject_id, subject_type="group"):
 
 
 def test_access_adds_missing_group_grants(api):
-    api.get_grants.return_value = [grant(1, "manage", "/roles/service"), grant(2, "read", "/studies/uc1")]
+    api.get_grants.return_value = [grant(1, "manage", "/roles/operator"), grant(2, "read", "/studies/uc1")]
 
     changed, applied = sync.sync_access(
         api, "/projects/3",
@@ -339,7 +339,7 @@ def test_access_adds_missing_group_grants(api):
 
 def test_access_removes_only_what_it_applied(api):
     api.get_grants.return_value = [
-        grant(1, "manage", "/roles/service"),
+        grant(1, "manage", "/roles/operator"),
         grant(2, "read", "/studies/uc1"),
         grant(3, "execute", "/studies/uc1"),  # an approved data access request, made at runtime
         grant(4, "read", "alice-id", subject_type="user"),
@@ -398,3 +398,64 @@ def test_access_already_removed_by_hand(api):
 ])
 def test_record_path(plural, name, spec, nexus_id, path):
     assert sync.record_path(plural, name, spec, nexus_id) == path
+
+
+SETTING = {"name": "sensor.task_launcher_sensor", "value": {"enabled": False, "interval_seconds": 10}}
+
+
+def test_setting_written_when_missing(api):
+    api.get_setting.return_value = None
+
+    result = sync.sync_setting(api, "launcher", SETTING)
+
+    api.get_setting.assert_called_once_with("sensor.task_launcher_sensor")
+    api.put_setting.assert_called_once_with("sensor.task_launcher_sensor", value=SETTING["value"])
+    assert (result.nexus_id, result.changed) == (None, True)
+
+
+def test_setting_left_alone_when_it_already_has_its_value(api):
+    api.get_setting.return_value = dict(SETTING)
+
+    assert not sync.sync_setting(api, "launcher", SETTING).changed
+    api.put_setting.assert_not_called()
+
+
+def test_setting_written_when_its_value_differs(api):
+    api.get_setting.return_value = {"name": SETTING["name"], "value": {"enabled": True, "interval_seconds": 10}}
+
+    assert sync.sync_setting(api, "launcher", SETTING).changed
+    api.put_setting.assert_called_once_with("sensor.task_launcher_sensor", value=SETTING["value"])
+
+
+def test_setting_sends_enabled_when_the_resource_sets_it(api):
+    api.get_setting.return_value = {"name": SETTING["name"], "value": SETTING["value"], "enabled": True}
+
+    assert sync.sync_setting(api, "launcher", {**SETTING, "enabled": False}).changed
+    api.put_setting.assert_called_once_with("sensor.task_launcher_sensor", value=SETTING["value"], enabled=False)
+
+
+def test_setting_with_only_enabled_leaves_the_value_alone(api):
+    spec = {"name": SETTING["name"], "enabled": False}
+    api.get_setting.return_value = {"name": SETTING["name"], "value": {"x": 1}, "enabled": True}
+
+    assert sync.sync_setting(api, "launcher", spec).changed
+    api.put_setting.assert_called_once_with("sensor.task_launcher_sensor", enabled=False)
+
+    api.put_setting.reset_mock()
+    api.get_setting.return_value = {"name": SETTING["name"], "value": {"x": 1}, "enabled": False}
+    assert not sync.sync_setting(api, "launcher", spec).changed
+    api.put_setting.assert_not_called()
+
+
+def test_setting_deleted_only_when_it_exists(api):
+    api.get_setting.return_value = None
+    sync.delete_setting(api, "launcher", SETTING)
+    api.delete_setting.assert_not_called()
+
+    api.get_setting.return_value = dict(SETTING)
+    sync.delete_setting(api, "launcher", SETTING)
+    api.delete_setting.assert_called_once_with("sensor.task_launcher_sensor")
+
+
+def test_setting_record_path_is_its_name():
+    assert sync.record_path("settings", "launcher", SETTING, None) == "/global/settings/sensor.task_launcher_sensor"

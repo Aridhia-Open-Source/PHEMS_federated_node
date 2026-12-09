@@ -17,12 +17,12 @@ from sqlalchemy.pool import NullPool
 from app.clients.kubernetes import get_kubernetes
 from app.database.base_model import BaseModel, db
 from app.settings import settings
-from app.database.uri import build_sql_uri
+from app.database.uri import MSSQL_TLS_ARGS, build_sql_uri
 from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
 from app.database.soft_delete import SoftDeleteMixin
 from app.models import sqla_column
 from app.models.git_provider import ConnectionCheck, ConnectionStatus
-from app.models.user import OwnedMixin
+from app.models.user import GrantableMixin
 
 logger = logging.getLogger("dataset_model")
 logger.setLevel(logging.INFO)
@@ -32,7 +32,7 @@ CONNECTION_TIMEOUT = 5
 MAX_MESSAGE_LENGTH = 200
 
 
-class Dataset(OwnedMixin, SoftDeleteMixin, db.Model, BaseModel):
+class Dataset(GrantableMixin, SoftDeleteMixin, db.Model, BaseModel):
     authz_type = 'Dataset'
     __tablename__ = 'datasets'
 
@@ -171,7 +171,7 @@ class Dataset(OwnedMixin, SoftDeleteMixin, db.Model, BaseModel):
             elif engine_type == "mssql":
                 with pymssql.connect(
                     host=host, user=user, password=password, database=database, port=port,
-                    login_timeout=CONNECTION_TIMEOUT, timeout=CONNECTION_TIMEOUT
+                    login_timeout=CONNECTION_TIMEOUT, timeout=CONNECTION_TIMEOUT, **MSSQL_TLS_ARGS
                 ) as connection:
                     cursor = connection.cursor()
                     cursor.execute("SELECT 1")

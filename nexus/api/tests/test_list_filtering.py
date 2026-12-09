@@ -79,9 +79,9 @@ def test_the_superuser_and_dagster_list_everything(client, project, other_projec
     assert names(client, "/global/datasets", token) == [global_dataset.name]
 
 
-def test_an_admin_lists_every_global_record_but_only_its_projects(client, project, global_dataset):
+def test_an_admin_lists_every_global_record_and_every_project(client, project, global_dataset):
     assert names(client, "/global/datasets", "other_admin_token") == [global_dataset.name]
-    assert names(client, "/projects", "other_admin_token") == []
+    assert names(client, "/projects", "other_admin_token") == [project.name]
 
 
 def test_totals_and_pages_count_only_readable_records(client):

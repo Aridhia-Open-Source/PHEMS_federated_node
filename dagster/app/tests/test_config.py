@@ -65,13 +65,30 @@ class TestSensorsSettings:
         with pytest.raises(ValidationError):
             SensorsSettings()
 
-    def test_min_interval_is_30_seconds_by_default(self):
-        assert SensorsSettings().min_interval_seconds == 30
+    def test_a_sensor_is_enabled_with_a_30_second_interval_by_default(self):
+        assert SensorsSettings().sensor("a").model_dump() == {"enabled": True, "min_interval_seconds": 30}
 
-    def test_min_interval_from_the_environment(self, monkeypatch):
-        monkeypatch.setenv("SENSORS_MIN_INTERVAL_SECONDS", "2")
+    def test_a_sensor_takes_the_chart_defaults(self, monkeypatch):
+        monkeypatch.setenv("SENSORS_CONFIG", '{"defaults": {"enabled": false, "minIntervalSeconds": 2}, "sensors": {}}')
 
-        assert SensorsSettings().min_interval_seconds == 2
+        assert SensorsSettings().sensor("a").model_dump() == {"enabled": False, "min_interval_seconds": 2}
+
+    def test_a_sensors_own_entry_wins_and_the_rest_comes_from_the_defaults(self, monkeypatch):
+        monkeypatch.setenv(
+            "SENSORS_CONFIG",
+            '{"defaults": {"minIntervalSeconds": 2}, "sensors": {"a": {"minIntervalSeconds": 120}, "b": {"enabled": false}}}',
+        )
+        sensors = SensorsSettings()
+
+        assert sensors.sensor("a").model_dump() == {"enabled": True, "min_interval_seconds": 120}
+        assert sensors.sensor("b").model_dump() == {"enabled": False, "min_interval_seconds": 2}
+        assert sensors.sensor("c").model_dump() == {"enabled": True, "min_interval_seconds": 2}
+
+    def test_an_unknown_key_in_the_chart_block_fails_loudly(self, monkeypatch):
+        monkeypatch.setenv("SENSORS_CONFIG", '{"sensors": {"a": {"minInterval": 5}}}')
+
+        with pytest.raises(ValidationError):
+            SensorsSettings()
 
     def test_retry_interval_is_60_seconds_by_default(self):
         assert SensorsSettings().retry_interval_seconds == 60

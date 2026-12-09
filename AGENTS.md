@@ -15,7 +15,7 @@ A short guide for coding agents and new developers. Deeper detail is in the docs
 - `nexus/api/` - the backend (FastAPI, SQLAlchemy, Alembic).
   - `app/__init__.py` builds the app. Routers (endpoints only), grouped by URL scope: `app/routers/globals/*_api.py` (`/global/...`),
     `app/routers/projects/*_api.py` (`/projects/...`); `app/routers/auth_api.py` (login, token refresh, password reset),
-    `app/routers/healthcheck_api.py` (probes and the health roll-ups), `app/routers/dagster_api.py`.
+    `app/routers/healthcheck_api.py` (probes and the health roll-ups). Node settings (`/global/settings`, any JSON value by name) are `app/routers/globals/settings_api.py`; nexus-api never calls Dagster.
   - `app/health/` - the health checks the healthcheck routes call; `app/helpers/secret_store.py` - picks the secret store (the Kubernetes one is in `fednode/clients/kubernetes/secret_store.py`).
   - `app/dtos/` - Pydantic response DTOs (ADR 0016); `app/models/` - SQLAlchemy models.
   - `app/clients/` - the clients nexus-api builds once and shares (`keycloak.py`: the service account's session and `get_keycloak()`; `dagster.py`; `kubernetes.py`: `get_kubernetes()`, built on first use). The clients themselves, and the Keycloak rules, login and admin calls, are in `fednode.clients.*` (ADR 0039); git sessions per repository are `repository_session` in `app/helpers/git.py`.
@@ -28,6 +28,7 @@ A short guide for coding agents and new developers. Deeper detail is in the docs
 - `dagster/app/` - the Dagster code location.
   - `definitions/sensors/git/` - pull request ingest and evaluate sensors and jobs.
   - `definitions/sensors/task/` - launcher, run status, reconcile, delivery, results PR sync.
+  - `definitions/sensors/settings_sync.py` - always on; starts and stops the other sensors from the node settings `sensor.<name>`.
   - `definitions/` - `jobs.py`, `ops.py`, `pipes.py`, `resources.py`, `run_config.py`.
   - `delivery/` - results packaging and git push. The git provider clients are in `fednode/clients/git/`.
   - `definitions/backend.py` - builds the nexus-api client (`BackendSession`, password read at every login); `models/` - Dagster-side models of API responses.
@@ -42,7 +43,6 @@ A short guide for coding agents and new developers. Deeper detail is in the docs
 - `scripts/` - cluster, deploy, build, lint, pip-compile and test helpers (wrapped by the mise tasks in `mise.toml`).
 - `Tiltfile`, `tilt/`, `.tilt/` - the Tilt dev loop (ADR 0020); `docker-bake.hcl` - image build targets.
 - `project/decisions/` - ADRs; `docs/` - architecture docs (`docs/architecture/`) and JSON schemas (`docs/schemas/`).
-- `dev.k8s/` - extra dev database deployments (Postgres, MySQL, MariaDB, MSSQL, Oracle) for dataset testing.
 
 ## Dev loop
 

@@ -28,9 +28,10 @@ PASS_GENERATOR_SET = string.ascii_letters + string.digits + "!$@#.-_"
 ROLE_GROUPS = {
     "SuperUser": "/roles/superuser",
     "Administrator": "/roles/admins",
-    "Service": "/roles/service",
+    "Operator": "/roles/operator",
+    "NodeAdmin": "/roles/nodeadmin",
     "Users": "/roles/users",
-    "Dagster": "/roles/dagster",
+    "System": "/roles/system",
 }
 
 

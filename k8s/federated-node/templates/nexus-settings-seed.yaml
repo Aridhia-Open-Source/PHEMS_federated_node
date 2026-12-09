@@ -1,0 +1,10 @@
+{{- /* The node settings nexus-api seeds after its migrations (db-migrations in nexus-api-deployment.yaml): each
+       missing one is inserted, none is overwritten. A sensor with no row uses the chart default. */}}
+{{- $seed := (.Values.settings).seed | default dict }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nexus-settings-seed
+  namespace: {{ .Release.Namespace }}
+data:
+  settings.json: {{ $seed | toJson | quote }}

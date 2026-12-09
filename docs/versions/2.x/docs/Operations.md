@@ -1,26 +1,30 @@
 # Operations
 
-How to look after a running Federated Node 2.x: start the sensors, switch things on and off, check that it is healthy, and work out why a pull request did nothing.
+How to look after a running Federated Node 2.x: switch the sensors and other things on and off, check that it is healthy, and work out why a pull request did nothing.
 
 
 ## Start the sensors
 
-Every Dagster sensor starts **stopped**, so nothing is polled and no task runs until you start them. Do it once the first project is enabled. The order does not matter, and after a reinstall you start them again.
+The node settings decide which Dagster sensors run. Dagster's `settings_sync` sensor is always on: every tick it starts or stops each other sensor to match its node setting `sensor.<name>` (value `{}`): the setting's `enabled` flag, or the chart's `fnDagster.sensors` default (on) for a sensor with no setting. Dagster only reads the settings; it never creates or changes one. A `Setting` resource (`config/settings.yaml`) puts one in git: the operator writes its `spec.value` and `spec.enabled` (each optional, applied when set, so `enabled: false` switches a sensor off; give `value: {}` too, since a sensor with no setting yet needs one created and a new setting needs a value), and its next apply wins over an admin's change. An admin changes a setting with an `operate` grant on its setting group (`sensor`). A change takes effect within one sensor interval. The order does not matter.
 
 **With the API** (admin):
 
 ```sh
-curl -sS -X PATCH "$FN/dagster/sensors" "${AUTH[@]}" -d '{"status": "RUNNING"}' | jq
-curl -sS "$FN/dagster/sensors" "${AUTH[@]}" | jq        # every sensor, its status and latest tick
+# Stop one, then start it again
+curl -sS -X PUT "$FN/global/settings/sensor.task_launcher_sensor" "${AUTH[@]}" -d '{"value": {}, "enabled": false}' | jq
+curl -sS -X PUT "$FN/global/settings/sensor.task_launcher_sensor" "${AUTH[@]}" -d '{"value": {}, "enabled": true}' | jq
+curl -sS "$FN/global/settings" "${AUTH[@]}" | jq        # every setting
 ```
 
-**With the Dagster UI.** It has no login, so reach it by port-forward and never publish it:
+**With fncli:** `fncli stop-sensor --group launcher`, `fncli start-sensor --group all`; each writes the settings and waits until Dagster shows the change.
+
+**The Dagster UI** shows each sensor's status and ticks. It has no login, so reach it by port-forward and never publish it:
 
 ```sh
 kubectl port-forward -n federated-node svc/federatednode-dagster-webserver 3000:80
 ```
 
-Open http://localhost:3000, go to **Automation**, and turn on all twelve sensors.
+Open http://localhost:3000 and go to **Automation**. A sensor switched there is switched back on the next `settings_sync` tick: change the setting instead.
 
 The sensors, by group:
 
@@ -32,7 +36,7 @@ The sensors, by group:
 | `status` | five run-status sensors, `task_reconcile_sensor` | Copy the run's status onto the task |
 | `delivery` | `task_results_delivery_sensor`, `results_pull_request_sync_sensor`, `results_delivery_retry_sensor` | Push results, track the results pull request, retry failures |
 
-How often they tick is the chart value `fnDagster.sensors.minIntervalSeconds` (30 seconds by default), and how long a failed run waits before a retry is `retryIntervalSeconds` (60 seconds). To pause the node, stop the sensors the same way, with `{"status": "STOPPED"}`.
+How often they tick is the chart value `fnDagster.sensors.defaults.minIntervalSeconds` (30 seconds by default; `fnDagster.sensors.sensors.<name>` sets one sensor's interval and its starting `enabled`), and how long a failed run waits before a retry is `retryIntervalSeconds` (60 seconds). To pause the node, stop the sensors the same way, with `{"status": "STOPPED"}`.
 
 
 ## Switch things on and off
@@ -62,7 +66,7 @@ What happens to work in flight:
 | Can everything be reached? | `GET /projects/<id>/healthcheck`, and per resource `GET /global/datasets/<id>/healthcheck`, `/global/secrets/<label>/healthcheck`, `/global/providers/<id>/healthcheck`, `/global/repositories/triggers/<id>/healthcheck`, `/global/repositories/results/<id>/healthcheck` |
 | What is this project doing? | `GET /projects/<id>/tasks` |
 | Is a run stuck or failing? | The Dagster UI, **Runs**, for the logs of each step |
-| Are the sensors running? | `GET /dagster/sensors`, or the Dagster UI **Automation** page |
+| Are the sensors running? | The Dagster UI **Automation** page, or `fncli sensor-status`; `GET /global/settings` shows which are turned off |
 | Whole-node checklist | The repo's [deploy and health checklist](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/QA/deploy-and-health.md) |
 
 ### Reading a run
@@ -73,13 +77,13 @@ Open the Dagster UI by port-forward (above), and go to **Runs**. A task's run is
 
 | Cause | How you see it |
 |---|---|
-| Sensors are stopped (the default) | `GET /dagster/sensors`: `STOPPED` |
+| A sensor is turned off | `GET /global/settings`: `sensor.<name>` has `"enabled": false` (on the row, not in the value) |
 | The project is disabled, or an assignment is inactive | The project or assignment shows `enabled` false or `revoked` true |
 | The pull request does not add a `.json` file under `watch_dir`, or targets another branch | No trigger is made for that project (it is skipped and logged) |
 | It was merged before the trigger repository was assigned or the project enabled | Skipped by design. Enable with `backfill`, or merge a new one |
 | It adds more than one spec file, or the spec is not valid | The trigger is `REJECTED` and `state_cause` says why |
 | A token is wrong or expired | The resource's healthcheck fails and names it. Rotate it with `PATCH /global/secrets/<label>` |
-| The task stays pending | `state_cause` on the task: usually the dataset assignment is inactive or its secret is disabled. Fix the cause, then `POST /projects/<id>/tasks/<task_id>/retry` |
+| The task stays pending | `state_cause` on the task: usually the dataset assignment is inactive or its secret is disabled. Fix the cause, then run the task again with a new pull request (task retry is not implemented) |
 | The task starts but its container cannot reach the database | The container times out connecting. The database is not in `taskNetworkPolicy.datasetEgress` ([Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset)) |
 
 ### Results not delivered

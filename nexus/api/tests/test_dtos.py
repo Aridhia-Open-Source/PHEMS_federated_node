@@ -11,7 +11,7 @@ from app.dtos.project import ProjectDTO
 from app.dtos.results_repository import ProjectResultsRepositoryDTO
 from app.dtos.task import TaskDTO
 from app.models.task import Task
-from app.models.user import OwnedMixin
+from app.models.user import GrantableMixin
 
 WIRE_DATETIME = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")
 
@@ -20,7 +20,7 @@ class TestProjectDTO:
     def test_fields(self, project):
         assert set(ProjectDTO.from_model(project).dump()) == {
             "id", "name", "description", "default_dataset_id", "enabled", "revoked",
-            "created_at", "updated_at", "created_by", "owned_by",
+            "created_at", "updated_at", "created_by",
         }
 
     def test_values(self, project):
@@ -52,7 +52,7 @@ class TestDatasetDTO:
         assert set(DatasetDTO.from_model(dataset).dump()) == {
             "id", "secret", "name", "host", "port", "read_schema", "write_schema", "type",
             "extra_connection_args", "created_at", "updated_at", "slug", "url", "enabled",
-            "revoked", "created_by", "owned_by",
+            "revoked", "created_by",
         }
 
     def test_never_exposes_credentials(self, dataset):
@@ -114,7 +114,7 @@ class TestTaskDTO:
 
 
 def test_a_model_with_grants_must_declare_its_authz_type():
-    """OwnedMixin refuses a class without a known authz_type, before it maps a table."""
+    """GrantableMixin refuses a class without a known authz_type, before it maps a table."""
     with pytest.raises(TypeError, match="authz_type"):
-        class NoType(OwnedMixin):  # pylint: disable=unused-variable
+        class NoType(GrantableMixin):  # pylint: disable=unused-variable
             pass

@@ -25,12 +25,8 @@ data:
   NAMESPACES_TASKS: {{ include "tasks_namespace" . }}
   NAMESPACES_QUARANTINE: {{ include "quarantine_namespace" . }}
   NAMESPACES_SECRETS: {{ include "secrets_namespace" . }}
-  SERVICES_DAGSTER_URI: {{ include "dagsterWebserverUri" . | quote }}
   NODE_HOSTNAME: {{ .Values.host | default "" | quote }}
   TASKS_LIMITS_MAX_CPU: {{ .Values.taskCompute.max.cpu | quote }}
   TASKS_LIMITS_MAX_MEMORY: {{ .Values.taskCompute.max.memory | quote }}
   TASKS_LIMITS_DEFAULT_LIMIT_CPU: {{ .Values.taskCompute.default.limits.cpu | quote }}
   TASKS_LIMITS_DEFAULT_LIMIT_MEMORY: {{ .Values.taskCompute.default.limits.memory | quote }}
-{{- if .Values.db.enforceSSL }}
-  DATABASE_SSL: "?sslmode=require"
-{{- end }}

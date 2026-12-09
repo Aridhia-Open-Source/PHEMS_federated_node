@@ -15,9 +15,9 @@ Each account has exactly one node role. The built-in roles are:
 |---|---|
 | `SuperUser` | break-glass recovery; bypasses grants but not application state rules |
 | `Administrator` | node setup and global resource administration |
-| `Service` | the operator's client-credentials account |
+| `Operator` | the operator's client-credentials account |
 | `Users` | normal researcher access through grants |
-| `Dagster` | the pipeline client on its documented routes |
+| `System` | the pipeline client on its documented routes |
 
 Role membership is represented by Keycloak groups (`/roles/admins`, `/roles/users`, and so on), so a site can map directory groups into the node realm. The first user is an `Administrator`. The operator and Dagster use confidential clients and client credentials; they do not use a person's password.
 

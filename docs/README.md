@@ -12,7 +12,7 @@ Each is in [project/decisions](../project/decisions/README.md). Add a row here w
 | [0002](../project/decisions/0002-task-spec-and-derivation.md) | TaskSpec, and a Task derived from spec and trigger | Bad specs are a 400 or a kept REJECTED trigger, never a 500. |
 | [0003](../project/decisions/0003-task-status-written-by-run-status-sensors.md) | Task status written by the run-status and reconcile sensors | Delivery never writes the status; the launcher writes FAILED only for a rule. |
 | [0004](../project/decisions/0004-polymorphic-result-and-forward-only-state.md) | Polymorphic Result, forward-only step, separate state | A step only moves forward; MERGED, CLOSED, REVOKED and STALE are final. |
-| [0005](../project/decisions/0005-state-transition-tables.md) | State transition tables | `TRIGGER_MOVES`, `TASK_MOVES`, `RETRYABLE`, `RESULT_ORDER`; 409 on a refused move, 400 on a bad retry. |
+| [0005](../project/decisions/0005-state-transition-tables.md) | State transition tables | `TRIGGER_MOVES`, `TASK_MOVES`, `RESULT_ORDER`; 409 on a refused move. |
 | [0006](../project/decisions/0006-global-resources-and-project-resources.md) | Global resources and project resources | The tables and project resources, the URL layout, datasets and the default dataset, cross-project loops. |
 | [0007](../project/decisions/0007-secrets-and-secret-providers.md) | Generic Secret model and SecretProvider | A secret is a reference; the Secret rules are in [revoke-and-enabled.md](architecture/revoke-and-enabled.md#secrets). |
 | [0008](../project/decisions/0008-enabled-revoked-and-soft-delete.md) | Enabled, revoked and soft delete | The two flags, what each state does, soft delete, the listed gaps. |
@@ -44,6 +44,7 @@ Each is in [project/decisions](../project/decisions/README.md). Add a row here w
 | [0035](../project/decisions/0035-api-authorization-oidc-authentication.md) | API authorization, OIDC authentication | An OIDC provider signs people in and supplies a user id, one node role and groups; nexus-api decides every access per record from its own database. |
 | [0037](../project/decisions/0037-cedar-authorization-grants-and-policies.md) | Cedar Authz Grants | A `grants` table per record (owner, read, write, execute, assign, optional expiry); Cedar policies say what each allows; every route declares an `Access` check. |
 | [0031](../project/decisions/0031-gitops-deployment-with-flux.md) | GitOps Flux Deployment | OpenTofu only for infrastructure we own; versioned OCI releases; Flux in each site's cluster reads a client-owned site repository; rollback by Flux or git revert. |
+| [0036](../project/decisions/0036-keycloak-authentication-roles-and-system-accounts.md) | Roles and Accounts | Keycloak is the provider shipped; six fixed realm roles; kc-init creates the system accounts; SuperUser bypasses grants, not the application's rules. |
 
 
 ## Other docs by topic

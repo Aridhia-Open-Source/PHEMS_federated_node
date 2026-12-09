@@ -1,11 +1,12 @@
 """
-Dagster (role Dagster) writes only its pipeline state (SYSTEM_ONLY routes), which an admin cannot write. It
+Dagster (role System) writes only its pipeline state (Cedar system, checked on the node, see policies.cedar), which an admin cannot. It
 creates, changes and revokes no record: Cedar gives it no write (409). Users without a grant get the same 409.
 """
 import pytest
 
 from app.models.dataset import Dataset
 from app.models.git_provider import GitProvider
+from app.models.grant import Grant
 from app.models.project import Project
 from app.models.project_dataset import ProjectDataset
 from app.models.project_results_repository import ProjectResultsRepository
@@ -40,8 +41,8 @@ def test_a_caller_who_is_neither_admin_nor_system_is_refused(client, post_json_u
     assert getattr(client, method)(url, json=body, headers=post_json_user_header).status_code == 409
 
 
-# (method, url, body) for the pull request, task and result writes Dagster makes, and the git token requests; the check runs
-# before any lookup
+# (method, url, body) for the pull request, task and result writes Dagster makes, and the git token requests; Cedar checks
+# system on the node (the record is still looked up for its 404; ids are 1)
 STATE_ROUTES = [
     ("post", "/global/repositories/triggers/1/pull_requests", {"pull_requests": []}),
     ("patch", "/projects/1/repositories/triggers/1/pull_requests/1", {"state": "REJECTED", "state_cause": "x"}),
@@ -55,9 +56,21 @@ STATE_ROUTES = [
 ]
 
 
+@pytest.mark.usefixtures("project", "global_trigger_repo", "global_results_repo")
 @pytest.mark.parametrize("method,url,body", STATE_ROUTES, ids=[f"{m} {u}" for m, u, _ in STATE_ROUTES])
 def test_an_admin_cannot_write_the_state_machines(client, admin_headers, method, url, body):
-    assert getattr(client, method)(url, json=body, headers=admin_headers).status_code == 403
+    """Only System holds system; the admin's manage on the project it owns does not give it (409)."""
+    assert getattr(client, method)(url, json=body, headers=admin_headers).status_code == 409
+
+
+@pytest.mark.usefixtures("project", "global_trigger_repo", "global_results_repo")
+@pytest.mark.parametrize("method,url,body", STATE_ROUTES, ids=[f"{m} {u}" for m, u, _ in STATE_ROUTES])
+def test_a_grant_on_the_project_does_not_give_system(client, post_json_user_header, basic_user, method, url, body):
+    """System is checked on the node, so even manage on the project gives a user none of it (409)."""
+    Grant(
+        object_type="Project", object_id=1, relation="manage", subject_type="user", subject_id=basic_user["id"],
+    ).add()
+    assert getattr(client, method)(url, json=body, headers=post_json_user_header).status_code == 409
 
 
 @pytest.mark.parametrize("url,body", [(DS, ds_body()), (PROV, PROVIDER), (SEC, secret_body())], ids=["dataset", "provider", "secret"])

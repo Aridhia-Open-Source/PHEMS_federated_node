@@ -123,7 +123,6 @@ local_development: false
 create_db_deployment: false
 
 db:
-  enforceSSL: false
   port: 5432
   # Create and maintain each component's database, role and grants with the *-db-init
   # hooks. Set false when a DBA has already created them and you have no admin login:
@@ -399,6 +398,13 @@ traefik:
   #     externalTrafficPolicy: Local
 
 ### Dagster Internal Config
+# Node settings (nexus-api /global/settings): named JSON values for the whole node, named by
+# area. nexus-api inserts each seed entry that is missing after its migrations, and never
+# overwrites one, so a change made since (an admin's PUT, or a Setting resource) stays.
+settings:
+  # A sensor has a row (sensor.<name>) only when overridden; with none it uses fnDagster.sensors.
+  seed: {}
+
 fnDagster:
   image: ghcr.io/aridhia-open-source/dagster_fn
   tag:
@@ -415,17 +421,26 @@ fnDagster:
   createDB: false
   sensors:
     # Status every Dagster sensor starts in: STOPPED or RUNNING. Only applies to a sensor
-    # Dagster has not seen before; a sensor started or stopped since keeps its status.
+    # Dagster has not seen before, until the settings_sync sensor sets each one from its node
+    # setting sensor.<name>.
     initialStatus: STOPPED
-    # Minimum seconds between ticks of every Dagster sensor. Dev values use 5.
-    minIntervalSeconds: 30
+    # Fixed when the code location loads; nothing is read from nexus-api for them.
+    # Each sensor takes `defaults` unless `sensors` names it, e.g.
+    #   task_reconcile_sensor: {minIntervalSeconds: 120, enabled: false}
+    # `enabled` is the default for a sensor with no setting row;
+    # a row (sensor.<name>) overrides it and its enabled switches the sensor (PUT /global/settings/<name>, fncli start-sensor / stop-sensor).
+    # Dev values use a minIntervalSeconds of 5.
+    defaults:
+      enabled: true
+      minIntervalSeconds: 30
+    sensors: {}
     # Seconds a failed sensor run waits before its next try, when nothing it acts on changed.
     retryIntervalSeconds: 60
     # Failed delivery runs of one result after which the retry sensor gives up. It then stays
     # FAILED until relaunched by hand.
     deliveryMaxAttempts: 5
   webserver:
-    # In-cluster URL the Federated Node API uses to reach the Dagster webserver's GraphQL
+    # In-cluster URL the settings_sync sensor uses to reach the Dagster webserver's GraphQL
     # API. Leave empty to derive it from the release name and namespace
     # (http://<release>-dagster-webserver.<namespace>.svc:80).
     uri:
@@ -500,10 +515,9 @@ dagster:
     # postgresqlHost:
     postgresqlDatabase: dagster
     postgresqlUsername: dagster_admin
-    # Azure requires TLS, and db.enforceSSL only covers nexus-api. The chart
-    # insists on this when db.enforceSSL is set:
-    # postgresqlParams:
-    #   sslmode: require
+    # The database always requires TLS.
+    postgresqlParams:
+      sslmode: require
     # service:
     #   port: 5432
 
