@@ -2,11 +2,12 @@
 
 One delivery path: DVC pushes the data to the results repository's remote, git carries the pointers, `spec.json` and `run.json`, and the results pull request works as today. Replaces the `results.zip` in git ([0013](../decisions/0013-results-delivered-as-branch-and-pull-request.md)).
 
-## 0. Spike (half a day)
+## 0. Local storage for development and tests
 
-- `dvc push` to a worktree remote on Azure Blob with versioning (Azurite locally, then a real account): files under the chosen path with their real names, re-push of the same task is a no-op, permissions needed.
-- Same against MinIO (S3) for the dev cluster.
-- Outcome: the remote settings to support, written into the ADR's open question.
+- Run Azurite (Azure Blob emulator) and MinIO (S3) in the dev cluster: a `dev.k8s/` deployment each, like the dev databases, and a `mise run dev-storage` task to start them and create a container/bucket with object versioning on.
+- Point a results repository's DVC remote at them; credentials as a Kubernetes Secret, as on a real site.
+- First check there: `dvc push` to a worktree remote puts every file under the chosen path with its real name, and a re-push of the same task is a no-op. If Azurite's blob versioning falls short, test worktree remotes against MinIO locally and against a real Azure account once.
+- Unit tests use a `local` remote; the dev cluster and e2e use Azurite and MinIO.
 
 ## 1. Configuration of the remote
 
@@ -29,7 +30,7 @@ One delivery path: DVC pushes the data to the results repository's remote, git c
 - Unit (`dagster/app/tests/`): delivery with a `local` remote in a temp dir: pointers committed, data in the remote, nothing large in git, credentials absent from the git config and logs; a re-run is a no-op.
 - nexus-api: remote settings validation, DTOs, the result's data fields.
 - Chart: the local remote PVC and its mount (helm-unittest).
-- E2E (on request): one task end to end with the node-local remote; one with MinIO.
+- E2E (on request): one task end to end with the node-local remote, one with Azurite, one with MinIO.
 
 ## 4. Docs
 
@@ -39,4 +40,4 @@ One delivery path: DVC pushes the data to the results repository's remote, git c
 
 ## Effort
 
-About a day with agents for steps 1-3 after the spike; docs alongside.
+About a day with agents for steps 0-3; docs alongside.
