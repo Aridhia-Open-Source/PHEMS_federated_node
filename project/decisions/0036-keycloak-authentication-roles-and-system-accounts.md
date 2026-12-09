@@ -30,9 +30,9 @@ Each account holds exactly one node role, a realm role. The roles are fixed in c
 | Role | Role group | Held by | What it is for |
 |---|---|---|---|
 | `SuperUser` | `/roles/superuser` | the break-glass account | recovering records: may read, change, delete, grant, claim and re-assign any record without a grant |
-| `Administrator` | `/roles/admins` | admins | setting up the node: creates global records and projects, assigns global records to projects |
+| `Administrator` | `/roles/admins` | admins | setting up the node: reads every project and global record, creates them, manages the ones it created, assigns global records to projects |
 | `Operator` | `/roles/operator` | the operator's client | applying node config from git; manages the records it creates |
-| `NodeAdmin` | `/roles/nodeadmin` | the people who run the node day to day, the first user included | everything an `Administrator` can, plus reads and operates any project and any global record; cannot write or manage them |
+| `NodeAdmin` | `/roles/nodeadmin` | the people who run the node day to day, the first user included | everything an `Administrator` can, plus writes and manages any project and any global record, and manages every setting |
 | `Users` | `/roles/users` | normal users | the access their grants give them, nothing more |
 | `System` | `/roles/system` | the Dagster client | carrying out what nexus-api decided: pipeline state writes and token mints (Cedar `system`, checked on the node) |
 
@@ -45,7 +45,7 @@ Each account holds exactly one node role, a realm role. The roles are fixed in c
 
 - **kc-init creates them on install:** the first admin (in `/roles/admins`) and the superuser (in `/roles/superuser`) as users, and two confidential clients with service accounts: the operator's client (its service account in `/roles/operator`) and Dagster's (in `/roles/system`).
 - **Programs sign in with client credentials.** The operator and Dagster have no user and no password; each gets its token from its client id and secret. The superuser's password and each client's secret are Kubernetes Secrets referenced by name from values.
-- **A program's records are managed through its role group.** Records the operator creates are `owned_by` its service account and give `manage` to `/roles/operator` ([0037](0037-cedar-authorization-grants-and-policies.md)), so a rotated secret or a second operator client still manages them.
+- **A program's records are managed through its role group.** Records the operator creates give `manage` to `/roles/operator` ([0037](0037-cedar-authorization-grants-and-policies.md)), so a rotated secret or a second operator client still manages them.
 
 ### Examples
 

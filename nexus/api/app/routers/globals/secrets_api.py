@@ -22,7 +22,7 @@ from app.dtos.secret import SecretDTO, SecretPatchRequest, SecretRequest
 from app.database.base_model import db
 from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
 from app.helpers.secret_store import SecretProvider
-from app.rules.ownership import set_owner
+from app.rules.ownership import set_creator
 from app.rules.authz import Access, Action, Global, Listing, Readable, require_each
 from app.helpers.wrappers import Caller, get_caller
 from app.models.secret import Secret
@@ -83,7 +83,7 @@ def post_secret(req: SecretRequest, caller: Caller = Depends(get_caller)):
     # One created disabled goes straight to quarantine, as if it had been disabled after.
     store = SecretProvider(secret.provider)
     store.set(secret.key, secret.namespace if secret.enabled else store.quarantine_namespace, req.values)
-    set_owner(secret, caller)
+    set_creator(secret, caller)
     secret.add()
 
     return SecretDTO.from_model(secret)
@@ -144,7 +144,7 @@ def patch_secret(
 
 @router.delete('/{label}', status_code=HTTPStatus.NO_CONTENT)
 def delete_secret(
-    force: bool = False, *, secret: Secret = Depends(Access(model=Secret, action=Action.WRITE)),
+    force: bool = False, *, secret: Secret = Depends(Access(model=Secret, action=Action.MANAGE)),
     caller: Caller = Depends(get_caller),
 ):
     """

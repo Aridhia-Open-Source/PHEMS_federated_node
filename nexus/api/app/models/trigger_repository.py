@@ -9,14 +9,14 @@ from app.database.base_model import BaseModel, db
 from app.database.soft_delete import SoftDeleteMixin
 from app.models import Models, sqla_column
 from app.models.git_repository import GitRepositoryMixin
-from app.models.user import OwnedMixin
+from app.models.user import GrantableMixin
 
 # The DTO module imports the models, so it is only named in annotations
 if TYPE_CHECKING:
     from app.dtos.trigger_repository import PullRequestRequest
 
 
-class TriggerRepository(OwnedMixin, SoftDeleteMixin, GitRepositoryMixin, db.Model, BaseModel):
+class TriggerRepository(GrantableMixin, SoftDeleteMixin, GitRepositoryMixin, db.Model, BaseModel):
     authz_type = 'TriggerRepository'
     __tablename__ = 'trigger_repositories'
 

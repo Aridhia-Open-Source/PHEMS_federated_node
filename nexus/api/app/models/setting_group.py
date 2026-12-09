@@ -9,7 +9,7 @@ import sqlalchemy as sa
 from app.database.base_model import BaseModel, db
 from app.helpers.exceptions import DBRecordNotFoundError
 from app.models import sqla_column
-from app.models.user import OwnedMixin
+from app.models.user import GrantableMixin
 
 BUILTIN_GROUPS = ('sensor', 'results', 'tasks')
 
@@ -19,7 +19,7 @@ def group_name(setting_name: str) -> str:
     return setting_name.partition('.')[0]
 
 
-class SettingGroup(OwnedMixin, db.Model, BaseModel):
+class SettingGroup(GrantableMixin, db.Model, BaseModel):
     """One group of settings, by name."""
     authz_type = 'Setting'
     __tablename__ = 'setting_groups'

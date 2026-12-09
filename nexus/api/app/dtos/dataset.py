@@ -28,7 +28,6 @@ class DatasetDTO(DTO):
     slug: str
     url: str
     created_by: UserRefDTO | None
-    owned_by: UserRefDTO | None
 
     @classmethod
     def from_model(cls, obj: Dataset):
@@ -50,7 +49,6 @@ class DatasetDTO(DTO):
             slug=slug,
             url=f"https://{settings.node.hostname}/global/datasets/{obj.id}",
             created_by=UserRefDTO.of(obj.created_by),
-            owned_by=UserRefDTO.of(obj.owned_by),
         )
 
 

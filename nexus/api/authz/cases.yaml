@@ -16,13 +16,13 @@ cases:
     grants: {manage: never}
     allow: [read, write, execute, assign, operate, manage]
     deny: [enrol]
-    by: {write: ["*.all.owner"]}
+    by: {write: ["*.manage.granted"]}
   - name: manage on a setting group allows every grant verb (enrol is for user accounts, not settings)
     role: Administrator
     resource: Setting
     grants: {manage: never}
     allow: [read, write, execute, assign, operate, manage]
-    by: {write: ["*.all.owner"]}
+    by: {write: ["*.manage.granted"]}
   - name: manage on a record does not give system, which is checked on the node
     role: Administrator
     resource: Global
@@ -34,7 +34,7 @@ cases:
     grants: {write: never}
     allow: [read, write, operate]
     deny: [execute, assign, manage]
-    by: {read: ["*.read.granted"], operate: ["*.operate.granted"], execute: []}
+    by: {read: ["*.read.granted", "project.read.all"], operate: ["*.operate.granted"], execute: []}
   - name: operate allows read and operate only
     role: Users
     resource: Project
@@ -118,13 +118,12 @@ cases:
     allow: [read, operate]
     deny: [write, manage]
     by: {read: ["*.read.granted", "global.read.all", "setting.read.all"], operate: ["*.operate.granted"], write: []}
-  - name: the operator reads and changes every group, and adds and removes settings
+  - name: the operator reads, changes and manages every group, so it adds and deletes settings
     role: Operator
     groups: [/roles/operator]
     resource: Setting
-    allow: [read, operate, write]
-    deny: [assign, manage]
-    by: {read: ["setting.write.all"], operate: ["setting.write.all"], write: ["setting.write.all"], assign: []}
+    allow: [read, operate, write, manage]
+    by: {manage: ["global.manage.all", "setting.manage.all"]}
   - name: users may not read or change settings without a grant
     role: Users
     groups: [/roles/users]
@@ -140,51 +139,88 @@ cases:
     allow: [read, assign]
     deny: [write, execute, operate, manage]
     by: {read: ["global.read.all"], assign: ["global.assign.all"], write: []}
-  - name: admins get nothing on a project without a grant
+  - name: admins read any project but change nothing in it without a grant
     role: Administrator
     groups: [/roles/admins]
     resource: Project
-    deny: [read, write, execute, assign, operate, manage]
+    allow: [read]
+    deny: [write, execute, assign, operate, manage]
+    by: {read: ["project.read.all"], write: []}
   - name: a user needs an assign grant to assign a global record
     role: Users
     groups: [/roles/users]
     resource: Dataset
     deny: [assign]
-  - name: the operator manages global records only through its group's grant
+  - name: the operator reads, changes, deletes (manage) and operates any global record, not run or assign it
     role: Operator
     groups: [/roles/operator]
     resource: [Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
-    deny: [read, write, assign, operate, manage]
-    by: {read: []}
+    allow: [read, operate, write, manage]
+    deny: [execute, assign]
+    by: {manage: ["global.manage.all"]}
+  - name: the operator reads, changes, deletes (manage) and operates any project, not run or assign it
+    role: Operator
+    groups: [/roles/operator]
+    resource: Project
+    allow: [read, operate, write, manage]
+    deny: [execute, assign]
+    by: {manage: ["project.manage.all"]}
+  - name: a write grant changes a record but cannot delete it, a manage grant can
+    role: Administrator
+    groups: [/roles/admins]
+    resource: [Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
+    grants: {write: never}
+    allow: [write]
+    deny: [manage]
+    by: {manage: []}
 
   # NodeAdmin
-  - name: NodeAdmin reads and operates any project with no grant, but cannot change or manage it
+  - name: NodeAdmin reads, operates, changes and manages any project with no grant, not run or assign it
     role: NodeAdmin
     groups: [/roles/nodeadmin]
     resource: Project
-    allow: [read, operate]
-    deny: [write, execute, assign, manage]
-    by: {read: ["project.read.all"], operate: ["project.operate.all"], write: []}
-  - name: NodeAdmin reads, operates and assigns any global record with no grant, but cannot change or manage it
+    allow: [read, operate, write, manage]
+    deny: [execute, assign]
+    by: {read: ["project.manage.all", "project.read.all"], manage: ["project.manage.all"], assign: []}
+  - name: NodeAdmin reads, operates, changes, manages and assigns any global record with no grant
     role: NodeAdmin
     groups: [/roles/nodeadmin]
     resource: [Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
-    allow: [read, operate, assign]
-    deny: [write, execute, manage]
-    by: {read: ["global.read.all"], operate: ["global.operate.all"], assign: ["global.assign.all"], write: []}
-  - name: NodeAdmin has the Administrator's node actions, but not operate on the node settings
+    allow: [read, operate, write, manage, assign]
+    deny: [execute]
+    by: {read: ["global.manage.all", "global.read.all"], manage: ["global.manage.all"], assign: ["global.assign.all"], execute: []}
+  - name: NodeAdmin has the Administrator's node actions, and manages every setting group
     role: NodeAdmin
     groups: [/roles/nodeadmin]
     resource: Global
     allow: [read, write, enrol]
     deny: [operate, manage, system]
     by: {read: ["global.read.all"], write: ["global.write.all"], enrol: ["global.enrol.all"], operate: []}
-  - name: an Administrator cannot operate a project without a grant
+  - name: NodeAdmin manages every setting group
+    role: NodeAdmin
+    groups: [/roles/nodeadmin]
+    resource: Setting
+    allow: [read, write, execute, assign, operate, manage]
+    by: {manage: ["global.manage.all", "setting.manage.all"]}
+  - name: an Administrator with a manage grant changes, deletes and revokes that record
     role: Administrator
     groups: [/roles/admins]
-    resource: Project
-    deny: [operate]
-    by: {operate: []}
+    resource: [Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
+    grants: {manage: never}
+    allow: [read, write, operate, assign, manage]
+    by: {manage: ["*.manage.granted"]}
+  - name: an Administrator cannot change, switch, delete or revoke a record it holds no grant on
+    role: Administrator
+    groups: [/roles/admins]
+    resource: [Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
+    deny: [write, operate, manage]
+    by: {write: [], operate: [], manage: []}
+  - name: neither admin role uses the pipeline routes
+    role: NodeAdmin
+    groups: [/roles/nodeadmin]
+    resource: Global
+    deny: [system]
+    by: {system: []}
 
   # SuperUser
   - name: SuperUser may do anything without a grant
