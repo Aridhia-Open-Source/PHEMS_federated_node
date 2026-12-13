@@ -2,7 +2,7 @@
 
 ## Context
 
-The API request body is TES-like (image and env on the first executor), the pull request spec file is a small JSON object (`spec` and `metadata`). The run needs one shape, and delivery needs to reproduce what was run.
+The pull request spec file is a small JSON object (`spec` and `metadata`), and the API request body has the same shape as its `spec`, plus the API-only `name` and `repository`; any other key is refused. The run needs one shape, and delivery needs to reproduce what was run.
 
 ## Decision
 

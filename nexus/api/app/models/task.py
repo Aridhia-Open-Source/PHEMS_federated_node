@@ -9,6 +9,7 @@ import sqlalchemy as sa
 from sqlalchemy.orm import relationship
 
 from app.dtos.repository_uri import RepositoryUriRequest
+from app.dtos.task_spec import TaskSpecRequest
 from app.database.base_model import BaseModel, db
 from fednode.clients.git.uri import normalise_repo_uri
 from app.helpers.exceptions import InvalidRequest
@@ -117,58 +118,45 @@ class Task(db.Model, BaseModel):
         return [f for f in super()._get_required_fields() if f not in ("trigger_id", "task_spec_id")]
 
     @classmethod
-    def validate(cls, data:dict, user_id:str):
-        data["name"] = (data.get("name") or "").replace(" ", "")
-        if not data["name"]:
+    def validate(cls, spec: TaskSpecRequest, project_id: int) -> "Models.Dataset | None":
+        """
+        Checks an API task spec for the project: its name, repository, dataset and image. Returns the
+        dataset the task runs on, if any.
+        """
+        if not spec.name:
             raise InvalidRequest("name is a mandatory field")
-
-        data["requested_by"] = user_id
-        repository = data.get("repository")
-
-        data = super().validate(data)
 
         # A task always states which project it belongs to. Delivery and the image
         # allow-list are both scoped to it, so neither resolves without one.
-        repo = None
-        if repository:
-            uri = RepositoryUriRequest.normalised(repository)
+        if spec.repository:
+            uri = RepositoryUriRequest.normalised(spec.repository)
             assignments = [
                 a for a in Models.ProjectTriggerRepository.query.join(Models.TriggerRepository).filter(
                     Models.TriggerRepository.repo_path == "/".join(uri.split("/")[-2:])
                 ) if normalise_repo_uri(a.trigger_repository.uri) == uri
             ]
             if not assignments:
-                raise InvalidRequest(f"No datasets assigned with the repository {repository}")
+                raise InvalidRequest(f"No datasets assigned with the repository {spec.repository}")
             if len(assignments) > 1:
-                raise InvalidRequest(f"The repository {repository} is assigned to several projects")
+                raise InvalidRequest(f"The repository {spec.repository} is assigned to several projects")
             # The sensor sends no project, so a PR-driven task takes its repository's.
             project = assignments[0].project
         else:
-            project = Models.Project.query.filter(
-                Models.Project.id == data.get("project_id")
-            ).one_or_none()
+            project = Models.Project.query.filter(Models.Project.id == project_id).one_or_none()
             if project is None:
                 raise InvalidRequest("project_id is a mandatory field")
-        data["project_id"] = project.id
 
-        # Dataset validation
-        ds_id = data.get("tags", {}).get("dataset_id")
-        ds_name = data.get("tags", {}).get("dataset_name")
-        requested_ds = None
-        if ds_name or ds_id:
-            requested_ds = Models.Dataset.get_dataset_by_name_or_id(name=ds_name, id=ds_id)
+        requested_ds = Models.Dataset.get_dataset_by_name_or_id(name=spec.dataset) if spec.dataset else None
 
         # The named dataset if the spec has one, otherwise the project's default. Either has
         # to be an active assignment of the project. A task may have none.
         # TODO(DAR): DAR checking is disconnected for now. A non-admin caller used to need
         # an active DAR covering the dataset, now they take the same path as admins and
         # repositories. Revisit with the authorization rework.
-        data["dataset"] = project.resolve_dataset(requested_ds.name if requested_ds else None)
+        dataset = project.resolve_dataset(requested_ds.name if requested_ds else None)
 
-        # Docker image validation
-        cls.validate_image_format(data["docker_image"])
-
-        return data
+        cls.validate_image_format(spec.image)
+        return dataset
 
     @classmethod
     def validate_image_format(cls, image: str):

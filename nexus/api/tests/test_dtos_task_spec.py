@@ -26,27 +26,20 @@ def compute_config(monkeypatch):
 class TestFromApiBody:
     @pytest.mark.parametrize("body, expected", [
         (
-            {"name": "t", "executors": [{"image": "img:1"}]},
+            {"name": "t", "image": "img:1"},
             {"name": "t", "image": "img:1"},
         ),
         (
-            # The API's tags only name the dataset and are not kept, its compute is the spec's
             {
-                "name": "t", "repository": "org/repo",
-                "executors": [{"image": "img:1", "env": {"K": 1}}],
-                "tags": {"dataset_name": "ds", "other": "x"},
+                "name": "a b", "repository": "org/repo", "image": "img:1", "env": {"K": 1}, "dataset": "ds",
+                "tags": {"team": "x"}, "config": {"a": 1},
                 "compute": {"limits": {"cpu": "1"}, "requests": {"cpu": "100m"}},
             },
             {
-                "name": "t", "repository": "org/repo", "image": "img:1",
-                "env": {"K": 1}, "dataset": "ds",
+                "name": "ab", "repository": "org/repo", "image": "img:1",
+                "env": {"K": 1}, "dataset": "ds", "tags": {"team": "x"}, "config": {"a": 1},
                 "compute": {"requests": {"cpu": "100m", "memory": None}, "limits": {"cpu": "1", "memory": None}},
             },
-        ),
-        (
-            # The dataset id alone does not name a dataset
-            {"name": "t", "executors": [{"image": "img:1"}], "tags": {"dataset_id": 3}},
-            {"name": "t", "image": "img:1"},
         ),
     ])
     def test_normalised(self, body, expected):
@@ -54,14 +47,13 @@ class TestFromApiBody:
 
     @pytest.mark.parametrize("body", [
         {},
-        {"executors": []},
-        {"executors": {"image": "img:1"}},
-        {"executors": ["img:1"]},
-        {"executors": [{}]},
-        {"executors": [{"image": 1}]},
-        {"executors": [{"image": "img:1"}], "compute": {"limits": {"cpu": "abc"}}},
-        {"executors": [{"image": "img:1"}], "compute": {"limits": {"cpu": "5"}}},
-        {"executors": [{"image": "img:1"}], "compute": {"requests": {"cpu": "1"}, "limits": {"cpu": "500m"}}},
+        {"image": 1},
+        {"image": "img:1", "executors": [{"image": "img:1"}]},
+        {"image": "img:1", "params": {}},
+        {"image": "img:1", "metadata": {}},
+        {"image": "img:1", "compute": {"limits": {"cpu": "abc"}}},
+        {"image": "img:1", "compute": {"limits": {"cpu": "5"}}},
+        {"image": "img:1", "compute": {"requests": {"cpu": "1"}, "limits": {"cpu": "500m"}}},
     ])
     def test_invalid(self, body):
         with pytest.raises(InvalidRequest):
@@ -404,13 +396,13 @@ class TestValidation:
 
     def test_api_body_is_validated_too(self):
         with pytest.raises(InvalidRequest, match="reserved"):
-            TaskSpecRequest.from_api_body({"executors": [{"image": "img:1", "env": {"CDM_SCHEMA": "x"}}]})
+            TaskSpecRequest.from_api_body({"image": "img:1", "env": {"CDM_SCHEMA": "x"}})
 
 
 class TestSameSpecFromBothShapes:
     def test_equivalent(self):
         api = TaskSpecRequest.from_api_body({
-            "executors": [{"image": "img:1", "env": {"K": "v"}}], "tags": {"dataset_name": "ds"}
+            "image": "img:1", "env": {"K": "v"}, "dataset": "ds"
         })
         pr = TaskSpecRequest.from_pr_spec(pr_file({"image": "img:1", "env": {"K": "v"}, "dataset": "ds"}))
         assert api == pr

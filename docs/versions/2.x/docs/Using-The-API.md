@@ -115,10 +115,9 @@ curl -sS "$FN/projects/$PROJECT_ID/tasks/$TASK_ID/trigger" "${AUTH[@]}" | jq
 
 # Its results delivery
 curl -sS "$FN/projects/$PROJECT_ID/tasks/$TASK_ID/results" "${AUTH[@]}" | jq
-
-# Queue a failed or canceled task for another attempt
-curl -sS -X POST "$FN/projects/$PROJECT_ID/tasks/$TASK_ID/retry" "${AUTH[@]}" | jq
 ```
+
+`POST /projects/$PROJECT_ID/tasks` creates a task by hand. Its body is the `spec` of a pull request spec file ([Researcher guide](./Researcher-Guide)), `image`, `env`, `dataset`, `tags`, `config` and `compute`, plus a `name` and an optional `repository`; any other key is a `422`. Retry and cancel are not implemented: a failed task is run again by a new pull request.
 
 A task's status is `PENDING`, `QUEUED`, `RUNNING`, `SUCCESS`, `FAILED` or `CANCELED`. The reason a task cannot start or a pull request was rejected is in `state_cause`.
 

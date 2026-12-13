@@ -12,7 +12,7 @@ Several components could set a task's status (the launcher, the delivery job, th
 - `task_reconcile_sensor` repairs a missed event. Every tick it finds the run of each `PENDING`, `QUEUED` or `RUNNING` task of an enabled project by its tags (`fn/trigger=task`, `fn/task_id`, `fn/attempt`), maps the run's current status to a task status with the same mapping and fields as the run-status sensors, and patches the task when the status differs. A `PENDING` task without a run is left to the launcher. It is level-triggered and its writes are idempotent, because the state tables refuse a repeat or a move back with a 409, which it skips.
 - `deliver_results_job` runs are tagged `fn/trigger=delivery` and `fn/delivery_task_id`, never `fn/task_id`, so a delivery run is never mistaken for a task run and delivery cannot change the task.
 - The backend refuses a move that is not in `TASK_MOVES` with a 409 ([0005](0005-state-transition-tables.md)).
-- Retry: `POST /projects/<id>/tasks/<id>/retry` accepts only `FAILED` or `CANCELED`, sets `PENDING`, bumps `attempt` and clears the run fields; the new attempt gets a new run key.
+- Retry is deferred, like cancel, until tasks keep a run history: `POST /projects/<id>/tasks/<id>/retry` answers 501.
 
 ## Consequences
 

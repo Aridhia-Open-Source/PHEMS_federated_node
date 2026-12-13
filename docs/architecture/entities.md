@@ -283,12 +283,10 @@ stateDiagram-v2
     RUNNING --> FAILED : run failed
     QUEUED --> CANCELED : run canceled
     RUNNING --> CANCELED : run canceled
-    FAILED --> PENDING : POST /projects/{project_id}/tasks/id/retry, attempt + 1
-    CANCELED --> PENDING : POST /projects/{project_id}/tasks/id/retry, attempt + 1
     SUCCESS --> [*]
 ```
 
-The run-status sensors write the status, the reconcile sensor repairs one they missed, and the launcher writes `FAILED` for a task a rule stops (revoked, configuration changed, dataset not active); the backend refuses a move that is not in `TASK_MOVES` with a 409 (forward only, only a retry moves a final task back). A retry of a task that is not `FAILED` or `CANCELED` is a 400. Delivery never changes the status ([0003](../../project/decisions/0003-task-status-written-by-run-status-sensors.md), [0005](../../project/decisions/0005-state-transition-tables.md)).
+The run-status sensors write the status, the reconcile sensor repairs one they missed, and the launcher writes `FAILED` for a task a rule stops (revoked, configuration changed, dataset not active); the backend refuses a move that is not in `TASK_MOVES` with a 409 (forward only: a final task never moves back; retry is deferred until tasks keep a run history). Delivery never changes the status ([0003](../../project/decisions/0003-task-status-written-by-run-status-sensors.md), [0005](../../project/decisions/0005-state-transition-tables.md)).
 
 ## PullRequestResult step
 

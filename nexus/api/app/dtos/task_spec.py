@@ -85,6 +85,12 @@ class PrSpecFile(BaseModel):
     )
 
 
+class ApiTaskBody(PrSpec):
+    """The body of POST /projects/<id>/tasks: the PrSpec fields and the API-only name and repository."""
+    name: str | None = Field(default=None, max_length=TASK_NAME_MAX_LENGTH)
+    repository: str | None = None
+
+
 class TaskSpecRequest(PrSpec):
     """
     The one normalised description of a task, whichever way it was requested: the PrSpec fields, the
@@ -119,24 +125,18 @@ class TaskSpecRequest(PrSpec):
     @classmethod
     def from_api_body(cls, body: dict) -> "TaskSpecRequest":
         """
-        The API shape is TES-like: the image and env sit on the first executor. Its tags only
-        name the dataset and are not kept. Its compute is the spec's, as in a pull request spec file.
+        The API body has the shape of a pull request spec file's `spec`, plus the API-only `name` and
+        `repository`. Any other key is refused. The API strips spaces from a task name.
         """
-        executors = body.get("executors")
-        if not isinstance(executors, list) or not executors or not isinstance(executors[0], dict):
-            raise InvalidRequest("executors must be a non-empty list of objects", HTTPStatus.UNPROCESSABLE_ENTITY)
-        # Support only for one executor at a time
-        executor = executors[0]
-        tags = body.get("tags") or {}
-        return cls.build(
-            # The API strips spaces from a task name
-            name=(body.get("name") or "").replace(" ", "") or None,
-            image=executor.get("image"),
-            env=executor.get("env") or {},
-            dataset=tags.get("dataset_name"),
-            repository=body.get("repository"),
-            compute=body.get("compute") or {},
-        )
+        try:
+            api = ApiTaskBody.model_validate(body, context={"limits": settings.tasks.limits.model_dump()})
+        except ValidationError as ve:
+            raise InvalidRequest(
+                f"Invalid task spec: {cls.readable(ve)}", HTTPStatus.UNPROCESSABLE_ENTITY
+            ) from ve
+        fields = api.model_dump()
+        fields["name"] = (fields["name"] or "").replace(" ", "") or None
+        return cls.build(**fields)
 
     @classmethod
     def from_pr_spec(cls, spec_raw: str) -> "TaskSpecRequest":
