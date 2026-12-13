@@ -31,6 +31,3 @@ data:
   TASKS_LIMITS_MAX_MEMORY: {{ .Values.taskCompute.max.memory | quote }}
   TASKS_LIMITS_DEFAULT_LIMIT_CPU: {{ .Values.taskCompute.default.limits.cpu | quote }}
   TASKS_LIMITS_DEFAULT_LIMIT_MEMORY: {{ .Values.taskCompute.default.limits.memory | quote }}
-{{- if .Values.db.enforceSSL }}
-  DATABASE_SSL: "?sslmode=require"
-{{- end }}

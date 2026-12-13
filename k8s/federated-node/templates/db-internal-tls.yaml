@@ -1,0 +1,20 @@
+{{ if .Values.create_db_deployment }}
+{{- /* Self-signed certificate for the dev database; kept across upgrades. Clients require TLS
+       without verifying the certificate. */}}
+{{- $existing := lookup "v1" "Secret" .Release.Namespace "db-internal-tls" }}
+{{- $cert := dict }}
+{{- if $existing }}
+  {{- $cert = dict "Cert" (index $existing.data "tls.crt" | b64dec) "Key" (index $existing.data "tls.key" | b64dec) }}
+{{- else }}
+  {{- $cert = genSelfSignedCert (include "dbHost" .) nil (list (include "dbHost" .) "db-internal") 3650 }}
+{{- end }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-internal-tls
+  namespace: {{ .Release.Namespace }}
+type: kubernetes.io/tls
+data:
+  tls.crt: {{ $cert.Cert | b64enc }}
+  tls.key: {{ $cert.Key | b64enc }}
+{{ end }}

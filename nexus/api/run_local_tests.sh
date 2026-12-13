@@ -4,7 +4,10 @@
 #   NEXUS_TEST_DB=nexus_tasks ./run_local_tests.sh tests/test_task_launch.py
 # Runs on pytest-xdist workers, each with its own database (conftest.py); NEXUS_TEST_WORKERS=0 runs serially.
 # Needs: the venv at $NEXUS_VENV (default /tmp/nexus-venv) and
-#   docker run -d --name nexus-test-db -e POSTGRES_USER=admin -e POSTGRES_PASSWORD=test_app -p 55432:5432 postgres:17-alpine
+#   docker run -d --name nexus-test-db -e POSTGRES_USER=admin -e POSTGRES_PASSWORD=test_app -p 55432:5432 \
+#     --entrypoint sh postgres:17 -c 'openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=db \
+#     -keyout /tmp/tls.key -out /tmp/tls.crt && chown postgres /tmp/tls.* && chmod 600 /tmp/tls.key \
+#     && exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/tmp/tls.crt -c ssl_key_file=/tmp/tls.key'
 set -euo pipefail
 cd "$(dirname "$0")"
 db="${NEXUS_TEST_DB:-test_app}"

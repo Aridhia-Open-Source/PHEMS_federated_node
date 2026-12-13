@@ -53,9 +53,25 @@ spec:
       labels:
         app: experiments-postgres
     spec:
+      initContainers:
+        # Postgres refuses a key that is not 0600 and owned by postgres (uid 70 in the alpine image).
+        - name: tls-key
+          image: {{ .Values.postgres.image }}
+          command:
+            - sh
+            - -c
+            - cp /tls-src/tls.crt /tls-src/tls.key /tls/ && chown 70:70 /tls/tls.crt /tls/tls.key && chmod 600 /tls/tls.key
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: tls-src
+              mountPath: /tls-src
+            - name: tls
+              mountPath: /tls
       containers:
         - image: {{ .Values.postgres.image }}
           name: db-datasets
+          args: [-c, ssl=on, -c, ssl_cert_file=/tls/tls.crt, -c, ssl_key_file=/tls/tls.key]
           env:
             - name: POSTGRES_DB
               value: postgres
@@ -77,10 +93,17 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
+            - name: tls
+              mountPath: /tls
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: db-datasets-volclaim
+        - name: tls-src
+          secret:
+            secretName: db-datasets-tls
+        - name: tls
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service

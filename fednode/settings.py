@@ -48,7 +48,6 @@ class DatabaseSettings(EnvSettings):
     name: str | None = None
     user: str | None = None
     password: str | None = None
-    ssl: str | None = None
 
 
 class NexusSettings(EnvSettings):

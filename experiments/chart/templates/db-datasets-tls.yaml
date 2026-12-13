@@ -1,0 +1,19 @@
+{{- /* Self-signed certificate for the experiments database; kept across upgrades. Dataset connections
+       require TLS without verifying the certificate, as the chart's db-internal-tls does. */}}
+{{- $existing := lookup "v1" "Secret" .Release.Namespace "db-datasets-tls" }}
+{{- $host := printf "db-datasets.%s.svc" .Release.Namespace }}
+{{- $cert := dict }}
+{{- if $existing }}
+  {{- $cert = dict "Cert" (index $existing.data "tls.crt" | b64dec) "Key" (index $existing.data "tls.key" | b64dec) }}
+{{- else }}
+  {{- $cert = genSelfSignedCert $host nil (list $host "db-datasets") 3650 }}
+{{- end }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-datasets-tls
+  namespace: {{ .Release.Namespace }}
+type: kubernetes.io/tls
+data:
+  tls.crt: {{ $cert.Cert | b64enc }}
+  tls.key: {{ $cert.Key | b64enc }}

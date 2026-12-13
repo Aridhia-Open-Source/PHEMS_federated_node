@@ -42,7 +42,6 @@ A short guide for coding agents and new developers. Deeper detail is in the docs
 - `scripts/` - cluster, deploy, build, lint, pip-compile and test helpers (wrapped by the mise tasks in `mise.toml`).
 - `Tiltfile`, `tilt/`, `.tilt/` - the Tilt dev loop (ADR 0020); `docker-bake.hcl` - image build targets.
 - `project/decisions/` - ADRs; `docs/` - architecture docs (`docs/architecture/`) and JSON schemas (`docs/schemas/`).
-- `dev.k8s/` - extra dev database deployments (Postgres, MySQL, MariaDB, MSSQL, Oracle) for dataset testing.
 
 ## Dev loop
 

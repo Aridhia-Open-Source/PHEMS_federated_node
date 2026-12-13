@@ -46,15 +46,6 @@ tests:
       - failedTemplate:
           errorPattern: "must equal db.port"
 
-  - it: refuses TLS for nexus-api but not for Dagster
-    template: requirements-check.yaml
-    set:
-      db:
-        enforceSSL: true
-    asserts:
-      - failedTemplate:
-          errorPattern: "sslmode"
-
   - it: says so when a values file still carries the removed fnDagster.db
     template: requirements-check.yaml
     set:
