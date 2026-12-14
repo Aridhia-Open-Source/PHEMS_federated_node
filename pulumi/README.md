@@ -81,7 +81,7 @@ gh workflow run pulumi-bootstrap.yml \
 environment pins; leave it empty for the template default. Besides
 `clusters/<environment>/`, the run writes `.github/workflows/validate.yml`, `ci/validate.sh` and
 `ci/install-tools.sh`: the pull request check, which builds and renders each cluster folder
-(`site-example/ci` is the source of the scripts). Each folder also gets an optional
+(`bootstrap/files/repo/ci` holds the scripts, copies of the public site template's). Each folder also gets an optional
 `notifications/` overlay that makes Flux report reconciles as commit statuses; its README is in
 the overlay's `kustomization.yaml`. The SOPS check is skipped in a folder without a `.sops.yaml`.
 

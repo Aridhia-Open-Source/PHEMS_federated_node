@@ -7,14 +7,14 @@ Needs the dev cluster (`mise run cluster up`) and `mise run setup` for the pinne
 ```bash
 mise run gitea-bootstrap          # the Docker Gitea at http://localhost:4000 (stop it with `mise run gitea-down`)
 mise run flux publish 0.0.1-dev   # this chart, as version 0.0.1-dev, into the kind registry
-mise run flux up                  # install Flux, make gitea_admin/fn-site, push site-example/ as the branch demo-install
+mise run flux up                  # install Flux, make gitea_admin/fn-site, push the public site template with `site-example/kind/` over it as the branch demo-install
 mise run flux status              # Flux objects and the release's helm history
 mise run flux down                # remove Flux and fn-site; the release stays
 ```
 
 - Merge the `demo-install` pull request in Gitea: that is the first install (or the adoption of an existing release).
 - `up` makes the dev age key (`bootstrap/sops/kind-fn.agekey`, kept across runs) and loads it into Flux, fills `secrets/sops/first-user-secret.yaml` (and the superuser one) from `.dev.env` and encrypts it before the first push.
-- `site-example/helmrelease.yaml` is the `HelmRelease` `fn`; it uses the release name (`fn-dev`) and namespace (`fn`) of `.dev.env`, so Flux adopts a release `mise run deploy` made.
+- `site-example/kind/` is what the dev loop adds to the [site template](https://github.com/Aridhia-Open-Source/phems-deployment-template): the kind registry as the chart source, the dev values and `helmrelease.yaml`, the `HelmRelease` `fn`; it uses the release name (`fn-dev`) and namespace (`fn`) of `.dev.env`, so Flux adopts a release `mise run deploy` made.
 - While Flux owns the release, `mise run deploy` and `mise run teardown` refuse; `mise run flux down` hands it back.
 - The dev site values pin the dev images (`latest`), so a version bump changes only the chart.
 

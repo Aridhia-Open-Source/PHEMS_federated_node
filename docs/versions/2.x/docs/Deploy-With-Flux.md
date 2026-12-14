@@ -2,7 +2,7 @@
 
 A site's node is installed, upgraded, reverted and configured from a git repository by Flux, running in the node's own cluster. Why, and what was weighed against it: [ADR 0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0031-gitops-deployment-with-flux.md).
 
-- The **site repository** holds what the site owns: a `HelmRepository` (where the chart comes from), a `HelmRelease` that pins the chart version, the site's `values.yaml`, and its Secrets, SOPS-encrypted. `site-example/` is the template.
+- The **site repository** holds what the site owns: a `HelmRepository` (where the chart comes from), a `HelmRelease` that pins the chart version, the site's `values.yaml`, and its Secrets, SOPS-encrypted. The [site template](https://github.com/Aridhia-Open-Source/phems-deployment-template) is the base for it.
 - **Flux** pulls the site repository and upgrades the node to whatever it pins. Nothing reaches into the cluster.
 - The site repository lives on a git host the site chooses (GitHub or any other host Flux can reach, or a Gitea of its own). Flux polls it outbound.
 - The chart and images come from `ghcr.io/aridhia-open-source`, published by a `v*` tag.
@@ -12,7 +12,7 @@ A site's node is installed, upgraded, reverted and configured from a git reposit
 1. Optional: deploy the node once with Helm ([Deploy: Core](./Deploy-Core)). Flux adopts this release later, or installs the node itself.
 2. Install Flux: `flux install`.
 3. Choose where the site's Secrets come from, SOPS (the default) or a vault, and set it up: [Flux secrets](./Flux-Secrets).
-4. Make the site repository on the site's git host from `site-example/`:
+4. Make the site repository on the site's git host from the [site template](https://github.com/Aridhia-Open-Source/phems-deployment-template):
     - `helmrepository.yaml`: `url: oci://ghcr.io/aridhia-open-source/charts`, drop `insecure`.
     - The namespace `fn` appears in `helmrelease.yaml`, `helmrepository.yaml`, the files under `secrets/` and the `configMapGenerator` in `kustomization.yaml`: change all of them to the node's namespace.
     - `helmrelease.yaml`: `releaseName` is the one step 1 used, so Flux adopts that release rather than installing a second node; `version` is the chart version to run.
@@ -33,11 +33,23 @@ A site's node is installed, upgraded, reverted and configured from a git reposit
 
 A site repository on GitHub (or any git host) needs no Gitea and no mirror. Flux polls it outbound, so the node needs no inbound route.
 
-1. Make the repository from `site-example/`. Its `.github/workflows/validate.yml` runs the pull request checks in GitHub ([Pull request checks](#pull-request-checks)).
+1. Make the repository from the [site template](https://github.com/Aridhia-Open-Source/phems-deployment-template). Its `.github/workflows/validate.yml` runs the pull request checks in GitHub ([Pull request checks](#pull-request-checks)).
 2. Make a read-only token for it (a GitHub fine-grained token with `Contents: read`). Keep it out of the repository.
-3. Point Flux at it: `SITE_REPO_URL=https://github.com/<org>/<site> SITE_REPO_TOKEN=<token> ./scripts/flux.sh up`. If the repository has one folder per cluster, add `SITE_REPO_PATH=clusters/<name>`. To add encrypted first-user and superuser Secrets for the cluster, run `SITE_REPO_URL=... SITE_REPO_PATH=clusters/<name> ./scripts/flux.sh site-secrets` first: it opens a pull request. This installs Flux, stores the token as a Secret in `flux-system` and creates the Flux source and Kustomization with a one-minute poll. The same `flux create secret git` and `flux create source git` commands do it on a real site.
+3. Point Flux at it with the `flux create secret git`, `flux create source git` and `flux create kustomization` commands of step 5 above, using the token and a one-minute `--interval`. If the repository has one folder per cluster, use `--path=clusters/<name>`.
 
-`flux.sh down` removes Flux and leaves the repository alone.
+## Try the demo project
+
+The demo project is a small database, a trigger and a results repository on the node's own Gitea, with one task. Its files are `site-example/node-config/` in the Federated Node repository.
+
+1. Set `gitea.enabled: true` in the site's `values.yaml`.
+2. Add the files of `site-example/node-config/` to the site repository's `node-config/` by pull request, and list `node-config` in `kustomization.yaml`. They make:
+    - a git provider for the node's Gitea;
+    - a trigger repository and a results repository, each with a NodeSecret holding its login;
+    - the demo dataset, with an execute grant for `/roles/nodeadmin`;
+    - the demo project.
+3. These must exist first, made from a checkout of the Federated Node repository:
+    - the Gitea repositories and the Secrets with their logins: `fncli gitea setup -f gitea.yaml -f demo-repositories.yaml`;
+    - the demo database: `fncli project deploy --no-node-config`, then `fncli project seed demo`.
 
 ## Run it
 
@@ -50,7 +62,7 @@ A site repository on GitHub (or any git host) needs no Gitea and no mirror. Flux
 
 ## Pull request checks
 
-`site-example/` carries one check for the site repository's pull requests, with a pipeline for each CI system: `.github/workflows/validate.yml` (GitHub Actions), `azure-pipelines.yml` (Azure DevOps) and `.gitea/workflows/validate.yml` (Gitea Actions). Keep the one for the site's CI system and delete the others. All three run `ci/install-tools.sh` (pinned helm, kustomize and yq, fetched with curl) and then `ci/validate.sh`, which fails the pull request when:
+The site template carries one check for the site repository's pull requests, with a pipeline for each CI system: `.github/workflows/validate.yml` (GitHub Actions), `azure-pipelines.yml` (Azure DevOps) and `.gitea/workflows/validate.yml` (Gitea Actions). Keep the one for the site's CI system and delete the others. All three run `ci/install-tools.sh` (pinned helm, kustomize and yq, fetched with curl) and then `ci/validate.sh`, which fails the pull request when:
 
 - `kustomize build` fails;
 - the chart version the `HelmRelease` pins does not render with the site's values (`helm template`, which also checks them against the chart's values schema);

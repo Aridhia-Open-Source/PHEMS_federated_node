@@ -73,7 +73,7 @@ def reset(rec):
 
 
 def import_template():
-    """fn-site as a site makes it: Gitea's import of the public template (flux up seeded it from site-example/)."""
+    """fn-site as a site makes it: Gitea's import of the public template (flux up seeded it from the template and site-example/kind)."""
     auth = config.site_auth()
     requests.delete(config.SITE_API, auth=auth).raise_for_status()
     requests.post(

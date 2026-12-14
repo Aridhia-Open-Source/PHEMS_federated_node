@@ -1,9 +1,0 @@
-# Optional: Flux reports each reconcile of the node as a commit status on the site repository (ADR 0031), so a
-# merge shows whether the upgrade worked. Outbound HTTPS from the cluster to the git host only. Opt in with one
-# line in ../kustomization.yaml: notifications. See docs/versions/2.x/docs/Deploy-With-Flux.md.
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-resources:
-  - provider.yaml
-  - alert.yaml
-  - git-token-secret.yaml
