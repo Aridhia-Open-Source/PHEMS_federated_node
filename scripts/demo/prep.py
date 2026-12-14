@@ -165,8 +165,8 @@ def global_config_synced(rec) -> bool:
         synced(rec, "gitproviders", ["gitea-local"])
         and synced(rec, "nodesecrets", ["demo-trigger-repo-creds", "demo-results-repo-creds"])
         and synced(rec, "repositories", ["demo-trigger-repo", "demo-results-repo"])
-        and synced(rec, "nodesecrets", ["demo-db-dataset-creds"], namespace="fn")
-        and synced(rec, "datasets", ["demo-db"], namespace="fn")
+        and synced(rec, "nodesecrets", ["demo-db-dataset-creds"], namespace="projects")
+        and synced(rec, "datasets", ["demo-db"], namespace="projects")
     )
 
 
