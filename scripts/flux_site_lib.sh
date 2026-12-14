@@ -8,7 +8,7 @@
 SITE_REPO="${SITE_REPO:-fn-site}"
 SITE_DIR="${SITE_DIR:-.local/$SITE_REPO}"
 FLUX_NS="${FLUX_NS:-flux-system}"
-HR_NAME="${HR_NAME:-federated-node}"
+HR_NAME="${HR_NAME:-fn}"
 SITE_PIDS=()
 
 site_cleanup() {
