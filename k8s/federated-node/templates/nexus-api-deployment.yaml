@@ -24,11 +24,17 @@ spec:
     spec:
       serviceAccountName: nexus-api
       initContainers:
-        {{- /* nexus-db-init is a pre-install hook, so the database already exists
+        {{- /* nexus-db-init is a pre-install hook, so the role already exists
                by now - except with an in-cluster Postgres, where the server is part
-               of this release and its hook runs post-install. */}}
+               of this release and its hook runs post-install: wait until the role can log in. */}}
         {{- if .Values.create_db_deployment }}
-        {{- include "pgWaitContainer" (dict "ctx" . "host" (include "dbHost" .) "port" (include "dbPort" .)) | nindent 8 }}
+        {{- include "pgRoleWaitContainer" (dict
+              "ctx" .
+              "host" (include "dbHost" .)
+              "port" (include "dbPort" .)
+              "user" .Values.nexus.api.db.user
+              "dbname" .Values.nexus.api.db.name
+              "secret" .Values.nexus.api.db.secret) | nindent 8 }}
         {{- end }}
         {{- if include "fn.customCA.enabled" . }}
         {{- include "fn.customCA.initContainer" (dict "ctx" . "image" (include "nexus-api-image" .) "nonRoot" true) | nindent 8 }}

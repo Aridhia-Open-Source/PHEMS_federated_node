@@ -37,12 +37,17 @@ tests:
           path: spec.template.spec.initContainers[1].env[0].valueFrom.secretKeyRef.name
           value: nexus-db
 
-  - it: waits for an in-cluster database before migrating
+  - it: waits until its role can log in to an in-cluster database before migrating
     template: nexus-api-deployment.yaml
     asserts:
       - equal:
           path: spec.template.spec.initContainers[0].name
-          value: wait-for-db
+          value: wait-for-db-role
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: PGUSER
+            value: fn_nexus
 
   - it: has no wait-for-db init container with a database it does not own
     template: nexus-api-deployment.yaml

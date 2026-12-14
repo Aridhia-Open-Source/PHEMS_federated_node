@@ -22,7 +22,14 @@ spec:
         app: gitea
     spec:
       initContainers:
-      {{- include "pgWaitContainer" (dict "ctx" . "host" (include "dbHost" .) "port" (include "dbPort" .)) | nindent 6 }}
+      {{- /* until Gitea's role can log in: its db-init job is a post-install hook, so it runs after this pod starts */}}
+      {{- include "pgRoleWaitContainer" (dict
+            "ctx" .
+            "host" (include "dbHost" .)
+            "port" (include "dbPort" .)
+            "user" .Values.gitea.db.user
+            "dbname" .Values.gitea.db.name
+            "secret" (dict "name" (.Values.gitea.db.secret.name | default "gitea-db") "key" (.Values.gitea.db.secret.key | default "password"))) | nindent 6 }}
       - name: gitea-init
         image: "{{ .Values.gitea.image.repository }}:{{ .Values.gitea.image.tag | default .Chart.AppVersion }}"
         imagePullPolicy: {{ .Values.gitea.image.pullPolicy | default "IfNotPresent" }}
