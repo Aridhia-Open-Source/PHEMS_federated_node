@@ -8,7 +8,7 @@ A complete local development environment for the federated_node project that rep
 
 ```bash
 # Edit code
-vi dagster/app/definitions/jobs.py
+vi engine/codelocs/core/jobs.py
 
 # Manually rebuild
 TAG=v40 docker buildx bake -f docker-bake.hcl dagster-fn --push
@@ -25,7 +25,7 @@ kubectl rollout restart deployment/fn-dev-dagster-user-deployments-dagster-fn -n
 
 ```bash
 # Edit code
-vi dagster/app/definitions/jobs.py
+vi engine/codelocs/core/jobs.py
 
 # Tilt detects change
 # File syncs into container
@@ -66,7 +66,7 @@ Tilt manages:
 
 ### File Changes
 
-1. **Python code** (`nexus/api/app/` or `dagster/app/`)
+1. **Python code** (`nexus/api/app/` or `engine/`)
    - Tilt syncs file directly into running container
    - App auto-reloads (FastAPI, Dagster)
    - Result: instant feedback (~1 sec)
@@ -172,7 +172,7 @@ Once everything is running:
 ### No Changes Needed To
 
 - `nexus/api/` code — Works as-is
-- `dagster/` code — Works as-is
+- `engine/` code — Works as-is
 - `k8s/` Helm charts — Works as-is
 - `deploy.sh` — Still available for non-Tilt deployment
 

@@ -1,6 +1,6 @@
 # Results delivery retry
 
-Sensor `results_delivery_retry_sensor` (`ResultsDeliveryRetrySensor`) and the job it shares with the success sensor, `deliver_results_job`. Code: `dagster/app/definitions/sensors/task/delivery.py`, `dagster/app/delivery/results.py`, `git_push.py`. Index: [README](README.md).
+Sensor `results_delivery_retry_sensor` (`ResultsDeliveryRetrySensor`) and the job it shares with the success sensor, `deliver_results_job`. Code: `engine/codelocs/core/sensors/task/delivery.py`, `engine/lib/delivery/results.py`, `git_push.py`. Index: [README](README.md).
 
 `deliver_results_job` has two launchers. `task_results_delivery_sensor` starts the first attempt when a task run succeeds (see [run-status](run-status.md)). This sensor starts the later attempts.
 

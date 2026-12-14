@@ -10,7 +10,7 @@ credential rotation reaches it without a restart (a directory mount: a subPath o
 Run pods mount it the same way (dagster.runLauncher in values.yaml).
 
 No nonRootSC: the dagster image declares no USER, so runAsNonRoot would stop the pod
-starting. See _prepare_artifact_dir in dagster/app/definitions/pipes.py.
+starting. See _prepare_artifact_dir in engine/lib/pipes.py.
 */}}
 {{- if .Values.dagster.enabled }}
 {{- $image := include "dagster-fn-image" . | trim }}
@@ -102,7 +102,7 @@ spec:
             - -p
             - {{ $port | quote }}
             - -m
-            - {{ ((.Values.fnDagster).codeServer).module | default "app.definitions" | quote }}
+            - {{ ((.Values.fnDagster).codeServer).module | default "codelocs.core" | quote }}
           ports:
             - name: grpc
               containerPort: {{ $port }}

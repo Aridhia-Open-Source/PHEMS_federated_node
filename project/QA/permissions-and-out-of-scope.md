@@ -38,7 +38,7 @@ Do not print any value. Count matches only.
 
 - **Expected:** no token or password in the logs, in the arguments or in the remote URL. The push passes the token in an environment variable used as an extra HTTP header. No response carries a Secret value (only the reference).
 - **Rule:** responses return secret references only, never values; the push uses the token in an `http.extraHeader` env, never in the URL or arguments ([Global resources and project resources]; [Results delivered as a pushed branch plus a results pull request]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_results_delivery.py` (`test_the_token_stays_out_of_the_command_line`) and `nexus/api/tests/test_global_resources.py` (values hidden). Real logs are not scanned. A leaked git token must also be revoked at the git host.
+- **Automated by:** Partly automated: `engine/tests/test_results_delivery.py` (`test_the_token_stays_out_of_the_command_line`) and `nexus/api/tests/test_global_resources.py` (values hidden). Real logs are not scanned. A leaked git token must also be revoked at the git host.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -47,8 +47,8 @@ Do not print any value. Count matches only.
 1. While a task is `RUNNING`, find its pod in the task namespace (`kubectl get pods -A`) and `kubectl describe pod <pod>`. Look at Mounts and Volumes.
 
 - **Expected:** no service-account token is mounted in the task pod; the artifacts volume and the dataset connection details are. This is a spot check; the wider isolation work is out of scope.
-- **Rule:** the task pod builder gives the pod no service-account token (`dagster/app/tests/test_pipes.py`; no decision record covers it, check).
-- **Automated by:** Partly automated: `dagster/app/tests/test_pipes.py` (`test_task_pod_gets_no_service_account_token`); not checked on a real pod.
+- **Rule:** the task pod builder gives the pod no service-account token (`engine/tests/test_pipes.py`; no decision record covers it, check).
+- **Automated by:** Partly automated: `engine/tests/test_pipes.py` (`test_task_pod_gets_no_service_account_token`); not checked on a real pod.
 - [ ] Pass
 - [ ] Fail — notes:
 

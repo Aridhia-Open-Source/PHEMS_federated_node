@@ -163,10 +163,10 @@ fncli experiment down            # teardown every experiment, then uninstall the
 
 ## Maintenance
 
-After changing dependencies in `dagster/pyproject.toml`, or when a new command is missing or you get `No module named 'fncli'`, run `mise run setup` again from the checkout you want.
+After changing dependencies in `engine/pyproject.toml`, or when a new command is missing or you get `No module named 'fncli'`, run `mise run setup` again from the checkout you want.
 
-fncli's dependencies are the `cli` extra in `dagster/pyproject.toml`; its Dagster code is
-`dagster/app`, shared with the code location, and its nexus-api client is `fednode/clients/nexus`.
+fncli's dependencies are the `cli` extra in `engine/pyproject.toml`; its Dagster code is
+`engine`, shared with the code location, and its nexus-api client is `fednode/clients/nexus`.
 
 ## Uninstall
 
@@ -202,7 +202,7 @@ fednode/cli/
 
 fncli imports the nexus-api client and its models from the shared `fednode` package (`fednode.clients.nexus.client`,
 `fednode.clients.nexus.models`, ...), the Dagster client (`fednode.clients.dagster.client`) and the git clients (`fednode.clients.git`). Anything only the CLI needs lives here,
-never in `dagster/app` or the shared clients.
+never in `engine` or the shared clients.
 
 ## Simulation (several providers, repositories and projects)
 

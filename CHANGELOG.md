@@ -1,5 +1,7 @@
 # Releases Changelog
 ## Unreleased
+- Changed: the Dagster code location folder is `engine/` (was `dagster/`).
+- Changed: `engine/` holds one folder per Dagster code location under `codelocs/` (`codelocs/core`, module `codelocs.core`, was `app.definitions`), the helpers they share in `lib/` and the tests in `tests/`.
 - The experiments chart's Postgres serves TLS with a self-signed certificate, as dataset connections now require.
 - The pipeline and user routes are checked by Cedar instead of role checks in code (ADR 0037):
   - New verb `pipeline` (rule `*.pipeline.system`, held by System): Dagster's pull request, task and result writes, run resources and git token mints check it on the project or the repository. Admins and users are refused with a 409 (was 403), and `manage` on a record no longer gives it.
@@ -26,7 +28,7 @@
   - A `NodeSecret` names a Kubernetes Secret in its own namespace (`fromSecret` or `values.<KEY>.secretKeyRef`); rotated values are picked up every `operator.syncIntervalSeconds`.
   - Turning the operator off or `helm uninstall` strips its finalizers first, so the nexus-api records stay.
   - fncli no longer sets up node config: `fncli apply`, `diff` and `delete` are gone; dev uses `kubectl apply -f config/`, and `fncli gitea setup -f FILE` makes the Gitea repositories and Secrets a file needs.
-  - `nexus/client`, the nexus-api client shared by Dagster, fncli and the operator, moves out of `dagster/app`.
+  - `nexus/client`, the nexus-api client shared by Dagster, fncli and the operator, moves out of `engine`.
 - The nexus operator owns its records through grants ([#697](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/697), ADR 0037):
   - Records the operator creates are managed by `/roles/service`; a UI or API edit of one is a 409, so config changes go through git.
   - Every node config entry (and CRD) takes `access: [{group: /full/keycloak/path, relation: read}]`; the operator reconciles it into group grants and removes only the ones it added.

@@ -44,7 +44,7 @@ group "release" {
 }
 
 target "dagster-fn" {
-  context  = "dagster"
+  context  = "engine"
   contexts = { fednode = "fednode" }
   tags     = tags("dagster-fn")
 }

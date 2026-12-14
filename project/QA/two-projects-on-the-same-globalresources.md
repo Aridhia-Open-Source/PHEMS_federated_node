@@ -74,7 +74,7 @@ Do this with the launcher stopped (see "Make a change while a task is still PEND
 
 - **Expected:** two branches, each ending `<task id>-<first 7 of the merge sha>` with different task ids, and two results pull requests, one per task. Both results reach `MERGED`. Neither delivery overwrote the other.
 - **Rule:** the delivery branch carries the task id; a results repository may be shared by projects ([Results delivered as a pushed branch plus a results pull request]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_results_delivery.py` (the layout, one task); the end-to-end failure group lets both projects' tasks finish (and waits for results to settle), but asserts nothing about the shared results repository.
+- **Automated by:** Partly automated: `engine/tests/test_results_delivery.py` (the layout, one task); the end-to-end failure group lets both projects' tasks finish (and waits for results to settle), but asserts nothing about the shared results repository.
 - [ ] Pass
 - [ ] Fail — notes:
 

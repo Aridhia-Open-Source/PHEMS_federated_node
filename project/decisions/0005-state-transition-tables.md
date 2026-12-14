@@ -25,7 +25,7 @@ The allowed moves are data, in tables next to the enums in `nexus/api/app/models
 
 **Result state** (`result_state.py`: `IN_PROGRESS`, `DELIVERED`, `FAILED`) is a separate column from the step ([0004](0004-polymorphic-result-and-forward-only-state.md)). It has no move table: `PATCH` accepts any valid value. A `FAILED` result whose step is not final, on an active project resource, is relaunched by the delivery retry sensor ([0015](0015-run-keys-retries-and-results-pr-sync.md)).
 
-**Dagster copies the enums, not the tables.** `dagster/app/models/` repeats the values (the step also has `from_git`). There is no copy of `TRIGGER_MOVES`, `TASK_MOVES` or `RESULT_ORDER` there: Dagster sends the move and nexus-api decides. The run-status sensors and the delivery and sync jobs treat the 409 as "already moved on" and skip ([0014](0014-dagster-pipeline-ops-sensors-and-retries.md)).
+**Dagster copies the enums, not the tables.** `engine/models/` repeats the values (the step also has `from_git`). There is no copy of `TRIGGER_MOVES`, `TASK_MOVES` or `RESULT_ORDER` there: Dagster sends the move and nexus-api decides. The run-status sensors and the delivery and sync jobs treat the 409 as "already moved on" and skip ([0014](0014-dagster-pipeline-ops-sensors-and-retries.md)).
 
 ## Consequences
 
@@ -45,7 +45,7 @@ The allowed moves are data, in tables next to the enums in `nexus/api/app/models
 - `nexus/api/app/models/trigger_state.py`, `task_status.py`, `pull_request_result_step.py`, `result_state.py`
 - `nexus/api/app/rules/state_rules.py`
 - `nexus/api/app/models/trigger.py`, `pull_request_result.py`; `nexus/api/app/routers/projects/tasks_api.py`, `results_api.py`, `project_trigger_repositories_api.py`
-- `dagster/app/models/` (enum copies)
+- `engine/models/` (enum copies)
 
 ## Open questions
 

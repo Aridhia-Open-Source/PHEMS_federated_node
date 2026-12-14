@@ -6,7 +6,7 @@ Pull requests are stored once per global repository ([0011](0011-pull-requests-s
 
 ## Decision
 
-**Twelve sensors** (`dagster/app/definitions/sensors/`), 2 in `git/` and 10 in `task/`:
+**Twelve sensors** (`engine/codelocs/core/sensors/`), 2 in `git/` and 10 in `task/`:
 - `git_pull_request_ingest_sensor`, `git_pull_request_evaluate_sensor`
 - `task_launcher_sensor`
 - five run-status sensors on `k8s_pipes_job`: `task_queued_sensor`, `task_started_sensor`, `task_success_sensor`, `task_failure_sensor`, `task_canceled_sensor`
@@ -23,7 +23,7 @@ Pull requests are stored once per global repository ([0011](0011-pull-requests-s
 
 **The 409-as-skip rule.** A 409 means nexus-api already moved on ([0005](0005-state-transition-tables.md)), so Dagster logs it and goes on. This applies to: creating a task for a pull request that is no longer `UNKNOWN`, whose project resource is inactive, or whose project is disabled or revoked (`record_outcome`), which leaves the pull request `UNKNOWN` to be evaluated again once nexus-api accepts a task; a run-status sensor patching a task that is already final; the sync job patching a result that already moved. A 400 from the task route is logged (nexus-api recorded the rejection). Any other error raises.
 
-**One interval.** Every sensor uses `fnDagster.sensors.minIntervalSeconds` (default 30; env `DAGSTER_SENSORS_MIN_INTERVAL_SECONDS`; the dev values use 5), read once in `dagster/app/config.py`. Related values under `fnDagster.sensors`: `retryIntervalSeconds` (60) and `deliveryMaxAttempts` (5).
+**One interval.** Every sensor uses `fnDagster.sensors.minIntervalSeconds` (default 30; env `DAGSTER_SENSORS_MIN_INTERVAL_SECONDS`; the dev values use 5), read once in `engine/config.py`. Related values under `fnDagster.sensors`: `retryIntervalSeconds` (60) and `deliveryMaxAttempts` (5).
 
 **Sensors default to STOPPED.** `fnDagster.sensors.initialStatus` is `STOPPED` and applies to a sensor Dagster has not seen before. `fncli start-sensor --group all` starts them in the order in `fednode/cli/cmds/sensor.py`. The order does not matter: a run-status sensor only sees events from when it starts, and the reconcile sensor sets a task whose event was missed to the status of its run. `stop-sensor` goes the other way round.
 
@@ -46,8 +46,8 @@ Pull requests are stored once per global repository ([0011](0011-pull-requests-s
 
 ## Where it lives
 
-- `dagster/app/definitions/sensors/base.py`, `git/` (`pr_ingest.py`, `ingest_job.py`, `pr_evaluate.py`, `evaluate_job.py`, `pr_parser.py`), `task/` (`launcher.py`, `run_status.py`, `delivery.py`, `pull_request_sync.py`)
-- `dagster/app/config.py`, `dagster/app/backend.py`; `fednode/cli/cmds/sensor.py`
+- `engine/codelocs/core/sensors/base.py`, `git/` (`pr_ingest.py`, `ingest_job.py`, `pr_evaluate.py`, `evaluate_job.py`, `pr_parser.py`), `task/` (`launcher.py`, `run_status.py`, `delivery.py`, `pull_request_sync.py`)
+- `engine/config.py`, `engine/backend.py`; `fednode/cli/cmds/sensor.py`
 - Chart: `k8s/federated-node/values.yaml` (`fnDagster.sensors`), `templates/dagster-env-config.yaml`
 
 ## Open questions

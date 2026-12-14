@@ -11,7 +11,7 @@ Needs: `kubectl` access to the node's cluster, the Dagster UI, an admin login, a
 
 - **Expected:** every pod is `Running` or `Completed`. The code location loads with no error and lists the jobs and the twelve sensors. The only known exception is a crash-looping `keycloak-realm-init` pod ([known issues](known-issues.md)).
 - **Rule:** the components and the sensor and job inventory are in [docs/architecture/flows.md#components-and-network].
-- **Automated by:** Manual only. `dagster/app/tests/test_definitions.py` checks the wiring in a test process, not a deployed cluster.
+- **Automated by:** Manual only. `engine/tests/test_definitions.py` checks the wiring in a test process, not a deployed cluster.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -44,7 +44,7 @@ Needs: `kubectl` access to the node's cluster, the Dagster UI, an admin login, a
 
 - **Expected:** step 1 shows twelve sensors, all `STOPPED` on a fresh install. After step 3 all twelve are running and their last ticks are skipped (with a reason) or successful. No `FAILURE` tick.
 - **Rule:** sensors default to `STOPPED` and can be started in any order ([The Dagster pipeline: ingest as an op, twelve sensors, one interval, retries]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_definitions.py`, `dagster/app/tests/test_config.py` (stopped by default) and `fednode/tests/cli/test_sensor.py` (`all` covers twelve); they miss the deployed chart value and real ticks. The end-to-end suites need the sensors running first.
+- **Automated by:** Partly automated: `engine/tests/test_definitions.py`, `engine/tests/test_config.py` (stopped by default) and `fednode/tests/cli/test_sensor.py` (`all` covers twelve); they miss the deployed chart value and real ticks. The end-to-end suites need the sensors running first.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -55,7 +55,7 @@ Needs: `kubectl` access to the node's cluster, the Dagster UI, an admin login, a
 
 - **Expected:** ticks are at least the configured interval apart; no sensor is ticking much slower than the others (a tick can take longer when the daemon is busy).
 - **Rule:** one interval for every sensor ([The Dagster pipeline: ingest as an op, twelve sensors, one interval, retries]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_config.py` checks the default and the environment override; it misses the real daemon.
+- **Automated by:** Partly automated: `engine/tests/test_config.py` checks the default and the environment override; it misses the real daemon.
 - [ ] Pass
 - [ ] Fail — notes:
 

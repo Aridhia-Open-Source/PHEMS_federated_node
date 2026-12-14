@@ -11,7 +11,7 @@ Setting up a project (backend project, secrets, git provider, trigger and result
 ## Consequences
 
 - It is **not** a product interface: it is for development and demos on the Tilt cluster, assumes the port-forwards, and its Gitea and token handling are test-oriented (dummy dataset credentials, tokens minted per run).
-- fncli is a second package in `dagster/pyproject.toml` (the `cli` extra) and imports the backend, Gitea and model code from `dagster/app`; there are no copies. What only the CLI needs lives in `fednode/cli` as subclasses or small modules.
+- fncli is a second package in `engine/pyproject.toml` (the `cli` extra) and imports the backend, Gitea and model code from `engine`; there are no copies. What only the CLI needs lives in `fednode/cli` as subclasses or small modules.
 - Limited tests (the CLI wiring and commands, and an end-to-end suite); no coverage of a live cluster in the unit tests.
 
 ## Update (2026-11-09)
