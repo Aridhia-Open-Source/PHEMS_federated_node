@@ -11,6 +11,7 @@ set -euo pipefail
 #   ./scripts/flux.sh up       # install Flux, create fn-site, and push the application as demo-install
 #   ./scripts/flux.sh site-install # existing site repository: take the cluster, remove the old Flux and release, then up
 #   ./scripts/flux.sh site-secrets # existing site repository (SITE_REPO_URL, SITE_REPO_PATH): open a PR with its encrypted Secrets
+#   ./scripts/flux.sh connect  # FLUX_REPO=<github url>: install Flux and point it at that site repository
 #   ./scripts/flux.sh sops-key # make this cluster's age key (once) and load it into Flux, so it decrypts SOPS files
 #   ./scripts/flux.sh status   # Flux objects, and the release's helm history
 #   ./scripts/flux.sh down     # remove Flux and the fn-site repository; Docker Gitea is managed separately
@@ -227,7 +228,22 @@ YAML
   # SOPS-KEY
   ###############################################################################
   sops-key)
+    # FLUX_SITE: a site checkout (mise run flux sops-key --site DIR); its .sops.yaml gets this cluster's public key
+    kubectl get namespace "$FLUX_NS" >/dev/null 2>&1 || kubectl create namespace "$FLUX_NS" >/dev/null
     load_sops_key
+    if [ -n "${FLUX_SITE:-}" ]; then
+      sed -i -E "s/^(\s*age: ).*/\1$(age_public_key)/" "$FLUX_SITE/.sops.yaml"
+      echo "Public key written to $FLUX_SITE/.sops.yaml"
+    fi
+    ;;
+
+  ###############################################################################
+  # CONNECT
+  ###############################################################################
+  connect)
+    # Install Flux and point it at a site repository on GitHub, signing in as the `gh` login (its token is never printed)
+    : "${FLUX_REPO:?usage: mise run flux connect --repo https://github.com/<org>/<site> [--path ./]}"
+    SITE_REPO_URL="$FLUX_REPO" SITE_REPO_PATH="${FLUX_PATH:-./}" SITE_REPO_TOKEN="$(gh auth token)" "$0" up
     ;;
 
   ###############################################################################
@@ -297,15 +313,7 @@ YAML
   status)
     flux get sources git -n "$FLUX_NS"
     flux get kustomizations -n "$FLUX_NS"
-    flux get sources helm -n "$NAMESPACE" 2>/dev/null || echo "No HelmRepository objects in $NAMESPACE yet"
-    flux get sources chart -n "$NAMESPACE" 2>/dev/null || echo "No HelmChart objects in $NAMESPACE yet"
     flux get helmreleases -n "$NAMESPACE" 2>/dev/null || echo "No HelmRelease objects in $NAMESPACE yet"
-    echo
-    if helm status "$RELEASE_NAME" -n "$NAMESPACE" >/dev/null 2>&1; then
-      helm history "$RELEASE_NAME" -n "$NAMESPACE" --max 5
-    else
-      echo "No Helm release $RELEASE_NAME in $NAMESPACE yet"
-    fi
     ;;
 
   ###############################################################################

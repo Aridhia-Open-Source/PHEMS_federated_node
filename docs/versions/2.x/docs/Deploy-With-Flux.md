@@ -13,21 +13,21 @@ A site's node is installed, upgraded, reverted and configured from a git reposit
 2. Install Flux: `flux install`.
 3. Choose where the site's Secrets come from, SOPS (the default) or a vault, and set it up: [Flux secrets](./Flux-Secrets).
 4. Make the site repository on the site's git host from `site-example/`:
-   - `helmrepository.yaml`: `url: oci://ghcr.io/aridhia-open-source/charts`, drop `insecure`.
-   - The namespace `fn` appears in `helmrelease.yaml`, `helmrepository.yaml`, the files under `secrets/` and the `configMapGenerator` in `kustomization.yaml`: change all of them to the node's namespace.
-   - `helmrelease.yaml`: `releaseName` is the one step 1 used, so Flux adopts that release rather than installing a second node; `version` is the chart version to run.
-   - `values.yaml`: drop the `image` and `tag` lines, set the site's own values. Secret values never go here.
-   - `secrets/`: the first user's login, as [Flux secrets](./Flux-Secrets) describes for the path the site chose.
+    - `helmrepository.yaml`: `url: oci://ghcr.io/aridhia-open-source/charts`, drop `insecure`.
+    - The namespace `fn` appears in `helmrelease.yaml`, `helmrepository.yaml`, the files under `secrets/` and the `configMapGenerator` in `kustomization.yaml`: change all of them to the node's namespace.
+    - `helmrelease.yaml`: `releaseName` is the one step 1 used, so Flux adopts that release rather than installing a second node; `version` is the chart version to run.
+    - `values.yaml`: drop the `image` and `tag` lines, set the site's own values. Secret values never go here.
+    - `secrets/`: the first user's login, as [Flux secrets](./Flux-Secrets) describes for the path the site chose.
 5. Point Flux at it, as `scripts/flux.sh up` does:
 
-   ```bash
-   flux create secret git fn-site-auth -n flux-system --url=<site repo URL> --username=<user> --password=<token>
-   flux create source git fn-site -n flux-system --url=<site repo URL> --branch=main --secret-ref=fn-site-auth
-   flux create kustomization fn-site -n flux-system --source=GitRepository/fn-site --path=./ --prune=true \
-     --decryption-provider=sops --decryption-secret=sops-age
-   ```
+    ```bash
+    flux create secret git fn-site-auth -n flux-system --url=<site repo URL> --username=<user> --password=<token>
+    flux create source git fn-site -n flux-system --url=<site repo URL> --branch=main --secret-ref=fn-site-auth
+    flux create kustomization fn-site -n flux-system --source=GitRepository/fn-site --path=./ --prune=true \
+      --decryption-provider=sops --decryption-secret=sops-age
+    ```
 
-   Use the repository's clone URL, reachable from inside the cluster.
+    Use the repository's clone URL, reachable from inside the cluster.
 
 ## Use a site repository on GitHub
 

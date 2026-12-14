@@ -34,13 +34,18 @@ def to_host_url(url: str) -> str:
     The URL as this host-side script reaches it. An in-cluster host (gitea.fn.svc) is only
     reachable from the host through the Tilt port-forward on localhost, on the same port, so
     only the hostname changes. External Docker Gitea uses gitea-bootstrap inside the kind
-    network; GITEA_LOCAL_URL provides its host-published URL. Any other URL is returned as it is, and so is
+    network; GITEA_LOCAL_URL provides its host-published URL. When Docker Gitea holds localhost:4000, the in-cluster
+    one is forwarded elsewhere: NODE_GITEA_LOCAL_URL gives that URL. Any other URL is returned as it is, and so is
     every URL in a pod, which reaches the services directly.
     """
     host = urlparse(url).hostname
     if not host or in_cluster():
         return url
     if host.endswith(IN_CLUSTER_SUFFIX):
+        node_local_url = os.environ.get("NODE_GITEA_LOCAL_URL")
+        if node_local_url:
+            local = urlparse(node_local_url)
+            return urlparse(url)._replace(scheme=local.scheme, netloc=local.netloc).geturl()
         return url.replace(host, "localhost", 1)
     local_url = os.environ.get("GITEA_LOCAL_URL")
     if host == "gitea-bootstrap" and local_url:

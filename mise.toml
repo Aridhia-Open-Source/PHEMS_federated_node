@@ -128,18 +128,21 @@ case "$usage_action" in
 esac
 '''
 
-# mise run gitea-bootstrap | flux publish VERSION | up | site-secrets | site-install | sops-key | status | down | purge
+# mise run gitea-bootstrap | flux publish VERSION | up | connect | site-secrets | site-install | sops-key | status | down | purge
 # Flux delivering the dev node from a test site repository in Gitea (scripts/flux.sh, Flux-Dev-Loop.md)
 [tasks.flux]
 description = "Flux in the dev cluster: publish VERSION, up, site-secrets, site-install (an existing site repository, see .flux.env), sops-key, status, down or purge"
 quiet = true
 usage = '''
-arg "<action>" help="publish, up, site-install, site-secrets, sops-key, status, down or purge" {
-  choices "publish" "up" "site-install" "site-secrets" "sops-key" "status" "down" "purge"
+arg "<action>" help="publish, up, connect, site-install, site-secrets, sops-key, status, down or purge" {
+  choices "publish" "up" "connect" "site-install" "site-secrets" "sops-key" "status" "down" "purge"
 }
 arg "[version]" help="publish: chart version, e.g. 0.0.1-dev"
+flag "--repo <url>" help="connect: the site repository on GitHub"
+flag "--path <dir>" help="connect: the folder Flux applies (default ./)"
+flag "--site <dir>" help="sops-key: the site checkout whose .sops.yaml gets the public key"
 '''
-run = './scripts/flux.sh "$usage_action" ${usage_version:+"$usage_version"}'
+run = 'FLUX_REPO="${usage_repo:-}" FLUX_PATH="${usage_path:-}" FLUX_SITE="${usage_site:-}" ./scripts/flux.sh "$usage_action" ${usage_version:+"$usage_version"}'
 
 [tasks.gitea-bootstrap]
 description = "Start the independent Docker Gitea server and local Actions runner"
@@ -208,6 +211,20 @@ run = 'env ${usage_force_owner:+FORCE_OWNER=1} ./scripts/deploy.sh'
 [tasks.teardown]
 description = "Remove the deployment and its persistent data"
 run = "./scripts/teardown.sh"
+
+[tasks.demo-setup]
+description = "Install the demo recorder's tools into .local/demo (venv with Playwright, ffmpeg, VHS, ttyd)"
+run = "python scripts/demo/setup.py"
+
+# mise run demo-record --all | --list | run-a-task [--stitch-only]
+[tasks.demo-record]
+description = "Record demo-video chapters on the live cluster and stitch them into .local/demo/chapters"
+run = ".local/demo/venv/bin/python -m scripts.demo.record"
+
+# mise run demo-deck [VIDEO_DIR]  (default .local/demo/keep/v1)
+[tasks.demo-deck]
+description = "Build the demo slide deck (.local/demo/deck.pptx) from the chapter videos"
+run = ".local/demo/venv/bin/python scripts/demo/deck.py"
 
 [tasks.portfwd]
 description = "Port-forward the node's services (when Tilt is not running)"
