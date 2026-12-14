@@ -129,9 +129,9 @@ class TestSensors:
             "name": "repo",
             "location": {"name": "loc"},
             "sensors": [
-                {"name": "ticked", "sensorState": {"id": "i1", "status": "RUNNING", "ticks": [
+                {"name": "ticked", "minIntervalSeconds": 30, "sensorState": {"id": "i1", "status": "RUNNING", "ticks": [
                     {"timestamp": 0, "status": "FAILURE"}]}},
-                {"name": "fresh", "sensorState": {"id": "i2", "status": "STOPPED", "ticks": []}},
+                {"name": "fresh", "minIntervalSeconds": 5, "sensorState": {"id": "i2", "status": "STOPPED", "ticks": []}},
             ],
         }]}})
 
@@ -139,12 +139,12 @@ class TestSensors:
 
         assert sensors == [
             {
-                "name": "ticked", "status": "RUNNING", "last_tick": "1970-01-01T00:00:00+00:00", "error": True,
+                "name": "ticked", "status": "RUNNING", "interval_seconds": 30, "last_tick": "1970-01-01T00:00:00+00:00", "error": True,
                 "state_id": "i1",
                 "selector": {"repositoryLocationName": "loc", "repositoryName": "repo", "sensorName": "ticked"},
             },
             {
-                "name": "fresh", "status": "STOPPED", "last_tick": None, "error": False, "state_id": "i2",
+                "name": "fresh", "status": "STOPPED", "interval_seconds": 5, "last_tick": None, "error": False, "state_id": "i2",
                 "selector": {"repositoryLocationName": "loc", "repositoryName": "repo", "sensorName": "fresh"},
             },
         ]
