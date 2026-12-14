@@ -27,7 +27,7 @@ from app.dtos.trigger_repository import (
 )
 from app.database.base_model import db
 from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
-from app.rules.ownership import set_owner
+from app.rules.ownership import set_creator
 from app.rules.project_state import require_accepts_tasks
 from app.helpers.git import normalise_dir
 from app.helpers.wrappers import Caller, get_caller
@@ -127,7 +127,7 @@ def put_project_trigger_repository(
     if latest:
         assignment.initial_cursor = latest.merged_at
         assignment.initial_cursor_number = latest.number
-    set_owner(assignment, caller)
+    set_creator(assignment, caller)
     assignment.add(commit=False)
     _check_loop(assignment)
     session.commit()

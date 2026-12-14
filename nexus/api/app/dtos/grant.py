@@ -42,10 +42,3 @@ class GrantRequest(BaseModel):
         if value is not None and value.tzinfo is not None:
             return value.astimezone(timezone.utc).replace(tzinfo=None)
         return value
-
-
-class OwnerRequest(BaseModel):
-    """The new owner: a nexus-api user id. Leave it out to claim the record for the caller."""
-    model_config = ConfigDict(extra="forbid")
-
-    user_id: str | None = Field(default=None, min_length=1, max_length=255)
