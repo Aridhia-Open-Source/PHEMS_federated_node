@@ -71,7 +71,7 @@ class TaskReconcileSensor(BaseSensor):
 
 
 @dg.sensor(
-    minimum_interval_seconds=settings.sensors.min_interval_seconds,
+    minimum_interval_seconds=settings.sensors.sensor("task_reconcile_sensor").min_interval_seconds,
     default_status=settings.sensors.initial_status,
     required_resource_keys={"backend_api"},
 )

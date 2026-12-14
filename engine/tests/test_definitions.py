@@ -32,6 +32,7 @@ class TestCodeLocation:
             "task_results_delivery_sensor",
             "results_pull_request_sync_sensor",
             "results_delivery_retry_sensor",
+            "settings_sync",
         } <= names
 
     def test_the_pipes_client_is_a_resource(self):
@@ -55,16 +56,19 @@ class TestCodeLocation:
     def test_jobs_are_exported(self):
         assert {job.name for job in JOBS} == {"noop_job", "k8s_pipes_job"}
 
-    def test_every_sensor_uses_the_configured_initial_status(self):
-        assert all(s.default_status == settings.sensors.initial_status for s in SENSORS)
+    def test_every_sensor_but_settings_sync_uses_the_configured_initial_status(self):
+        assert all(s.default_status == settings.sensors.initial_status for s in SENSORS if s.name != "settings_sync")
+
+    def test_settings_sync_is_always_on(self):
+        assert next(s for s in SENSORS if s.name == "settings_sync").default_status == dg.DefaultSensorStatus.RUNNING
 
     def test_every_sensor_is_stopped_by_default(self):
         assert settings.sensors.initial_status == dg.DefaultSensorStatus.STOPPED
 
-    def test_there_are_exactly_twelve_sensors(self):
-        assert len(SENSORS) == 12
-        assert len(defs.sensors) == 12
-        assert len({sensor.name for sensor in defs.sensors}) == 12
+    def test_there_are_exactly_thirteen_sensors(self):
+        assert len(SENSORS) == 13
+        assert len(defs.sensors) == 13
+        assert len({sensor.name for sensor in defs.sensors}) == 13
 
-    def test_every_sensor_uses_the_configured_minimum_interval(self):
-        assert all(s.minimum_interval_seconds == settings.sensors.min_interval_seconds for s in SENSORS)
+    def test_every_sensor_uses_its_configured_minimum_interval(self):
+        assert all(s.minimum_interval_seconds == settings.sensors.sensor(s.name).min_interval_seconds for s in SENSORS)
