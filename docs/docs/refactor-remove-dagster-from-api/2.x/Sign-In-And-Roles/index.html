@@ -1192,10 +1192,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-five-roles" class="md-nav__link">
+  <a href="#the-six-roles" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The five roles
+        The six roles
       
     </span>
   </a>
@@ -1787,10 +1787,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-five-roles" class="md-nav__link">
+  <a href="#the-six-roles" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The five roles
+        The six roles
       
     </span>
   </a>
@@ -1840,7 +1840,7 @@
 
 
 <h1 id="sign-in-and-roles">Sign-in and roles<a class="headerlink" href="#sign-in-and-roles" title="Permanent link">&para;</a></h1>
-<p>How people and programs sign in to a Federated Node 2.x, and what each of the five roles is for. What a person may do to a project or dataset is a separate question: see <a href="../Granting-Access/">Granting access</a>.</p>
+<p>How people and programs sign in to a Federated Node 2.x, and what each of the six roles is for. What a person may do to a project or dataset is a separate question: see <a href="../Granting-Access/">Granting access</a>.</p>
 <p>The design is in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0035-api-authorization-oidc-authentication.md">ADR 0035</a> and <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0036-keycloak-authentication-roles-and-system-accounts.md">ADR 0036</a>.</p>
 <h2 id="how-sign-in-works">How sign-in works<a class="headerlink" href="#how-sign-in-works" title="Permanent link">&para;</a></h2>
 <p>Keycloak keeps the accounts and issues the tokens. nexus-api decides what each account may do, from its own database. Keycloak holds nothing per project or dataset.</p>
@@ -1851,7 +1851,7 @@
 </ol>
 <p>nexus-api checks each token itself against Keycloak's published keys, so a call does not wait on Keycloak. If Keycloak is down, nobody can sign in, but people already signed in keep working until their token expires.</p>
 <p>nexus-api reads three things from a token: the user id, the one node role, and the groups. Nothing else in it matters. That is also why a hospital can hand sign-in to its own directory (Entra ID, GitHub, LDAP) as a Keycloak identity provider without anything else changing.</p>
-<h2 id="the-five-roles">The five roles<a class="headerlink" href="#the-five-roles" title="Permanent link">&para;</a></h2>
+<h2 id="the-six-roles">The six roles<a class="headerlink" href="#the-six-roles" title="Permanent link">&para;</a></h2>
 <p>An account holds exactly one node role. A token with none, or with more than one, is refused with a <code>401</code>. The roles are fixed: a site cannot add one in Keycloak.</p>
 <table>
 <thead>

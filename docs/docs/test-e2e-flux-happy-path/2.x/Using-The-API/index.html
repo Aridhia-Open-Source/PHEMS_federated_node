@@ -2087,7 +2087,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 </code></pre></div>
 <p>Only <code>email</code> is required. <code>username</code> defaults to the email, and <code>role</code> to <code>Users</code>. A user that already exists is a <code>400</code>.</p>
 <p>The new user changes the temporary password with <code>PUT /global/users/reset-password</code> and the body <code>{"email": "...", "tempPassword": "...", "newPassword": "..."}</code>, which needs no login.</p>
-<p>A user is a <code>Users</code> account, or an <code>Administrator</code> when the <code>SuperUser</code> asks. The five roles, and what each may do, are in <a href="../Sign-In-And-Roles/">Sign-in and roles</a>. The first admin is created at install time from <code>firstUserSecret</code> (<a href="../Auth-Setup/">Auth setup</a>).</p>
+<p>A user is a <code>Users</code> account, or an <code>Administrator</code> when the <code>SuperUser</code> asks. The six roles, and what each may do, are in <a href="../Sign-In-And-Roles/">Sign-in and roles</a>. The first admin is created at install time from <code>firstUserSecret</code> (<a href="../Auth-Setup/">Auth setup</a>).</p>
 <h2 id="datasets-repositories-projects">Datasets, repositories, projects<a class="headerlink" href="#datasets-repositories-projects" title="Permanent link">&para;</a></h2>
 <p>These are covered where you set them up:</p>
 <ul>
