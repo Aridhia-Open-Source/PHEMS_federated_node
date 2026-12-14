@@ -113,14 +113,14 @@ def test_a_secret_that_does_not_hold_the_new_value_fails(backend_api, k8s):
 
 def test_delete_gitea_token_deletes_the_token_and_the_oauth_application(monkeypatch, context_file):
     gitea_api = MagicMock()
-    monkeypatch.setattr(secret, "step_repo_config", lambda entity, context, project: trigger_config())
+    monkeypatch.setattr(secret, "step_repo_config", lambda entity, context, project: trigger_config(backend_secret_label="trigger-creds"))
     monkeypatch.setattr(secret, "build_gitea_api", lambda config: gitea_api)
 
     result = CliRunner().invoke(secret.delete_gitea_token_command, ["--project", "proj"])
 
     assert result.exit_code == 0, result.output
-    gitea_api.delete_token.assert_called_once_with("fn-sensor")
-    gitea_api.delete_oauth_app.assert_called_once_with("fn-sensor")
+    gitea_api.delete_token.assert_called_once_with("trigger-creds")
+    gitea_api.delete_oauth_app.assert_called_once_with("trigger-creds")
 
 
 def test_verify_git_secret_reads_the_repo_with_the_client_for_its_record(monkeypatch, caplog, context_file):
