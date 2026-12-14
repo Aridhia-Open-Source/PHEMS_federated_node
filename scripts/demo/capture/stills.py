@@ -68,7 +68,7 @@ def try_out_task_post(page):
         operation.locator(".opblock-summary").click()
     operation.locator("button:has-text('Try it out')").click()
     operation.locator("input[placeholder='project_id']").fill(str(config.project_id()))
-    operation.locator("textarea.body-param__text").fill(json.dumps(json.loads(services.TRIGGER_FILE)["spec"], indent=2))
+    operation.locator("textarea.body-param__text").fill(json.dumps(services.API_TASK, indent=2))
 
 
 PREPARE = {"template-migrate": fill_clone_url, "api-task-post": try_out_task_post}

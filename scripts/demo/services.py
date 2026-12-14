@@ -9,6 +9,8 @@ import requests
 from scripts.demo import config
 
 TRIGGER_FILE = '{"spec": {"image": "localhost:5001/demo-fn:latest", "env": {}}}'
+# The task API takes the trigger file's spec plus a name (a pull request's task is named <project>:PR#<number>)
+API_TASK = {**json.loads(TRIGGER_FILE)["spec"], "name": "demo-analysis"}
 
 
 def gitea_session() -> requests.Session:
@@ -90,7 +92,7 @@ def first_admin_session() -> requests.Session:
 def submit_api_task(rec):
     """POST the trigger file's spec to the task API, as the first admin; the task id goes in rec.state["api_task"]."""
     response = first_admin_session().post(
-        f"{config.NEXUS_API}/projects/{config.project_id()}/tasks", json=json.loads(TRIGGER_FILE)["spec"]
+        f"{config.NEXUS_API}/projects/{config.project_id()}/tasks", json=API_TASK
     )
     if response.status_code != 201:
         raise RuntimeError(f"the task API refused the demo spec: {response.status_code} {response.text}")

@@ -236,7 +236,7 @@ chapters:
             source: nexus-api
             url: http://localhost:5000/docs#/tasks/post_tasks_projects__project_id__tasks_post
             after: merge-results-pr
-            what: the API docs page, POST /projects/{project_id}/tasks tried out with the same spec, Execute boxed
+            what: the API docs page, POST /projects/{project_id}/tasks tried out with the same spec plus a name, Execute boxed
             caption: The same spec, sent to the API
             highlight: "button:has-text('Execute')"
       - title: The node runs both
