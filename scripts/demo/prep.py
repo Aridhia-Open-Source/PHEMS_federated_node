@@ -19,7 +19,7 @@ FORWARDS = [
     ("fn", "gitea", f"{config.NODE_GITEA_PORT}:4000"),
 ]
 CREDS_SECRETS = ["demo-trigger-repo-creds", "demo-results-repo-creds"]
-GLOBAL_FILES = ["gitea.yaml", "demo-repositories.yaml"]
+GLOBAL_FILES = ["gitea.yaml", "demo-repositories.yaml", "demo-dataset.yaml"]
 
 
 def run(*cmd, **options):
@@ -90,7 +90,7 @@ def node_data(rec):
     """The demo database, its Dataset, the task image, and the Gitea repositories with the Secrets holding their
     tokens (the NodeSecrets of the global pull request read them). Not pull requests: a node's own data and its git
     host's tokens are made where they live."""
-    run("fncli", "project", "deploy")
+    run("fncli", "project", "deploy", "--no-node-config")  # the dataset comes by the global pull request
     run("fncli", "project", "seed", "demo")
     tags = requests.get("http://localhost:5001/v2/demo-fn/tags/list")
     if tags.status_code != 200 or "latest" not in (tags.json().get("tags") or []):
@@ -153,9 +153,9 @@ def api_login_works(rec) -> bool:
     return response.status_code == 200
 
 
-def synced(rec, kind: str, names: list) -> bool:
+def synced(rec, kind: str, names: list, namespace: str = "fn-operator") -> bool:
     """Every named operator resource is synced."""
-    items = kubectl_json("get", kind, "-n", "fn-operator")["items"]
+    items = kubectl_json("get", kind, "-n", namespace)["items"]
     found = {i["metadata"]["name"] for i in items if i.get("status", {}).get("synced") is True}
     return set(names) <= found
 
@@ -165,6 +165,8 @@ def global_config_synced(rec) -> bool:
         synced(rec, "gitproviders", ["gitea-local"])
         and synced(rec, "nodesecrets", ["demo-trigger-repo-creds", "demo-results-repo-creds"])
         and synced(rec, "repositories", ["demo-trigger-repo", "demo-results-repo"])
+        and synced(rec, "nodesecrets", ["demo-db-dataset-creds"], namespace="fn")
+        and synced(rec, "datasets", ["demo-db"], namespace="fn")
     )
 
 

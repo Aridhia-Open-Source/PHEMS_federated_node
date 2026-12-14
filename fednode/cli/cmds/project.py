@@ -140,8 +140,9 @@ def run(command: list[str], **kwargs) -> subprocess.CompletedProcess:
     return result
 
 
-def install_release(config: ReleaseConfig):
-    """Install or upgrade the projects release, with the database of every project."""
+def install_release(config: ReleaseConfig, node_config: bool = True):
+    """Install or upgrade the projects release, with the database of every project; NODE_CONFIG false leaves out the
+    Dataset and NodeSecret resources, for a site repository that defines them (the demo)."""
     if not config.fn_data_dir.is_dir():
         raise click.ClickException(f"{config.fn_data_dir} does not exist - run ./scripts/cluster.sh up first")
     host_dir = config.fn_data_dir / "projects" / "datasets"
@@ -152,7 +153,8 @@ def install_release(config: ReleaseConfig):
     values = [arg for name in project_names() for arg in ("-f", str(project_dir(name) / "values.yaml"))]
     run([
         "helm", "upgrade", "--install", RELEASE, str(projects_dir() / "chart"),
-        "--namespace", NAMESPACE, "--create-namespace", *values, "--wait", "--timeout", "5m",
+        "--namespace", NAMESPACE, "--create-namespace", *values, "--set", f"nodeConfig={str(node_config).lower()}",
+        "--wait", "--timeout", "5m",
     ])
 
 
@@ -185,9 +187,10 @@ def project_group():
 
 
 @project_group.command("deploy")
-def deploy_command():
+@click.option("--no-node-config", is_flag=True, help="Databases only: no Dataset or NodeSecret (a site repository has them).")
+def deploy_command(no_node_config: bool):
     """Install or upgrade the projects release: Postgres with every project's database. Safe to rerun."""
-    install_release(ReleaseConfig())
+    install_release(ReleaseConfig(), node_config=not no_node_config)
 
 
 def require_release():

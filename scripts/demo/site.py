@@ -176,3 +176,18 @@ def open_project_pr(rec):
 
 def merge_project_pr(rec):
     merge_pr(PROJECT)
+
+
+DISABLE = "disable-demo-project"
+
+
+def open_disable_pr(rec):
+    """One line: the demo project's enabled false."""
+    new_branch(DISABLE)
+    run("yq", "-i", ".spec.enabled = false", NODE_CONFIG / "demo-project.yaml")
+    push(DISABLE, "Switch the demo project off")
+    open_pr(DISABLE, "Switch the demo project off", "The node stops watching it; its tasks and results stay.")
+
+
+def merge_disable_pr(rec):
+    merge_pr(DISABLE)

@@ -1,5 +1,6 @@
 """Off-camera calls to the node: make a trigger pull request, and poll for the task and its results pull request."""
 import base64
+import json
 import time
 import uuid
 
@@ -74,3 +75,64 @@ def newest_run_id(job: str) -> str:
     response = requests.post(f"{config.DAGSTER}/graphql", json={"query": query}, timeout=30)
     response.raise_for_status()
     return response.json()["data"]["runsOrError"]["results"][0]["runId"]
+
+
+def first_admin_session() -> requests.Session:
+    """nexus-api signed in as the first admin, who holds execute on the demo project and dataset (site repository)."""
+    token = requests.post(
+        f"{config.NEXUS_API}/login", data={"username": config.first_user_email(), "password": config.first_user_password()}
+    ).json()["token"]
+    session = requests.Session()
+    session.headers["Authorization"] = f"Bearer {token}"
+    return session
+
+
+def submit_api_task(rec):
+    """POST the trigger file's spec to the task API, as the first admin; the task id goes in rec.state["api_task"]."""
+    response = first_admin_session().post(
+        f"{config.NEXUS_API}/projects/{config.project_id()}/tasks", json=json.loads(TRIGGER_FILE)["spec"]
+    )
+    if response.status_code != 201:
+        raise RuntimeError(f"the task API refused the demo spec: {response.status_code} {response.text}")
+    rec.state["api_task"] = response.json()["id"]
+
+
+def api_task_delivered(rec) -> bool:
+    """True once the API task is SUCCESS and its results pull request is open with spec.json ({"spec": ...}) and
+    run.json (trigger null) under <target_dir>/api/<task id>/."""
+    task_id = rec.state["api_task"]
+    task = first_admin_session().get(f"{config.NEXUS_API}/projects/{config.project_id()}/tasks/{task_id}").json()
+    if task["status"] in ("FAILED", "ERROR", "CANCELLED"):
+        raise RuntimeError(f"API task {task_id} ended {task['status']}")
+    if task["status"] != "SUCCESS":
+        return False
+    session = gitea_session()
+    repo = gitea_api(config.RESULTS_REPO)
+    pulls = session.get(f"{repo}/pulls", params={"state": "open"}).json()
+    folder = f"results/api/{task_id}/"
+    for pull in pulls:
+        files = [f["filename"] for f in session.get(f"{repo}/pulls/{pull['number']}/files").json()]
+        if any(name.startswith(folder) for name in files):
+            branch = pull["head"]["ref"]
+            spec = json.loads(session.get(f"{repo}/raw/{folder}spec.json", params={"ref": branch}).text)
+            run_record = json.loads(session.get(f"{repo}/raw/{folder}run.json", params={"ref": branch}).text)
+            if "spec" not in spec or run_record.get("trigger") is not None:
+                raise RuntimeError(f"API task {task_id}: spec.json or run.json is not an API task's: {spec} {run_record}")
+            rec.state["api_results_pr"] = pull["number"]
+            return True
+    return False
+
+
+def merge_results_pr(rec):
+    """The data controller's merge of the trigger PR's results pull request; asserts it merged."""
+    session = gitea_session()
+    url = f"{gitea_api(config.RESULTS_REPO)}/pulls/{rec.state['results_pr']}"
+    session.post(f"{url}/merge", json={"Do": "merge"}).raise_for_status()
+    if not session.get(url).json()["merged"]:
+        raise RuntimeError(f"results pull request {rec.state['results_pr']} did not merge")
+
+
+def project_disabled(rec) -> bool:
+    """True once nexus-api has the demo project switched off."""
+    project = first_admin_session().get(f"{config.NEXUS_API}/projects/{config.project_id()}").json()
+    return project["enabled"] is False

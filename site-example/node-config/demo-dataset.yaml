@@ -1,0 +1,27 @@
+# The demo database as a node dataset, and the NodeSecret with its login. The database itself is the projects
+# chart's (`fncli project deploy --no-node-config`), in namespace fn, so these are there too: a NodeSecret reads
+# Secrets in its own namespace. `access` lets the first admin run tasks on it through the API.
+apiVersion: fn.aridhia.com/v1alpha1
+kind: NodeSecret
+metadata:
+  name: demo-db-dataset-creds
+  namespace: fn
+spec:
+  values:
+    USERNAME: {secretKeyRef: {name: db-datasets-demo, key: username}}
+    PASSWORD: {secretKeyRef: {name: db-datasets-demo, key: password}}
+---
+apiVersion: fn.aridhia.com/v1alpha1
+kind: Dataset
+metadata:
+  name: demo-db
+  namespace: fn
+spec:
+  type: postgres
+  host: db-datasets.fn.svc
+  port: 5432
+  readSchema: cdm
+  writeSchema: results
+  secret: demo-db-dataset-creds
+  access:
+    - {group: /roles/nodeadmin, relation: execute}

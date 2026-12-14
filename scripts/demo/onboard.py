@@ -1,5 +1,6 @@
-"""Headless run of the onboarding path, no capture: reset, install by pull request, node config by pull request, a
-project by pull request, then one task to a results pull request.
+"""Headless run of the onboarding path, and its happy-path test: reset, install by pull request, node config by pull
+request, a project by pull request, a task by pull request and one through the API to their results pull requests,
+then the project switched off by pull request. Every step checks the real state and stops the run if it is wrong.
 
 Usage (from the repo root):
     .local/demo/venv/bin/python -m scripts.demo.onboard [--from STEP] [--only STEP]
@@ -29,6 +30,12 @@ STEPS = [
     action("open-trigger-pr", services.open_trigger_pr),
     action("merge-trigger-pr", services.merge_trigger_pr),
     wait_until("task-runs", services.results_pr_opened, timeout=420),
+    action("merge-results-pr", services.merge_results_pr),  # the node keeps one results pull request open at a time
+    action("api-task-submitted", services.submit_api_task),
+    wait_until("api-task-runs", services.api_task_delivered, timeout=420),
+    action("disable-project-pr", site.open_disable_pr),
+    action("disable-project-merge", site.merge_disable_pr),
+    wait_until("project-disabled", services.project_disabled, timeout=300),
 ]
 
 

@@ -7,7 +7,8 @@
 #
 # Shot fields:
 #   id       file name of the picture (.local/demo/shots/<id>.png)
-#   source   github (the template only) | gitea (the site's or the node's Gitea) | nexus-ui | dagster | terminal
+#   source   github (the template only) | gitea (the site's or the node's Gitea) | nexus-ui | nexus-api (its /docs page)
+#            | dagster | terminal (Flux's first setup only: everything else is a pull request or a page)
 #   url      page to open (browser shots); {project_id}, {pr}, {task_id} are filled in at capture time
 #   run      commands (terminal shots)
 #   after    the onboard.py step that must have passed (its check is the assertion) before the shot
@@ -34,14 +35,13 @@ chapters:
             what: the phems-deployment-template repository on GitHub, a template, its files on main
             caption: The public site template
             highlight: "text=Use this template"
-          - id: template-clone
-            source: terminal
-            run:
-              - git clone https://github.com/Aridhia-Open-Source/phems-deployment-template fn-site
-              - cd fn-site && git push http://localhost:4000/gitea_admin/fn-site.git main
-            after: clone
-            what: the clone of the template and the push to the site's Gitea
-            caption: Cloned, and pushed to the site's own git host
+          - id: template-migrate
+            source: gitea
+            url: http://localhost:4000/repo/migrate?service_type=2
+            after: reset
+            what: Gitea's New Migration from GitHub, the template's URL filled in, Migrate Repository boxed
+            caption: Copied into the site's own git host
+            highlight: "button:has-text('Migrate Repository')"
           - id: site-repo
             source: gitea
             url: http://localhost:4000/gitea_admin/fn-site
@@ -129,8 +129,8 @@ chapters:
             source: gitea
             url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:global-node-config}/files
             after: global-pr
-            what: Files changed - gitea.yaml (GitProvider), demo-repositories.yaml (Repository x2, NodeSecret x2)
-            caption: A git provider, two repositories, and the secrets they name
+            what: Files changed - gitea.yaml (GitProvider), demo-repositories.yaml (Repository x2, NodeSecret x2), demo-dataset.yaml (Dataset with its access, NodeSecret)
+            caption: A git provider, two repositories, a dataset, and the secrets they name
           - id: global-merge
             source: gitea
             url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:global-node-config}
@@ -154,7 +154,8 @@ chapters:
             what: Trigger repositories page, demo-trigger-repo
             caption: The trigger repository
       - title: Datasets and secrets
-        say: The dataset is the hospital's database, registered on the node. Secrets show names only, never values.
+        say: The dataset is the hospital's database, registered by the same pull request. Secrets show names only,
+          never values.
         shots:
           - id: ui-datasets
             source: nexus-ui
@@ -206,21 +207,19 @@ chapters:
             caption: Its dataset and repositories
 
   - title: Run a task
-    who: a researcher, then the data controller
+    who: a researcher, the data controller, or a program
     slides:
-      - title: Ask for an analysis by pull request
-        say: A researcher adds a task spec to the watched folder and opens a pull request. Nothing runs yet.
+      - title: Ask by pull request
+        say: A researcher adds a task spec to the watched folder and opens a pull request. Nothing runs yet. The data
+          controller reviews it; merging is the approval.
         shots:
           - id: trigger-pr-files
             source: gitea
             url: http://localhost:4001/gitea_admin/demo-trigger-repo/pulls/{pr:trigger}/files
             after: open-trigger-pr
-            what: Files changed - the task spec under specs/ (image, command, dataset)
+            what: Files changed - the task spec under specs/ (image, dataset)
             caption: The request, a task spec
             highlight: "text=Files changed"
-      - title: Approval is the merge
-        say: The data controller reviews the request. Merging it is the approval.
-        shots:
           - id: trigger-merge
             source: gitea
             url: http://localhost:4001/gitea_admin/demo-trigger-repo/pulls/{pr:trigger}
@@ -228,24 +227,36 @@ chapters:
             what: the trigger pull request, open, before the merge (the merge button boxed)
             caption: Approved by merging
             highlight: "button:has-text('Create merge commit')"
-      - title: The node runs it
-        say: Dagster picks the merge up, runs the task next to the data, and delivers the results.
+      - title: Or ask through the API
+        say: A program can send the same spec straight to the API, if the project and the dataset grant it execute.
+          Here the first admin, granted in the project and dataset files, sends it from the API's own page.
+        shots:
+          - id: api-task-post
+            source: nexus-api
+            url: http://localhost:5000/docs#/tasks/post_tasks_projects__project_id__tasks_post
+            after: merge-results-pr
+            what: the API docs page, POST /projects/{project_id}/tasks tried out with the same spec, Execute boxed
+            caption: The same spec, sent to the API
+            highlight: "button:has-text('Execute')"
+      - title: The node runs both
+        say: Dagster picks up the merge and the API request alike, runs each task next to the data, and delivers the
+          results.
         shots:
           - id: dagster-runs
             source: dagster
             url: http://localhost:3000/runs
-            after: task-runs
-            what: Dagster runs - ingest, task, delivery, all succeeded
+            after: api-task-runs
+            what: Dagster runs - ingest, the two tasks, their deliveries, all succeeded
             caption: Ingest, run, deliver
-          - id: ui-task-success
+          - id: ui-tasks-success
             source: nexus-ui
             url: http://localhost:8088/nexus-ui/projects/{project_id}/tasks
-            after: task-runs
-            what: Tasks tab, the task SUCCESS
-            caption: The task succeeded
-      - title: Results come back as a pull request
-        say: The results land in the results repository as a pull request, with what ran and how. Merging it
-          releases them.
+            after: api-task-runs
+            what: Tasks tab, both tasks SUCCESS (one from the pull request, one from the API)
+            caption: Both tasks succeeded
+      - title: Results come back as pull requests
+        say: Each task's results land in the results repository as a pull request, with the spec and a record of the
+          run. The API task's go under api and its task id. Merging releases them.
         shots:
           - id: results-pr-files
             source: gitea
@@ -253,6 +264,13 @@ chapters:
             after: task-runs
             what: Files changed - results/<branch>/ with run.json, spec.json and the outputs
             caption: Outputs, the spec, and a record of the run
+            highlight: "text=Files changed"
+          - id: api-results-pr
+            source: gitea
+            url: http://localhost:4001/gitea_admin/demo-results-repo/pulls/{pr:api-results}/files
+            after: api-task-runs
+            what: "Files changed - results/api/<task id>/ with spec.json and run.json (trigger null)"
+            caption: The API task's results, under api/<task id>/
           - id: results-merge
             source: gitea
             url: http://localhost:4001/gitea_admin/demo-results-repo/pulls/{pr:results}
@@ -260,44 +278,6 @@ chapters:
             what: the results pull request, open, before the merge (the merge button boxed)
             caption: Released by merging
             highlight: "button:has-text('Create merge commit')"
-
-  - title: Run a task through the API
-    who: a program with an execute grant
-    slides:
-      - title: Same spec, sent to the API
-        say: A program can send the same spec straight to the API, if it has an execute grant on the project and the
-          dataset. It is checked first, then queued.
-        shots:
-          - id: api-task-post
-            source: terminal
-            run:
-              - jq . api-task.json
-              - curl -s -X POST "$NEXUS_API/projects/$PROJECT_ID/tasks" -H "Authorization: Bearer $TOKEN" --json @api-task.json | jq
-            after: api-task-submitted
-            what: the trigger PR's spec as a JSON body, then the response (task id, PENDING); token set off camera
-            caption: POST /projects/<id>/tasks
-          - id: api-task-refused
-            source: terminal
-            run: ['curl -s -X POST "$NEXUS_API/projects/$PROJECT_ID/tasks" -H "Authorization: Bearer $NO_GRANT_TOKEN" --json @api-task.json | jq']
-            after: api-task-refused
-            what: a caller with no grant gets 403 with its reason
-            caption: No grant, no task
-      - title: Delivered like any other task
-        say: The results still come back by pull request, under api and the task id, marked as requested through
-          the API.
-        shots:
-          - id: ui-api-task-success
-            source: nexus-ui
-            url: http://localhost:8088/nexus-ui/projects/{project_id}/tasks
-            after: api-task-runs
-            what: Tasks tab, the API task SUCCESS
-            caption: The API task succeeded
-          - id: api-results-pr
-            source: gitea
-            url: http://localhost:4001/gitea_admin/demo-results-repo/pulls/{pr:api-results}/files
-            after: api-task-runs
-            what: "Files changed - results/api/<task id>/ with spec.json ({\"spec\": ...}) and run.json (trigger null)"
-            caption: Results under api/<task id>/
 
   - title: After the first task
     who: the node admin
@@ -308,16 +288,16 @@ chapters:
           - id: ui-health
             source: nexus-ui
             url: http://localhost:8088/nexus-ui/projects/{project_id}/health
-            after: task-runs
+            after: api-task-runs
             what: the project's Health tab
             caption: Is the project healthy?
           - id: ui-results
             source: nexus-ui
             url: http://localhost:8088/nexus-ui/projects/{project_id}/results
-            after: task-runs
+            after: api-task-runs
             what: the project's Results tab
             caption: Every result, with its pull request
-      - title: Switch things off
+      - title: Switch a project off
         say: Turning a project off is one line in its file, by pull request. The node stops watching it; its history
           stays.
         shots:
@@ -328,9 +308,9 @@ chapters:
             what: Files changed - demo-project.yaml, enabled false
             caption: One line switches a project off
             highlight: "text=Files changed"
-          - id: sensors
-            source: terminal
-            run: [kubectl get settings -n fn-operator]
-            after: project-visible
-            what: the node's Settings, sensor.<name> switches
-            caption: Each pipeline sensor has its own switch
+          - id: ui-project-off
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/projects/{project_id}
+            after: project-disabled
+            what: the project's page, disabled
+            caption: Off, with its history kept

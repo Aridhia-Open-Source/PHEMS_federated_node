@@ -3,6 +3,7 @@ Each database as node config (ADR 0032): a Dataset named as the database, and th
 the Secret secrets.yaml makes. The nexus operator watches this namespace besides its own (dev values operator.watchNamespaces) and
 makes them in nexus-api; a project is assigned the dataset by name (config/).
 */}}
+{{- if .Values.nodeConfig }}
 {{- range $key, $db := .Values.dbs }}
 apiVersion: fn.aridhia.com/v1alpha1
 kind: NodeSecret
@@ -27,4 +28,5 @@ spec:
   writeSchema: {{ $db.writeSchema }}
   secret: {{ $db.name }}-dataset-creds
 ---
+{{- end }}
 {{- end }}
