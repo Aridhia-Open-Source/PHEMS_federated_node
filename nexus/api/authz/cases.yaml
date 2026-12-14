@@ -10,12 +10,24 @@
 #     expired (expired an hour ago)
 cases:
   # Grants
-  - name: manage allows everything
+  - name: manage allows every grant verb, not enrol
     role: Administrator
-    resource: [Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository, Setting]
+    resource: [Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
+    grants: {manage: never}
+    allow: [read, write, execute, assign, operate, manage]
+    deny: [enrol]
+    by: {write: ["*.all.owner"]}
+  - name: manage on a setting group allows every grant verb (enrol is for user accounts, not settings)
+    role: Administrator
+    resource: Setting
     grants: {manage: never}
     allow: [read, write, execute, assign, operate, manage]
     by: {write: ["*.all.owner"]}
+  - name: manage on a record does not give system, which is checked on the node
+    role: Administrator
+    resource: Global
+    deny: [system]
+    by: {system: []}
   - name: write allows read and operate, not grant changes
     role: Administrator
     resource: Project
@@ -77,8 +89,8 @@ cases:
     deny: [manage]
     by: {write: ["global.write.all"]}
   - name: the operator may create global records
-    role: Service
-    groups: [/roles/service]
+    role: Operator
+    groups: [/roles/operator]
     resource: Global
     allow: [write]
     deny: [manage]
@@ -107,8 +119,8 @@ cases:
     deny: [write, manage]
     by: {read: ["*.read.granted", "global.read.all", "setting.read.all"], operate: ["*.operate.granted"], write: []}
   - name: the operator reads and changes every group, and adds and removes settings
-    role: Service
-    groups: [/roles/service]
+    role: Operator
+    groups: [/roles/operator]
     resource: Setting
     allow: [read, operate, write]
     deny: [assign, manage]
@@ -139,18 +151,56 @@ cases:
     resource: Dataset
     deny: [assign]
   - name: the operator manages global records only through its group's grant
-    role: Service
-    groups: [/roles/service]
+    role: Operator
+    groups: [/roles/operator]
     resource: [Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
     deny: [read, write, assign, operate, manage]
     by: {read: []}
 
+  # NodeAdmin
+  - name: NodeAdmin reads and operates any project with no grant, but cannot change or manage it
+    role: NodeAdmin
+    groups: [/roles/nodeadmin]
+    resource: Project
+    allow: [read, operate]
+    deny: [write, execute, assign, manage]
+    by: {read: ["project.read.all"], operate: ["project.operate.all"], write: []}
+  - name: NodeAdmin reads, operates and assigns any global record with no grant, but cannot change or manage it
+    role: NodeAdmin
+    groups: [/roles/nodeadmin]
+    resource: [Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
+    allow: [read, operate, assign]
+    deny: [write, execute, manage]
+    by: {read: ["global.read.all"], operate: ["global.operate.all"], assign: ["global.assign.all"], write: []}
+  - name: NodeAdmin has the Administrator's node actions, but not operate on the node settings
+    role: NodeAdmin
+    groups: [/roles/nodeadmin]
+    resource: Global
+    allow: [read, write, enrol]
+    deny: [operate, manage, system]
+    by: {read: ["global.read.all"], write: ["global.write.all"], enrol: ["global.enrol.all"], operate: []}
+  - name: an Administrator cannot operate a project without a grant
+    role: Administrator
+    groups: [/roles/admins]
+    resource: Project
+    deny: [operate]
+    by: {operate: []}
+
   # SuperUser
   - name: SuperUser may do anything without a grant
     role: SuperUser
-    resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository, Setting]
+    resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
+    allow: [read, write, execute, assign, operate, manage, enrol]
+    by: {read: ["*.all.superuser"]}
+  - name: SuperUser may do anything to a setting group without a grant
+    role: SuperUser
+    resource: Setting
     allow: [read, write, execute, assign, operate, manage]
     by: {read: ["*.all.superuser"]}
+  - name: SuperUser may act as system on the node
+    role: SuperUser
+    resource: Global
+    allow: [system]
 
   # Revoked datasets
   - name: nobody runs tasks on a revoked dataset, not even SuperUser
@@ -168,19 +218,66 @@ cases:
     allow: [read, write]
     deny: [execute]
 
-  # Dagster
-  - name: Dagster reads every record but changes none, outside the sensor settings
-    role: Dagster
-    groups: [/roles/dagster]
-    resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository, Setting]
+  # System (Dagster)
+  - name: System reads every record but changes none
+    role: System
+    groups: [/roles/system]
+    resource: [Global, Project, Dataset, GitProvider, Secret, TriggerRepository, ResultsRepository]
     allow: [read]
-    deny: [write, execute, assign, operate, manage]
+    deny: [write, execute, assign, operate, manage, enrol]
     by: {read: ["*.read.all"], write: []}
-  - name: Dagster reads the sensor settings and changes none
-    role: Dagster
-    groups: [/roles/dagster]
+  - name: System reads every setting group but changes none, the sensor group included
+    role: System
+    groups: [/roles/system]
     resource: Setting
     setting: sensor
     allow: [read]
     deny: [write, execute, assign, operate, manage]
     by: {read: ["*.read.all"], write: []}
+  - name: System acts as system on the node
+    role: System
+    groups: [/roles/system]
+    resource: Global
+    allow: [system]
+    by: {system: ["global.system.node"]}
+  - name: only System acts as system, admins and users do not
+    role: Administrator
+    groups: [/roles/admins]
+    resource: Global
+    deny: [system]
+    by: {system: []}
+  - name: users do not act as system
+    role: Users
+    groups: [/roles/users]
+    resource: Global
+    deny: [system]
+  - name: the operator does not act as system
+    role: Operator
+    groups: [/roles/operator]
+    resource: Global
+    deny: [system]
+
+  # User accounts: listing is read on Global, adding one is enrol, making an Administrator is manage on Global
+  - name: admins list and add user accounts, but cannot make an Administrator
+    role: Administrator
+    groups: [/roles/admins]
+    resource: Global
+    allow: [read, enrol]
+    deny: [manage]
+    by: {read: ["global.read.all"], enrol: ["global.enrol.all"]}
+  - name: the operator neither lists nor adds user accounts
+    role: Operator
+    groups: [/roles/operator]
+    resource: Global
+    deny: [read, enrol, manage]
+  - name: users neither list nor add user accounts
+    role: Users
+    groups: [/roles/users]
+    resource: Global
+    deny: [read, enrol, manage]
+    by: {enrol: []}
+  - name: SuperUser makes an Administrator
+    role: SuperUser
+    resource: Global
+    allow: [enrol, manage]
+    by: {manage: ["*.all.superuser"]}

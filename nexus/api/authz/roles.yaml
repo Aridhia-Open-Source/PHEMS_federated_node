@@ -3,7 +3,8 @@
 # with no rule or a role that is not a node role. Grant-based permissions (*.read.granted, ...) need no line:
 # every caller holds them and the grants table decides per record. Every node role is listed.
 SuperUser: ["*.all.superuser"]
-Administrator: [global.write.all, setting.read.all, global.read.all, global.assign.all]
-Service: [global.write.all, setting.write.all]
-Dagster: ["*.read.all"]
+Administrator: [global.write.all, setting.read.all, global.read.all, global.assign.all, global.enrol.all]
+Operator: [global.write.all, setting.write.all]
+NodeAdmin: [global.write.all, setting.manage.all, global.read.all, global.assign.all, global.enrol.all, project.read.all, project.operate.all, global.operate.all]  # Administrator's, plus
+System: ["*.read.all", global.system.node]
 Users: []  # grants only

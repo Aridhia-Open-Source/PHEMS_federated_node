@@ -63,15 +63,16 @@ def check_database_connection():
 
 
 sample_repo_uri = "github.com/org/test-repo"
-# Dagster's token: it passes the admin routers and the system_only routes, but is not an admin (no `revoked`)
+# Dagster's token (role System): it passes the routers and Cedar's system checks, but is not an admin (no `revoked`)
 SYSTEM_TOKEN = "system_token"
 # The test bearer tokens and the node role each one's verified claims carry. tests/keycloak/test_token_verification.py
 # checks the real verification; everywhere else access_tokens.claims (app.helpers.wrappers) is stubbed with these.
-TEST_TOKEN_ROLES = {"admin_token": "Administrator", SYSTEM_TOKEN: "Dagster", "user_token": "Users"}
+TEST_TOKEN_ROLES = {"admin_token": "Administrator", SYSTEM_TOKEN: "System", "user_token": "Users"}
 # The role group each node role comes from (ADR 0036); a token carries it in its groups claim
 ROLE_GROUPS = {
-    "SuperUser": "/roles/superuser", "Administrator": "/roles/admins", "Service": "/roles/service",
-    "Dagster": "/roles/dagster",
+    "SuperUser": "/roles/superuser", "Administrator": "/roles/admins", "Operator": "/roles/operator",
+    "NodeAdmin": "/roles/nodeadmin",
+    "System": "/roles/system",
 }
 SYSTEM_UUID = "5d0e7c56-3b1f-4f0a-9d7e-2f4c1a8b9e10"
 
@@ -644,7 +645,7 @@ def token_claims(mocker, admin_user, basic_user) -> dict:
     claims = {
         "admin_token": claims_for(admin_user["id"], admin_user["username"], "Administrator"),
         "user_token": claims_for(basic_user["id"], basic_user["username"], "Users"),
-        SYSTEM_TOKEN: claims_for(SYSTEM_UUID, "service-account-dagster", "Dagster"),
+        SYSTEM_TOKEN: claims_for(SYSTEM_UUID, "service-account-dagster", "System"),
     }
 
     def decode(token: str) -> dict:
