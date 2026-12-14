@@ -121,10 +121,10 @@ def put_setting(
     return NodeSettingDTO.from_model(setting)
 
 
-@router.delete('/{name}', status_code=HTTPStatus.NO_CONTENT, dependencies=[_on_group(Action.WRITE)])
+@router.delete('/{name}', status_code=HTTPStatus.NO_CONTENT, dependencies=[_on_group(Action.MANAGE)])
 def delete_setting(name: str):
     """
-    DELETE /global/settings/<name> — remove the setting (write on its group); whoever reads it then uses its own
+    DELETE /global/settings/<name> — remove the setting (manage on its group); whoever reads it then uses its own
     default.
     """
     _get_setting(name).delete()

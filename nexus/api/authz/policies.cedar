@@ -6,7 +6,7 @@
 // Grants. Every caller holds these; the grant on the record decides.
 
 // manage allows every grant verb, including changing the record's grants; system and enrol are not grant verbs.
-@id("*.all.owner")
+@id("*.manage.granted")
 permit (
   principal,
   action in [Action::"read", Action::"write", Action::"execute", Action::"assign", Action::"operate", Action::"manage"],
@@ -46,12 +46,12 @@ when {
 
 // Permissions held through roles.yaml.
 
-// Admins and the operator may create global records.
+// Admins, NodeAdmin and the operator may create global records and projects (deleting one is manage, see below).
 @id("global.write.all")
 permit (principal in Permission::"global.write.all", action == Action::"global.write", resource == Global::"0");
 
 // Node settings are checked on their group (Setting); the levels are read, operate (on or off, values) and write
-// (add or remove settings), each including the one before. Administrators read them, the operator writes them.
+// (add or remove settings), each including the one before. Administrators read them; the operator and NodeAdmin manage them.
 @id("setting.read.all")
 permit (principal in Permission::"setting.read.all", action in Action::"read", resource is Setting);
 @id("setting.write.all")
@@ -59,19 +59,22 @@ permit (principal in Permission::"setting.write.all", action in [Action::"read",
 @id("setting.manage.all")
 permit (principal in Permission::"setting.manage.all", action, resource is Setting);
 
-// Admins may read and assign any global record.
+// Admins may read and assign any global record (and, with the grant creating one gives them, manage their own).
 @id("global.read.all")
 permit (principal in Permission::"global.read.all", action in Action::"read", resource in Global::"0");
 @id("global.assign.all")
 permit (principal in Permission::"global.assign.all", action in Action::"assign", resource in Global::"0");
 
-// NodeAdmin (runs the node day to day) reads and operates any project, and operates any record under Global::"0".
+// Administrators and NodeAdmin read any project. Changing one takes a grant (creating a record gives its creator manage).
 @id("project.read.all")
 permit (principal in Permission::"project.read.all", action in Action::"read", resource is Project);
-@id("project.operate.all")
-permit (principal in Permission::"project.operate.all", action in Action::"operate", resource is Project);
-@id("global.operate.all")
-permit (principal in Permission::"global.operate.all", action in Action::"operate", resource in Global::"0")
+
+// NodeAdmin (runs the node) and the operator (syncs the node's records, deleting them too) read, operate, change and manage any project, and any record under Global::"0" (not the
+// node itself: making an Administrator stays with SuperUser).
+@id("project.manage.all")
+permit (principal in Permission::"project.manage.all", action in [Action::"read", Action::"operate", Action::"write", Action::"manage"], resource is Project);
+@id("global.manage.all")
+permit (principal in Permission::"global.manage.all", action in [Action::"read", Action::"operate", Action::"write", Action::"manage"], resource in Global::"0")
 unless { resource == Global::"0" };
 
 // System (Dagster) reads every record: it runs the pipelines for all of them. It writes only the sensor settings (above).

@@ -21,7 +21,6 @@ class SecretDTO(DTO):
     created_at: WireDatetime
     updated_at: WireDatetime
     created_by: UserRefDTO | None
-    owned_by: UserRefDTO | None
 
 
 class ProjectSecretDTO(DTO):

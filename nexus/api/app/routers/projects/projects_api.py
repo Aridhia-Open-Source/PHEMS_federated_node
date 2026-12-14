@@ -41,7 +41,7 @@ from app.dtos.project import (
     ProjectCreatedDTO, ProjectDTO, ProjectPatchRequest, ProjectRequest, ProjectResourcePatchRequest,
     ProjectResourceRequest,
 )
-from app.rules.ownership import set_owner
+from app.rules.ownership import set_creator
 from app.rules.project_state import require_disabled
 from app.helpers.git import normalise_dir
 from app.database.query_filters import QueryFilters, parse_query_params
@@ -94,7 +94,7 @@ def create_project(req: ProjectRequest, caller: Caller = Depends(get_caller)):
         raise InvalidRequest(f"Project {body["name"]} already exists", HTTPStatus.CONFLICT)
 
     project = Project(**body)
-    set_owner(project, caller)
+    set_creator(project, caller)
     project.add()
     return {"id": project.id}
 
@@ -141,7 +141,7 @@ def patch_project(
 
 
 @router.delete('/{project_id}', status_code=HTTPStatus.NO_CONTENT)
-def delete_project(*, project: Project = Depends(Access(model=Project, action=Action.WRITE))):
+def delete_project(*, project: Project = Depends(Access(model=Project, action=Action.MANAGE))):
     """
     DELETE /projects/<project_id> endpoint. Soft deletes the project and revokes and deletes
     every project resource under it: datasets, secrets, results repository and trigger repositories. Its tasks
@@ -206,7 +206,7 @@ def put_project_dataset(
     resource = ProjectDataset.query.filter_by(project_id=project.id, dataset_id=dataset.id).one_or_none()
     if resource is None:
         resource = ProjectDataset(project.id, dataset.id, enabled=req.enabled)
-        set_owner(resource, caller)
+        set_creator(resource, caller)
         resource.add()
         response.status_code = HTTPStatus.CREATED
         return ProjectDatasetDTO.from_model(resource)
@@ -298,7 +298,7 @@ def put_project_secret(
     resource = ProjectSecret.query.filter_by(project_id=project.id, secret_id=secret.id).one_or_none()
     if resource is None:
         resource = ProjectSecret(project.id, secret.id, enabled=req.enabled)
-        set_owner(resource, caller)
+        set_creator(resource, caller)
         resource.add()
         response.status_code = HTTPStatus.CREATED
         return ProjectSecretDTO.from_model(resource)
@@ -409,7 +409,7 @@ def put_project_results_repository(
     created = resource is None
     if created:
         resource = ProjectResultsRepository(project.id, repo.id, target_dir, req.base_branch)
-        set_owner(resource, caller)
+        set_creator(resource, caller)
         resource.add(commit=False)
     resource.target_dir = target_dir
     resource.base_branch = req.base_branch

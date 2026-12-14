@@ -8,7 +8,6 @@
     "host": "example.com",
     "id": 1,
     "name": "globalds",
-    "owned_by": {"id": "9f18d2b5-edbc-4b4a-aab9-3a57bf67adbb", "username": "admin"},
     "port": 5432,
     "read_schema": null,
     "revoked": false,
@@ -21,7 +20,6 @@
       "key": "fn-secret-test-creds",
       "label": "test-creds",
       "namespace": null,
-      "owned_by": {"id": "9f18d2b5-edbc-4b4a-aab9-3a57bf67adbb", "username": "admin"},
       "provider": "K8S",
       "updated_at": "2026-10-19 21:33:02"
     },

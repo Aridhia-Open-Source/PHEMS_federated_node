@@ -69,7 +69,7 @@ def test_rule_without_an_id_stops_startup(policy_dir):
 
 
 def test_permission_without_a_rule_stops_startup(policy_dir):
-    edit(policy_dir / "roles.yaml", "Operator: [global.write.all, setting.write.all]", "Operator: [global.write.all, setting.write.all, global.delete.all]")
+    edit(policy_dir / "roles.yaml", "NodeAdmin: [global.write.all, setting.manage.all,", "NodeAdmin: [global.delete.all, global.write.all, setting.manage.all,")
     with pytest.raises(PolicyError, match="global.delete.all"):
         create_app()
 
