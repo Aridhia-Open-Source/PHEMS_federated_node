@@ -51,6 +51,8 @@
       
     
     
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -338,6 +340,26 @@
 
       </a>
     </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../code-docs/" class="md-tabs__link">
+          
+  
+  
+  Code docs
+
+        </a>
+      </li>
+    
   
 
       
@@ -1651,6 +1673,177 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code docs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Code docs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/engine-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Engine task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -1783,7 +1976,7 @@
 <h1 id="operations">Operations<a class="headerlink" href="#operations" title="Permanent link">&para;</a></h1>
 <p>How to look after a running Federated Node 2.x: switch the sensors and other things on and off, check that it is healthy, and work out why a pull request did nothing.</p>
 <h2 id="start-the-sensors">Start the sensors<a class="headerlink" href="#start-the-sensors" title="Permanent link">&para;</a></h2>
-<p>The sensors run from the chart's defaults, so nothing needs starting after an install: each is on and ticks every 30 seconds (<code>fnDagster.sensors.defaults</code>; <code>fnDagster.sensors.sensors.&lt;name&gt;</code> overrides one sensor). This section is for switching one off or on again.</p>
+<p>The node settings decide which Dagster sensors run. Dagster's <code>settings_sync</code> sensor is always on: every tick it starts or stops each other sensor to match its node setting <code>sensor.&lt;name&gt;</code> (value <code>{}</code>): the setting's <code>enabled</code> flag, or the chart's <code>fnDagster.sensors</code> default (on) for a sensor with no setting. Dagster only reads the settings; it never creates or changes one. A <code>Setting</code> resource (<code>config/settings.yaml</code>) puts one in git: the operator writes its <code>spec.value</code> and <code>spec.enabled</code> (each optional, applied when set, so <code>enabled: false</code> switches a sensor off; give <code>value: {}</code> too, since a sensor with no setting yet needs one created and a new setting needs a value), and its next apply wins over an admin's change. An admin changes a setting with an <code>operate</code> grant on its setting group (<code>sensor</code>). A change takes effect within one sensor interval. The order does not matter.</p>
 <p>A node setting <code>sensor.&lt;name&gt;</code> (value <code>{}</code>) overrides the default for one sensor. It does not exist until someone writes it, and its <code>enabled</code> flag is the switch. Dagster's <code>settings_sync</code> sensor is always on: every tick it starts or stops each other sensor to match its setting, or the chart default when there is none. Dagster only reads the settings; it never creates or changes one. A change takes effect within one sensor interval. The order does not matter.</p>
 <p>Two ways to write a setting:</p>
 <ul>

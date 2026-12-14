@@ -51,6 +51,8 @@
       
     
     
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -338,6 +340,26 @@
 
       </a>
     </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../code-docs/" class="md-tabs__link">
+          
+  
+  
+  Code docs
+
+        </a>
+      </li>
+    
   
 
       
@@ -2210,6 +2232,177 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code docs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Code docs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/engine-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Engine task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -2943,10 +3136,10 @@
 <li>Delivery pushes a new branch to the results repository. The branch holds <code>results.zip</code> (everything the task wrote to its folder), <code>spec.json</code> (the pull request's spec file, byte for byte) and <code>run.json</code> (the node id, the project, the trigger pull request and merge commit, the task id, the dataset name, the zip's size and file count, and the delivery time).</li>
 <li>A zip over <code>fnDagster.results.maxZipBytes</code> (10 MiB by default) is refused and nothing is pushed.</li>
 </ul>
-<p>Where to look in the code: <code>dagster/app/delivery/results.py</code> (<code>ResultsDelivery._push</code>), <code>dagster/app/delivery/git_push.py</code> (<code>zip_dir</code>), <code>k8s/federated-node/values.yaml</code> (<code>fnDagster.results.maxZipBytes</code>).</p>
+<p>Where to look in the code: <code>engine/lib/delivery/results.py</code> (<code>ResultsDelivery._push</code>), <code>engine/lib/delivery/git_push.py</code> (<code>zip_dir</code>), <code>k8s/federated-node/values.yaml</code> (<code>fnDagster.results.maxZipBytes</code>).</p>
 <h3 id="when-the-zip-leaves">When the zip leaves<a class="headerlink" href="#when-the-zip-leaves" title="Permanent link">&para;</a></h3>
 <p>The push comes before the review. Once Dagster pushes the branch, <code>results.zip</code> is on your git host, and anyone who can read the results repository can read it, whether or not the pull request is ever merged. The merge approves the result into the base branch. It does not approve the push. Decide who can read the results repository with that in mind.</p>
-<p>Where to look in the code: <code>dagster/app/delivery/results.py</code> (<code>ResultsDelivery</code>: "Delivery stops at the push"), <code>dagster/app/definitions/sensors/task/pull_request_sync.py</code> (opens the pull request after the push).</p>
+<p>Where to look in the code: <code>engine/lib/delivery/results.py</code> (<code>ResultsDelivery</code>: "Delivery stops at the push"), <code>engine/codelocs/core/sensors/task/pull_request_sync.py</code> (opens the pull request after the push).</p>
 <h3 id="read-more">Read more<a class="headerlink" href="#read-more" title="Permanent link">&para;</a></h3>
 <ul>
 <li><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0013-results-delivered-as-branch-and-pull-request.md">ADR 0013, results delivered as a branch and a pull request</a>: the decision and the alternatives considered.</li>
@@ -2972,14 +3165,14 @@
 <li>A pod is killed after <code>fnDagster.taskPod.activeDeadlineSeconds</code> (21600 seconds, 6 hours, by default).</li>
 <li>The container runs as non-root, with no privilege escalation, all Linux capabilities dropped and the runtime's default seccomp profile.</li>
 </ul>
-<p>Where to look in the code: <code>k8s/federated-node/templates/task-limit-range.yaml</code>, <code>fednode/clients/nexus/models/task_compute.py</code> (<code>TaskCompute</code>), <code>nexus/api/app/dtos/task_spec.py</code>, <code>dagster/app/definitions/pipes.py</code> (<code>_build_base_pod_spec</code>), <code>dagster/app/settings/groups.py</code> (<code>to_container_security_context</code>).</p>
+<p>Where to look in the code: <code>k8s/federated-node/templates/task-limit-range.yaml</code>, <code>fednode/clients/nexus/models/task_compute.py</code> (<code>TaskCompute</code>), <code>nexus/api/app/dtos/task_spec.py</code>, <code>engine/lib/pipes.py</code> (<code>_build_base_pod_spec</code>), <code>engine/lib/settings/groups.py</code> (<code>to_container_security_context</code>).</p>
 <h3 id="storage-and-kubernetes-access">Storage and Kubernetes access<a class="headerlink" href="#storage-and-kubernetes-access" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Each run has a folder on the artifacts volume, <code>&lt;mount&gt;/&lt;run id&gt;</code>. The task pod mounts only that folder (<code>subPath</code>), so it cannot see other runs' output. The delivery run mounts the same folder read-only.</li>
 <li>Delivery skips symbolic links when it zips, refuses an artifacts folder that is a link, and checks that the output path stays inside the clone.</li>
 <li>The pod gets no Kubernetes token (<code>automountServiceAccountToken: false</code>). The Role in the tasks namespace is for Dagster's service accounts, and covers pods, pod logs and events only.</li>
 </ul>
-<p>Where to look in the code: <code>dagster/app/definitions/pipes.py</code> (<code>_pod_volume_mounts</code>, <code>_build_base_pod_spec</code>), <code>dagster/app/definitions/sensors/base.py</code> (<code>artifacts_volume_tags</code>), <code>dagster/app/delivery/git_push.py</code> (<code>zip_dir</code>), <code>k8s/federated-node/templates/dagster-user-roles.yaml</code>.</p>
+<p>Where to look in the code: <code>engine/lib/pipes.py</code> (<code>_pod_volume_mounts</code>, <code>_build_base_pod_spec</code>), <code>engine/codelocs/core/sensors/base.py</code> (<code>artifacts_volume_tags</code>), <code>engine/lib/delivery/git_push.py</code> (<code>zip_dir</code>), <code>k8s/federated-node/templates/dagster-user-roles.yaml</code>.</p>
 <h3 id="no-cross-project-access">No cross-project access<a class="headerlink" href="#no-cross-project-access" title="Permanent link">&para;</a></h3>
 <ul>
 <li>A task's dataset comes from its own project's assignments, and the assignment must be active. A spec that names a dataset the project does not hold is refused.</li>
@@ -3013,7 +3206,7 @@
 <li><code>results_pull_request_sync_sensor</code> opens the pull request into the task's pinned base branch, then records it as <code>OPENED</code>, <code>MERGED</code> or <code>CLOSED</code> as the git host reports it.</li>
 <li>A node that wants push-only delivery stops that sensor. Sensors run from the chart defaults (<code>fnDagster.sensors.defaults</code>, on) unless a node setting <code>sensor.&lt;name&gt;</code> overrides one, set by a <code>NodeAdmin</code> through the API or by the operator from git.</li>
 </ul>
-<p>Where to look in the code: <code>dagster/app/delivery/results.py</code> (<code>ResultsDelivery._push</code>), <code>dagster/app/definitions/sensors/task/pull_request_sync.py</code>, <code>nexus/api/app/models/pull_request_result_step.py</code> (<code>PullRequestResultStep</code>), <code>k8s/federated-node/values.yaml</code> (<code>fnDagster.sensors</code>), <code>dagster/app/definitions/sensors/settings_sync.py</code>.</p>
+<p>Where to look in the code: <code>engine/lib/delivery/results.py</code> (<code>ResultsDelivery._push</code>), <code>engine/codelocs/core/sensors/task/pull_request_sync.py</code>, <code>nexus/api/app/models/pull_request_result_step.py</code> (<code>PullRequestResultStep</code>), <code>k8s/federated-node/values.yaml</code> (<code>fnDagster.sensors</code>), <code>engine/codelocs/core/sensors/settings_sync.py</code>.</p>
 <h3 id="who-approves">Who approves<a class="headerlink" href="#who-approves" title="Permanent link">&para;</a></h3>
 <p>The node keeps no list of reviewers. Whoever has merge rights on the results repository in your git host approves, and branch protection on that host is how you require more than one. nexus-api has <code>POST /projects/&lt;id&gt;/tasks/&lt;task_id&gt;/results/approve</code> and <code>.../results/block</code> routes, but both answer <code>501 Not implemented</code>.</p>
 <p>Where to look in the code: <code>nexus/api/app/routers/projects/tasks_api.py</code> (<code>approve_results</code>, <code>block_results</code>).</p>
@@ -3102,7 +3295,7 @@
 <li>The pod reads them as <code>DB_USERNAME</code> and <code>DB_PASSWORD</code> through <code>secretKeyRef</code>, and <code>CONNECTION_STRING</code> refers to them as <code>$(DB_USERNAME)</code> and <code>$(DB_PASSWORD)</code>, so the password is not written into the pod spec.</li>
 <li>When the task reaches <code>SUCCESS</code>, <code>FAILED</code> or <code>CANCELED</code>, nexus-api deletes the run's Secret and ConfigMap by their <code>fn/run_id</code> label.</li>
 </ul>
-<p>Where to look in the code: <code>nexus/api/app/helpers/run_resources.py</code>, <code>dagster/app/definitions/pipes.py</code> (<code>_pod_env</code>).</p>
+<p>Where to look in the code: <code>nexus/api/app/helpers/run_resources.py</code>, <code>engine/lib/pipes.py</code> (<code>_pod_env</code>).</p>
 <h3 id="short-lived-git-tokens">Short-lived git tokens<a class="headerlink" href="#short-lived-git-tokens" title="Permanent link">&para;</a></h3>
 <ul>
 <li>A trigger or results repository's secret holds a long-lived credential: a GitHub App (<code>APP_ID</code>, <code>INSTALLATION_ID</code>, <code>PRIVATE_KEY</code>), a Gitea OAuth2 app (<code>CLIENT_ID</code>, <code>CLIENT_SECRET</code>, <code>REFRESH_TOKEN</code>), or a static <code>TOKEN</code>.</li>
@@ -3118,7 +3311,7 @@
 <li>A repository's connection check returns nothing that includes the token.</li>
 <li>The dataset password reaches the pod by reference, not as a literal in its spec.</li>
 </ul>
-<p>Where to look in the code: <code>dagster/app/delivery/git_push.py</code> (<code>auth_env</code>), <code>nexus/api/app/models/git_repository.py</code> (<code>prepare_connection_check</code>), <code>dagster/app/definitions/pipes.py</code> (<code>_secret_env</code>).</p>
+<p>Where to look in the code: <code>engine/lib/delivery/git_push.py</code> (<code>auth_env</code>), <code>nexus/api/app/models/git_repository.py</code> (<code>prepare_connection_check</code>), <code>engine/lib/pipes.py</code> (<code>_secret_env</code>).</p>
 <h3 id="read-more_4">Read more<a class="headerlink" href="#read-more_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0007-secrets-and-secret-providers.md">ADR 0007, secrets and secret providers</a>: why the database holds a reference and the store holds the value, and the alternatives considered.</li>
@@ -3234,7 +3427,7 @@
 <p>Where to look in the code: <code>nexus/api/app/rules/authz.py</code> (<code>is_allowed</code>, <code>Listing.allowed</code>), <code>nexus/api/app/__init__.py</code> (<code>logging.basicConfig</code>), <code>nexus/api/app/routers/projects/tasks_api.py</code> (<code>get_tasks_logs</code>), <code>k8s/federated-node/templates/</code> (HTTPRoutes for nexus-api, nexus-ui and Keycloak only).</p>
 <h3 id="in-git">In git<a class="headerlink" href="#in-git" title="Permanent link">&para;</a></h3>
 <p>Each delivered result is a branch with its <code>run.json</code>, and each merge or close is in the results repository's history. The trigger pull requests stay in the trigger repository.</p>
-<p>Where to look in the code: <code>dagster/app/delivery/results.py</code> (<code>RunRecord</code>).</p>
+<p>Where to look in the code: <code>engine/lib/delivery/results.py</code> (<code>RunRecord</code>).</p>
 <h3 id="read-more_6">Read more<a class="headerlink" href="#read-more_6" title="Permanent link">&para;</a></h3>
 <ul>
 <li><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0037-cedar-authorization-grants-and-policies.md">ADR 0037, Cedar grants and policies</a>: <code>created_by</code>, <code>policy_versions</code> and the decision log.</li>
@@ -3255,10 +3448,10 @@
 <p>Where to look in the code: <code>nexus/api/app/models/task.py</code> (<code>Task.validate_image_format</code>).</p>
 <h3 id="no-check-of-what-results-contain">No check of what results contain<a class="headerlink" href="#no-check-of-what-results-contain" title="Permanent link">&para;</a></h3>
 <p>The node does not inspect <code>results.zip</code>. The only limit is its size. The approve and block routes answer 501, and the review is whatever your reviewers do before they merge.</p>
-<p>Where to look in the code: <code>dagster/app/delivery/results.py</code>, <code>nexus/api/app/routers/projects/tasks_api.py</code> (<code>approve_results</code>, <code>block_results</code>).</p>
+<p>Where to look in the code: <code>engine/lib/delivery/results.py</code>, <code>nexus/api/app/routers/projects/tasks_api.py</code> (<code>approve_results</code>, <code>block_results</code>).</p>
 <h3 id="no-hold-before-the-push">No hold before the push<a class="headerlink" href="#no-hold-before-the-push" title="Permanent link">&para;</a></h3>
 <p>The branch with <code>results.zip</code> is pushed before anyone reviews it. Anyone who can read the results repository can read it from then on.</p>
-<p>Where to look in the code: <code>dagster/app/delivery/results.py</code> (<code>ResultsDelivery._push</code>).</p>
+<p>Where to look in the code: <code>engine/lib/delivery/results.py</code> (<code>ResultsDelivery._push</code>).</p>
 <h3 id="no-stop-for-running-work">No stop for running work<a class="headerlink" href="#no-stop-for-running-work" title="Permanent link">&para;</a></h3>
 <p>A revoke does not stop a running task, and a push already under way may complete. A git token already handed out stays valid until it expires. A leaked token must also be revoked at the git host.</p>
 <p>Where to look in the code: <code>k8s/federated-node/templates/nexus-api-roles.yaml</code> (no pod permissions), <code>nexus/api/app/models/git_repository.py</code> (<code>require_token_allowed</code>).</p>
@@ -3276,7 +3469,7 @@
 <p>Where to look in the code: <code>k8s/federated-node/templates/dagster-user-roles.yaml</code>.</p>
 <h3 id="run-folders-are-kept">Run folders are kept<a class="headerlink" href="#run-folders-are-kept" title="Permanent link">&para;</a></h3>
 <p>Per-run folders on the artifacts volume are not removed after delivery, so every task's output stays on the volume until someone removes it.</p>
-<p>Where to look in the code: <code>dagster/app/delivery/results.py</code>, <code>dagster/app/definitions/sensors/base.py</code> (<code>artifacts_volume_tags</code>: the delivery run mounts the folder read-only).</p>
+<p>Where to look in the code: <code>engine/lib/delivery/results.py</code>, <code>engine/codelocs/core/sensors/base.py</code> (<code>artifacts_volume_tags</code>: the delivery run mounts the folder read-only).</p>
 <h3 id="read-more_7">Read more<a class="headerlink" href="#read-more_7" title="Permanent link">&para;</a></h3>
 <ul>
 <li><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0017-authorization-detached-from-dar-and-keycloak.md">ADR 0017, authorization detached from DAR, Keycloak and whitelisted images</a>: why DAR and image allow-lists were set aside.</li>
