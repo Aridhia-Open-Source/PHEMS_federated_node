@@ -3,7 +3,9 @@ right after the onboard.py step the shot waits for. No caption or title is drawn
 own, only the highlight box round what the viewer clicks."""
 import json
 import re
+import time
 
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import sync_playwright
 
 from scripts.demo import config, services, site
@@ -100,7 +102,7 @@ def browser_still(browser, shot: dict, rec):
     page = context.new_page()
     if shot["source"] == "nexus-ui" and shot.get("signed_in", True):
         browser_capture.sign_in_nexus_ui(page)
-    page.goto(fill_url(shot["url"], rec))
+    goto(page, fill_url(shot["url"], rec))
     page.wait_for_load_state("load")  # Gitea and Dagster keep polling, so the network never goes idle
     if shot["source"] == "nexus-ui":
         browser_capture.Settle().apply(page)
@@ -113,6 +115,19 @@ def browser_still(browser, shot: dict, rec):
         browser_capture.Highlight(shot["highlight"]).apply(page)
     page.screenshot(path=str(SHOTS / f"{shot['id']}.png"))
     context.close()
+
+
+def goto(page, url: str):
+    """Open URL; a port-forward that kubectl is reconnecting refuses for a few seconds, so that is tried again."""
+    for _ in range(10):
+        try:
+            page.goto(url)
+            return
+        except PlaywrightError as error:
+            if "ERR_CONNECTION_REFUSED" not in str(error):
+                raise
+            time.sleep(3)
+    page.goto(url)
 
 
 def take(shots: list, rec):
