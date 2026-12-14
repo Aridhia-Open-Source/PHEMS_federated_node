@@ -23,6 +23,7 @@ def password_file(tmp_path, monkeypatch):
     monkeypatch.setenv("SERVICES_NEXUS_URI", "http://nexus-api.fn.svc:5000/")
     monkeypatch.setenv("SERVICES_NEXUS_USER", "dagster")
     monkeypatch.setenv("SERVICES_NEXUS_PASSWORD_FILE", str(path))
+    monkeypatch.setenv("SERVICES_DAGSTER_URI", "http://fn-dagster-webserver.fn.svc:80")
     return path
 
 

@@ -31,7 +31,6 @@ from kubernetes.client.rest import ApiException
 from fednode.cli import simulation
 from fednode.cli.backend import FncliBackendAPI
 from fednode.cli.cmds.common import (
-    DagsterConfig,
     GiteaConfig,
     ProjectConfig,
     ResultsRepoConfig,
@@ -43,10 +42,9 @@ from fednode.cli.cmds.pr import DEFAULT_TRIGGER_FILE, file_for, load_trigger, ne
 from fednode.cli.cmds.node_project import init_backend_project
 from fednode.cli.cmds.repository import init_backend_results_repo, init_backend_trigger_repo, init_gitea_repo
 from fednode.cli.cmds.secret import init_git_secret, verify_gitea_accepts_bearer_token
-from fednode.cli.cmds.sensor import ALL_SENSORS
+from fednode.cli.cmds.sensor import ALL_SENSORS, switch_sensors
 from fednode.cli.cmds.state import snapshot
 from fednode.cli.context import Context
-from fednode.clients.dagster.client import DagsterClient
 from fednode.clients.kubernetes.client import KubernetesClient
 
 logger = logging.getLogger("simulate")
@@ -304,9 +302,7 @@ def simulate_setup_command(context):
 def simulate_run_command(seed, prs_per_repo, timeout, context):
     """Start the sensors, merge the planned pull requests in all trigger repositories at once, wait, and check."""
     target = open_simulation(context)
-    dagster_api = DagsterClient(DagsterConfig().dagster_url)
-    for name in ALL_SENSORS:
-        dagster_api.start_sensor(name)
+    switch_sensors(target.backend_api, ALL_SENSORS, True)
     plan = simulation.make_plan(LAYOUT, seed, prs_per_repo)
     logger.info(f"Plan (seed {seed}): {plan}")
     with ThreadPoolExecutor(max_workers=len(plan)) as pool:
