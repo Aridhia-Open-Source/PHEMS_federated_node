@@ -47,5 +47,6 @@ dev = [
     "pytest-responses~=0.5.1",
     "hypothesis~=6.0",
     "httpx~=0.28.1",
-    "pytest-xdist~=3.8"
+    "pytest-xdist~=3.8",
+    "pytest-split~=0.10"
 ]
