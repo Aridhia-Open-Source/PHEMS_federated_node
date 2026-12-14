@@ -97,22 +97,24 @@ def verify_git_secret_command(entity, context, project):
 @step_project_option
 def delete_gitea_token_command(entity, context, project):
     """
-    Delete the Gitea token and OAuth2 application (with the tokens it issued) of a repo's secret. For QA: it breaks
-    the repo's credentials on purpose; `fncli gitea setup -f FILE --rotate <label>` makes new ones.
+    Delete the Gitea token and OAuth2 application (with the tokens it issued) of a repo's secret: `fncli gitea setup`
+    names them after the secret's label. For QA: it breaks the repo's credentials on purpose;
+    `fncli gitea setup -f FILE --rotate <label>` makes new ones.
     """
     config = step_repo_config(entity, context, project)
     if config.is_github:
         logger.info("Not deleting the GitHub credentials: they are the GitHub App's, not ones fncli minted")
         return
     gitea_api = build_gitea_api(config)
-    if gitea_api.delete_token(config.token_name):
-        logger.info(f"Deleted Gitea token {config.token_name!r}")
+    name = config.backend_secret_label
+    if gitea_api.delete_token(name):
+        logger.info(f"Deleted Gitea token {name!r}")
     else:
-        logger.info(f"Gitea token {config.token_name!r} does not exist")
-    if gitea_api.delete_oauth_app(config.token_name):
-        logger.info(f"Deleted Gitea OAuth2 application {config.token_name!r}")
+        logger.info(f"Gitea token {name!r} does not exist")
+    if gitea_api.delete_oauth_app(name):
+        logger.info(f"Deleted Gitea OAuth2 application {name!r}")
     else:
-        logger.info(f"Gitea OAuth2 application {config.token_name!r} does not exist")
+        logger.info(f"Gitea OAuth2 application {name!r} does not exist")
 
 
 COMMANDS = [verify_git_secret_command, delete_gitea_token_command]
