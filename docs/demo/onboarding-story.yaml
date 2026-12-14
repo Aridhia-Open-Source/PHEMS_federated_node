@@ -48,7 +48,7 @@ chapters:
             after: clone
             what: the fn-site repository on the site's Gitea, the template's files on main
             caption: The site repository
-      - title: Connect Flux to the site repository
+      - title: Point Flux at the site repo
         say: Flux runs in the cluster and applies whatever is merged into main.
         shots:
           - id: flux-connect
@@ -67,13 +67,13 @@ chapters:
             after: install-pr
             what: Files changed - HelmRelease (chart version), values, .sops.yaml, kustomization
             caption: The chart version and the values, reviewed like code
-            highlight: "text=Files changed"
+            scroll_to: "[data-new-filename='helmrelease.yaml']"
           - id: install-pr-secret
             source: gitea
             url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:install-federated-node}/files
             after: install-pr
             what: same view scrolled to the first-user Secret, values shown as ENC[...]
-            scroll_to: "text=first-user-secret.yaml"
+            scroll_to: "[data-new-filename='secrets/sops/first-user-secret.yaml']"
             caption: Secrets are in git, but only encrypted
       - title: Merge, and the node comes up
         say: Merging is the deploy. A few minutes later Flux reports the release ready.
@@ -122,7 +122,7 @@ chapters:
             after: node-data
             what: the node's Gitea OAuth applications for the two repositories (client ids, no secrets)
             caption: The node's own access to Gitea, made once
-      - title: Global config by pull request
+      - title: Node config by pull request
         say: The git provider, the two repositories and the secrets they use are node config, shared by every
           project. They go in by pull request too.
         shots:
@@ -255,7 +255,7 @@ chapters:
             after: api-task-runs
             what: Tasks tab, both tasks SUCCESS (one from the pull request, one from the API)
             caption: Both tasks succeeded
-      - title: Results come back as pull requests
+      - title: Results come back by PR
         say: Each task's results land in the results repository as a pull request, with the spec and a record of the
           run. The API task's go under api and its task id. Merging releases them.
         shots:

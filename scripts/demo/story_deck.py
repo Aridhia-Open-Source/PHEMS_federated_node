@@ -44,7 +44,7 @@ def new_slide(prs, title, title_pt, title_box, say):
             break
         except SystemExit:
             title_pt -= 4
-            assert title_pt >= 28, f"title too long: {title}"
+            assert title_pt >= 36, f"title too long for 36pt, shorten it in the story: {title}"
     if say:
         slide.notes_slide.notes_text_frame.text = say
     return slide
