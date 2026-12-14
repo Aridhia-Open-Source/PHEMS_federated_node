@@ -2059,6 +2059,7 @@
 <li><code>fncli</code>, a command-line tool, on your PATH. <code>kubectl apply</code> of the files in <code>config/</code> sets a node up, and <code>fncli demo</code> walks one pull request through it, one confirmed step at a time: it opens and merges a pull request, waits for the task to run, and merges the results pull request. <code>kubectl delete</code> cleans up. <a href="../Using-fncli/">Using fncli</a> explains the files.</li>
 </ul>
 <h2 id="1-install-the-tools">1. Install the tools<a class="headerlink" href="#1-install-the-tools" title="Permanent link">&para;</a></h2>
+<p>Install four yourself:</p>
 <table>
 <thead>
 <tr>
@@ -2068,43 +2069,26 @@
 </thead>
 <tbody>
 <tr>
-<td><code>git</code>, <code>curl</code>, <code>jq</code></td>
-<td>clone, installers, scripts</td>
+<td><code>git</code>, <code>curl</code></td>
+<td>clone, installers</td>
 </tr>
 <tr>
 <td>Docker</td>
-<td>builds the images, runs kind and the local registries. <code>docker ps</code> must work without <code>sudo</code></td>
-</tr>
-<tr>
-<td><code>kubectl</code>, <code>helm</code> (v3), <code>kind</code></td>
-<td>the cluster and the chart</td>
-</tr>
-<tr>
-<td><code>tilt</code></td>
-<td>the port-forwards fncli needs, and live reload</td>
+<td>builds the images, runs kind and the local registries. <code>docker ps</code> must work without <code>sudo</code> (<a href="https://docs.docker.com/engine/install/">install</a>)</td>
 </tr>
 <tr>
 <td><a href="https://mise.jdx.dev/">mise</a></td>
-<td><code>mise run setup</code> installs Python 3.12 and <code>fncli</code> (step 4); it also runs the repo's <code>mise run</code> tasks</td>
-</tr>
-<tr>
-<td><code>gh</code> (optional)</td>
-<td>gives fncli a GitHub token for the GitHub demo, if you do not set <code>RESEARCHER_GIT_TOKEN</code></td>
+<td>installs everything else, pinned in the repo's <code>mise.toml</code>, and runs the repo's <code>mise run</code> tasks</td>
 </tr>
 </tbody>
 </table>
 <p>On Debian, Ubuntu or WSL:</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt<span class="w"> </span>update
-sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>git<span class="w"> </span>curl<span class="w"> </span>jq
-</code></pre></div>
-<p>Then mise, from its <a href="https://mise.jdx.dev/getting-started.html">installer</a>. Activate it in your shell, and open a new terminal:</p>
-<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>https://mise.run<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>git<span class="w"> </span>curl
+curl<span class="w"> </span>https://mise.run<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
 <span class="nb">echo</span><span class="w"> </span><span class="s1">'eval "$(~/.local/bin/mise activate bash)"'</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>~/.bashrc<span class="w">     </span><span class="c1"># zsh: ~/.zshrc and `mise activate zsh`</span>
 </code></pre></div>
-<p>Install the rest from their own guides: <a href="https://docs.docker.com/engine/install/">Docker</a>, <a href="https://kubernetes.io/docs/tasks/tools/">kubectl</a>, <a href="https://helm.sh/docs/intro/install/">helm</a>, <a href="https://kind.sigs.k8s.io/docs/user/quick-start/#installing-from-release-binaries">kind</a> and <a href="https://docs.tilt.dev/install.html">Tilt</a>. The repo pins only Helm v3 and Python 3.12; use current releases of the others.</p>
-<p>Check that everything is on the PATH:</p>
-<div class="highlight"><pre><span></span><code><span class="k">for</span><span class="w"> </span>t<span class="w"> </span><span class="k">in</span><span class="w"> </span>git<span class="w"> </span>curl<span class="w"> </span>jq<span class="w"> </span>docker<span class="w"> </span>kubectl<span class="w"> </span>helm<span class="w"> </span>kind<span class="w"> </span>tilt<span class="w"> </span>mise<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span><span class="nv">$t</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"missing: </span><span class="nv">$t</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
-</code></pre></div>
+<p>Open a new terminal. Everything else (Python 3.12, kubectl, helm, kind, tilt, flux, sops, age, yq, jq, gh and <code>fncli</code>) comes from <code>mise run setup</code> in step 4, at the versions the repo pins.</p>
 <h2 id="2-clone">2. Clone<a class="headerlink" href="#2-clone" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/Aridhia-Open-Source/PHEMS_federated_node.git
 <span class="nb">cd</span><span class="w"> </span>PHEMS_federated_node
