@@ -1,6 +1,9 @@
 server {
     listen 8080;
     root /usr/share/nginx/html;
+    # Redirects (/nexus-ui -> /nexus-ui/) keep the host and port the browser used: behind a port-forward, ingress
+    # or gateway, the container's own port 8080 is not reachable.
+    absolute_redirect off;
 
     # /nexus-ui/api/<path> -> ${NEXUS_API_URL}/<path>
     location /nexus-ui/api/ {
