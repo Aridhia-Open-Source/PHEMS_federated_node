@@ -61,8 +61,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--from", dest="first", help="start at this step id (state of earlier steps is rebuilt where cheap)")
     parser.add_argument("--only", help="run only this step id")
+    parser.add_argument("--check-story", action="store_true", help="only check that every story shot waits for a real step")
     parser.add_argument("--shots", action="store_true", help="after each step, take the story's shots for it into .local/demo/shots/")
     args = parser.parse_args()
+    if args.check_story:
+        missing = story.missing_steps({step.id for step in STEPS})
+        if missing:
+            raise SystemExit(f"shots wait for steps onboard.py does not have: {', '.join(missing)}")
+        print(f"{len(story.shots())} shots, every one after a real step")
+        return
     steps = STEPS
     ids = [s.id for s in STEPS]
     if args.only:
