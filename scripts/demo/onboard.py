@@ -3,11 +3,13 @@ request, a project by pull request, a task by pull request and one through the A
 then the project switched off by pull request. Every step checks the real state and stops the run if it is wrong.
 
 Usage (from the repo root):
-    .local/demo/venv/bin/python -m scripts.demo.onboard [--from STEP] [--only STEP]
+    .local/demo/venv/bin/python -m scripts.demo.onboard [--from STEP] [--only STEP] [--shots]
 """
 import argparse
+from dataclasses import dataclass
 
-from scripts.demo import prep, services, site
+from scripts.demo import prep, services, site, story
+from scripts.demo.capture import stills
 from scripts.demo.steps import StepFailed, action, run_chapter, wait_until
 
 STEPS = [
@@ -39,10 +41,27 @@ STEPS = [
 ]
 
 
+@dataclass
+class WithShots:
+    """A step that, once it has passed, takes the story's shots that wait for it."""
+
+    step: object
+    shots: list
+
+    @property
+    def id(self):
+        return self.step.id
+
+    def run(self, rec):
+        self.step.run(rec)
+        stills.take(self.shots, rec)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--from", dest="first", help="start at this step id (state of earlier steps is rebuilt where cheap)")
     parser.add_argument("--only", help="run only this step id")
+    parser.add_argument("--shots", action="store_true", help="after each step, take the story's shots for it into .local/demo/shots/")
     args = parser.parse_args()
     steps = STEPS
     ids = [s.id for s in STEPS]
@@ -50,6 +69,9 @@ def main():
         steps = [s for s in STEPS if s.id == args.only]
     elif args.first:
         steps = STEPS[ids.index(args.first):]
+    if args.shots:
+        shots = story.shots()
+        steps = [WithShots(s, [shot for shot in shots if shot["after"] == s.id]) for s in steps]
     try:
         run_chapter("onboard", steps)
     except StepFailed as error:

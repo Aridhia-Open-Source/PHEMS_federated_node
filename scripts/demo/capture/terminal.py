@@ -1,6 +1,7 @@
 """Terminal capture with VHS: the commands are typed into a clean shell and recorded as an MP4."""
 import os
 import subprocess
+from pathlib import Path
 
 from scripts.demo import config
 
@@ -60,3 +61,23 @@ def record(step_id: str, commands: list, seconds_per_command: float, tail: float
         if secret:
             tape.unlink()  # it holds what was typed at a password prompt
     return {"file": str(output), "trim": 0}
+
+
+def still(shot_id: str, commands: list, workdir, png: Path):
+    """Type the commands, wait for each to finish, and save the screen as a PNG (VHS's Screenshot). The clip VHS needs
+    as its output is thrown away."""
+    out = png.parent
+    out.mkdir(parents=True, exist_ok=True)
+    clip = out / f"{shot_id}.mp4"
+    tape = out / f"{shot_id}.tape"
+    body = "\n".join(tape_lines(command, 0.5) for command in commands) + f'\nScreenshot "{png}"'
+    tape.write_text(
+        TAPE.format(output=clip, width=config.WIDTH, height=config.HEIGHT, fps=config.FPS, body=body, tail=0.5,
+                   workdir=workdir, typing=10)
+    )
+    env = {**os.environ, "PATH": f"{config.BIN}:{os.environ['PATH']}", "VHS_NO_SANDBOX": "true"}
+    try:
+        subprocess.run([str(config.BIN / "vhs"), str(tape)], check=True, env=env)
+    finally:
+        tape.unlink()
+        clip.unlink(missing_ok=True)

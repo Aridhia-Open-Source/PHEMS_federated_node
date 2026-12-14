@@ -3,7 +3,6 @@
 import yaml
 
 from scripts.demo import config
-from scripts.demo.onboard import STEPS
 
 STORY = config.ROOT / "docs" / "demo" / "onboarding-story.yaml"
 
@@ -17,6 +16,8 @@ def shots() -> list:
 
 
 def main():
+    from scripts.demo.onboard import STEPS  # not at the top: onboard imports this module for --shots
+
     steps = {step.id for step in STEPS}
     missing = sorted({shot["after"] for shot in shots()} - steps)
     if missing:

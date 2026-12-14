@@ -77,9 +77,9 @@ def open_pr(branch: str, title: str, body: str):
     response.raise_for_status()
 
 
-def pr_number(branch: str) -> int:
-    """The number of the open pull request from BRANCH."""
-    pulls = requests.get(f"{config.SITE_API}/pulls", params={"state": "open", "base": "main"}, auth=config.site_auth()).json()
+def pr_number(branch: str, state: str = "open") -> int:
+    """The number of the pull request from BRANCH; state "all" also finds closed and merged ones."""
+    pulls = requests.get(f"{config.SITE_API}/pulls", params={"state": state, "base": "main"}, auth=config.site_auth()).json()
     return next(p["number"] for p in pulls if p["head"]["ref"] == branch)
 
 
