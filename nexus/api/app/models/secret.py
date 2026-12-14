@@ -8,12 +8,12 @@ from app.helpers.exceptions import InvalidRequest
 from app.database.soft_delete import SoftDeleteMixin
 from app.models import sqla_column
 from app.models.secret_provider_type import SecretProviderType
-from app.models.user import OwnedMixin
+from app.models.user import GrantableMixin
 
 KEY_PREFIX = "fn-secret-"
 
 
-class Secret(OwnedMixin, SoftDeleteMixin, db.Model, BaseModel):
+class Secret(GrantableMixin, SoftDeleteMixin, db.Model, BaseModel):
     """
     A reference to a secret. The value only ever lives in the secret store that provider
     names; this row records which secrets exist, so one that repositories share cannot be

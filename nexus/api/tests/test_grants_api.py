@@ -1,7 +1,6 @@
 """
-The grants routes (ADR 0037): GET/POST/DELETE <record path>/grants and PUT <record path>/owner. Only a manage
-holder (a user, or one of its groups) or SuperUser changes a record's grants; the owned_by user's manage grant
-stays while they own it; only SuperUser claims or re-assigns.
+The grants routes (ADR 0037): GET/POST/DELETE <record path>/grants. Only a manage
+holder (a user, or one of its groups) or SuperUser changes a record's grants.
 """
 from datetime import datetime as dt
 
@@ -9,7 +8,6 @@ import pytest
 
 from app.database.base_model import db
 from app.models.grant import Grant
-from app.models.project import Project
 from tests.conftest import claims_for
 
 # token -> the Keycloak user it verifies to, its node role and groups (None: the role's group only)
@@ -96,11 +94,11 @@ def test_an_expiry_is_stored_as_naive_utc(client, project_path):
 
 # Who may change grants
 
-def test_a_caller_without_manage_cannot_add_and_is_told_the_owner(client, project_path):
+def test_a_caller_without_manage_cannot_add_and_is_told_the_record(client, project_path):
     response = add(client, project_path, "other_token", grant(subject_id="id-member"))
 
     assert response.status_code == 409
-    assert "owned by owner" in response.json()["error"]
+    assert "cannot manage" in response.json()["error"]
 
 
 def test_a_write_holder_cannot_grant(client, project_path):
@@ -156,60 +154,11 @@ def test_a_caller_without_manage_cannot_remove(client, project_path):
     assert response.status_code == 409
 
 
-def test_the_owners_manage_grant_cannot_be_removed(client, project_path):
-    response = client.delete(
-        f"{project_path}/grants/{grant_id(client, project_path, 'manage', 'id-owner')}", headers=as_("super_token")
-    )
-
-    assert response.status_code == 409
-    assert listed(client, project_path) == {("manage", "user", "id-owner")}
-
-
 def test_a_grant_of_another_record_is_a_404(client, project_path):
     other = client.post("/projects", json={"name": "other"}, headers=as_("other_token")).json()["id"]
     foreign = grant_id(client, f"/projects/{other}", "manage", "id-other", token="other_token")
 
     response = client.delete(f"{project_path}/grants/{foreign}", headers=as_("owner_token"))
-
-    assert response.status_code == 404
-
-
-# Claiming and re-assigning
-
-def test_only_the_superuser_claims(client, project_path):
-    response = client.put(f"{project_path}/owner", headers=as_("other_token"))
-
-    assert response.status_code == 409
-
-
-def test_the_superuser_claims_a_record(client, project_path):
-    response = client.put(f"{project_path}/owner", headers=as_("super_token"))
-
-    assert response.status_code == 200, response.json()
-    db.session.expire_all()
-    assert Project.get_by_id(int(project_path.rsplit("/", 1)[1])).owned_by_id == "id-super"
-    # The former owner keeps manage until a manage holder removes it
-    assert listed(client, project_path) == {("manage", "user", "id-owner"), ("manage", "user", "id-super")}
-
-
-def test_the_superuser_re_assigns_a_record_to_a_known_user(client, project_path):
-    client.get("/projects", headers=as_("other_token"))  # other becomes a known user
-
-    response = client.put(f"{project_path}/owner", json={"user_id": "id-other"}, headers=as_("super_token"))
-
-    assert response.status_code == 200, response.json()
-    db.session.expire_all()
-    assert Project.get_by_id(int(project_path.rsplit("/", 1)[1])).owned_by_id == "id-other"
-    assert ("manage", "user", "id-other") in listed(client, project_path)
-    # The former owner's grant is no longer the owner's, so it can go
-    response = client.delete(
-        f"{project_path}/grants/{grant_id(client, project_path, 'manage', 'id-owner')}", headers=as_("super_token")
-    )
-    assert response.status_code == 204
-
-
-def test_re_assigning_to_an_unknown_user_is_a_404(client, project_path):
-    response = client.put(f"{project_path}/owner", json={"user_id": "id-nobody"}, headers=as_("super_token"))
 
     assert response.status_code == 404
 

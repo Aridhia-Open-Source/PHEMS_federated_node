@@ -22,7 +22,6 @@ class GitProviderDTO(GitProviderRefDTO):
     created_at: WireDatetime
     updated_at: WireDatetime
     created_by: UserRefDTO | None
-    owned_by: UserRefDTO | None
 
     @classmethod
     def from_model(cls, obj: GitProvider):
