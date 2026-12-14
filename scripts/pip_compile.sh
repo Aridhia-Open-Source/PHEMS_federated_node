@@ -20,6 +20,11 @@ if [[ -n "${1:-}" && "${1}" != --* ]]; then
     OUTPUT_FILE="${1}"
     shift
 fi
+# requirements-dev.txt pins the dev extra on top of the main dependencies
+EXTRAS=()
+if [[ "$OUTPUT_FILE" == requirements-dev.txt ]]; then
+    EXTRAS=(--extra=dev)
+fi
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 pushd "$DIR" > /dev/null
 
@@ -47,6 +52,7 @@ mise exec -- python -m piptools compile \
     --allow-unsafe \
     --verbose \
     --output-file="$OUTPUT_FILE" \
+    "${EXTRAS[@]}" \
     "$@" \
     "${SOURCES[@]}"
 

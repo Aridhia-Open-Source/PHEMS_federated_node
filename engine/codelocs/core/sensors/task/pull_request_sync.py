@@ -101,10 +101,13 @@ def open_results_pull_request(context: OpExecCtx):
         repository = backend_api.get_global_results_repository(config["results_repository_id"])
         pull_request = backend_api.get_task_trigger(config["project_id"], config["task_id"])
         git_api = cast(GitAPIFactory, context.resources.git_apis).for_repository(repository, config["project_id"])
-        body = (
-            f"Results of the task run for pull request #{pull_request.number}, "
-            f"merged at {pull_request.merge_commit_sha}."
-        )
+        if pull_request is None:
+            body = f"Results of task {config['task_id']}, requested through the task API."
+        else:
+            body = (
+                f"Results of the task run for pull request #{pull_request.number}, "
+                f"merged at {pull_request.merge_commit_sha}."
+            )
         pr = git_api.create_pull_request(
             repository.repo_path, config["branch"], config["base_branch"], results_title(pull_request, config["task_id"]), body
         )

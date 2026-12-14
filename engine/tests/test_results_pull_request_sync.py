@@ -428,6 +428,18 @@ def open_run(create_effect=None, attempts=0):
     return context, backend_api, git_apis, git_api
 
 
+def test_the_open_op_names_the_task_api_for_a_task_without_a_pull_request():
+    context, backend_api, _, git_api = open_run()
+    backend_api.get_task_trigger.return_value = None
+
+    open_results_pull_request(context)
+
+    git_api.create_pull_request.assert_called_once_with(
+        "fn/results", "branch-9", "release", "task API - task 7 - results",
+        "Results of task 7, requested through the task API.",
+    )
+
+
 def test_the_open_op_opens_the_pull_request_and_records_it_clearing_the_attempts_and_error():
     context, backend_api, git_apis, git_api = open_run()
 

@@ -123,7 +123,7 @@ A task's status is `PENDING`, `QUEUED`, `RUNNING`, `SUCCESS`, `FAILED` or `CANCE
 
 Read a run's logs in the Dagster UI ([Operations](./Operations#reading-a-run)).
 
-`POST /projects/<id>/tasks` creates a task without a pull request, but results delivery is built around the pull request, so such a task has no results delivery. Use a pull request.
+`POST /projects/<id>/tasks` creates a task without a pull request. Its results are delivered like a pull request's, to the project's results repository, under `<target_dir>/api/<task id>/` (`results.zip`, `run.json` and a `spec.json` written from the task's spec as `{"spec": ...}`), on the branch `<target_dir>/api/<task id>`.
 
 
 ## Sensors
