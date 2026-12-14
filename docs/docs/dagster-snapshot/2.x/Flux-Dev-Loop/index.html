@@ -1834,14 +1834,14 @@
 <p>Needs the dev cluster (<code>mise run cluster up</code>) and <code>mise run setup</code> for the pinned <code>flux</code> and <code>sops</code> CLIs. <code>up</code> claims the cluster for your worktree; the node itself is installed by Flux, so run <code>mise run deploy</code> only if you want Flux to adopt an existing release. Don't run <code>tilt up</code> while Flux owns the release: it redeploys the dev images over it.</p>
 <div class="highlight"><pre><span></span><code>mise<span class="w"> </span>run<span class="w"> </span>gitea-bootstrap<span class="w">          </span><span class="c1"># the Docker Gitea at http://localhost:4000 (stop it with `mise run gitea-down`)</span>
 mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </span>publish<span class="w"> </span><span class="m">0</span>.0.1-dev<span class="w">   </span><span class="c1"># this chart, as version 0.0.1-dev, into the kind registry</span>
-mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </span>up<span class="w">                  </span><span class="c1"># install Flux, make gitea_admin/fn-site, push site-example/ as the branch demo-install</span>
+mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </span>up<span class="w">                  </span><span class="c1"># install Flux, make gitea_admin/fn-site, push the public site template with `site-example/kind/` over it as the branch demo-install</span>
 mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </span>status<span class="w">              </span><span class="c1"># Flux objects and the release's helm history</span>
 mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </span>down<span class="w">                </span><span class="c1"># remove Flux and fn-site; the release stays</span>
 </code></pre></div>
 <ul>
 <li>Merge the <code>demo-install</code> pull request in Gitea: that is the first install (or the adoption of an existing release).</li>
 <li><code>up</code> makes the dev age key (<code>bootstrap/sops/kind-fn.agekey</code>, kept across runs) and loads it into Flux, fills <code>secrets/sops/first-user-secret.yaml</code> (and the superuser one) from <code>.dev.env</code> and encrypts it before the first push.</li>
-<li><code>site-example/helmrelease.yaml</code> is the <code>HelmRelease</code> <code>fn</code>; it uses the release name (<code>fn-dev</code>) and namespace (<code>fn</code>) of <code>.dev.env</code>, so Flux adopts a release <code>mise run deploy</code> made.</li>
+<li><code>site-example/kind/</code> is what the dev loop adds to the <a href="https://github.com/Aridhia-Open-Source/phems-deployment-template">site template</a>: the kind registry as the chart source, the dev values and <code>helmrelease.yaml</code>, the <code>HelmRelease</code> <code>fn</code>; it uses the release name (<code>fn-dev</code>) and namespace (<code>fn</code>) of <code>.dev.env</code>, so Flux adopts a release <code>mise run deploy</code> made.</li>
 <li>While Flux owns the release, <code>mise run deploy</code> and <code>mise run teardown</code> refuse; <code>mise run flux down</code> hands it back.</li>
 <li>The dev site values pin the dev images (<code>latest</code>), so a version bump changes only the chart.</li>
 </ul>
