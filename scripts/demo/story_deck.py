@@ -17,7 +17,6 @@ BASE = ROOT / "docs" / "demo" / "deck.pptx"
 FULL_W = W - 2 * MARGIN
 TOP = 1.5
 CAPTION_H = 0.95
-GAP = 0.4
 PLACEHOLDER = "585b70"
 
 
@@ -76,16 +75,11 @@ def add_story(prs):
         textbox(slide, (MARGIN, 3.6, FULL_W, 1.0), [chapter["who"]], 28, False, MUTED, f"who '{chapter['title']}'")
         count += 1
         for item in chapter["slides"]:
-            slide = new_slide(prs, item["title"], TITLE_PT, (MARGIN, 0.35, FULL_W, 1.0), item["say"])
-            shots = item["shots"]
-            avail_h = H - TOP - 0.2 - CAPTION_H
-            if len(shots) == 1:
-                add_shot(slide, shots[0], MARGIN, TOP, FULL_W, avail_h, 24)
-            else:
-                cw = (FULL_W - GAP) / 2
-                for i, shot in enumerate(shots):
-                    add_shot(slide, shot, MARGIN + i * (cw + GAP), TOP, cw, avail_h, 20)
-            count += 1
+            # One slide per shot, each with the story slide's title; its spoken line goes on the first one
+            for i, shot in enumerate(item["shots"]):
+                slide = new_slide(prs, item["title"], TITLE_PT, (MARGIN, 0.35, FULL_W, 1.0), item["say"] if i == 0 else None)
+                add_shot(slide, shot, MARGIN, TOP, FULL_W, H - TOP - 0.2 - CAPTION_H, 24)
+                count += 1
     return count
 
 
