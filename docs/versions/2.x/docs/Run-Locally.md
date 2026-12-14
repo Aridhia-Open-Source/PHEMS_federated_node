@@ -14,37 +14,24 @@ This is for trying and developing the FN. For a real cluster, use [Prerequisites
 
 ## 1. Install the tools
 
+Install four yourself:
+
 | Tool | Why |
 |---|---|
-| `git`, `curl`, `jq` | clone, installers, scripts |
-| Docker | builds the images, runs kind and the local registries. `docker ps` must work without `sudo` |
-| `kubectl`, `helm` (v3), `kind` | the cluster and the chart |
-| `tilt` | the port-forwards fncli needs, and live reload |
-| [mise](https://mise.jdx.dev/) | `mise run setup` installs Python 3.12 and `fncli` (step 4); it also runs the repo's `mise run` tasks |
-| `gh` (optional) | gives fncli a GitHub token for the GitHub demo, if you do not set `RESEARCHER_GIT_TOKEN` |
+| `git`, `curl` | clone, installers |
+| Docker | builds the images, runs kind and the local registries. `docker ps` must work without `sudo` ([install](https://docs.docker.com/engine/install/)) |
+| [mise](https://mise.jdx.dev/) | installs everything else, pinned in the repo's `mise.toml`, and runs the repo's `mise run` tasks |
 
 On Debian, Ubuntu or WSL:
 
 ```sh
 sudo apt update
-sudo apt install -y git curl jq
-```
-
-Then mise, from its [installer](https://mise.jdx.dev/getting-started.html). Activate it in your shell, and open a new terminal:
-
-```sh
+sudo apt install -y git curl
 curl https://mise.run | sh
 echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc     # zsh: ~/.zshrc and `mise activate zsh`
 ```
 
-Install the rest from their own guides: [Docker](https://docs.docker.com/engine/install/), [kubectl](https://kubernetes.io/docs/tasks/tools/), [helm](https://helm.sh/docs/intro/install/), [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installing-from-release-binaries) and [Tilt](https://docs.tilt.dev/install.html). The repo pins only Helm v3 and Python 3.12; use current releases of the others.
-
-Check that everything is on the PATH:
-
-```sh
-for t in git curl jq docker kubectl helm kind tilt mise; do command -v $t >/dev/null || echo "missing: $t"; done
-```
-
+Open a new terminal. Everything else (Python 3.12, kubectl, helm, kind, tilt, flux, sops, age, yq, jq, gh and `fncli`) comes from `mise run setup` in step 4, at the versions the repo pins.
 
 ## 2. Clone
 
