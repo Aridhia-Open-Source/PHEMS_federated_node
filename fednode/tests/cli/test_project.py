@@ -266,8 +266,15 @@ def test_up_installs_the_release_with_every_projects_database(repo, commands):
     projects = repo / "projects"
     assert commands.lines == [
         f"helm upgrade --install projects {repo}/projects/chart --namespace projects "
-        f"--create-namespace -f {projects}/x/values.yaml -f {projects}/y/values.yaml --wait --timeout 5m",
+        f"--create-namespace -f {projects}/x/values.yaml -f {projects}/y/values.yaml --set nodeConfig=true "
+        "--wait --timeout 5m",
     ]
+
+
+def test_deploy_with_no_node_config_leaves_the_datasets_to_a_site_repository(repo, commands):
+    invoke("deploy", "--no-node-config")
+
+    assert "--set nodeConfig=false" in commands.lines[0]
 
 
 def test_seed_checks_the_release_then_loads_the_seed_sql_as_the_charts_role(repo, commands, steps):
