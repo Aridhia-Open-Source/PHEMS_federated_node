@@ -52,7 +52,7 @@ plugins:
           paths:
             - ../../..  # repo root, for the fednode package
             - ../../../nexus/api
-            - ../../../dagster
+            - ../../../engine
           options:
             docstring_style: google
             show_source: false
@@ -108,3 +108,6 @@ nav:
   - API reference: api/index.md
   - Code docs:
       - code-docs/index.md
+      - nexus-api state rules: code-docs/nexus-api-state-rules.md
+      - Engine task launcher: code-docs/engine-task-launcher.md
+      - fednode tokens: code-docs/fednode-tokens.md
