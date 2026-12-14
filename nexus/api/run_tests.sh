@@ -40,7 +40,8 @@ echo "Starting docker compose (project $COMPOSE_PROJECT_NAME)"
 if [[ "$is_ci" != "ci" ]]; then
     docker compose -f docker-compose-tests-ci.yaml -f docker-compose-tests.yaml run --build --name "$container" --entrypoint pytest app -x -v $pytest_args
     exit_code=$?
-    docker cp "$container":/app/artifacts/coverage.xml ../../artifacts/ 2>/dev/null || true
+    docker cp "$container":/app/artifacts/. ../../artifacts/ 2>/dev/null || true
+    docker cp "$container":/app/.coverage ../../artifacts/coverage.data 2>/dev/null || true
     exit $exit_code
 else
     docker compose -f docker-compose-tests-ci.yaml run --build --quiet-pull --name "$container" --entrypoint pytest app -v $pytest_args
@@ -49,6 +50,7 @@ else
         echo "Something went wrong. Here are some logs"
         docker compose -f docker-compose-tests-ci.yaml logs app
     fi
-    docker cp "$container":/app/artifacts/coverage.xml ../../artifacts/ 2>/dev/null || true
+    docker cp "$container":/app/artifacts/. ../../artifacts/ 2>/dev/null || true
+    docker cp "$container":/app/.coverage ../../artifacts/coverage.data 2>/dev/null || true
     exit $exit_code
 fi

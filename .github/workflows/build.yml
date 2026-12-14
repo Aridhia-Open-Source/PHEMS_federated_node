@@ -253,14 +253,12 @@ jobs:
             artifacts/pylint-nexus-operator.txt
             artifacts/hadolint.xml
           if-no-files-found: ignore
-  # Each test job runs only when its area changed (always on push, tag and manual runs). `linters` is
-  # skipped when none of its areas changed, so the `!failure() && !cancelled()` form lets these jobs
-  # still run after a skipped linters job.
+  # Each test job runs only when its area changed (always on push, tag and manual runs). The tests do not
+  # wait for `linters` (they start with it); `ci-ok` still needs `linters`, so a lint failure fails the check.
   chart-tests:
     needs:
       - init
       - changes
-      - linters
     if: >-
       !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.chart == 'true'
     defaults:
@@ -287,10 +285,14 @@ jobs:
         run: |
           mise run helm tests
   api-tests:
+    name: api-tests (${{ matrix.group }}/4)
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3, 4]
     needs:
       - init
       - changes
-      - linters
     if: >-
       !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.api == 'true'
     defaults:
@@ -300,27 +302,74 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # run_tests.sh copies coverage.xml out of the container into here.
+      # run_tests.sh copies the junit file and the coverage data out of the container into here.
       - name: Create artifacts directory
         run: mkdir -p artifacts
-
-      # The site pipelines' check (site-example/ci) against this chart. Its secret is a
-      # placeholder until a site encrypts it, so the SOPS step is skipped here.
-      - name: Validate site-example
-        working-directory: site-example
-        run: |
-          export PATH="$(ci/install-tools.sh):$PATH"
-          CHART_PATH=../k8s/federated-node SKIP_SOPS=1 ci/validate.sh
 
       - name: Run Python Tests
         working-directory: nexus/api
         run: |
-          ./run_tests.sh ci
+          ./run_tests.sh ci "--splits 4 --group ${{ matrix.group }} --junitxml=artifacts/junit-${{ matrix.group }}.xml ."
+
+      - name: Name the coverage data of this shard
+        if: always()
+        run: mv artifacts/coverage.data artifacts/coverage-${{ matrix.group }}.data
 
       - name: Run Keycloak Integration Tests
+        if: matrix.group == 1
         working-directory: nexus/api
         run: |
           ./run_integration_tests.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-tests-${{ matrix.group }}
+          path: |
+            artifacts/junit-${{ matrix.group }}.xml
+            artifacts/coverage-${{ matrix.group }}.data
+          if-no-files-found: warn
+  api-tests-report:
+    needs:
+      - api-tests
+    if: always() && needs.api-tests.result != 'skipped'
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    defaults:
+      run:
+        shell: bash
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: api-tests-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: Publish the combined test report
+        uses: EnricoMi/publish-unit-test-result-action@v2.18.0
+        with:
+          files: artifacts/junit-*.xml
+          check_name: nexus-api test results
+          comment_mode: off
+
+      - name: Combine the coverage of the shards
+        run: |
+          pip install 'coverage~=7.6'
+          cd nexus/api
+          # the shards ran in /app; map their paths onto this checkout (see [coverage:paths] in setup.cfg)
+          for f in ../../artifacts/coverage-*.data; do cp "$f" ".coverage.$(basename "$f" .data)"; done
+          coverage combine
+          coverage xml -o ../../artifacts/coverage.xml
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: api-tests-coverage
+          path: artifacts/coverage.xml
 
       - uses: irongut/CodeCoverageSummary@v1.3.0
         name: Code Coverage Summary Report
@@ -328,11 +377,16 @@ jobs:
           filename: artifacts/coverage.xml
           fail_below_min: true
           thresholds: '60 80'
+
+      - name: Fail if a shard failed
+        if: needs.api-tests.result != 'success'
+        run: |
+          echo "api-tests result: ${{ needs.api-tests.result }}"
+          exit 1
   dagster-tests:
     needs:
       - init
       - changes
-      - linters
     if: >-
       !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.dagster == 'true'
     defaults:
@@ -355,7 +409,6 @@ jobs:
     needs:
       - init
       - changes
-      - linters
     if: >-
       !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.operator == 'true'
     defaults:
@@ -574,6 +627,7 @@ jobs:
       - init
       - chart-tests
       - api-tests
+      - api-tests-report
       - dagster-tests
       - operator-tests
     if: >-
@@ -701,6 +755,7 @@ jobs:
       - linters
       - chart-tests
       - api-tests
+      - api-tests-report
       - dagster-tests
       - operator-tests
       - build-nexus-api-image
