@@ -1,6 +1,6 @@
 # Sign-in and roles
 
-How people and programs sign in to a Federated Node 2.x, and what each of the five roles is for. What a person may do to a project or dataset is a separate question: see [Granting access](./Granting-Access).
+How people and programs sign in to a Federated Node 2.x, and what each of the six roles is for. What a person may do to a project or dataset is a separate question: see [Granting access](./Granting-Access).
 
 The design is in [ADR 0035](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0035-api-authorization-oidc-authentication.md) and [ADR 0036](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0036-keycloak-authentication-roles-and-system-accounts.md).
 
@@ -18,7 +18,7 @@ nexus-api checks each token itself against Keycloak's published keys, so a call 
 nexus-api reads three things from a token: the user id, the one node role, and the groups. Nothing else in it matters. That is also why a hospital can hand sign-in to its own directory (Entra ID, GitHub, LDAP) as a Keycloak identity provider without anything else changing.
 
 
-## The five roles
+## The six roles
 
 An account holds exactly one node role. A token with none, or with more than one, is refused with a `401`. The roles are fixed: a site cannot add one in Keycloak.
 
