@@ -160,8 +160,10 @@ class Task(db.Model, BaseModel):
 
     @classmethod
     def validate_image_format(cls, image: str):
-        tag_ok = re.match(r'^\w[\w\.\-/]+\w:[\w\.\-]+$', image)
-        sha_ok = re.match(r'^\w[\w\.\-/]+\w@(sha256:)?[a-fA-F0-9]{7,64}$', image)
+        # DEMO WORKAROUND (fix properly, with tests, on dagster-develop): a registry may have a port (localhost:5001/x:t)
+        name = r'^(?:[\w.\-]+(?::\d+)?/)?[\w.\-]+(?:/[\w.\-]+)*'
+        tag_ok = re.match(name + r':[\w.\-]+$', image)
+        sha_ok = re.match(name + r'@(sha256:)?[a-fA-F0-9]{7,64}$', image)
         if not (tag_ok or sha_ok):
             raise InvalidRequest(
                 f"{image} does not have a tag or is malformed. Please provide one in "
