@@ -107,6 +107,8 @@ def browser_still(browser, shot: dict, rec):
     page.wait_for_timeout(1000)
     if shot["id"] in PREPARE:
         PREPARE[shot["id"]](page)
+    if shot.get("scroll_to"):
+        page.locator(shot["scroll_to"]).first.evaluate("e => e.scrollIntoView({block: 'start'})")
     if shot.get("highlight"):
         browser_capture.Highlight(shot["highlight"]).apply(page)
     page.screenshot(path=str(SHOTS / f"{shot['id']}.png"))

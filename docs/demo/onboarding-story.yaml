@@ -14,6 +14,7 @@
 #   after    the onboard.py step that must have passed (its check is the assertion) before the shot
 #   what     what the picture shows
 #   caption  the line under the picture on the slide
+#   scroll_to  a Playwright selector scrolled to the top of the view before the shot
 #   highlight  what the viewer clicks (a Playwright selector): boxed on the picture, before the click happens
 # Slide fields: title, say (the speaker's line, goes in the notes), shots (one or two).
 #
@@ -73,6 +74,7 @@ chapters:
             url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:install-federated-node}/files
             after: install-pr
             what: same view scrolled to the first-user Secret, values shown as ENC[...]
+            scroll_to: "text=first-user-secret.yaml"
             caption: Secrets are in git, but only encrypted
       - title: Merge, and the node comes up
         say: Merging is the deploy. A few minutes later Flux reports the release ready.
