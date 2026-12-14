@@ -7,12 +7,13 @@
 #
 # Shot fields:
 #   id       file name of the picture (.local/demo/shots/<id>.png)
-#   source   gitea (the site's or the node's Gitea) | nexus-ui | dagster | terminal
+#   source   github (the template only) | gitea (the site's or the node's Gitea) | nexus-ui | dagster | terminal
 #   url      page to open (browser shots); {project_id}, {pr}, {task_id} are filled in at capture time
 #   run      commands (terminal shots)
 #   after    the onboard.py step that must have passed (its check is the assertion) before the shot
 #   what     what the picture shows
 #   caption  the line under the picture on the slide
+#   highlight  what the viewer clicks (a Playwright selector): boxed on the picture, before the click happens
 # Slide fields: title, say (the speaker's line, goes in the notes), shots (one or two).
 #
 # Git host: Gitea for everything. The site repository (fn-site) is on the site's Gitea (localhost:4000, stands in for
@@ -23,14 +24,30 @@ chapters:
     who: the site admin
     slides:
       - title: Start from the site template
-        say: A site keeps its whole node in one git repository. It starts as a copy of our template.
+        say: A site keeps its whole node in one git repository. It starts as a copy of our public template on GitHub,
+          pushed to the site's own git host.
         shots:
+          - id: github-template
+            source: github
+            url: https://github.com/Aridhia-Open-Source/phems-deployment-template
+            after: reset
+            what: the phems-deployment-template repository on GitHub, a template, its files on main
+            caption: The public site template
+            highlight: "text=Use this template"
+          - id: template-clone
+            source: terminal
+            run:
+              - git clone https://github.com/Aridhia-Open-Source/phems-deployment-template fn-site
+              - cd fn-site && git push http://localhost:4000/gitea_admin/fn-site.git main
+            after: clone
+            what: the clone of the template and the push to the site's Gitea
+            caption: Cloned, and pushed to the site's own git host
           - id: site-repo
             source: gitea
             url: http://localhost:4000/gitea_admin/fn-site
-            after: template
-            what: the fn-site repository on the site's Gitea, files of the template on main
-            caption: The site repository, made from the template
+            after: clone
+            what: the fn-site repository on the site's Gitea, the template's files on main
+            caption: The site repository
       - title: Connect Flux to the site repository
         say: Flux runs in the cluster and applies whatever is merged into main.
         shots:
@@ -50,6 +67,7 @@ chapters:
             after: install-pr
             what: Files changed - HelmRelease (chart version), values, .sops.yaml, kustomization
             caption: The chart version and the values, reviewed like code
+            highlight: "text=Files changed"
           - id: install-pr-secret
             source: gitea
             url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:install-federated-node}/files
@@ -59,12 +77,13 @@ chapters:
       - title: Merge, and the node comes up
         say: Merging is the deploy. A few minutes later Flux reports the release ready.
         shots:
-          - id: install-merged
+          - id: install-merge
             source: gitea
             url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:install-federated-node}
-            after: install-merge
-            what: the install pull request, merged
-            caption: Merged into main
+            after: install-pr
+            what: the install pull request, open, before the merge (the merge button boxed)
+            caption: Merge it into main
+            highlight: "button:has-text('Create merge commit')"
           - id: flux-ready
             source: terminal
             run: [mise run flux status]
@@ -81,6 +100,7 @@ chapters:
             after: ui-up
             what: the Keycloak sign-in page reached from nexus-ui
             caption: Sign in through Keycloak
+            highlight: "button:has-text('Sign In')"
           - id: ui-empty-projects
             source: nexus-ui
             url: http://localhost:8088/nexus-ui/projects
@@ -111,12 +131,13 @@ chapters:
             after: global-pr
             what: Files changed - gitea.yaml (GitProvider), demo-repositories.yaml (Repository x2, NodeSecret x2)
             caption: A git provider, two repositories, and the secrets they name
-          - id: global-merged
+          - id: global-merge
             source: gitea
             url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:global-node-config}
-            after: global-merge
-            what: the global pull request, merged
-            caption: Merged into main
+            after: global-pr
+            what: the global pull request, open, before the merge (the merge button boxed)
+            caption: Merge it into main
+            highlight: "button:has-text('Create merge commit')"
       - title: The node has them
         say: Seconds later the node lists them. Any project can now use them.
         shots:
@@ -161,12 +182,13 @@ chapters:
             after: project-pr
             what: Files changed - demo-project.yaml (datasets, triggers watchDir specs/, results targetDir, access)
             caption: Dataset, repositories, and who has access
-          - id: project-merged
+          - id: project-merge
             source: gitea
             url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:demo-project}
-            after: project-merge
-            what: the project pull request, merged
-            caption: Merged into main
+            after: project-pr
+            what: the project pull request, open, before the merge (the merge button boxed)
+            caption: Merge it into main
+            highlight: "button:has-text('Create merge commit')"
       - title: The project on the node
         say: The node builds the project from the file. Its resources are the global ones it was given.
         shots:
@@ -195,15 +217,17 @@ chapters:
             after: open-trigger-pr
             what: Files changed - the task spec under specs/ (image, command, dataset)
             caption: The request, a task spec
+            highlight: "text=Files changed"
       - title: Approval is the merge
         say: The data controller reviews the request. Merging it is the approval.
         shots:
-          - id: trigger-merged
+          - id: trigger-merge
             source: gitea
             url: http://localhost:4001/gitea_admin/demo-trigger-repo/pulls/{pr:trigger}
-            after: merge-trigger-pr
-            what: the trigger pull request, merged
+            after: open-trigger-pr
+            what: the trigger pull request, open, before the merge (the merge button boxed)
             caption: Approved by merging
+            highlight: "button:has-text('Create merge commit')"
       - title: The node runs it
         say: Dagster picks the merge up, runs the task next to the data, and delivers the results.
         shots:
@@ -229,12 +253,13 @@ chapters:
             after: task-runs
             what: Files changed - results/<branch>/ with run.json, spec.json and the outputs
             caption: Outputs, the spec, and a record of the run
-          - id: results-merged
+          - id: results-merge
             source: gitea
             url: http://localhost:4001/gitea_admin/demo-results-repo/pulls/{pr:results}
-            after: merge-results-pr
-            what: the results pull request, merged
+            after: task-runs
+            what: the results pull request, open, before the merge (the merge button boxed)
             caption: Released by merging
+            highlight: "button:has-text('Create merge commit')"
 
   - title: Run a task through the API
     who: a program with an execute grant
@@ -302,6 +327,7 @@ chapters:
             after: disable-project-pr
             what: Files changed - demo-project.yaml, enabled false
             caption: One line switches a project off
+            highlight: "text=Files changed"
           - id: sensors
             source: terminal
             run: [kubectl get settings -n fn-operator]
