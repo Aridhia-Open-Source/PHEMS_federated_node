@@ -65,10 +65,10 @@ check(not global_client.get("authorizationServicesEnabled"), "the global client 
 check(realm_rep.get("accessTokenLifespan") == 300,
       f"access tokens live 5 minutes (got {realm_rep.get('accessTokenLifespan')!r})")
 
-# ADR 0036: five node roles, none including another, each carried by one /roles group.
+# ADR 0036: six node roles, none including another, each carried by one /roles group.
 role_names = {r["name"] for r in api("/roles?max=200", svc)}
-check(NODE_ROLES <= role_names, f"the five node roles exist (missing: {sorted(NODE_ROLES - role_names)})")
-check(not {"Super Administrator", "System"} & role_names, "the old Super Administrator and System roles are gone")
+check(NODE_ROLES <= role_names, f"the six node roles exist (missing: {sorted(NODE_ROLES - role_names)})")
+check("Super Administrator" not in role_names, "the old Super Administrator role is gone")
 for role in sorted(NODE_ROLES):
     inner = api(f"/roles/{quote(role)}/composites/realm", svc)
     check(not inner, f"{role} includes no other realm role (got {[r['name'] for r in inner]})")
@@ -91,8 +91,8 @@ check(user_tok is not None, "the first user can sign in through the global clien
 if user_tok:
     payload = claims(user_tok)
     held = NODE_ROLES & set(payload.get("realm_access", {}).get("roles", []))
-    check(held == {"Administrator"}, f"the first user's token carries Administrator only (got {sorted(held)})")
-    check("/roles/admins" in payload.get("groups", []), f"the token's groups claim has /roles/admins "
+    check(held == {"NodeAdmin"}, f"the first user's token carries NodeAdmin only (got {sorted(held)})")
+    check("/roles/nodeadmin" in payload.get("groups", []), f"the token's groups claim has /roles/nodeadmin "
           f"(got {payload.get('groups')})")
 
 # The superuser is in /roles/superuser.
