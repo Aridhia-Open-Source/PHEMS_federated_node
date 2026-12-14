@@ -36,7 +36,8 @@ def _request(case: dict, type_: str):
     now = int(time.time())
     expiries = {"never": NEVER, "future": now + HOUR, "expired": now - HOUR}
     principal = Principal(user_id="id-caller", role=case["role"], groups=tuple(case.get("groups", [])))
-    attrs = {"revoked": case.get("revoked", False)} if type_ == "Dataset" else {}
+    attrs = {"Dataset": {"revoked": case.get("revoked", False)}, "Setting": {"name": case.get("setting", "results")}}
+    attrs = attrs.get(type_, {})
     resource = Resource(type=type_, id="0" if type_ == "Global" else "7", attrs=attrs)
     grants = {relation: expiries[when] for relation, when in case.get("grants", {}).items()}
     return principal, resource, grants, now

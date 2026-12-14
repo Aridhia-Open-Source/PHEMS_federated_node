@@ -137,7 +137,7 @@ These act on the project in your context's defaults (or `--project NAME`), and t
 
 | Command | What it does |
 |---|---|
-| `start-sensor` / `stop-sensor` (`--group G` or `--name N`) | Starts or stops Dagster sensors. Groups: `ingest`, `evaluate`, `launcher`, `status`, `delivery`, `all`. A group stops in reverse order |
+| `start-sensor` / `stop-sensor` (`--group G` or `--name N`) | Starts or stops Dagster sensors, by writing the node settings `sensor.<name>` and waiting for the `settings_sync` sensor to apply them. Groups: `ingest`, `evaluate`, `launcher`, `status`, `delivery`, `all`. A group stops in reverse order |
 | `sensor-status` | Every sensor's status and last three ticks |
 | `project-show` | JSON of the project's resources, pull requests, tasks and results |
 | `project-set --enabled/--revoked true\|false [--backfill]` | Enables, disables, revokes or restores a project |

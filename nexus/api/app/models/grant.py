@@ -9,7 +9,7 @@ from app.database.base_model import BaseModel, db
 from app.models import sqla_column
 
 # The authz_type of every model with grants (OwnedMixin)
-OBJECT_TYPES = ('Project', 'Dataset', 'GitProvider', 'Secret', 'TriggerRepository', 'ResultsRepository')
+OBJECT_TYPES = ('Project', 'Dataset', 'GitProvider', 'Secret', 'TriggerRepository', 'ResultsRepository', 'Setting')
 # read < assign, execute, operate, write < manage
 RELATIONS = ('read', 'assign', 'execute', 'operate', 'write', 'manage')
 SUBJECT_TYPES = ('user', 'group')
