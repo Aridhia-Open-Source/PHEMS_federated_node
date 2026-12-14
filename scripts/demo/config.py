@@ -1,6 +1,7 @@
 """Paths, service addresses and where the demo gets its credentials (always from the cluster, never typed on camera)."""
 import base64
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -30,6 +31,8 @@ NODE_GITEA_PORT = 4001
 GITEA = f"http://localhost:{NODE_GITEA_PORT}"
 SITE_GITEA = "http://localhost:4000"
 SITE_REPO = "fn-site"
+# The public site template the site repository is imported from, and the published chart version the install runs
+TEMPLATE_URL = "https://github.com/Aridhia-Open-Source/phems-deployment-template"
 SITE_API = f"{SITE_GITEA}/api/v1/repos/gitea_admin/{SITE_REPO}"
 NEXUS_UI = "http://localhost:8088/nexus-ui"
 NEXUS_API = "http://localhost:5000"
@@ -89,3 +92,11 @@ def project_id(name: str = PROJECT) -> int:
     token = requests.post(f"{NEXUS_API}/login", data={"username": first_user_email(), "password": first_user_password()}).json()["token"]
     projects = requests.get(f"{NEXUS_API}/projects", headers={"Authorization": f"Bearer {token}"}).json()
     return next(p["id"] for p in projects["items"] if p["name"] == name)
+
+
+def chart_version() -> str:
+    """The published chart version to install (a dagster-snapshot or release build on ghcr.io), from FN_DEMO_CHART_VERSION."""
+    version = os.environ.get("FN_DEMO_CHART_VERSION")
+    if not version:
+        raise SystemExit("set FN_DEMO_CHART_VERSION to the published chart version to install, e.g. 2.0.0-dagster-snapshot.N")
+    return version

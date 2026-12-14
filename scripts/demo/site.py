@@ -100,11 +100,35 @@ def merge_pr(branch: str):
     reconcile()
 
 
+# site-example's values without its dev image pins (the images are then the published chart's, at its appVersion),
+# the sections that leaves empty, and with the node's own Gitea on
+SITE_VALUES = (
+    'del(.. | select(tag == "!!map" and has("image") and (.image | tag) == "!!str" and (.image | test("^localhost:5001/")))'
+    ' | (.image, .tag))'
+    ' | del(.. | select(tag == "!!map" and length == 0)) | del(.. | select(tag == "!!map" and length == 0))'
+    ' | .gitea.enabled = true'
+    ' | . head_comment = "This site\'s values: a kind cluster with the node\'s own Postgres and Gitea."'
+)
+
+
+def site_values() -> str:
+    """This site's values: site-example's (the kind cluster: in-cluster Postgres and Gitea, local storage), less its
+    dev image pins."""
+    return subprocess.run(
+        ["yq", SITE_VALUES, config.ROOT / "site-example" / "values.yaml"], check=True, capture_output=True, text=True
+    ).stdout
+
+
 def prepare_template(dest: Path):
-    """The template site-example/ in DEST, without the node config (it comes in later pull requests), set up for
-    this site: the cluster's age key, the first user and the superuser as SOPS-encrypted Secrets, the in-cluster Gitea on."""
-    shutil.copytree(
-        config.ROOT / "site-example", dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns("node-config", ".git")
+    """The template in DEST set up for this site, as its install pull request: the published chart version, this
+    site's values, the cluster's age key, the first user and the superuser as SOPS-encrypted Secrets, and the release
+    and Secrets listed for Flux."""
+    release = dest / "helmrelease.yaml"
+    release.write_text(release.read_text().replace('version: "REPLACE_ME"', f'version: "{config.chart_version()}"'))
+    (dest / "values.yaml").write_text(site_values())
+    kustomization = dest / "kustomization.yaml"
+    kustomization.write_text(
+        kustomization.read_text().replace("  # - helmrelease.yaml\n", "  - helmrelease.yaml\n").replace("  # - secrets/sops\n", "  - secrets/sops\n")
     )
     public_key = subprocess.run(
         ["age-keygen", "-y", config.ROOT / "bootstrap" / "sops" / "kind-fn.agekey"], check=True, capture_output=True, text=True
@@ -120,13 +144,12 @@ def prepare_template(dest: Path):
         run("yq", "-i", f".stringData.{fields[0]} = strenv(A) | .stringData.{fields[1]} = strenv(B)", secrets / name,
             env={**os.environ, "A": user, "B": password})
         run("sops", "--config", sops_config, "encrypt", "-i", secrets / name)
-    run("yq", "-i", ".gitea.enabled = true", dest / "values.yaml")
 
 
 def copy_template(rec):
     """The prepared template in the clone, on the install branch."""
     new_branch(INSTALL)
-    prepare_template(CLONE)
+    prepare_template(CLONE)  # the clone is of main: the imported template
 
 
 INSTALL_TITLE = "Install the Federated Node"
@@ -150,7 +173,7 @@ def list_in_kustomization(path, entry: str, after: str):
 def open_global_pr(rec):
     """The node's own config, not any project's: the git provider, the trigger and results repositories, their NodeSecrets."""
     new_branch(GLOBAL)
-    NODE_CONFIG.mkdir()
+    NODE_CONFIG.mkdir(exist_ok=True)  # the template has an example gitea.yaml, which this one replaces
     for name in GLOBAL_FILES:
         shutil.copy(NODE_CONFIG_TEMPLATE / name, NODE_CONFIG / name)
     (NODE_CONFIG / "kustomization.yaml").write_text(

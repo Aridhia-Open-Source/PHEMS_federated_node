@@ -68,7 +68,12 @@ def try_out_task_post(page):
         operation.locator(".opblock-summary").click()
     operation.locator("button:has-text('Try it out')").click()
     operation.locator("input[placeholder='project_id']").fill(str(config.project_id()))
-    operation.locator("textarea.body-param__text").fill(json.dumps(services.API_TASK, indent=2))
+    body = operation.locator("textarea.body-param__text")
+    body.fill(json.dumps(services.API_TASK, indent=2))
+    # A short body box and no description: the heading (POST /projects/{project_id}/tasks) stays in view when the
+    # highlight centres the Execute button
+    body.evaluate("e => { e.style.height = '150px'; e.style.minHeight = '150px'; }")
+    operation.locator(".opblock-description-wrapper").first.evaluate("e => e.style.display = 'none'")
 
 
 PREPARE = {"template-migrate": fill_clone_url, "api-task-post": try_out_task_post}

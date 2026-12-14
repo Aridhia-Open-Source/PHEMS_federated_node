@@ -11,7 +11,6 @@ import requests
 
 from scripts.demo import config
 
-CHART_VERSION = "0.0.1-dev"
 FORWARDS = [
     ("fn", "dagster-webserver", "3000:80"),
     ("fn", "nexus-api", "5000:5000"),
@@ -62,7 +61,6 @@ def reset(rec):
     run("scripts/flux.sh", "purge")
     # purge leaves the Secrets that fncli wrote in fn-operator: they hold tokens of a Gitea that is gone
     run("kubectl", "delete", "secret", "-n", "fn-operator", *CREDS_SECRETS, "--ignore-not-found")
-    run("scripts/flux.sh", "publish", CHART_VERSION)
     run("scripts/flux.sh", "up")
     # The chart's in-cluster Gitea takes its admin password from this Secret: the Docker Gitea admin's, as in
     # scripts/e2e_flux.sh, so one password serves both
@@ -71,8 +69,20 @@ def reset(rec):
          "--dry-run=client", "-o", "yaml"], check=True, capture_output=True, text=True,
     ).stdout
     run("kubectl", "apply", "-f", "-", input=secret, text=True)
-    # flux up prepares the installation as a branch; the demo opens its own pull request
-    requests.delete(f"{config.SITE_API}/branches/demo-install", auth=config.site_auth())
+    import_template()
+
+
+def import_template():
+    """fn-site as a site makes it: Gitea's import of the public template (flux up seeded it from site-example/)."""
+    auth = config.site_auth()
+    requests.delete(config.SITE_API, auth=auth).raise_for_status()
+    requests.post(
+        f"{config.SITE_GITEA}/api/v1/repos/migrate",
+        json={"clone_addr": config.TEMPLATE_URL, "repo_name": config.SITE_REPO, "repo_owner": config.GITEA_ADMIN,
+              "service": "git", "private": True},
+        auth=auth,
+    ).raise_for_status()
+    run("flux", "reconcile", "source", "git", config.SITE_REPO, "-n", "flux-system")
 
 
 def port_forwards(rec):
