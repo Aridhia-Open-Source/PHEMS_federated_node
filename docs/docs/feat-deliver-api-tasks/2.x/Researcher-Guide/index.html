@@ -1994,7 +1994,7 @@
     spec.json       your spec file, byte for byte (so your metadata rides along)
     run.json        the node, project, trigger, task and delivery details
 </code></pre></div>
-<p>The branch is named <code>&lt;target_dir&gt;/&lt;trigger repository name&gt;/&lt;pr number&gt;/&lt;task id&gt;-&lt;merge commit sha, first 7&gt;</code>. A task requested through the task API is laid out under <code>&lt;target_dir&gt;/api/&lt;task id&gt;/</code> instead, with no <code>spec.json</code>.</p>
+<p>The branch is named <code>&lt;target_dir&gt;/&lt;trigger repository name&gt;/&lt;pr number&gt;/&lt;task id&gt;-&lt;merge commit sha, first 7&gt;</code>. A task requested through the task API is laid out under <code>&lt;target_dir&gt;/api/&lt;task id&gt;/</code> instead, and its <code>spec.json</code> is written from the task's spec as <code>{"spec": ...}</code>.</p>
 <p>The <code>results.zip</code> can be at most 10 MiB (the node's setting <code>fnDagster.results.maxZipBytes</code>). Over that, the delivery fails. Symbolic links in your output are skipped. The structure of <code>run.json</code> is in the <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/docs/schemas/run.schema.json">run schema</a>.</p>
 <p>The results pull request is the review step. Someone at the institution reads it, and merging it releases the results. Closing it without merging does not. The node records which happened.</p>
 <p>The outcome is not commented back on your trigger pull request, so look in the results repository.</p>
