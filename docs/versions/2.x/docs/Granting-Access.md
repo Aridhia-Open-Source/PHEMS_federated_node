@@ -27,9 +27,9 @@ A project's secrets, repositories and assignments have no grants of their own: e
 
 Only a `manage` holder, or the `SuperUser`. A user with `write` cannot give access to others.
 
-Whoever creates a project or global record gets `manage` on it, and is its `owned_by` user. That grant cannot be removed while they own it. Records the operator creates give `manage` to the `/roles/service` group, so admins can read and assign them but not edit them.
+Whoever creates a project or global record gets `manage` on it, and is its `owned_by` user. That grant cannot be removed while they own it. Records the operator creates give `manage` to the `/roles/operator` group, so admins can read and assign them but not edit them.
 
-Creating a global record or a project needs no grant: the `Administrator` and `Service` roles may. Adding a dataset to a project needs `write` on the project and `assign` on the dataset; admins hold `assign` on every global record.
+Creating a global record or a project needs no grant: the `Administrator` and `Operator` roles may. Adding a dataset to a project needs `write` on the project and `assign` on the dataset; admins hold `assign` on every global record.
 
 
 ## Grant access

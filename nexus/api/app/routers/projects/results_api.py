@@ -13,7 +13,7 @@ from app.dtos.result import PullRequestResultDTO, ResultPatchRequest, ResultRequ
 from app.database.base_model import db
 from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
 from app.models.project_results_repository import ProjectResultsRepository
-from app.rules.authz import Access, Action, SYSTEM_ONLY
+from app.rules.authz import Access, Action
 from app.models.pull_request_result import PullRequestResult
 from app.models.pull_request_result_step import PullRequestResultStep
 from app.models.result_state import ResultState
@@ -25,6 +25,7 @@ from app.models.result import Result
 router = APIRouter(prefix='/projects', tags=["results"])
 # A result's read checks its project
 READ_PROJECT = Depends(Access(model=Project, action=Action.READ))
+SYSTEM_PROJECT = Depends(Access(model=Project, action=Action.SYSTEM))
 
 # A result at one of these steps is never delivered again or has been delivered already
 FINAL_STEPS = {
@@ -94,7 +95,7 @@ def get_result(project_id: int, result_id: int):
 
 @router.post(
     '/{project_id}/results', response_model=PullRequestResultDTO,
-    dependencies=SYSTEM_ONLY,
+    dependencies=[SYSTEM_PROJECT],
 )
 def post_result(
     project_id: int, response: Response, req: ResultRequest,
@@ -114,7 +115,6 @@ def post_result(
     its result is created as final, step STALE and state FAILED, with the changes as its error. The checks run in
     that order: revoked, STALE, switched off.
     """
-    Project.get_by_id(project_id)
     task = Task.get_by_id(req.task_id)
     if task.project_id != project_id:
         raise DBRecordNotFoundError(f"Task {task.id} does not exist in project {project_id}")
@@ -179,7 +179,7 @@ def post_result(
 
 @router.patch(
     '/{project_id}/results/{result_id}', response_model=PullRequestResultDTO,
-    dependencies=SYSTEM_ONLY,
+    dependencies=[SYSTEM_PROJECT],
 )
 def patch_result(
     project_id: int, result_id: int, req: ResultPatchRequest,
