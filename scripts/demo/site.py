@@ -184,7 +184,8 @@ DISABLE = "disable-demo-project"
 def open_disable_pr(rec):
     """One line: the demo project's enabled false."""
     new_branch(DISABLE)
-    run("yq", "-i", ".spec.enabled = false", NODE_CONFIG / "demo-project.yaml")
+    path = NODE_CONFIG / "demo-project.yaml"  # one added line in the diff: yq would realign the comments
+    path.write_text(path.read_text().replace("\nspec:\n", "\nspec:\n  enabled: false\n", 1))
     push(DISABLE, "Switch the demo project off")
     open_pr(DISABLE, "Switch the demo project off", "The node stops watching it; its tasks and results stay.")
 
