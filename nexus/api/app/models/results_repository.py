@@ -6,10 +6,10 @@ from app.database.base_model import BaseModel, db
 from app.database.soft_delete import SoftDeleteMixin
 from app.models import sqla_column
 from app.models.git_repository import GitRepositoryMixin
-from app.models.user import OwnedMixin
+from app.models.user import GrantableMixin
 
 
-class ResultsRepository(OwnedMixin, SoftDeleteMixin, GitRepositoryMixin, db.Model, BaseModel):
+class ResultsRepository(GrantableMixin, SoftDeleteMixin, GitRepositoryMixin, db.Model, BaseModel):
     authz_type = 'ResultsRepository'
     __tablename__ = 'results_repositories'
 
