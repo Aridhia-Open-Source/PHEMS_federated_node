@@ -196,14 +196,21 @@ def test_missing_artifacts_fail_the_delivery(backend_api, remote, tmp_path):
     assert fields["error"].startswith("FileNotFoundError")
 
 
-def test_a_task_without_a_pull_request_fails_the_delivery(backend_api, remote, artifacts):
-    backend_api.get_task_trigger.side_effect = requests.HTTPError(response=MagicMock(status_code=404))
+def test_a_task_requested_through_the_api_is_delivered_under_api_and_its_id(backend_api, remote, artifacts, tmp_path):
+    backend_api.get_task_trigger.return_value = None
 
-    with pytest.raises(requests.HTTPError):
-        deliver(backend_api, remote, artifacts)
+    deliver(backend_api, remote, artifacts)
 
+    check = tmp_path / "check"
+    git("clone", "--branch", "results/api/7", str(remote), str(check), cwd=tmp_path)
+    out = check / "results" / "api" / "7"
+    assert sorted(p.name for p in out.iterdir()) == ["results.zip", "run.json", "spec.json"]
+    assert json.loads((out / "spec.json").read_text()) == {"spec": TASK.spec.model_dump(mode="json")}
+    assert json.loads((out / "run.json").read_text())["trigger"] is None
+    RunRecord.model_validate_json((out / "run.json").read_text())
     (fields,) = patches(backend_api)
-    assert fields["error"].startswith("HTTPError")
+    assert (fields["step"], fields["branch"]) == ("PUSHED", "results/api/7")
+    assert git("log", "-1", "--format=%s", cwd=check) == "task API - task 7 - results"
 
 
 def test_delivery_branches_from_the_pinned_base_branch_not_the_default_one(backend_api, remote, artifacts, tmp_path):

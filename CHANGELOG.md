@@ -1,5 +1,6 @@
 # Releases Changelog
 ## Unreleased
+- Added: results of tasks requested through the task API are delivered too, under `<target_dir>/api/<task id>/`.
 - `pulumi/bootstrap` also writes the deployment repository's pull request check (`.github/workflows/validate.yml`, `ci/`), an optional per-environment `notifications/` overlay, and takes a `chart_version` input.
 - `pulumi/bootstrap` has a sandbox flavour, adopts an existing deployment repository, checks that existing secrets are kept, and its templates reconcile every minute; the sandbox leaves out the demo project, which the demo adds by site PR (`site-example/node-config/demo-project.yaml`).
 - Docs branch previews include the code the code-docs pages read.

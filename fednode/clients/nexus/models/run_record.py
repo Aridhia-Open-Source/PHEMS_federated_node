@@ -51,6 +51,6 @@ class RunRecord(BaseModel):
 
     node: RunNode
     project: RunProject
-    trigger: RunTrigger
+    trigger: RunTrigger | None = Field(description="The merged pull request, null for a task requested through the task API")
     task: RunTask
     results: RunResults

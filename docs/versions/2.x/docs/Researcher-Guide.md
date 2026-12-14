@@ -99,7 +99,7 @@ When the task succeeds, the node pushes the results to the project's results rep
     run.json        the node, project, trigger, task and delivery details
 ```
 
-The branch is named `<target_dir>/<trigger repository name>/<pr number>/<task id>-<merge commit sha, first 7>`.
+The branch is named `<target_dir>/<trigger repository name>/<pr number>/<task id>-<merge commit sha, first 7>`. A task requested through the task API is laid out under `<target_dir>/api/<task id>/` instead, and its `spec.json` is written from the task's spec as `{"spec": ...}`.
 
 The `results.zip` can be at most 10 MiB (the node's setting `fnDagster.results.maxZipBytes`). Over that, the delivery fails. Symbolic links in your output are skipped. The structure of `run.json` is in the [run schema](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/docs/schemas/run.schema.json).
 
