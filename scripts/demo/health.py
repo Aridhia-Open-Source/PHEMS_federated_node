@@ -5,7 +5,10 @@ import subprocess
 
 NAMESPACES = ("fn", "keycloak", "fn-operator", "flux-system")
 BROKEN = {"ImagePullBackOff", "ErrImagePull", "InvalidImageName", "CreateContainerConfigError", "CreateContainerError"}
-CRASH_RESTARTS = 3  # a pod may restart while what it needs comes up; this many is a crash loop
+# A pod may restart while what it needs comes up: during an install, the node's Gitea until its database job (a
+# post-install hook) has run; this many restarts is a crash loop
+CRASH_RESTARTS_INSTALLING = 8
+CRASH_RESTARTS = 3
 RELEASE_FAILED = {"InstallFailed", "UpgradeFailed", "RetriesExceeded", "ArtifactFailed", "ChartPullFailed"}
 
 
@@ -24,15 +27,24 @@ def logs(namespace: str, pod: str, container: str) -> str:
     ).stdout
 
 
+def installed() -> bool:
+    """The node's HelmRelease is Ready."""
+    return any(
+        c["type"] == "Ready" and c["status"] == "True"
+        for release in items("helmreleases", "fn") for c in release.get("status", {}).get("conditions", [])
+    )
+
+
 def check():
     """Raise DeployFailed naming the first broken pod, job or Helm release."""
+    crash_restarts = CRASH_RESTARTS if installed() else CRASH_RESTARTS_INSTALLING
     for namespace in NAMESPACES:
         for pod in items("pods", namespace):
             name = pod["metadata"]["name"]
             statuses = pod["status"].get("initContainerStatuses", []) + pod["status"].get("containerStatuses", [])
             for status in statuses:
                 reason = status["state"].get("waiting", {}).get("reason", "")
-                if reason in BROKEN or (reason == "CrashLoopBackOff" and status["restartCount"] >= CRASH_RESTARTS):
+                if reason in BROKEN or (reason == "CrashLoopBackOff" and status["restartCount"] >= crash_restarts):
                     raise DeployFailed(
                         f"pod {namespace}/{name} container {status['name']}: {reason}"
                         f" {status['state']['waiting'].get('message', '')}\n{logs(namespace, name, status['name'])}"
