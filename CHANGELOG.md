@@ -7,6 +7,7 @@
 - Changed: the Dagster code location folder is `engine/` (was `dagster/`).
 - Changed: `engine/` holds one folder per Dagster code location under `codelocs/` (`codelocs/core`, module `codelocs.core`, was `app.definitions`), the helpers they share in `lib/` and the tests in `tests/`.
 - Changed: the Dagster code location folder is `engine/` (was `engine/`).
+- The e2e suites can run on a node deployed through Flux and a local Gitea site repository (`E2E_DEPLOY=flux`, `scripts/e2e_flux.sh`); `flux/examples/demo.sh` shares its site-repository steps (`scripts/flux_site_lib.sh`).
 - `site-example/values.yaml` sets the sensor interval under `fnDagster.sensors.defaults`.
 - The Dagster code server waits until its database role can log in: the role's db-init job is a post-install hook, and a code server that started first never loaded its definitions (a Flux install does not restart the pods afterwards).
 - Git token expiry from nexus-api (UTC, no offset) is read as UTC: Dagster's git sessions compared it with an aware time and every ingest tick failed.
