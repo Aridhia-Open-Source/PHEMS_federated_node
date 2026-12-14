@@ -3,6 +3,7 @@
 - Changed: the Dagster code location folder is `engine/` (was `dagster/`).
 - Changed: `engine/` holds one folder per Dagster code location under `codelocs/` (`codelocs/core`, module `codelocs.core`, was `app.definitions`), the helpers they share in `lib/` and the tests in `tests/`.
 - Changed: the Dagster code location folder is `engine/` (was `engine/`).
+- The Dagster code server waits until its database role can log in: the role's db-init job is a post-install hook, and a code server that started first never loaded its definitions (a Flux install does not restart the pods afterwards).
 - Git token expiry from nexus-api (UTC, no offset) is read as UTC: Dagster's git sessions compared it with an aware time and every ingest tick failed.
 - The experiments chart's Postgres serves TLS with a self-signed certificate, as dataset connections now require.
 - The pipeline and user routes are checked by Cedar instead of role checks in code (ADR 0037):

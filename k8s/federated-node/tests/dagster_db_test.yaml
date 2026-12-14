@@ -25,6 +25,26 @@ tests:
           path: data.DAGSTER_PG_NAME
           value: dagster
 
+  - it: starts the code server only once its database role can log in
+    template: dagster-code-server.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: wait-for-db-role
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: PGUSER
+            value: dagster_admin
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: PGDATABASE
+            value: dagster
+
   - it: refuses a dagster host that disagrees with db.host
     template: requirements-check.yaml
     set:
