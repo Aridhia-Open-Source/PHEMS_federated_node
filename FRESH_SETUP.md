@@ -2,7 +2,7 @@
 
 This guide takes a Linux or WSL2 machine with nothing installed, and a fresh clone, to a working `fncli demo` against both Gitea and GitHub. You use your own GitHub repo, your own GitHub App and your own names.
 
-The source of truth is the repo: [DEPLOYMENT.md](DEPLOYMENT.md), [MANAGEMENT.md](MANAGEMENT.md), [SETUP_GIT_APPS.md](SETUP_GIT_APPS.md), [fednode/cli/README.md](fednode/cli/README.md) and [experiments/README.md](experiments/README.md). Where this guide could not be confirmed from the code, it says `TODO(verify)`.
+The source of truth is the repo: [DEPLOYMENT.md](DEPLOYMENT.md), [MANAGEMENT.md](MANAGEMENT.md), [SETUP_GIT_APPS.md](SETUP_GIT_APPS.md), [fednode/cli/README.md](fednode/cli/README.md) and [projects/README.md](projects/README.md). Where this guide could not be confirmed from the code, it says `TODO(verify)`.
 
 - [1. What you end up with](#1-what-you-end-up-with)
 - [2. Install the tools](#2-install-the-tools)
@@ -149,7 +149,7 @@ No CA files or `cadir` are needed: nothing in the repo's scripts, Tiltfile or ch
 
 ## 5. Install fncli
 
-Do this before the deploy in step 6: `mise run deploy` runs `fncli experiment deploy`.
+Do this before the deploy in step 6: `mise run deploy` runs `fncli project deploy`.
 
 ```bash
 mise trust               # if mise asks
@@ -233,18 +233,18 @@ The example matches this guide: `url: http://localhost:5000`, `kube_context: kin
 
 ## 7. The demo database and the sensors
 
-Both demos use one dataset, `demo-db`. It is a tiny Postgres in its own `experiments` release and namespace. These are `fncli` commands, so step 5 comes first.
+Both demos use one dataset, `demo-db`. It is a tiny Postgres in its own `projects` release and namespace. These are `fncli` commands, so step 5 comes first.
 
 ```bash
-fncli experiment deploy
-fncli experiment seed demo
-fncli experiment setup demo
+fncli project deploy
+fncli project seed demo
+fncli project setup demo
 ```
 
-- `up` installs the `experiments` release: a Postgres with a database, a role and a generated password secret for each experiment under `experiments/`. Safe to rerun.
+- `up` installs the `projects` release: a Postgres with a database, a role and a generated password secret for each project under `projects/`. Safe to rerun.
 - `seed demo` loads `cdm.person` (three rows) and an empty `results` schema into `demo-db`, as `demo_user`. Safe to rerun.
-- `deploy` also renders the dataset `demo-db` and its secret as node resources (namespace `experiments`), which the operator syncs to the node. `setup demo` waits for them to sync (it needs your context file from step 5). The demo project only assigns the dataset, so run this before it.
-- Check: `kubectl get pods -n experiments` shows the database `Running`.
+- `deploy` also renders the dataset `demo-db` and its secret as node resources (namespace `projects`), which the operator syncs to the node. `setup demo` waits for them to sync (it needs your context file from step 5). The demo project only assigns the dataset, so run this before it.
+- Check: `kubectl get pods -n projects` shows the database `Running`.
 
 Start the Dagster sensors. Every sensor starts stopped, and `fncli demo` does not start them. Without them a merged pull request is never picked up.
 
@@ -268,7 +268,7 @@ The demo is `config/demo.yaml`: two NodeSecrets (each one's Kubernetes Secret ho
    | Project name `demo-gitea` | the Project's `metadata.name` | Yours, and different from your GitHub project's. Put it in `defaults.project` of your context file too |
    | `watchDir`, `targetDir`, `baseBranch` | the project's `triggers` and `results` | Optional. Keep `main`. The two directories must not overlap |
 
-   Leave the dataset `demo-db` in the project's `datasets:`. It is the name of the database on the host, which the experiments chart creates, so renaming it makes the dataset unreachable.
+   Leave the dataset `demo-db` in the project's `datasets:`. It is the name of the database on the host, which the projects chart creates, so renaming it makes the dataset unreachable.
 
 2. Make the Gitea repos and the Secrets the NodeSecrets read. This creates the Gitea repositories of the file's Repository resources and, for each NodeSecret they name, a Gitea OAuth app named after it, and writes `CLIENT_ID`, `CLIENT_SECRET` and `REFRESH_TOKEN` into that NodeSecret's Kubernetes Secret. It keeps a Secret that exists, unless you pass `--rotate NODESECRET`. Run it before the apply below.
 
@@ -311,7 +311,7 @@ The demo is `config/demo.yaml`: two NodeSecrets (each one's Kubernetes Secret ho
 
    - The operator deletes them from the node too. It skips what another project still uses, and says so in `kubectl get fn -n fn-operator`.
    - The Gitea repos, OAuth apps and Kubernetes Secrets stay, and the next run reuses them.
-   - The dataset `demo-db` is the experiments chart's, so the delete does not touch it. `fncli experiment down` removes it (with the release), and it waits while a project still uses it.
+   - The dataset `demo-db` is the projects chart's, so the delete does not touch it. `fncli project down` removes it (with the release), and it waits while a project still uses it.
 
 ## 9. The GitHub demo with your own repo
 
@@ -393,11 +393,11 @@ Only what the repo's scripts and docs already call out.
 | fncli: `... is for kubectl context kind-fn, but the current one is ...` | `kubectl config use-context kind-fn` |
 | fncli: `node.env_file ... not found` | The env file must exist in or above the context file's directory. Make `.dev.env` (step 4) |
 | fncli: `context.yaml not found, as given or under bootstrap/ from here up` | `cp bootstrap/examples/context.yaml bootstrap/context.yaml` (step 5), or give `--context FILE` |
-| `kubectl get fn -n fn-operator` shows a row not synced | Read its `Message`: a Kubernetes Secret that is missing (`fncli gitea setup -f FILE`, or `kubectl create secret` for GitHub, step 9), a dataset that is not on the node (the `fncli experiment` steps in step 7), or a repository not applied yet |
-| `The node cannot connect to the dataset's database` | `fncli experiment deploy`, then `fncli experiment seed demo` |
-| `No experiments deployment: run fncli experiment deploy first` | `fncli experiment deploy` |
+| `kubectl get fn -n fn-operator` shows a row not synced | Read its `Message`: a Kubernetes Secret that is missing (`fncli gitea setup -f FILE`, or `kubectl create secret` for GitHub, step 9), a dataset that is not on the node (the `fncli project` steps in step 7), or a repository not applied yet |
+| `The node cannot connect to the dataset's database` | `fncli project deploy`, then `fncli project seed demo` |
+| `No projects deployment: run fncli project deploy first` | `fncli project deploy` |
 | `fncli: command not found` | Activate mise in your shell (step 2), then a new terminal. Or run `mise run setup` if you have not |
-| `fncli experiment`: `No such command`, or `No module named 'fncli'` | Run `mise run setup` in this checkout (step 5). An old pipx copy: `pipx uninstall phems` |
+| `fncli project`: `No such command`, or `No module named 'fncli'` | Run `mise run setup` in this checkout (step 5). An old pipx copy: `pipx uninstall phems` |
 | `Writing to a GitHub repo needs RESEARCHER_GIT_TOKEN, or gh auth login` | Step 9, item 7 |
 | A merged pull request does nothing | `fncli sensor-status`. Sensors are stopped by default: `fncli start-sensor --group all` |
 | `fncli demo`: `Project ... is not synced to the node yet` | `kubectl get fn -n fn-operator` and read the `Message`. Fix what it names, `kubectl apply -f config/` again, then the demo |
@@ -423,11 +423,11 @@ Only what the repo's scripts and docs already call out.
 | Delete the cluster, keep the registries and their images | `mise run cluster down`, then `mise run cluster up` |
 | Delete the cluster and the registries | `mise run cluster down --remove-registries` |
 | Teardown, new cluster and deploy in one go | `mise run teardown && mise run cluster down && mise run cluster up && mise run deploy` |
-| Remove the demo database release | `helm uninstall experiments -n experiments` (the secrets and database files stay, so a later `seed` gets the data back) |
+| Remove the demo database release | `helm uninstall projects -n projects` (the secrets and database files stay, so a later `seed` gets the data back) |
 
-- `mise run teardown` wipes the node's data and releases the cluster's owner. It keeps the `experiments` release, so the demo database survives it.
+- `mise run teardown` wipes the node's data and releases the cluster's owner. It keeps the `projects` release, so the demo database survives it.
 - After `mise run teardown` and `mise run deploy`, or the full reset above, run `tilt up --stream` again, then `fncli start-sensor --group all`, then the demo. Your `.dev.env`, `dev.values.yaml`, `bootstrap/context.yaml`, your files under `config/` and the App's key file are untouched. The node resources and Secrets in namespace `fn` go with the namespace: run `fncli gitea setup` and `kubectl apply` of step 8 or 9 again.
-- After the full reset or a new cluster, run `fncli experiment deploy` again if `kubectl get pods -n experiments` shows nothing.
-- `fncli experiment down` deletes every experiment's node project, then uninstalls the release, which removes the datasets' resources. `demo-db` stays `Terminating` while a demo project still uses it: run `kubectl delete -f config/demo.yaml` first.
+- After the full reset or a new cluster, run `fncli project deploy` again if `kubectl get pods -n projects` shows nothing.
+- `fncli project down` deletes every project's node project, then uninstalls the release, which removes the datasets' resources. `demo-db` stays `Terminating` while a demo project still uses it: run `kubectl delete -f config/demo.yaml` first.
 
-- To start the demo database from empty: `kubectl delete ns experiments`, then delete `~/.fn/data/experiments`. Postgres owns it, so that needs root or the kind node.
+- To start the demo database from empty: `kubectl delete ns projects`, then delete `~/.fn/data/projects`. Postgres owns it, so that needs root or the kind node.

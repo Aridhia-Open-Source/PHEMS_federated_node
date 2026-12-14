@@ -15,7 +15,7 @@ import sys
 import click
 from dotenv import find_dotenv, load_dotenv
 
-from fednode.cli.cmds import actions, demo, experiment, gitea, hello_world, pr, project, secret, sensor, simulate, state, trigger, verify
+from fednode.cli.cmds import actions, demo, gitea, hello_world, node_project, pr, project, secret, sensor, simulate, state, trigger, verify
 
 
 @click.group()
@@ -39,6 +39,6 @@ def cli(env_file):
     )
 
 
-for module in (hello_world, actions, trigger, project, secret, pr, sensor, state, simulate, verify, demo, experiment, gitea):
+for module in (hello_world, actions, trigger, node_project, project, secret, pr, sensor, state, simulate, verify, demo, gitea):
     for command in module.COMMANDS:
         cli.add_command(command)

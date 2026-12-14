@@ -15,7 +15,7 @@ if pgrep -f "kubectl port-forward" > /dev/null; then
   sleep 0.5
 fi
 
-kubectl port-forward -n fn svc/fn-dev-dagster-webserver 3000:80 & \
+kubectl port-forward -n fn svc/dagster-webserver 3000:80 & \
 kubectl port-forward -n fn svc/nexus-api 5000:5000 & \
 kubectl port-forward -n fn svc/nexus-ui 8088:80 & \
 kubectl port-forward -n fn svc/db 5432:5432 & \

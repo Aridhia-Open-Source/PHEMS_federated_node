@@ -35,7 +35,7 @@ the commit that finishes the work.
 4. Drop `node.env_file` loading only if nothing still needs it (`resolve_env_file` in `fednode/cli/context.py`);
    fncli's `cli.py:28` keeps loading `.dev.env` for the secrets.
 5. Update `.dev.env.example` (secrets only), `k8s/federated-node/dev.example.values.yml` lines 3, 52, 89,
-   `experiments/*/project.env` headers, `tilt/scripts/dagster_reload.sh`, and docs that name the moved vars
+   `projects/*/project.env` headers, `tilt/scripts/dagster_reload.sh`, and docs that name the moved vars
    (`git grep -n "DOCKER_TAG\|RELEASE_NAME\|VALUES_FILE\|FN_DATA_DIR\|GH_APP_ID\|DAGSTER_URL" -- '*.md'`).
 6. Local files in the user's worktree `wt-fncli-config`: add the moved values to `bootstrap/context.yaml`
    (copy from `.dev.env`; NEVER print secret values), then comment the moved keys out of `.dev.env`.
@@ -51,8 +51,8 @@ the commit that finishes the work.
 ## Where usages are (grep, 2026-11-09)
 
 `.kind/kind-config.yaml`, `Tiltfile`, `bootstrap/examples/context.yaml`, `config/github/demo-github.yaml`,
-`build/alpine/scripts/cleanup.sh` (check: may be an unrelated NAMESPACE), `fednode/cli/cmds/{common,experiment,secret}.py`,
-`fednode/tests/cli/{conftest,test_config,test_experiment,test_secret}.py`, e2e `test_failure_paths*.py`,
-`docker-bake.hcl`, `experiments/chart/values.yaml`, `k8s/federated-node/dev.example.values.yml`,
+`build/alpine/scripts/cleanup.sh` (check: may be an unrelated NAMESPACE), `fednode/cli/cmds/{common,project,secret}.py`,
+`fednode/tests/cli/{conftest,test_config,test_project,test_secret}.py`, e2e `test_failure_paths*.py`,
+`docker-bake.hcl`, `projects/chart/values.yaml`, `k8s/federated-node/dev.example.values.yml`,
 `nexus/ui/scripts/screenshots.mjs` (reads the Keycloak user from `.dev.env`: unchanged),
 `scripts/{cluster,deploy,reload_app,teardown,upgrade}.sh`, `tilt/scripts/dagster_reload.sh`.

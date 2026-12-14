@@ -17,10 +17,10 @@ taskNetworkPolicy:
     - to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: experiments
+              kubernetes.io/metadata.name: projects
           podSelector:
             matchLabels:
-              app: experiments-postgres
+              app: projects-postgres
       ports:
         - protocol: TCP
           port: 5432
@@ -101,10 +101,10 @@ superuserSecret:
   userKey: USERNAME
   passKey: PASSWORD
 
-# The nexus operator (ADR 0032), in fn-operator (namespaces.yaml), also watching experiments, where
-# `fncli experiment` puts its dataset resources.
+# The nexus operator (ADR 0032), in fn-operator (namespaces.yaml), also watching projects, where
+# `fncli project` puts its dataset resources.
 operator:
   enabled: true
   image: localhost:5001/nexus-operator-fn
   tag: *devTag
-  watchNamespaces: [experiments]
+  watchNamespaces: [projects]

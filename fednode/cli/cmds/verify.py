@@ -10,7 +10,7 @@ import click
 
 from fednode.cli.cmds.common import DagsterConfig, build_backend_api, to_host_url
 from fednode.cli.cmds.target import context_option, step_project_option, step_target
-from fednode.cli.cmds.project import find_project
+from fednode.cli.cmds.node_project import find_project
 from fednode.cli.cmds.repository import step_repo_config
 from fednode.cli.cmds.sensor import RESULTS_PR_SYNC_SENSOR
 from fednode.clients.nexus.models import TriggerState

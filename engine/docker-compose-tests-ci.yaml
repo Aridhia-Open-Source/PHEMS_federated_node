@@ -18,8 +18,8 @@ services:
       - ../nexus/api/app/models:/opt/dagster/nexus/api/app/models:ro
       # The client's tests (testpaths ../fednode/tests); the image installs the client editable here
       - ../fednode:/opt/dagster/fednode
-      # fncli's tests check the committed experiment, bootstrap and trigger files at the repo root
-      - ../experiments:/opt/dagster/experiments:ro
+      # fncli's tests check the committed project, bootstrap and trigger files at the repo root
+      - ../projects:/opt/dagster/projects:ro
       - ../bootstrap:/opt/dagster/bootstrap:ro
       - ../config:/opt/dagster/config:ro
       - ../triggers:/opt/dagster/triggers:ro

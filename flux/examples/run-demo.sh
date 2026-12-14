@@ -36,7 +36,7 @@ start_forward() {
 }
 
 echo "== Checking the Flux-managed application and demo project"
-kubectl wait helmrelease/federated-node -n "${NAMESPACE:-fn}" --for=condition=Ready --timeout=30m
+kubectl wait helmrelease/fn -n "${NAMESPACE:-fn}" --for=condition=Ready --timeout=30m
 kubectl get project demo-gitea -n fn-operator -o wide
 
 echo "== Starting local API, Dagster and Keycloak port-forwards"

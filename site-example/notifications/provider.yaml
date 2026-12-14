@@ -1,0 +1,12 @@
+# Where the commit status goes. Set address to the site repository's URL; change type for another git host
+# (gitea, gitlab, azuredevops). The token is in git-token-secret.yaml.
+apiVersion: notification.toolkit.fluxcd.io/v1beta3
+kind: Provider
+metadata:
+  name: site-repository
+  namespace: flux-system
+spec:
+  type: github
+  address: https://github.com/OWNER/SITE_REPOSITORY
+  secretRef:
+    name: site-repository-git-token

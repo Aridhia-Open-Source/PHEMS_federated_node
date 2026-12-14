@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 from fednode.cli.backend import FncliBackendAPI
 from fednode.cli.cmds.common import BackendConfig, build_backend_api, find_under
 from fednode.cli.context import Context, load_context
-from fednode.cli.k8s import current_context
+from fednode.cli.k8s import current_context, in_cluster
 
 
 @contextmanager
@@ -56,7 +56,8 @@ def step_project_option(command):
 def check_kube_context(context: Context):
     """Refuse unless kubectl points at the node's cluster, and load the node's env file"""
     node = context.node
-    if current_context() != node.kube_context:
+    # A pod has no kubeconfig: it can only be in the cluster it runs in
+    if not in_cluster() and current_context() != node.kube_context:
         raise click.ClickException(
             f"{context.path} is for kubectl context {node.kube_context}, but the current one is {current_context()}. "
             f"Switch with: kubectl config use-context {node.kube_context}"

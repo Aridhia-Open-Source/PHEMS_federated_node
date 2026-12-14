@@ -105,7 +105,7 @@ echo "=== Creating Namespaces ==================================================
 # in the Keycloak namespace go in before the release, as Flux does on a site.
 KEYCLOAK_NAMESPACE="${KEYCLOAK_NAMESPACE:-keycloak}"
 TASK_NAMESPACE="${TASK_NAMESPACE:-tasks}"
-# The operator's Role in experiments (dev values operator.watchNamespaces) needs the namespace to exist.
+# The operator's Role in projects (dev values operator.watchNamespaces) needs the namespace to exist.
 
 # A release from before the switch owns them, and the upgrade below would delete them.
 if helm get manifest "$RELEASE_NAME" --namespace "$NAMESPACE" 2>/dev/null | grep -q '^kind: Namespace'; then
@@ -113,7 +113,7 @@ if helm get manifest "$RELEASE_NAME" --namespace "$NAMESPACE" 2>/dev/null | grep
   exit 1
 fi
 
-for ns in "$NAMESPACE" "$KEYCLOAK_NAMESPACE" "$TASK_NAMESPACE" experiments; do
+for ns in "$NAMESPACE" "$KEYCLOAK_NAMESPACE" "$TASK_NAMESPACE" projects; do
   kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f -
 done
 
@@ -182,9 +182,9 @@ if [ "$RELEASE_EXISTS" = "true" ]; then
   echo "=== Restarting the app deployments ======================================"
   kubectl rollout restart -n "$NAMESPACE" \
     deployment/nexus-api \
-    "deployment/${RELEASE_NAME}-${DAGSTER_USER_DEPLOYMENT:-dagster-fn}" \
-    "deployment/${RELEASE_NAME}-dagster-daemon" \
-    "deployment/${RELEASE_NAME}-dagster-webserver"
+    "deployment/${DAGSTER_USER_DEPLOYMENT:-dagster-fn}" \
+    "deployment/dagster-daemon" \
+    "deployment/dagster-webserver"
   # Only with operator.enabled. It runs in its own namespace (global.namespaces.operator).
   OPERATOR_NAMESPACE="${OPERATOR_NAMESPACE:-fn-operator}"
   if kubectl get deployment nexus-operator -n "$OPERATOR_NAMESPACE" > /dev/null 2>&1; then
@@ -196,9 +196,9 @@ kubectl config set-context \
   --current --namespace="$NAMESPACE"
 
 echo
-echo "=== Experiments Release ================================================="
-# The demo and experiment databases, in their own release so they outlive a teardown
-fncli experiment deploy
+echo "=== Projects Release ================================================="
+# The demo and project databases, in their own release so they outlive a teardown
+fncli project deploy
 
 echo
 echo "=== Helm Deployment Complete ==========================================="

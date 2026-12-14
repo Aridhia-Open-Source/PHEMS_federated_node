@@ -30,7 +30,7 @@ Three kinds of file drive the dev setup. **None holds a secret value**, so they 
 | `bootstrap/context.yaml` | Which node fncli works on, and the defaults of its commands | No: gitignored. `bootstrap/examples/context.yaml` is the example |
 | `config/*.yaml`, `config/*/*.yaml` | The node config: git providers, secrets, repositories, datasets and projects, as Kubernetes resources (`kubectl apply -f`) | Yes |
 | `triggers/*.json` | A trigger file: the task spec a pull request adds | Yes |
-| `experiments/<name>/values.yaml` | An experiment's database, and (rendered by the chart) its dataset and its secret | Yes |
+| `projects/<name>/values.yaml` | A project's database, and (rendered by the chart) its dataset and its secret | Yes |
 
 The files are split by who writes them and when. The node fncli talks to is chosen apart from the node config, so the same files serve the demo, the end-to-end tests and your own node.
 
@@ -63,7 +63,7 @@ metadata:
   name: demo-gitea
   namespace: fn-operator
 spec:
-  datasets: [demo-db]                  # the experiments chart's
+  datasets: [demo-db]                  # the projects chart's
   repositories:
     triggers:
       - repository: http://gitea.fn.svc:4000/gitea_admin/demo-trigger-repo
@@ -149,9 +149,9 @@ These act on the project in your context's defaults (or `--project NAME`), and t
 `KIND` is `trigger`, `results`, `dataset` or `secret`. The `--revoked` options need an Administrator login (`FN_USERNAME`).
 
 
-## Experiments
+## Projects
 
-`fncli experiment` runs a real experiment image against the development node: see [Experiments](./Experiments).
+`fncli project` runs a real project image against the development node: see [Projects](./Projects).
 
 
 ## More detail

@@ -7,7 +7,7 @@ values:
 set:
   operator:
     enabled: true
-    watchNamespaces: [experiments]
+    watchNamespaces: [projects]
 tests:
   - it: renders nothing when the operator is off
     template: nexus-operator-deployment.yaml
@@ -39,7 +39,7 @@ tests:
           value: Recreate
       - equal:
           path: spec.template.spec.containers[0].args
-          value: [--namespace=fn-operator, --namespace=experiments]
+          value: [--namespace=fn-operator, --namespace=projects]
       - matchRegex:
           path: spec.template.spec.containers[0].image
           pattern: ^ghcr.io/aridhia-open-source/nexus_operator:.+
@@ -100,7 +100,7 @@ tests:
         documentIndex: 0
       - equal:
           path: metadata.namespace
-          value: experiments
+          value: projects
         documentIndex: 2
       - notEqual:
           path: metadata.namespace
@@ -179,7 +179,7 @@ tests:
           value: "-10"
       - matchRegex:
           path: spec.template.spec.containers[0].args[0]
-          pattern: 'for ns in fn-operator experiments'
+          pattern: 'for ns in fn-operator projects'
       - matchRegex:
           path: spec.template.spec.containers[0].args[0]
           pattern: 'kubectl scale deployment nexus-operator -n fn-operator'

@@ -40,7 +40,7 @@ from fednode.cli.cmds.common import (
 )
 from fednode.cli.cmds.target import context_option, open_target
 from fednode.cli.cmds.pr import DEFAULT_TRIGGER_FILE, file_for, load_trigger, new_branch_name
-from fednode.cli.cmds.project import init_backend_project
+from fednode.cli.cmds.node_project import init_backend_project
 from fednode.cli.cmds.repository import init_backend_results_repo, init_backend_trigger_repo, init_gitea_repo
 from fednode.cli.cmds.secret import init_git_secret, verify_gitea_accepts_bearer_token
 from fednode.cli.cmds.sensor import ALL_SENSORS

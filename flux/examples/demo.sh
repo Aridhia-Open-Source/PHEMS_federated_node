@@ -31,7 +31,7 @@ Creates the complete local Flux demo:
   - Flux GitRepository/Kustomization
   - installation PR for the site repository
   - project/resources PR for the demo repositories
-  - experiment database and seed data
+  - project database and seed data
 
 Without --auto-merge, stop at each PR and merge it in Gitea before continuing.
 EOF
@@ -182,8 +182,8 @@ start_forward keycloak keycloak 8080 80 http://localhost:8080
 
 echo "== Deploying and seeding the demo database"
 export GITEA_LOCAL_URL
-"$FNCLI" experiment deploy
-"$FNCLI" experiment seed demo
+"$FNCLI" project deploy
+"$FNCLI" project seed demo
 kubectl create secret generic gitea-admin -n fn \
   --from-literal=password="$GITEA_ADMIN_PASSWORD" \
   --dry-run=client -o yaml | kubectl apply -f -
