@@ -21,6 +21,7 @@ STEPS = [
     wait_until("node-up", prep.node_up, timeout=1800),
     action("port-forwards", prep.port_forwards),
     wait_until("ui-up", prep.ui_up, timeout=120),
+    wait_until("sign-in-works", prep.first_admin_login_works, timeout=300),
     action("node-data", prep.node_data),
     action("global-pr", site.open_global_pr),
     action("global-merge", site.merge_global_pr),

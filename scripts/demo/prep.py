@@ -144,6 +144,17 @@ def ui_up(rec) -> bool:
         return False
 
 
+def first_admin_login_works(rec) -> bool:
+    """The first admin (made at install from the first-user Secret) can sign in: Keycloak is ready for the UI shots."""
+    try:
+        response = requests.post(
+            f"{config.NEXUS_API}/login", data={"username": config.first_user_email(), "password": config.first_user_password()}
+        )
+    except requests.ConnectionError:
+        return False
+    return response.status_code == 200
+
+
 def api_login_works(rec) -> bool:
     """The Keycloak user that the UI signs in as exists and its password works (they come after the pods are up)."""
     try:

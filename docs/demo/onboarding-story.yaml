@@ -98,14 +98,14 @@ chapters:
             source: nexus-ui
             url: http://localhost:8088/nexus-ui
             signed_in: false
-            after: ui-up
+            after: sign-in-works
             what: the nexus-ui login form (Keycloak checks the password behind it), Log in boxed
             caption: Sign in as the first admin
             highlight: "button:has-text('Log in')"
           - id: ui-empty-projects
             source: nexus-ui
             url: http://localhost:8088/nexus-ui/projects
-            after: ui-up
+            after: sign-in-works
             what: the Projects page, empty
             caption: A new node, no projects yet
 
