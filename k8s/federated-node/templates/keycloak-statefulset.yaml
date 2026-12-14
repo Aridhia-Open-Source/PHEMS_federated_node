@@ -24,7 +24,14 @@ spec:
     spec:
       {{- if .Values.create_db_deployment }}
       initContainers:
-        {{- include "pgWaitContainer" (dict "ctx" . "host" (include "dbKeycloakHost" . | trim) "port" (include "dbPort" .)) | nindent 8 }}
+        {{- /* until Keycloak's role can log in: with an in-cluster Postgres its db-init job runs post-install */}}
+        {{- include "pgRoleWaitContainer" (dict
+              "ctx" .
+              "host" (include "dbKeycloakHost" . | trim)
+              "port" (include "dbPort" .)
+              "user" .Values.keycloak.db.user
+              "dbname" .Values.keycloak.db.name
+              "secret" .Values.keycloak.db.secret) | nindent 8 }}
       {{- end }}
       containers:
         - image: {{ include "keycloak-image" . }}
