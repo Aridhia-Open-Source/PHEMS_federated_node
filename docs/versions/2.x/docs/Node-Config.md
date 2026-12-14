@@ -10,8 +10,8 @@ The design is in [ADR 0032](https://github.com/Aridhia-Open-Source/PHEMS_federat
 - The chart turns each `nodeConfig` entry into a Kubernetes custom resource of group `fn.aridhia.com/v1alpha1`: `GitProvider`, `NodeSecret`, `Repository`, `Dataset` or `Project`.
 - They live in the operator's own namespace, `fn-operator` (`global.namespaces.operator`), never the release namespace.
 - The operator watches them. For each one it creates or updates the record in nexus-api, and on removal soft-deletes it.
-- It logs in to nexus-api as its own Keycloak user, `fn-operator`, with the `Service` role. The chart generates its password, and the credential rotation job rotates it.
-- The records it creates are managed by the group `/roles/service`, so only the operator (and the superuser) may change them. Admins can still read them and assign them to projects.
+- It logs in to nexus-api as its own Keycloak user, `fn-operator`, with the `Operator` role. The chart generates its password, and the credential rotation job rotates it.
+- The records it creates are managed by the group `/roles/operator`, so only the operator (and the superuser) may change them. Admins can still read them and assign them to projects.
 - Without the operator, set the node up through the API instead: [Set up a project](./Set-Up-A-Project). Do not mix the two for the same record.
 
 

@@ -32,10 +32,17 @@
           ]
         },
         {
-          "name": "service",
-          "path": "/roles/service",
+          "name": "operator",
+          "path": "/roles/operator",
           "realmRoles": [
-            "Service"
+            "Operator"
+          ]
+        },
+        {
+          "name": "nodeadmin",
+          "path": "/roles/nodeadmin",
+          "realmRoles": [
+            "NodeAdmin"
           ]
         },
         {
@@ -46,10 +53,10 @@
           ]
         },
         {
-          "name": "dagster",
-          "path": "/roles/dagster",
+          "name": "system",
+          "path": "/roles/system",
           "realmRoles": [
-            "Dagster"
+            "System"
           ]
         }
       ]
@@ -135,8 +142,15 @@
         "attributes": {}
       },
       {
-        "name": "Service",
+        "name": "Operator",
         "description": "The operator, applying node config through nexus-api",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "NodeAdmin",
+        "description": "Runs the node day to day: reads and operates projects and global records",
         "composite": false,
         "clientRole": false,
         "attributes": {}
@@ -157,7 +171,7 @@
         "attributes": {}
       },
       {
-        "name": "Dagster",
+        "name": "System",
         "description": "Dagster, launching tasks and delivering results",
         "composite": false,
         "clientRole": false,
