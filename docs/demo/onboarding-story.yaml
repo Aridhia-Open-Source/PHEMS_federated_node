@@ -35,7 +35,6 @@ chapters:
             after: reset
             what: the phems-deployment-template repository on GitHub, a template, its files on main
             caption: The public site template
-            highlight: "text=Use this template"
           - id: template-migrate
             source: gitea
             url: http://localhost:4000/repo/migrate?service_type=2

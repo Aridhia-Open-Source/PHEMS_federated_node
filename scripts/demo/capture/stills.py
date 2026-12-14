@@ -101,7 +101,7 @@ def browser_still(browser, shot: dict, rec):
     if shot["source"] == "nexus-ui" and shot.get("signed_in", True):
         browser_capture.sign_in_nexus_ui(page)
     page.goto(fill_url(shot["url"], rec))
-    page.wait_for_load_state("networkidle")
+    page.wait_for_load_state("load")  # Gitea and Dagster keep polling, so the network never goes idle
     if shot["source"] == "nexus-ui":
         browser_capture.Settle().apply(page)
     page.wait_for_timeout(1000)
