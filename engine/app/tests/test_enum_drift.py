@@ -2,10 +2,10 @@
 The Dagster-side enums must carry the same values as nexus-api's, which defines them.
 
 The two packages are both called `app`, so the nexus-api source is parsed with `ast` rather than imported. It
-lives outside dagster/, so the test image gets it as a read-only mount (docker-compose-tests-ci.yaml) and a
-checkout has it beside dagster/:
+lives outside engine/, so the test image gets it as a read-only mount (docker-compose-tests-ci.yaml) and a
+checkout has it beside engine/:
 
-    pytest dagster/app/tests/test_enum_drift.py
+    pytest engine/app/tests/test_enum_drift.py
 """
 
 import ast

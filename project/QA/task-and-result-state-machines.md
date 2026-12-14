@@ -54,7 +54,7 @@ fncli stops the reconcile sensor together with the run-status sensors (`--group 
 
 - **Expected:** the task still reaches `QUEUED`/`RUNNING` and `SUCCESS` (written by the reconcile sensor from the run's current status, with `executor_run_id`, `started_at` and `completed_at` from the run record), and delivery still starts. The reconcile sensor's ticks show a skip reason that counts the tasks it patched. No tick fails. Check how long the status lags; it should be about one interval.
 - **Rule:** the reconcile sensor sets every unfinished task to the status of its run each tick, so a missed event is repaired ([Task status is written by the run-status sensors and the reconcile sensor]; [docs/architecture/sensors/task-reconcile.md]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_task_reconcile_sensor.py` (a fake instance and one real instance); it has never run against a live Dagster with real runs ([TESTING.md](../TESTING.md#checks-that-have-never-run-on-a-cluster)). No end-to-end test.
+- **Automated by:** Partly automated: `engine/app/tests/test_task_reconcile_sensor.py` (a fake instance and one real instance); it has never run against a live Dagster with real runs ([TESTING.md](../TESTING.md#checks-that-have-never-run-on-a-cluster)). No end-to-end test.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -66,7 +66,7 @@ fncli stops the reconcile sensor together with the run-status sensors (`--group 
 
 - **Expected:** while the project is disabled the task is not patched and stays `RUNNING` although the run finished. After step 3 the reconcile sensor sets it `SUCCESS`.
 - **Rule:** the reconcile sensor looks only at the tasks of enabled projects ([docs/architecture/sensors/task-reconcile.md]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_task_reconcile_sensor.py` (`test_a_task_of_a_disabled_project_is_not_touched`). The run-status sensors act on any project, so with them on you will not see this.
+- **Automated by:** Partly automated: `engine/app/tests/test_task_reconcile_sensor.py` (`test_a_task_of_a_disabled_project_is_not_touched`). The run-status sensors act on any project, so with them on you will not see this.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -77,7 +77,7 @@ fncli stops the reconcile sensor together with the run-status sensors (`--group 
 
 - **Expected:** the task goes `CANCELED` and stays there; no result is made; the pull request stays `YIELDED`. nexus-api has no cancel route of its own (cancel is not implemented there).
 - **Rule:** the task status mirrors the run's; `CANCELED` is final ([Task status is written by the run-status sensors and the reconcile sensor]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_task_run_status_sensor.py` (the mapping, including canceled); `nexus/api/tests/test_pull_requests_and_tasks.py` (`test_cancel_is_not_implemented_and_leaves_the_task_alone`). No test cancels a live run.
+- **Automated by:** Partly automated: `engine/app/tests/test_task_run_status_sensor.py` (the mapping, including canceled); `nexus/api/tests/test_pull_requests_and_tasks.py` (`test_cancel_is_not_implemented_and_leaves_the_task_alone`). No test cancels a live run.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -89,7 +89,7 @@ fncli stops the reconcile sensor together with the run-status sensors (`--group 
 
 - **Expected:** step 2: the sensor does not launch a delivery (the project resource is not active), so there are no `deliver-retry` runs. Step 3: one delivery run starts (run key `deliver-retry/<result>/<slot>`) and the result goes `OPENED`, `DELIVERED`; the run is not repeated.
 - **Rule:** the retry sensor lists `FAILED` results at a non-final step on an active project resource; the run key carries a slot so a failing delivery is retried at most once per interval ([Run keys, retries and the results pull request sync]).
-- **Automated by:** Partly automated: the end-to-end failure suite, group "work in flight: a results resource switched off before delivery is held FAILED, delivered once the resource is on" (written, never run on a cluster); `dagster/app/tests/test_results_delivery.py` (the retry sensor tests). It does not look at the run keys.
+- **Automated by:** Partly automated: the end-to-end failure suite, group "work in flight: a results resource switched off before delivery is held FAILED, delivered once the resource is on" (written, never run on a cluster); `engine/app/tests/test_results_delivery.py` (the retry sensor tests). It does not look at the run keys.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -103,7 +103,7 @@ Takes several retry intervals (60 seconds each by default; five attempts by defa
 
 - **Expected:** the result is `FAILED` with an error each attempt, its step unchanged, `attempts` going up by one per try, one try per retry interval at most. After the maximum (five by default) the sensor stops launching. The task stays `SUCCESS`. After step 3 the result is still not delivered on its own: it stays `FAILED` until `attempts` is reset by hand (`PATCH` the result) or the delivery job is run again. Nothing alerts anyone.
 - **Rule:** a delivery with the maximum failed attempts is not retried; it stays `FAILED` until relaunched by hand ([Run keys, retries and the results pull request sync]). The missing alert is an open question in [Enabled, revoked and soft delete].
-- **Automated by:** Partly automated: `dagster/app/tests/test_results_delivery.py` (`test_the_retry_sensor_gives_up_at_the_max_attempts`, `test_the_retry_run_key_does_not_change_with_the_attempts`). No end-to-end test; the real timing and the manual reset are untested.
+- **Automated by:** Partly automated: `engine/app/tests/test_results_delivery.py` (`test_the_retry_sensor_gives_up_at_the_max_attempts`, `test_the_retry_run_key_does_not_change_with_the_attempts`). No end-to-end test; the real timing and the manual reset are untested.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -113,7 +113,7 @@ Takes several retry intervals (60 seconds each by default; five attempts by defa
 
 - **Expected:** the next retry delivers: the branch is pushed, the pull request opened, step `OPENED`, state `DELIVERED`, `error` cleared, `attempts` counted. Exactly one results pull request.
 - **Rule:** the retry resumes from the step reached and clears the error on success ([Results delivered as a pushed branch plus a results pull request]; [Run keys, retries and the results pull request sync]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_results_delivery.py` (`test_a_retry_after_a_failure_delivers_and_counts_the_attempt`); it misses a real provider and the token lifecycle.
+- **Automated by:** Partly automated: `engine/app/tests/test_results_delivery.py` (`test_a_retry_after_a_failure_delivers_and_counts_the_attempt`); it misses a real provider and the token lifecycle.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -123,7 +123,7 @@ Takes several retry intervals (60 seconds each by default; five attempts by defa
 
 - **Expected:** the task is `SUCCESS`; delivery never changes the task's status. A failed run of the delivery job is not mirrored onto the task.
 - **Rule:** delivery never writes the task status ([Task status is written by the run-status sensors and the reconcile sensor]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_task_run_status_sensor.py` (`test_a_failed_delivery_run_never_patches_the_task`, `test_registered_sensors_ignore_delivery_runs`). They miss a real failed delivery run.
+- **Automated by:** Partly automated: `engine/app/tests/test_task_run_status_sensor.py` (`test_a_failed_delivery_run_never_patches_the_task`, `test_registered_sensors_ignore_delivery_runs`). They miss a real failed delivery run.
 - [ ] Pass
 - [ ] Fail — notes:
 

@@ -129,7 +129,7 @@ FastAPI auto-reloads
 Instant feedback (~1 second)
 ```
 
-Paths: `nexus/api/app/**/*.py`, `dagster/app/**/*.py`
+Paths: `nexus/api/app/**/*.py`, `engine/app/**/*.py`
 
 #### Dependencies (Smart Rebuild)
 
@@ -165,9 +165,9 @@ Tilt tags each image by a hash of its content, so every change is a new tag. Oth
 | Service | Image | Port | Watch Paths | Notes |
 |---------|-------|------|-------------|-------|
 | nexus-api | `localhost:5001/nexus-api-fn` | 5000 | `nexus/api/app/` | FastAPI app, instant reload |
-| Dagster User Code | `localhost:5001/dagster-fn` | - | `dagster/app/` | User code, instant reload |
-| Dagster Daemon | `localhost:5001/dagster-fn` | - | `dagster/app/` | Pulled from user code |
-| Dagster UI | `localhost:5001/dagster-fn` | 3000 | `dagster/app/` | Pulled from user code |
+| Dagster User Code | `localhost:5001/dagster-fn` | - | `engine/app/` | User code, instant reload |
+| Dagster Daemon | `localhost:5001/dagster-fn` | - | `engine/app/` | Pulled from user code |
+| Dagster UI | `localhost:5001/dagster-fn` | 3000 | `engine/app/` | Pulled from user code |
 
 All services are deployed via Helm under namespace `fn` (configurable via `.dev.env`).
 
@@ -189,7 +189,7 @@ nano nexus/api/app/routes.py
 
 ```bash
 # Edit a job definition
-nano dagster/app/definitions/jobs.py
+nano engine/app/definitions/jobs.py
 
 # Tilt detects change (< 1 second)
 # File synced into container

@@ -1,2 +1,0 @@
-[env]
-_.python.venv = { path = "/home/vscode/venvs/dagster", create = true }

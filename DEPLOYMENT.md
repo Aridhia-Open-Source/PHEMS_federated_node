@@ -117,8 +117,8 @@ Tilt watches the code and updates the running pods. You do not redeploy for code
 
 | You change | What happens |
 |---|---|
-| `nexus/api/app/`, `dagster/app/` | Files are synced and the process restarts. For Dagster, `dagster-reload` then reloads the code location once the new code server is serving |
-| `fednode/cli/`, `dagster/app/tests/`, docs under `dagster/` | Nothing: the code server and run pods don't use them |
+| `nexus/api/app/`, `engine/app/` | Files are synced and the process restarts. For Dagster, `dagster-reload` then reloads the code location once the new code server is serving |
+| `fednode/cli/`, `engine/app/tests/`, docs under `engine/` | Nothing: the code server and run pods don't use them |
 | `requirements.txt`, `setup.py`, `alembic.ini`, migrations | The image is rebuilt |
 | The chart (`k8s/federated-node`) | Run `mise run deploy` (helm upgrade, then restarts the app deployments) |
 
@@ -145,7 +145,7 @@ More Tilt detail is in [.tilt/TILT_QUICKSTART.md](.tilt/TILT_QUICKSTART.md).
 | What it does | Old (make) | New (mise) |
 |---|---|---|
 | List the tasks | `make help` | `mise tasks` |
-| Install the pinned tools and the virtualenvs (fncli, nexus-api, dagster) | (manual) | `mise run setup` |
+| Install the pinned tools and the virtualenvs (fncli, nexus-api, engine) | (manual) | `mise run setup` |
 | Create `.dev.env` and `dev.values.yaml` | `make init-conf` | `mise run configure` |
 | Lint the Dockerfiles | `make hadolint` | `mise run hadolint` |
 | Lint nexus-api | `make pylint` | `mise run pylint` |

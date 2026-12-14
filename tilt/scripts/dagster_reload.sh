@@ -2,9 +2,9 @@
 # Keeps the Dagster webserver's code location loaded while Tilt rebuilds and restarts the code
 # server, and prints the dev URLs each time the location (re)loads.
 #
-# It polls the webserver instead of watching dagster/app, which is what this script used to do:
+# It polls the webserver instead of watching engine/app, which is what this script used to do:
 # - A rebuild or a replaced pod (Dockerfile, pyproject.toml or Tiltfile changed, a rebase)
-#   touches nothing under dagster/app, so a file watcher never fires.
+#   touches nothing under engine/app, so a file watcher never fires.
 # - Even on a live update the watcher fires when the file is saved, before Tilt has synced it
 #   and restarted the process. The reload hit the old server, or the new one while it was
 #   still starting (about 6s before it serves).

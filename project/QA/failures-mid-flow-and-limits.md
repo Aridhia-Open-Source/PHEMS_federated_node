@@ -14,7 +14,7 @@ Needs: `kubectl`, `fncli`, the Dagster UI, the dev project with sensors running.
 
 - **Expected:** while it is down, ticks fail or skip with an error naming nexus-api; nothing is created; no sensor stays broken. After step 3 the sensors recover with no manual action, the second pull request is processed once, the first task reaches its final status (the reconcile sensor repairs it if the run-status sensors missed it) and no pull request, trigger or task is duplicated. A launch call that fails leaves its task `PENDING`; the next tick retries it.
 - **Rule:** an error leaves the item for the next tick; the run key makes a repeat harmless ([The Dagster pipeline: ingest as an op, twelve sensors, one interval, retries]; [Run keys, retries and the results pull request sync]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_task_launcher.py` (an error leaves the task `PENDING` and is retried), `dagster/app/tests/test_sensor_base.py` (a failing item does not stop the others). They mock nexus-api; a real outage, with real HTTP errors and a recovering client, is not tested.
+- **Automated by:** Partly automated: `engine/app/tests/test_task_launcher.py` (an error leaves the task `PENDING` and is retried), `engine/app/tests/test_sensor_base.py` (a failing item does not stop the others). They mock nexus-api; a real outage, with real HTTP errors and a recovering client, is not tested.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -51,7 +51,7 @@ Check: this may leave a `SUCCESS` task with no result. Record what you see.
 
 - **Expected:** the ingest sensor's check fails each tick, naming the repository; nothing is created; the other sensors keep ticking. No more than one failed ingest run per repository per retry interval. After step 3 the new pull request is processed once.
 - **Rule:** a failing repository is logged and the others still launch; the cursor moves only when a batch is stored ([The Dagster pipeline: ingest as an op, twelve sensors, one interval, retries]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_pr_ingest_sensor.py` (a failing repository does not stop the others; the tick fails when nothing launched) and `dagster/app/tests/test_sensor_base.py`. The end-to-end failure suite covers a lost token, not an unreachable host.
+- **Automated by:** Partly automated: `engine/app/tests/test_pr_ingest_sensor.py` (a failing repository does not stop the others; the tick fails when nothing launched) and `engine/app/tests/test_sensor_base.py`. The end-to-end failure suite covers a lost token, not an unreachable host.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -63,7 +63,7 @@ Check: this may leave a `SUCCESS` task with no result. Record what you see.
 
 - **Expected:** the delivery fails and the result is `FAILED` with an error and the step where it was (or no result exists yet: record which); the task stays `SUCCESS`. After Gitea returns the retry sensor delivers it within the attempts: step `OPENED`, state `DELIVERED`, one branch, one results pull request.
 - **Rule:** a failure is recorded as state `FAILED` with an attempt and the step stays; the retry resumes ([Results delivered as a pushed branch plus a results pull request]; [Run keys, retries and the results pull request sync]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_results_delivery.py` (a git failure records the error and raises; a retry delivers). No end-to-end test; the real outage and timing are not tested.
+- **Automated by:** Partly automated: `engine/app/tests/test_results_delivery.py` (a git failure records the error and raises; a retry delivers). No end-to-end test; the real outage and timing are not tested.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -73,7 +73,7 @@ Check: this may leave a `SUCCESS` task with no result. Record what you see.
 
 - **Expected:** while it is down the sensor tick fails (a provider error other than 404 fails the check, and the tick when no result launches) and the result stays `OPENED`; after it returns the result goes `MERGED`. No result is guessed `CLOSED`.
 - **Rule:** a 404 is skipped; any other provider error fails the check of that result and the next tick retries ([Run keys, retries and the results pull request sync]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_results_pull_request_sync.py` (`test_a_provider_error_other_than_404_fails_the_tick_when_nothing_launches`). It misses a real provider outage.
+- **Automated by:** Partly automated: `engine/app/tests/test_results_pull_request_sync.py` (`test_a_provider_error_other_than_404_fails_the_tick_when_nothing_launches`). It misses a real provider outage.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -97,7 +97,7 @@ Check: the sources do not say what a killed delivery leaves behind.
 
 - **Expected:** the Dagster run ends `FAILURE`, the task goes `FAILED`, no result is made, and it is not relaunched on its own (the run key for that attempt is used). Record the cause shown on the task, if any.
 - **Rule:** the task status mirrors the run; a retry bumps the attempt ([Task status is written by the run-status sensors and the reconcile sensor]; [Run keys, retries and the results pull request sync]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_task_run_status_sensor.py` (the mapping of a failed run). No test kills a pod.
+- **Automated by:** Partly automated: `engine/app/tests/test_task_run_status_sensor.py` (the mapping of a failed run). No test kills a pod.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -108,7 +108,7 @@ Check: the sources do not say what a killed delivery leaves behind.
 
 - **Expected:** while it is down, logins and the sensors' backend calls fail; no state is created; the sensors do not stay broken. After it returns, ticks succeed again with no restart, and new logins work.
 - **Rule:** the Dagster client logs in and refreshes its token on a 401, 403 or 429 (the code is in `nexus/client/nexus_client/http.py`; no decision record describes it, check).
-- **Automated by:** Partly automated: `dagster/app/tests/test_utils.py` (auth failures refresh the token and retry; a still-failing retry is returned, not looped). A real Keycloak outage is not tested.
+- **Automated by:** Partly automated: `engine/app/tests/test_utils.py` (auth failures refresh the token and retry; a still-failing retry is returned, not looped). A real Keycloak outage is not tested.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -122,7 +122,7 @@ Needs a short token life: the chart value `token.life` (seconds). Lower it on th
 
 - **Expected:** after each expiry the Dagster client refreshes its token (on a 401, 403 or 429, with a back-off) and ticks go on succeeding; each pull request is processed once; a long task and its delivery complete. Record any tick that fails with an authentication error before recovering.
 - **Rule:** the Dagster backend client authenticates as a Keycloak System user ([Authorization detached from DAR, Keycloak and whitelisted images]) and refreshes its token on a 401, 403 or 429 (the code is in `nexus/client/nexus_client/http.py`; check).
-- **Automated by:** Partly automated: `dagster/app/tests/test_utils.py`, `dagster/app/tests/test_backend.py` (refresh on 401/403/429, a refresh token is preferred). The tests use a fake session; real expiry timing is not tested.
+- **Automated by:** Partly automated: `engine/app/tests/test_utils.py`, `engine/app/tests/test_backend.py` (refresh on 401/403/429, a refresh token is preferred). The tests use a fake session; real expiry timing is not tested.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -133,7 +133,7 @@ Needs a short token life: the chart value `token.life` (seconds). Lower it on th
 
 - **Expected:** the next ingest tick uses the new token; no restart of the code server is needed; the pull request is processed once. If ingest fails with an authentication error, record how long it takes to recover. (The decision lists that the code server is not restarted after a credential rotation as an open question.)
 - **Rule:** the git client's session asks the backend for the repository's own token when it first needs one, and again when the provider refuses it (a 401) ([GitAPI protocol and GitAPIFactory over Gitea and GitHub]; [Generic Secret model and SecretProvider; per-repository tokens]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_git_api_factory.py` (`test_the_token_is_read_from_the_repository_secret`) (`test_a_refused_token_is_minted_again_by_asking_the_backend_again`). A live rotation is not tested.
+- **Automated by:** Partly automated: `engine/app/tests/test_git_api_factory.py` (`test_the_token_is_read_from_the_repository_secret`) (`test_a_refused_token_is_minted_again_by_asking_the_backend_again`). A live rotation is not tested.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -145,7 +145,7 @@ Needs a short token life: the chart value `token.life` (seconds). Lower it on th
 
 - **Expected:** the stored count and the pull request count are each up by five, the task count is up by five, each pull request has exactly one trigger and one task, no duplicate, no `REJECTED`. Five results. Pull requests merged in the same second keep a stable order (merge time, then number).
 - **Rule:** a pull request is unique by repository and number and by repository, base branch and merge commit; one task per trigger; the cursor orders by `(merged_at, number)` ([Pull requests stored once per repository, fanned out to project resources, with cursors]).
-- **Automated by:** Partly automated: `nexus/api/tests/test_pull_requests_and_tasks.py` (`test_ingest_fans_out_and_is_idempotent`, the cursor and merge-commit tests) test a batch posted at once; `dagster/app/tests/test_ingest_job.py` the batching. Real parallel merges and parallel runs are not tested.
+- **Automated by:** Partly automated: `nexus/api/tests/test_pull_requests_and_tasks.py` (`test_ingest_fans_out_and_is_idempotent`, the cursor and merge-commit tests) test a batch posted at once; `engine/app/tests/test_ingest_job.py` the batching. Real parallel merges and parallel runs are not tested.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -158,7 +158,7 @@ Needs a task image that writes more than the limit (10 MiB zipped by default; `R
 
 - **Expected:** the task is `SUCCESS`. The delivery fails with an error about the size and nothing is pushed (no branch). The result is `FAILED` and is retried until the attempts run out, failing each time; nothing alerts. Raising the limit and restoring the setting would let a retry deliver (check; do not rely on it).
 - **Rule:** the zip is capped; large results need another route ([Results delivered as a pushed branch plus a results pull request]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_results_delivery.py` (`test_over_the_cap_fails_the_delivery_and_pushes_nothing`) and `dagster/app/tests/test_config.py` (the default and the environment override). No live run with a large result.
+- **Automated by:** Partly automated: `engine/app/tests/test_results_delivery.py` (`test_over_the_cap_fails_the_delivery_and_pushes_nothing`) and `engine/app/tests/test_config.py` (the default and the environment override). No live run with a large result.
 - [ ] Pass
 - [ ] Fail — notes:
 

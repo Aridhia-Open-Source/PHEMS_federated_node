@@ -35,7 +35,7 @@ mise run helm lint              # chart linting
 mise run helm template          # render the chart
 mise run helm tests             # helm-unittest
 cd nexus/api && ./run_tests.sh local tests/<path>
-cd dagster && ./run_tests.sh local <path>
+cd engine && ./run_tests.sh local <path>
 ```
 
 The CI workflow runs the pinned commands in its container images. A passing local command does not replace the required GitHub check, especially for a merge-queue build.

@@ -22,7 +22,7 @@ else
   echo "$out"
 fi
 
-for venv in .venv nexus/api/.venv dagster/.venv nexus/operator/.venv; do
+for venv in .venv nexus/api/.venv engine/.venv nexus/operator/.venv; do
   dir=$(dirname "$venv")
   if [ ! -x "$venv/bin/python" ]; then
     bad "$venv: missing, run mise run setup"

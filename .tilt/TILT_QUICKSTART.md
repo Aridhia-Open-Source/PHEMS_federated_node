@@ -23,9 +23,9 @@ tilt up
 Once everything is deployed, Tilt automatically watches and reloads:
 - `nexus/api/app/` → nexus-api code changes (instant reload)
 - `nexus/api/requirements.txt`, `setup.py`, `alembic.ini` → Full rebuild
-- `dagster/app/` → User code changes (the process restarts, then `dagster-reload` makes sure the Dagster code location is loaded again; if it logs an error, look at the code server pod log)
+- `engine/app/` → User code changes (the process restarts, then `dagster-reload` makes sure the Dagster code location is loaded again; if it logs an error, look at the code server pod log)
 - `fednode/cli/`, tests and docs → no rebuild
-- `dagster/requirements.txt`, `setup.py` → Full rebuild
+- `engine/requirements.txt`, `setup.py` → Full rebuild
 
 ### Access services
 - **nexus-api docs**: http://localhost:5000/docs
@@ -128,8 +128,8 @@ echo "new-package==1.0.0" >> nexus/api/requirements.txt
 
 ### Example 3: Update Dagster user code
 ```bash
-# Edit dagster/app/definitions/jobs.py
-vi dagster/app/definitions/jobs.py
+# Edit engine/app/definitions/jobs.py
+vi engine/app/definitions/jobs.py
 
 # Tilt detects change, syncs file, Dagster reloads user code
 # See change in Dagster UI
@@ -139,7 +139,7 @@ vi dagster/app/definitions/jobs.py
 
 - **nexus-api app**: `nexus/api/app/` → `/nexus/api/app/` in container
 - **nexus-api migrations**: `nexus/api/migrations/` → Rebuilds image if changed
-- **Dagster app**: `dagster/app/` → `/opt/dagster/home/app/` in container
+- **Dagster app**: `engine/app/` → `/opt/dagster/home/app/` in container
 - **Both registries**: `localhost:5001` (push and pull)
 - **Kubectl namespace**: `fn` (set in .dev.env)
 

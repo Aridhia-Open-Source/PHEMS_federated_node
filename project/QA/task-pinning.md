@@ -109,7 +109,7 @@ The results resource can be replaced only while the project is disabled.
 
 - **Expected:** the result stays `OPENED`; the results pull request and branch are untouched; the sync sensor goes on recording its state. The result's repository and directory came from the snapshot, not from the project resource.
 - **Rule:** at delivery the results repository id and `target_dir` come from the snapshot, so an edited project resource does not redirect a push ([A task is pinned to its configuration]). An existing non-final result is re-checked only for a revoke (check that an edit does not change it) ([docs/architecture/revoke-and-enabled.md#may-a-finished-tasks-result-be-delivered]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_results_delivery.py` (`test_delivery_takes_the_target_dir_from_the_pinned_configuration_and_reads_no_resource`); no test edits the project resource after the result exists.
+- **Automated by:** Partly automated: `engine/app/tests/test_results_delivery.py` (`test_delivery_takes_the_target_dir_from_the_pinned_configuration_and_reads_no_resource`); no test edits the project resource after the result exists.
 - [ ] Pass
 - [ ] Fail — notes:
 

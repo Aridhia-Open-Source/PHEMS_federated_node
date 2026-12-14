@@ -1,6 +1,6 @@
 """
 The response shape of every model. These pin the field names and datetime formats the
-API returns, and the Dagster wire models in dagster/app/models.py depend on them.
+API returns, and the Dagster wire models in engine/app/models.py depend on them.
 """
 import re
 

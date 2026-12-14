@@ -1,6 +1,6 @@
 # Shared helpers
 
-Code: `dagster/app/definitions/sensors/base.py`. Index: [README](README.md).
+Code: `engine/app/definitions/sensors/base.py`. Index: [README](README.md).
 
 ## Purpose
 

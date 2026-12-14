@@ -136,7 +136,7 @@ Each is a change in fncli, with its unit test next to the command's existing tes
 
 ## 4. New e2e tests for `diff`, `apply`, `delete`
 
-A new file, `test_nodefile.py`, marker `e2e_nodefile`, run with `--e2e nodefile`, ranked before `success`. It needs no running sensors and merges no PR. Edits to dagster/conftest.py: the suite name, the marker, the rank.
+A new file, `test_nodefile.py`, marker `e2e_nodefile`, run with `--e2e nodefile`, ranked before `success`. It needs no running sensors and merges no PR. Edits to engine/conftest.py: the suite name, the marker, the rank.
 
 Each item is one or a few single-step tests, in order, in the existing style.
 
@@ -191,7 +191,7 @@ Runtime base: failure suites about 35 min. The nodefile times are estimates, mea
    - `PROJECT` and `SECOND_PROJECT` from the node files; `Fncli.output`, `Fncli.refused`, `plan`; `variant`; `assert_in_sync`; the kube-context and `.dev.env` preflight.
    - `assert_in_sync` after setup and before the final teardown of each suite.
 3. **fncli: `delete --gitea`, slim projects/e2e-second-projects.yaml. Size S.** `delete_gitea_leftovers` is removed from `TEARDOWN_STEPS`. Unit tests for the new rows. A run of the happy path confirms the cleaner teardown.
-4. **The nodefile suite (section 4). Size M. Adds a suite of about 5 min, run first.** Registered in dagster/conftest.py. After this step a broken `diff`, `apply` or `delete` fails in minutes.
+4. **The nodefile suite (section 4). Size M. Adds a suite of about 5 min, run first.** Registered in engine/conftest.py. After this step a broken `diff`, `apply` or `delete` fails in minutes.
 5. **fncli: `--project` on the eight commands, `secret-set LABEL`, `delete-gitea-token --app`. Size M to L.** One shared loader, unit tests per command. No e2e change yet, so nothing breaks while it lands.
 6. **Rewire the suites to the new options. Size M. Runtime neutral.** Remove every `TEST_*`, `DEFAULT_PROJECT_DATASET` and `GITEA_TOKEN_NAME` read from tests and conftest. Drop the "keep them equal" comment in e2e.yaml and the e2e `TEST_*` lines from the README preflight. The suite then runs with only the cluster addresses in `.dev.env`.
 7. **Docs. Size S.** README: the nodefile suite in the table, the admin login (the `keycloak-first-user` secret, not `FNCLI_ADMIN_*`), the node block as the cluster pin, the new `delete --gitea`.

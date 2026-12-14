@@ -8,7 +8,7 @@ A Dagster sensor is a function the Dagster daemon calls on a timer (a tick). It 
 
 A sensor keeps no state of its own. The state is in the backend (pull requests, tasks, results) and in Dagster (runs and run keys).
 
-All sensors are registered by `dagster/app/definitions/__init__.py`, which takes `SENSORS` and `JOBS` from `sensors/__init__.py`, which joins `sensors/git/__init__.py` and `sensors/task/__init__.py`. That is 12 sensors and 4 jobs of their own, plus `k8s_pipes_job`.
+All sensors are registered by `engine/app/definitions/__init__.py`, which takes `SENSORS` and `JOBS` from `sensors/__init__.py`, which joins `sensors/git/__init__.py` and `sensors/task/__init__.py`. That is 12 sensors and 4 jobs of their own, plus `k8s_pipes_job`.
 
 | Sensor | Kind | Launches or writes | Document |
 |---|---|---|---|
@@ -53,7 +53,7 @@ flowchart TD
 
 ## Settings every sensor shares
 
-Read once, when the code location loads (`dagster/app/config.py`).
+Read once, when the code location loads (`engine/app/config.py`).
 
 | Setting | Default | Effect |
 |---|---|---|

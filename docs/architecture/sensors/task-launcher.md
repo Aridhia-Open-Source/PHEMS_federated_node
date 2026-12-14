@@ -1,6 +1,6 @@
 # Task launcher
 
-Sensor `task_launcher_sensor` (`TaskLauncherSensor`) and the job it launches, `k8s_pipes_job`. Code: `dagster/app/definitions/sensors/task/launcher.py`, `task/__init__.py`, `definitions/jobs.py`, `pipes.py`, `run_config.py`. Index: [README](README.md).
+Sensor `task_launcher_sensor` (`TaskLauncherSensor`) and the job it launches, `k8s_pipes_job`. Code: `engine/app/definitions/sensors/task/launcher.py`, `task/__init__.py`, `definitions/jobs.py`, `pipes.py`, `run_config.py`. Index: [README](README.md).
 
 ## 1. Purpose
 

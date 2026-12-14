@@ -1,4 +1,4 @@
-# The Dagster image built from dagster/Dockerfile (run_tests.sh builds it first)
+# The Dagster image built from engine/Dockerfile (run_tests.sh builds it first)
 FROM dagster_fn_base
 
 ENV PYTHONDONTWRITEBYTECODE=1

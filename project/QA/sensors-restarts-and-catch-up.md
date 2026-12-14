@@ -44,7 +44,7 @@ Needs: the dev project with sensors running, `fncli`, `kubectl`, the Dagster UI.
 
 - **Expected:** the three pull requests are stored and get one trigger each (stored count up by three, pull requests up by three), then three tasks (one per pull request). Look at the order in `fncli project-show`: triggers follow the merge order (the cursor is the pair merge time and number).
 - **Rule:** the global cursor is the latest stored `merged_at`; a project resource's cursor orders by `(merged_at, number)` ([Pull requests stored once per repository, fanned out to project resources, with cursors]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_ingest_job.py` (oldest first) and `nexus/api/tests/test_pull_requests_and_tasks.py` (cursor tests). A real sensor catching up is not tested.
+- **Automated by:** Partly automated: `engine/app/tests/test_ingest_job.py` (oldest first) and `nexus/api/tests/test_pull_requests_and_tasks.py` (cursor tests). A real sensor catching up is not tested.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -55,7 +55,7 @@ Needs: the dev project with sensors running, `fncli`, `kubectl`, the Dagster UI.
 
 - **Expected:** step 1: after the start the pull request is `YIELDED` with one task. Step 2: the task stays `PENDING` while the launcher is stopped, then launches once (one run with key `task/<id>/<attempt>` in the Dagster UI) and finishes.
 - **Rule:** the sensors are independent and level-triggered; the run key makes a repeated request a no-op ([Run keys, retries and the results pull request sync]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_pr_evaluate_sensor.py`, `dagster/app/tests/test_task_launcher.py` (`test_the_launcher_patches_nothing_and_re_yields_the_same_run_key`); they do not stop a live sensor.
+- **Automated by:** Partly automated: `engine/app/tests/test_pr_evaluate_sensor.py`, `engine/app/tests/test_task_launcher.py` (`test_the_launcher_patches_nothing_and_re_yields_the_same_run_key`); they do not stop a live sensor.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -82,7 +82,7 @@ This is one of the [checks that have never run on a cluster](../TESTING.md#check
 
 - **Expected:** within about an interval of starting, the task is `SUCCESS` (or `FAILED`), with `executor_run_id`, `started_at` and `completed_at`. The reconcile sensor's tick shows how many tasks it patched. No duplicate patches on the next tick.
 - **Rule:** the reconcile sensor sets every unfinished task to the status of its run each tick ([Task status is written by the run-status sensors and the reconcile sensor]; [docs/architecture/sensors/task-reconcile.md]).
-- **Automated by:** Manual only for the live behaviour. `dagster/app/tests/test_task_reconcile_sensor.py` tests a fake instance and one real instance, never real runs ([TESTING.md](../TESTING.md#checks-that-have-never-run-on-a-cluster)).
+- **Automated by:** Manual only for the live behaviour. `engine/app/tests/test_task_reconcile_sensor.py` tests a fake instance and one real instance, never real runs ([TESTING.md](../TESTING.md#checks-that-have-never-run-on-a-cluster)).
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -107,7 +107,7 @@ Check, and record the outcome as a finding if the result never appears.
 
 - **Expected:** within a tick and its run the result is `MERGED`, with the merge fields.
 - **Rule:** each tick reads the `PUSHED` and `OPENED` results and their pull requests again, so a result is checked until it is merged or closed ([Run keys, retries and the results pull request sync]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_results_pull_request_sync.py`. No stopped sensor on a live node.
+- **Automated by:** Partly automated: `engine/app/tests/test_results_pull_request_sync.py`. No stopped sensor on a live node.
 - [ ] Pass
 - [ ] Fail — notes:
 

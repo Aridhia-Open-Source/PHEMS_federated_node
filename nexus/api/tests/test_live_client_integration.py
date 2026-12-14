@@ -3,10 +3,10 @@ The real clients against the real nexus app over HTTP, no Kubernetes.
 
 The app of the `client` fixture is served by uvicorn on 127.0.0.1 in a thread, with the same
 process-wide Keycloak/k8s mocks, and the fncli backend client (fednode/cli/backend.py) and the
-Dagster code location's BackendAPI (dagster/app/backend.py) are pointed at it with the Dagster system user's token
+Dagster code location's BackendAPI (engine/app/backend.py) are pointed at it with the Dagster system user's token
 (the identity they log in as), and `admin_api` with the admin token, which revoking needs.
 
-Skipped when ../dagster is not there (the CI container mounts only tests and app).
+Skipped when ../engine is not there (the CI container mounts only tests and app).
 """
 import importlib
 import sys
@@ -29,14 +29,14 @@ REPO_ROOT = next(
 if REPO_ROOT is None:
     pytest.skip("fednode/cli is not available", allow_module_level=True)
 
-DAGSTER_DIR = REPO_ROOT / "dagster"
+DAGSTER_DIR = REPO_ROOT / "engine"
 
 import uvicorn  # noqa: E402
 
 
 def _load_dagster_client():
     """
-    dagster/app is a package called `app` too, like nexus-api's. Import it with nexus-api's
+    engine/app is a package called `app` too, like nexus-api's. Import it with nexus-api's
     `app` modules set aside, then put them back. Needs no `dagster` package. None if unavailable.
     """
     if not (DAGSTER_DIR / "app" / "backend.py").is_file():
@@ -63,7 +63,7 @@ def _load_dagster_client():
 
 _dagster = _load_dagster_client()
 if _dagster is None:
-    pytest.skip("dagster/app and fednode/cli are not importable", allow_module_level=True)
+    pytest.skip("engine/app and fednode/cli are not importable", allow_module_level=True)
 DagsterBackendAPI, _utils, fn_models, FnBackendAPI, state = _dagster
 
 

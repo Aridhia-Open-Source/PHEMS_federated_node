@@ -24,7 +24,7 @@ fednode/
 └─ clients/
    ├─ nexus/        client.py (NexusClient), models/
    ├─ keycloak/     login.py (KeycloakLogin), admin.py (KeycloakAdmin), keys.py (KeycloakKeys)
-   ├─ dagster/      client.py (DagsterClient)
+   ├─ engine/      client.py (DagsterClient)
    ├─ kubernetes/   client.py (KubernetesClient, in_cluster | kubeconfig), mounted.py (MountedSecret), names.py
    └─ git/          provider.py (GitProvider), github.py, gitea.py, uri.py (GitUri)
 ```
@@ -43,7 +43,7 @@ nexus-api                                   (nexus/api/app/settings/)
 │    limits                     max_cpu!, max_memory!, default_limit_cpu!, default_limit_memory!   TASKS_LIMITS_*
 └─ database          (shared)   host!, port!, name!, user!, password!, ssl DATABASE_*
 
-dagster                                     (dagster/app/settings/)
+dagster                                     (engine/app/settings/)
 ├─ node              (shared)   id!, hostname                              NODE_*
 ├─ namespaces        (shared)   deployment!, tasks!                        NAMESPACES_*
 ├─ http              (shared)                                              HTTP_*

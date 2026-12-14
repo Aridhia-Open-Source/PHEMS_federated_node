@@ -25,7 +25,7 @@ A short guide for coding agents and new developers. Deeper detail is in the docs
   - `migrations/versions/` - a single baseline migration (`001_baseline.py`, see ADR 0023).
   - `tests/` - unit tests; `integration_tests/` - Keycloak integration scripts.
 - `nexus/ui/` - React + Vite + TypeScript admin UI; API client and generated types in `src/api/`.
-- `dagster/app/` - the Dagster code location.
+- `engine/app/` - the Dagster code location.
   - `definitions/sensors/git/` - pull request ingest and evaluate sensors and jobs.
   - `definitions/sensors/task/` - launcher, run status, reconcile, delivery, results PR sync.
   - `definitions/` - `jobs.py`, `ops.py`, `pipes.py`, `resources.py`, `run_config.py`.
@@ -55,7 +55,7 @@ Run `mise run setup` once per checkout (installs the pinned tools and the per-pa
    - `mise run reload-app` - rebuild only the Dagster and nexus-api images and restart their pods.
    - `mise run deploy-owner` - which worktree owns the cluster; `mise run show-db-passwords` - generated DB passwords.
 3. Tilt: `tilt up` and `tilt down` (no mise task). `mise run portfwd` port-forwards the services when Tilt is not running.
-   - Live reload: edits in `nexus/api/app/` and `dagster/app/` are synced and the process restarts.
+   - Live reload: edits in `nexus/api/app/` and `engine/app/` are synced and the process restarts.
    - Rebuild: `requirements.txt`, `alembic.ini` and migrations rebuild the image; chart changes need `mise run deploy`.
    - Port-forwards: nexus-api `localhost:5000` (docs at `/docs`), nexus-ui `8088`, Dagster UI `3000`, Gitea `4000`, Keycloak `8080`, Postgres `5432`, Tilt dashboard `10350`.
    - Wait for readiness: `tilt wait --for=condition=Ready uiresource/nexus-api --timeout=180s`.
@@ -87,7 +87,7 @@ Dependencies (Python):
 Tests and lint:
 
 - nexus-api: `cd nexus/api && ./run_tests.sh local tests/test_projects_api.py` (docker compose with Postgres; second argument is the pytest path). Faster venv runs: `nexus/api/run_local_tests.sh` (setup in its header).
-- Dagster app and fncli: `cd dagster && ./run_tests.sh local fncli/tests/test_cli.py` (docker compose; pytest `testpaths` are `app/tests` and `fncli/tests`). `mise run tests-dagster` runs all in CI mode.
+- Dagster app and fncli: `cd engine && ./run_tests.sh local fncli/tests/test_cli.py` (docker compose; pytest `testpaths` are `app/tests` and `fncli/tests`). `mise run tests-dagster` runs all in CI mode.
 - Operator: `./nexus/operator/run_tests.sh [tests/test_sync.py]` (`mise run tests-operator`).
 - UI: `cd nexus/ui && npm ci && npm test` (vitest); `npm run typecheck` for types.
 - Chart: `mise run helm lint`, `mise run helm template` (no cluster needed), `mise run helm tests` (helm-unittest).
@@ -100,7 +100,7 @@ Tests and lint:
 - PR titles follow Conventional Commits: `type(scope): description`, e.g. `feat(tasks): default-deny task network egress`.
 - PRs use `.github/PULL_REQUEST_TEMPLATE/pull_request_template.md` (summary, tests, `CHANGELOG.md`).
 - Python imports go at the top of the module.
-- pylint config: `nexus/api/pylintrc`, `dagster/pylintrc`; `max-line-length=120`.
+- pylint config: `nexus/api/pylintrc`, `engine/pylintrc`; `max-line-length=120`.
 - Python dependencies are pinned with hashes in `requirements.txt`; use `~=` specifiers in `pyproject.toml`.
 - Secrets are Kubernetes Secrets referenced by name from values (e.g. `firstUserSecret`); secret values never go in values files, examples or committed `.env` files. `.dev.env` and `dev.values.yaml` are gitignored.
 - Generated, machine-local files (env, values, fncli contexts, test CAs) live in the repo and are gitignored, in the standard place for their kind (`.generated.env`, `k8s/federated-node/generated.values.yaml`, `bootstrap/`), never under `~/`. The one exception is `~/.fn/data`, the cluster's volume data shared by every worktree.
@@ -111,7 +111,7 @@ Tests and lint:
 ## Working tips for agents
 
 - Find code with `git grep -n <symbol>` and read the lines around the hits; avoid reading whole modules.
-- Start from the router (`nexus/api/app/routers/globals/<resource>_api.py` or `app/routers/projects/<resource>_api.py`), DTO, model, then helper; on the Dagster side, from the sensor in `dagster/app/definitions/sensors/`.
+- Start from the router (`nexus/api/app/routers/globals/<resource>_api.py` or `app/routers/projects/<resource>_api.py`), DTO, model, then helper; on the Dagster side, from the sensor in `engine/app/definitions/sensors/`.
 - Follow the testing rule above; pass the test path to `run_tests.sh`.
 - Generated files, and how to regenerate them:
   - `requirements.txt` / `requirements-dev.txt` - `mise run pip-compile --dir <dir>`.
