@@ -2,6 +2,8 @@
 ## Unreleased
 - Changed: the Dagster code location folder is `engine/` (was `dagster/`).
 - Changed: `engine/` holds one folder per Dagster code location under `codelocs/` (`codelocs/core`, module `codelocs.core`, was `app.definitions`), the helpers they share in `lib/` and the tests in `tests/`.
+- Changed: the Dagster code location folder is `engine/` (was `engine/`).
+- Git token expiry from nexus-api (UTC, no offset) is read as UTC: Dagster's git sessions compared it with an aware time and every ingest tick failed.
 - The experiments chart's Postgres serves TLS with a self-signed certificate, as dataset connections now require.
 - The pipeline and user routes are checked by Cedar instead of role checks in code (ADR 0037):
   - New verb `pipeline` (rule `*.pipeline.system`, held by System): Dagster's pull request, task and result writes, run resources and git token mints check it on the project or the repository. Admins and users are refused with a 409 (was 403), and `manage` on a record no longer gives it.
