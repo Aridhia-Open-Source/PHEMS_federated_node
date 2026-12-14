@@ -84,7 +84,7 @@ def first_user_password() -> str:
     return dev_env("KEYCLOAK_FIRST_USER_PASSWORD")
 
 
-def project_id(name: str = "demo-project") -> int:
+def project_id(name: str = PROJECT) -> int:
     """The id nexus-api gave the named project (it depends on how often the node was reset)."""
     token = requests.post(f"{NEXUS_API}/login", data={"username": first_user_email(), "password": first_user_password()}).json()["token"]
     projects = requests.get(f"{NEXUS_API}/projects", headers={"Authorization": f"Bearer {token}"}).json()

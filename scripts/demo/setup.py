@@ -31,7 +31,7 @@ def download(url: str, target: Path):
 def install_python_tools():
     if not VENV.exists():
         run("python3", "-m", "venv", VENV)
-    run(VENV / "bin" / "pip", "install", "-q", "playwright", "imageio-ffmpeg", "requests", "python-pptx", "pillow")
+    run(VENV / "bin" / "pip", "install", "-q", "playwright", "imageio-ffmpeg", "requests", "python-pptx", "pillow", "pyyaml")
     run(VENV / "bin" / "playwright", "install", "chromium")
     ffmpeg = subprocess.run(
         [VENV / "bin" / "python", "-c", "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())"],
