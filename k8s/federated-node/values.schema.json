@@ -967,7 +967,7 @@
                         },
                         "module": {
                             "type": "string",
-                            "default": "app.definitions",
+                            "default": "codelocs.core",
                             "description": "Python module passed to `dagster api grpc -m`"
                         },
                         "resources": {

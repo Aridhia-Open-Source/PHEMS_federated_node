@@ -43,7 +43,7 @@ nexus-api                                   (nexus/api/app/settings/)
 │    limits                     max_cpu!, max_memory!, default_limit_cpu!, default_limit_memory!   TASKS_LIMITS_*
 └─ database          (shared)   host!, port!, name!, user!, password!, ssl DATABASE_*
 
-dagster                                     (engine/app/settings/)
+dagster                                     (engine/lib/settings/)
 ├─ node              (shared)   id!, hostname                              NODE_*
 ├─ namespaces        (shared)   deployment!, tasks!                        NAMESPACES_*
 ├─ http              (shared)                                              HTTP_*

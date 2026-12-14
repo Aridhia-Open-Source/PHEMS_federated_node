@@ -24,7 +24,7 @@ Needs: the dev project set up (`fncli gitea setup -f config/gitea.yaml -f config
 
 - **Expected:** the branch is `<target_dir>/<trigger repository name>/<pull request number>/<task id>-<first 7 characters of the merge sha>`. Under `<target_dir>/<trigger repository name>/<pull request number>/<task id>/` are `results.zip`, `spec.json` (the pull request's spec file, byte for byte) and `run.json` (`node.id`; `project.id` and `name`; `trigger.repository_uri`, `pr_number` and `merge_commit_sha`; `task.id`, `name`, `executor_id` and `dataset`; `results.zip_size_bytes`, `file_count` and `delivered_at`). The zip holds the run's artifacts. The pull request goes from the branch into the results repository's default branch.
 - **Rule:** the delivery layout ([Results delivered as a pushed branch plus a results pull request]).
-- **Automated by:** Partly automated: `engine/app/tests/test_results_delivery.py` checks the layout against a mocked git host; the end-to-end suite checks only the steps and that a pull request was opened. Neither opens the zip.
+- **Automated by:** Partly automated: `engine/tests/test_results_delivery.py` checks the layout against a mocked git host; the end-to-end suite checks only the steps and that a pull request was opened. Neither opens the zip.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -35,7 +35,7 @@ Needs: the dev project set up (`fncli gitea setup -f config/gitea.yaml -f config
 
 - **Expected:** the task's `executor_run_id` is the run's id; its status is the run's status (`SUCCESS`); `started_at` and `completed_at` are set and match the run's times. The exit code is not recorded (the run does not expose it).
 - **Rule:** the task status mirrors the run ([Task status is written by the run-status sensors and the reconcile sensor]).
-- **Automated by:** Partly automated: `engine/app/tests/test_task_run_status_sensor.py` (the mapping) and the success suite (statuses in order). They miss the times on a live run; a task that goes `STARTED` to `SUCCESS` between two ticks gets `started_at` from the run record, which is unconfirmed ([known issues](known-issues.md)).
+- **Automated by:** Partly automated: `engine/tests/test_task_run_status_sensor.py` (the mapping) and the success suite (statuses in order). They miss the times on a live run; a task that goes `STARTED` to `SUCCESS` between two ticks gets `started_at` from the run record, which is unconfirmed ([known issues](known-issues.md)).
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -46,7 +46,7 @@ Needs: the dev project set up (`fncli gitea setup -f config/gitea.yaml -f config
 
 - **Expected:** exactly one result for the task, one branch, one results pull request. No further attempts.
 - **Rule:** the delivery run key is `deliver/<task>/<attempt>` and the result is idempotent per task and repository ([Run keys, retries and the results pull request sync]; [Polymorphic Result, PullRequestResult, a forward-only step and a separate state]).
-- **Automated by:** Partly automated: `engine/app/tests/test_results_delivery.py` (a result past `PUSHED` is left alone) and `nexus/api/tests/test_results_and_delivery.py` (`POST` is idempotent). Restarting the sensors is in [sensors, restarts and catch-up](sensors-restarts-and-catch-up.md).
+- **Automated by:** Partly automated: `engine/tests/test_results_delivery.py` (a result past `PUSHED` is left alone) and `nexus/api/tests/test_results_and_delivery.py` (`POST` is idempotent). Restarting the sensors is in [sensors, restarts and catch-up](sensors-restarts-and-catch-up.md).
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -57,7 +57,7 @@ Needs: the dev project set up (`fncli gitea setup -f config/gitea.yaml -f config
 
 - **Expected:** the result goes `MERGED` and records `merged_at` and the merge commit sha.
 - **Rule:** the sync sensor records the provider's state of an opened results pull request ([Run keys, retries and the results pull request sync]).
-- **Automated by:** Partly automated: the success suite merges it with `fncli merge-results-pr` and waits for `MERGED` (passed on the dev cluster before the launch endpoint and the reconcile sensor landed, not run since); `engine/app/tests/test_results_pull_request_sync.py` covers the recording. A merge in the Gitea UI is the same call to the provider; the suite misses a merge made by hand.
+- **Automated by:** Partly automated: the success suite merges it with `fncli merge-results-pr` and waits for `MERGED` (passed on the dev cluster before the launch endpoint and the reconcile sensor landed, not run since); `engine/tests/test_results_pull_request_sync.py` covers the recording. A merge in the Gitea UI is the same call to the provider; the suite misses a merge made by hand.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -68,7 +68,7 @@ Needs: the dev project set up (`fncli gitea setup -f config/gitea.yaml -f config
 
 - **Expected:** the result goes `CLOSED`, then stays `CLOSED` after the reopen (a reopened pull request is not followed). The task stays `SUCCESS`.
 - **Rule:** `CLOSED` is final; the sync reads only `PUSHED` and `OPENED` results ([Run keys, retries and the results pull request sync]; [State transition tables for triggers, tasks and result steps; 409 on a refused move]).
-- **Automated by:** Partly automated: `engine/app/tests/test_results_pull_request_sync.py` (a closed pull request is recorded; a closed one reopened stays closed). No end-to-end test closes a pull request.
+- **Automated by:** Partly automated: `engine/tests/test_results_pull_request_sync.py` (a closed pull request is recorded; a closed one reopened stays closed). No end-to-end test closes a pull request.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -79,7 +79,7 @@ Needs: the dev project set up (`fncli gitea setup -f config/gitea.yaml -f config
 
 - **Expected:** the result stays `OPENED`; it is not guessed `CLOSED`. The sensor keeps skipping it, launches no run for it, and does not fail the other results.
 - **Rule:** a 404 is logged and skipped, never guessed `CLOSED` ([Run keys, retries and the results pull request sync]).
-- **Automated by:** Partly automated: `engine/app/tests/test_results_pull_request_sync.py` (`test_a_deleted_pull_request_is_skipped_and_the_others_still_launch`); it misses a real provider.
+- **Automated by:** Partly automated: `engine/tests/test_results_pull_request_sync.py` (`test_a_deleted_pull_request_is_skipped_and_the_others_still_launch`); it misses a real provider.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -92,7 +92,7 @@ Needs a run image that exits successfully and writes nothing to its artifact fol
 
 - **Expected:** the task is `SUCCESS`. The delivery fails: the result is `FAILED` with an error about missing artifacts and its step is where it was; nothing is pushed. The retry sensor tries again at most once per retry interval and gives up after the maximum attempts ([task and result state machines](task-and-result-state-machines.md)).
 - **Rule:** a failure is recorded as state `FAILED` with an error and an attempt; the step stays where it was ([Polymorphic Result, PullRequestResult, a forward-only step and a separate state]).
-- **Automated by:** Partly automated: `engine/app/tests/test_results_delivery.py` (`test_missing_artifacts_fail_the_delivery`); no end-to-end test.
+- **Automated by:** Partly automated: `engine/tests/test_results_delivery.py` (`test_missing_artifacts_fail_the_delivery`); no end-to-end test.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -104,7 +104,7 @@ Out of scope for the beta; check only so the behaviour is recorded.
 
 - **Expected:** the task runs and finishes. Delivery needs a task that came from a pull request, so no results pull request is opened and the delivery run fails (check).
 - **Rule:** delivery needs the task to come from a pull request ([Results delivered as a pushed branch plus a results pull request]); delivery of API-requested tasks is an open question there.
-- **Automated by:** Partly automated: `engine/app/tests/test_results_delivery.py` (`test_a_task_without_a_pull_request_fails_the_delivery`). It misses a live run.
+- **Automated by:** Partly automated: `engine/tests/test_results_delivery.py` (`test_a_task_without_a_pull_request_fails_the_delivery`). It misses a live run.
 - [ ] Pass
 - [ ] Fail — notes:
 

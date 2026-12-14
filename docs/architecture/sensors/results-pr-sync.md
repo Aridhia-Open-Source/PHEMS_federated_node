@@ -1,6 +1,6 @@
 # Results pull request sync
 
-Sensor `results_pull_request_sync_sensor` and its jobs `open_results_pull_request_job` and `sync_results_pull_requests_job`. Code: `engine/app/definitions/sensors/task/pull_request_sync.py`. Index: [README](README.md).
+Sensor `results_pull_request_sync_sensor` and its jobs `open_results_pull_request_job` and `sync_results_pull_requests_job`. Code: `engine/codelocs/core/sensors/task/pull_request_sync.py`. Index: [README](README.md).
 
 ## 1. Purpose
 

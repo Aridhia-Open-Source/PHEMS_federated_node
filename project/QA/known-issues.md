@@ -68,7 +68,7 @@ This is a probe from the end-to-end README, not a pass or fail there.
 
 - **Expected today:** a task that goes `STARTED` to final between two sensor ticks gets `started_at` from the run record's `start_time`; whether Dagster fills it for such a run is unconfirmed. Record whether `started_at` is set.
 - **Rule:** the status mapping in [Task status is written by the run-status sensors and the reconcile sensor].
-- **Automated by:** Partly automated: `engine/app/tests/test_task_run_status_sensor.py` (`test_a_run_with_no_start_time_records_only_when_it_ended`). The real run record is not tested.
+- **Automated by:** Partly automated: `engine/tests/test_task_run_status_sensor.py` (`test_a_run_with_no_start_time_records_only_when_it_ended`). The real run record is not tested.
 - [ ] Pass (set)
 - [ ] Fail (empty; note what you saw)
 

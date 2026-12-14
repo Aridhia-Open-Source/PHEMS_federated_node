@@ -2,6 +2,8 @@ name: dagster_tests
 services:
   app:
     volumes:
-      - ./app:/opt/dagster/home/app
+      - ./lib:/opt/dagster/home/lib
+      - ./codelocs:/opt/dagster/home/codelocs
+      - ./tests:/opt/dagster/home/tests
       - ./pyproject.toml:/opt/dagster/home/pyproject.toml
       - ../fednode:/opt/dagster/fednode

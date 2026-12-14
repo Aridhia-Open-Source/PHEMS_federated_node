@@ -111,7 +111,7 @@ Run it after [run a task and deliver the result](run-a-task-and-deliver-the-resu
 
 - **Expected:** the results repository is switched off with the Secret, so the result is recorded `FAILED` with "results resource switched off" and held, and nothing is pushed. After step 3 the delivery retry sensor delivers it (result `OPENED`). If a delivery attempt instead fails while reading the token, record the error text: the sources say a delivery fails when it reads a disabled Secret and is retried until the attempts run out (check which path happens).
 - **Rule:** a disabled Secret switches off the ResultsRepository using it; a switched-off results resource holds the result ([Enabled, revoked and soft delete]).
-- **Automated by:** Partly automated: `engine/app/tests/test_results_delivery.py` (a disabled Secret fails the delivery before its token is read) and the unit tests for the held result. Neither combines the Secret with a live delivery; the end-to-end held-result group switches off the results resource only.
+- **Automated by:** Partly automated: `engine/tests/test_results_delivery.py` (a disabled Secret fails the delivery before its token is read) and the unit tests for the held result. Neither combines the Secret with a live delivery; the end-to-end held-result group switches off the results resource only.
 - [ ] Pass
 - [ ] Fail — notes:
 

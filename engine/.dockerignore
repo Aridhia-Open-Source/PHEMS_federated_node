@@ -1,6 +1,8 @@
 *
 
-!app/**
+!lib/**
+!codelocs/**
+!tests/**
 !requirements.txt
 !pyproject.toml
 !dagster.yaml

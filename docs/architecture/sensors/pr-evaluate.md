@@ -1,6 +1,6 @@
 # Pull request evaluate
 
-Sensor `git_pull_request_evaluate_sensor` (`PullRequestEvaluateSensor`) and its job `evaluate_repository_pull_requests_job`. Code: `engine/app/definitions/sensors/git/pr_evaluate.py`, `evaluate_job.py`, `pr_parser.py`. Index: [README](README.md).
+Sensor `git_pull_request_evaluate_sensor` (`PullRequestEvaluateSensor`) and its job `evaluate_repository_pull_requests_job`. Code: `engine/codelocs/core/sensors/git/pr_evaluate.py`, `evaluate_job.py`, `pr_parser.py`. Index: [README](README.md).
 
 ## 1. Purpose
 

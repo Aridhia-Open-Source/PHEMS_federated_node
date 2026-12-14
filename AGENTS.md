@@ -25,7 +25,7 @@ A short guide for coding agents and new developers. Deeper detail is in the docs
   - `migrations/versions/` - a single baseline migration (`001_baseline.py`, see ADR 0023).
   - `tests/` - unit tests; `integration_tests/` - Keycloak integration scripts.
 - `nexus/ui/` - React + Vite + TypeScript admin UI; API client and generated types in `src/api/`.
-- `engine/app/` - the Dagster code location.
+- `engine/` - the Dagster code: `codelocs/<name>/` is one code location each (`codelocs/core` is the node's pipelines), `lib/` the helpers they share, `tests/` the tests.
   - `definitions/sensors/git/` - pull request ingest and evaluate sensors and jobs.
   - `definitions/sensors/task/` - launcher, run status, reconcile, delivery, results PR sync.
   - `definitions/` - `jobs.py`, `ops.py`, `pipes.py`, `resources.py`, `run_config.py`.
@@ -55,7 +55,7 @@ Run `mise run setup` once per checkout (installs the pinned tools and the per-pa
    - `mise run reload-app` - rebuild only the Dagster and nexus-api images and restart their pods.
    - `mise run deploy-owner` - which worktree owns the cluster; `mise run show-db-passwords` - generated DB passwords.
 3. Tilt: `tilt up` and `tilt down` (no mise task). `mise run portfwd` port-forwards the services when Tilt is not running.
-   - Live reload: edits in `nexus/api/app/` and `engine/app/` are synced and the process restarts.
+   - Live reload: edits in `nexus/api/app/` and `engine/` are synced and the process restarts.
    - Rebuild: `requirements.txt`, `alembic.ini` and migrations rebuild the image; chart changes need `mise run deploy`.
    - Port-forwards: nexus-api `localhost:5000` (docs at `/docs`), nexus-ui `8088`, Dagster UI `3000`, Gitea `4000`, Keycloak `8080`, Postgres `5432`, Tilt dashboard `10350`.
    - Wait for readiness: `tilt wait --for=condition=Ready uiresource/nexus-api --timeout=180s`.
@@ -111,7 +111,7 @@ Tests and lint:
 ## Working tips for agents
 
 - Find code with `git grep -n <symbol>` and read the lines around the hits; avoid reading whole modules.
-- Start from the router (`nexus/api/app/routers/globals/<resource>_api.py` or `app/routers/projects/<resource>_api.py`), DTO, model, then helper; on the Dagster side, from the sensor in `engine/app/definitions/sensors/`.
+- Start from the router (`nexus/api/app/routers/globals/<resource>_api.py` or `app/routers/projects/<resource>_api.py`), DTO, model, then helper; on the Dagster side, from the sensor in `engine/codelocs/core/sensors/`.
 - Follow the testing rule above; pass the test path to `run_tests.sh`.
 - Generated files, and how to regenerate them:
   - `requirements.txt` / `requirements-dev.txt` - `mise run pip-compile --dir <dir>`.

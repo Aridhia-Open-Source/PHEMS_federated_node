@@ -5,7 +5,7 @@ What each kind of test in this repository covers, what it does not, and how to r
 | Kind | Where | Needs | Proves |
 |---|---|---|---|
 | nexus-api tests (route tests, a model-based test) | [nexus/api/tests/](../nexus/api/tests/) | A Postgres; Keycloak and Kubernetes are mocked | nexus-api's rules and routes, one request at a time |
-| Dagster app tests and fncli tests | [engine/app/tests/](../engine/app/tests/), [fednode/tests/cli/](../fednode/tests/cli/) | Nothing running; nexus-api, git host and Dagster instance are mocked | Each sensor, job and command does what nexus-api's answer says |
+| Dagster app tests and fncli tests | [engine/tests/](../engine/tests/), [fednode/tests/cli/](../fednode/tests/cli/) | Nothing running; nexus-api, git host and Dagster instance are mocked | Each sensor, job and command does what nexus-api's answer says |
 | End-to-end suites | [fednode/tests/e2e/](../fednode/tests/e2e/) | The live dev cluster (`kind-fn`) | That the real pieces work together |
 
 A by-hand plan for a deployed node, which takes over where these stop, is in [QA/README.md](QA/README.md).
@@ -72,12 +72,12 @@ Counts are `def test_` lines; a parametrised test counts once.
 
 ## Dagster app tests
 
-`engine/app/tests/`. Dagster, nexus-api and the git hosts are mocked; a sensor or job is called with a built context and the calls it makes are asserted.
+`engine/tests/`. Dagster, nexus-api and the git hosts are mocked; a sensor or job is called with a built context and the calls it makes are asserted.
 
 ### How to run
 
 - `cd engine && ./run_tests.sh [ci] [pytest args]` (Docker Compose, the test image is built from the local Dagster image), or `mise run tests-dagster` from the repo root (the `ci` variant). `pytest_args` default to the configured test paths; the paths in `engine/pyproject.toml` are `app/tests` and `../fednode/tests`, so the fncli tests run with them. The end-to-end tests are skipped unless `--e2e` is given.
-- `engine/app/tests/test_enum_drift.py` needs the whole checkout (it parses nexus-api source) and skips in the test image. Run it from the repo root: `pytest engine/app/tests/test_enum_drift.py`.
+- `engine/tests/test_enum_drift.py` needs the whole checkout (it parses nexus-api source) and skips in the test image. Run it from the repo root: `pytest engine/tests/test_enum_drift.py`.
 - The end-to-end README runs pytest from the repo root with `engine/.venv/bin/python -m pytest fednode ...`.
 
 ### What they cover, by area
@@ -203,7 +203,7 @@ These have not been run against a cluster. When one is run and the result record
 
 - The failure suite (`pytest fednode --e2e failure`), including the group where a results resource is switched off and the result is delivered once the project resource is switched back on. Two assumptions in it are unchecked: a task can be created and launched while its results resource is switched off, and the watched task uses the project's default dataset.
 - The success and failure suites with the launch endpoint and the reconcile sensor in place.
-- `engine/app/tests/test_enum_drift.py`, from a full checkout: it skips when `webserver/` is not beside `engine/`.
+- `engine/tests/test_enum_drift.py`, from a full checkout: it skips when `webserver/` is not beside `engine/`.
 - The reconcile sensor catching up: stop the sensors, let a task run to the end, then start them. The reconcile sensor should bring the task to its final status. It finds the run by its `fn/trigger`, `fn/task_id` and `fn/attempt` tags. It was tested against a fake instance and one real instance, never a live Dagster with real runs; check that its ticks show in the Dagster UI.
 
 Treat the failure suite as written but not proven on a cluster until a run is recorded.
