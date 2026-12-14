@@ -1783,7 +1783,7 @@ mise<span class="w"> </span>run<span class="w"> </span>helm<span class="w"> </sp
 mise<span class="w"> </span>run<span class="w"> </span>helm<span class="w"> </span>template<span class="w">          </span><span class="c1"># render the chart</span>
 mise<span class="w"> </span>run<span class="w"> </span>helm<span class="w"> </span>tests<span class="w">             </span><span class="c1"># helm-unittest</span>
 <span class="nb">cd</span><span class="w"> </span>nexus/api<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>./run_tests.sh<span class="w"> </span><span class="nb">local</span><span class="w"> </span>tests/&lt;path&gt;
-<span class="nb">cd</span><span class="w"> </span>dagster<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>./run_tests.sh<span class="w"> </span><span class="nb">local</span><span class="w"> </span>&lt;path&gt;
+<span class="nb">cd</span><span class="w"> </span>engine<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>./run_tests.sh<span class="w"> </span><span class="nb">local</span><span class="w"> </span>&lt;path&gt;
 </code></pre></div>
 <p>The CI workflow runs the pinned commands in its container images. A passing local command does not replace the required GitHub check, especially for a merge-queue build.</p>
 
