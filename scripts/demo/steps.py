@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from scripts.demo import config
+from scripts.demo import config, health
 from scripts.demo.capture import browser as browser_capture
 from scripts.demo.capture import terminal as terminal_capture
 
@@ -109,6 +109,7 @@ class WaitUntil:
         start = time.time()
         rec.waits.append({"id": self.id, "event": "wait_start", "at": start})
         while not self.check(rec):
+            health.check()
             if time.time() - start > self.timeout:
                 raise TimeoutError(f"not ready after {self.timeout} s")
             time.sleep(self.interval)
