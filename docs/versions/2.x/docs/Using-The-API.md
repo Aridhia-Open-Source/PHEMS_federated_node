@@ -88,7 +88,7 @@ Only `email` is required. `username` defaults to the email, and `role` to `Users
 
 The new user changes the temporary password with `PUT /global/users/reset-password` and the body `{"email": "...", "tempPassword": "...", "newPassword": "..."}`, which needs no login.
 
-A user is a `Users` account, or an `Administrator` when the `SuperUser` asks. The five roles, and what each may do, are in [Sign-in and roles](./Sign-In-And-Roles). The first admin is created at install time from `firstUserSecret` ([Auth setup](./Auth-Setup)).
+A user is a `Users` account, or an `Administrator` when the `SuperUser` asks. The six roles, and what each may do, are in [Sign-in and roles](./Sign-In-And-Roles). The first admin is created at install time from `firstUserSecret` ([Auth setup](./Auth-Setup)).
 
 
 ## Datasets, repositories, projects
