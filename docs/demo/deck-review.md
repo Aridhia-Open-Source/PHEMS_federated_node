@@ -51,7 +51,7 @@ Slides 20, 21, 23, 24 embed the four videos (deploy, add a project, run a task, 
 - Slide 30 (1.x changes, work bullet): tasks start from a merged pull request or the task API with the same spec (#839), not only from pull requests.
 - Merged: old slide 23 (Datasets, results, API, health) into Operations (26). Its health bullet duplicated Operations, its dataset and results bullets are on slides 18 and 22, and its API/fncli bullet is now the first Operations bullet. Dataset types and wiki pages moved into the Operations notes.
 - Added 16, "Node settings switch the sensors": real gap. Sensors are now switched by `sensor.<name>` node settings and the always-on `settings_sync` sensor; nexus-api no longer calls Dagster.
-- Added 19, "Running a task through the API": left-to-right diagram. Grant on the project and dataset, POST with the PR spec shape, Cedar check and pinned config (PENDING), launcher sensor, pod against the dataset, status in nexus-api. States that results for API tasks are not delivered today (ADR 0045, planned).
+- Added 19, "Running a task through the API": left-to-right diagram. Grant on the project and dataset, POST with the PR spec shape, Cedar check and pinned config (PENDING), launcher sensor, pod against the dataset, status in nexus-api. States that results for API tasks are delivered under <target_dir>/api/<task id>/ (PR #872)
 - Added 29, "Next: results through DVC and Storage": marked planned, not built (ADR 0045). The ADR is on `origin/adr/dvc-results`, not on this branch.
 
 ## Considered, not changed
