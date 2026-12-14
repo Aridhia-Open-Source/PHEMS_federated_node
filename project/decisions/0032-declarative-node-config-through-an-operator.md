@@ -9,7 +9,7 @@ Status: Proposed, 2026-11-11.
 - **Those commands only create.** Each step reuses what exists and never changes it: edit `TEST_RESULTS_TARGET_DIR`, run again, and nothing changes. There is no preview, and removal is a separate `teardown-*` command.
 - **One project per env file.** A second project or a different repository means another env file or editing this one.
 - **On a deployed node it is set up by hand,** through the API or the UI. Nothing records what a node should hold, so it cannot be reviewed, repeated on another node, or reverted.
-- **The nexus-api client lives in `engine/app`:** the HTTP session, the retry and token-refresh adapters, the client models and the API calls. fncli, in the same package, uses it. An operator that belongs to nexus should not depend on Dagster's package.
+- **The nexus-api client lives in `engine`:** the HTTP session, the retry and token-refresh adapters, the client models and the API calls. fncli, in the same package, uses it. An operator that belongs to nexus should not depend on Dagster's package.
 - **Delivery moves to Flux** ([0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/701)). A revert there puts the chart back; config should follow the same path.
 
 ## Decision
@@ -34,7 +34,7 @@ Status: Proposed, 2026-11-11.
 
 ### The shared client package
 
-- **`nexus/client/` is a package of its own** (`nexus-client`, with its own `pyproject.toml`). The HTTP session and adapters (BaseHttpAdapter, OAuthAdapter, BackendAdapter: retry and token refresh), the client models and the API calls move out of `engine/app` into it. Dagster, fncli and the operator use it.
+- **`nexus/client/` is a package of its own** (`nexus-client`, with its own `pyproject.toml`). The HTTP session and adapters (BaseHttpAdapter, OAuthAdapter, BackendAdapter: retry and token refresh), the client models and the API calls move out of `engine` into it. Dagster, fncli and the operator use it.
 - **It is a path dependency, compiled with each consumer.** `scripts/pip_compile.sh` compiles the consumer's `pyproject.toml` together with `../nexus/client/pyproject.toml` (pip-compile takes several sources). That gives one hashed `requirements.txt` per image, and clashing pins fail at compile time. The consumer's `pyproject.toml` does not list nexus-client.
 - **The image installs in four steps:** the hashed requirements, then the client copied in from a bake named context (`contexts = { nexus-client = "nexus/client" }`) and installed with `pip install --no-deps`, then the app with `--no-deps`, then `pip check`.
 - **Local dev installs it editable:** `pip install --no-deps -e ./nexus/client`.
@@ -264,7 +264,7 @@ What it replaces:
 - **fncli's part in node config:** it no longer applies or diffs it. `kubectl` does that in dev and Helm on a node.
 - **Setting up deployed nodes by hand** through the API or the UI.
 - **Hand-built removal and drift logic:** no ownership tags, state store or prune code in fncli. Kubernetes and Helm track what exists, and the operator only maps each resource to nexus-api.
-- **The client inside `engine/app`:** it moves to `nexus/client/`.
+- **The client inside `engine`:** it moves to `nexus/client/`.
 
 What it gives:
 

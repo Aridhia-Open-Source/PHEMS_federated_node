@@ -125,7 +125,7 @@ DAGSTER_BUILD_DEPS = ['engine/' + f for f in DAGSTER_IMAGE_FILES] + [
 ]
 # Test edits and pytest runs don't rebuild or restart the code server
 DAGSTER_BUILD_IGNORE = [
-  'engine/app/tests',
+  'engine/tests',
   'fednode/tests',
   '**/.pytest_cache',
   '**/__pycache__',
@@ -155,7 +155,8 @@ custom_build_with_restart(
       'engine/workspace.yaml',
       'fednode/pyproject.toml',
     ]),
-    sync('engine/app', '/opt/dagster/home/app'),
+    sync('engine/lib', '/opt/dagster/home/lib'),
+    sync('engine/codelocs', '/opt/dagster/home/codelocs'),
     # The client is installed editable from here (engine/Dockerfile)
     sync('fednode', '/opt/dagster/fednode'),
   ],

@@ -1,6 +1,6 @@
 # Run-status sensors
 
-Six sensors that react to a run of `k8s_pipes_job` reaching a status. Five mirror the status onto the task; one launches the delivery of the results. Code: `engine/app/definitions/sensors/task/__init__.py` (the sensors), `run_status.py` (`TaskRunStatusSensor`), `delivery.py` (`task_results_delivery_sensor`). Index: [README](README.md).
+Six sensors that react to a run of `k8s_pipes_job` reaching a status. Five mirror the status onto the task; one launches the delivery of the results. Code: `engine/codelocs/core/sensors/task/__init__.py` (the sensors), `run_status.py` (`TaskRunStatusSensor`), `delivery.py` (`task_results_delivery_sensor`). Index: [README](README.md).
 
 | Sensor | Fires when the run is | Does |
 |---|---|---|

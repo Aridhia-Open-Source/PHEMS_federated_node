@@ -1,3 +1,3 @@
 #!/bin/bash
 
-pylint app ../fednode --output /tmp/pylint.txt
+pylint lib codelocs ../fednode --output /tmp/pylint.txt
