@@ -9,7 +9,7 @@ import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime as dt, timedelta
+from datetime import datetime as dt, timedelta, timezone
 from typing import Literal
 
 import requests
@@ -61,7 +61,9 @@ STATIC_LIFETIME = timedelta(minutes=10)
 
 
 def parse_time(value: str) -> dt:
-    return dt.fromisoformat(value.replace("Z", "+00:00"))
+    """Parse an ISO time; one with no offset is taken as UTC."""
+    parsed = dt.fromisoformat(value.replace("Z", "+00:00"))
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
 class GitProvider(BaseSession, ABC):
