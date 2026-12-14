@@ -22,6 +22,7 @@ echo "== kustomize build"
 kustomize build . > "$TMP/built.yaml"
 echo "ok: $(yq ea '[.kind] | length' "$TMP/built.yaml") objects"
 for dir in secrets/*/ notifications/; do
+  [ -d "$dir" ] || continue
   kustomize build "$dir" > /dev/null
   echo "ok: $dir"
 done
@@ -64,6 +65,10 @@ if [ -n "${SKIP_SOPS:-}" ]; then
 fi
 
 echo "== sops"
+if [ ! -f .sops.yaml ]; then
+  echo "skipped: no .sops.yaml in $PWD, so nothing says which files to encrypt"
+  exit 0
+fi
 failed=0
 checked=0
 while IFS= read -r regex; do

@@ -1,0 +1,10 @@
+# Optional: Flux reports each reconcile of {{ENVIRONMENT}} as a commit status on this repository, so a merge shows
+# whether the upgrade worked. Outbound HTTPS to the git host only. To opt in:
+#   1. add git-token-secret.yaml here (a SOPS-encrypted Secret site-repository-git-token in flux-system with a
+#      `token` key that may write commit statuses) and list it under resources below;
+#   2. add `notifications` to resources in ../kustomization.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - provider.yaml
+  - alert.yaml

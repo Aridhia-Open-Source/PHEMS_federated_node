@@ -20,6 +20,16 @@ on:
         required: true
         default: phems-deployment
         type: string
+      import_existing:
+        description: The repository already exists; adopt it instead of creating it
+        required: false
+        default: false
+        type: boolean
+      chart_version:
+        description: Federated Node chart version the environments pin (empty keeps the template default)
+        required: false
+        default: ""
+        type: string
       environments:
         description: Comma-separated deployment environments
         required: true
@@ -98,6 +108,8 @@ jobs:
       REPOSITORY: ${{ inputs.repository || vars.PULUMI_REPOSITORY || 'phems-deployment' }}
       STACK: ${{ inputs.repository || vars.PULUMI_REPOSITORY || 'phems-deployment' }}
       ENVIRONMENTS: ${{ inputs.environments || vars.PULUMI_ENVIRONMENTS || 'develop' }}
+      IMPORT_EXISTING: ${{ inputs.import_existing || 'false' }}
+      CHART_VERSION: ${{ inputs.chart_version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -137,6 +149,24 @@ jobs:
             [[ -z "${SEEN[$environment]+x}" ]]
             SEEN["$environment"]=1
           done
+      - name: Back up the deployment repository
+        id: backup
+        env:
+          GITHUB_TOKEN: ${{ steps.github-app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          if git clone --quiet --mirror "https://x-access-token:${GITHUB_TOKEN}@github.com/Aridhia-Open-Source/${REPOSITORY}.git" "$RUNNER_TEMP/before.git"; then
+            echo "existed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "existed=false" >> "$GITHUB_OUTPUT"
+            echo "The repository does not exist yet; there is nothing to preserve."
+          fi
+      - name: Upload the backup
+        if: steps.backup.outputs.existed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: deployment-repository-before
+          path: ${{ runner.temp }}/before.git
       - name: Configure apply stack
         working-directory: pulumi/bootstrap
         env:
@@ -148,6 +178,8 @@ jobs:
           pulumi config set github:owner Aridhia-Open-Source
           pulumi config set repository "$REPOSITORY"
           pulumi config set environments "$ENVIRONMENTS"
+          pulumi config set import-existing "$IMPORT_EXISTING"
+          if [ -n "$CHART_VERSION" ]; then pulumi config set chart-version "$CHART_VERSION"; fi
       - uses: pulumi/actions@v6
         env:
           GITHUB_TOKEN: ${{ steps.github-app-token.outputs.token }}
@@ -155,3 +187,28 @@ jobs:
           command: up
           stack-name: ${{ env.STACK }}
           work-dir: pulumi/bootstrap
+      # SOPS cannot be decrypted here, so this is a presence and content check only: .sops.yaml, secrets/ and
+      # node-config/ are supplied by hand and must come out of the run untouched (absent in both is fine).
+      - name: Check secrets and node config are preserved
+        if: steps.backup.outputs.existed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ steps.github-app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --mirror "https://x-access-token:${GITHUB_TOKEN}@github.com/Aridhia-Open-Source/${REPOSITORY}.git" "$RUNNER_TEMP/after.git"
+          failed=0
+          for path in .sops.yaml secrets node-config; do
+            before="$(git --git-dir="$RUNNER_TEMP/before.git" ls-tree -r HEAD -- "$path" || true)"
+            after="$(git --git-dir="$RUNNER_TEMP/after.git" ls-tree -r HEAD -- "$path" || true)"
+            if [ -z "$before" ]; then
+              continue
+            fi
+            if [ -z "$after" ]; then
+              echo "::error::$path existed before the run but is gone now; restore it from the deployment-repository-before artifact"
+              failed=1
+            elif [ "$before" != "$after" ]; then
+              echo "::error::$path changed during the run; change secrets and node config by hand, not through Pulumi"
+              failed=1
+            fi
+          done
+          exit "$failed"
