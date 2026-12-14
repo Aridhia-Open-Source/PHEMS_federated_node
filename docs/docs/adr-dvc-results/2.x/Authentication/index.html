@@ -51,8 +51,6 @@
       
     
     
-      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
-    
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -343,26 +341,6 @@
   
 
       
-        
-  
-  
-  
-  
-    
-    
-      <li class="md-tabs__item">
-        <a href="../code-docs/" class="md-tabs__link">
-          
-  
-  
-  Code docs
-
-        </a>
-      </li>
-    
-  
-
-      
     </ul>
   </div>
 </nav>
@@ -502,62 +480,6 @@
     
   
     Architecture overview
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Design-Decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Design decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Security-And-Governance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Security and governance
   
 
     
@@ -1540,14 +1462,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../Projects/" class="md-nav__link">
+      <a href="../Experiments/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Projects
+    Experiments
   
 
     
@@ -1619,177 +1541,6 @@
   
 
       </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
-        
-          
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Code docs
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Code docs
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Code docs
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    nexus-api state rules
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Dagster task launcher
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    fednode tokens
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
     </li>
   
 
@@ -1896,27 +1647,23 @@
 </tr>
 <tr>
 <td><code>Administrator</code></td>
-<td>node setup: reads everything, creates global records and projects, manages only what it created</td>
+<td>node setup and global resource administration</td>
 </tr>
 <tr>
-<td><code>NodeAdmin</code></td>
-<td>runs the node: everything an <code>Administrator</code> has, plus manage on every record and the node settings</td>
-</tr>
-<tr>
-<td><code>Operator</code></td>
-<td>the operator, which applies node config from git</td>
+<td><code>Service</code></td>
+<td>the operator's client-credentials account</td>
 </tr>
 <tr>
 <td><code>Users</code></td>
 <td>normal researcher access through grants</td>
 </tr>
 <tr>
-<td><code>System</code></td>
-<td>the Dagster account: reads everything, and the pipeline routes</td>
+<td><code>Dagster</code></td>
+<td>the pipeline client on its documented routes</td>
 </tr>
 </tbody>
 </table>
-<p>Role membership is represented by Keycloak groups (<code>/roles/admins</code>, <code>/roles/users</code>, and so on), so a site can map directory groups into the node realm. The first user is a <code>NodeAdmin</code>. The operator and Dagster each sign in with their own Keycloak account, whose password is kept in a Kubernetes Secret; they never use a person's login.</p>
+<p>Role membership is represented by Keycloak groups (<code>/roles/admins</code>, <code>/roles/users</code>, and so on), so a site can map directory groups into the node realm. The first user is an <code>Administrator</code>. The operator and Dagster use confidential clients and client credentials; they do not use a person's password.</p>
 <p><code>SuperUser</code> is for recovery, not daily work. It can claim or reassign records and operate without a grant, but revoked resources and invalid state transitions still fail. Keep its credentials in the Kubernetes Secret named by the chart values.</p>
 <h2 id="tokens-and-sign-in">Tokens and sign-in<a class="headerlink" href="#tokens-and-sign-in" title="Permanent link">&para;</a></h2>
 <p>nexus-api checks the issuer, signature, expiry and the node role locally. It reads only:</p>
@@ -1930,7 +1677,7 @@
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>https://&lt;host&gt;/login<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-F<span class="w"> </span><span class="s1">'username=&lt;email&gt;'</span><span class="w"> </span>-F<span class="w"> </span><span class="s1">'password=&lt;password&gt;'</span>
 </code></pre></div>
-<p>Programs sign in the same way with an account of their own, then send <code>Authorization: Bearer &lt;access-token&gt;</code> to nexus-api. A refresh token is swapped for a new pair at <code>POST /refresh_token</code>. If the identity provider is unavailable, existing tokens can still be verified; only sign-in or token refresh is affected.</p>
+<p>Programs should use their client id and secret, then send <code>Authorization: Bearer &lt;access-token&gt;</code> to nexus-api. Refresh tokens go only to Keycloak. If the identity provider is unavailable, existing tokens can still be verified; only sign-in or token refresh is affected.</p>
 <h2 id="deployment-checklist">Deployment checklist<a class="headerlink" href="#deployment-checklist" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Set the realm name and the public issuer address consistently in the chart values.</li>
@@ -1939,7 +1686,7 @@
 <li>Check that the <code>keycloak-realm-init</code> job completed and that <code>/health_check</code> returns <code>status: ok</code>.</li>
 <li>If using an external identity provider, set <code>keycloak.allowExternalEgress: true</code> and configure its trust chain as described in <a href="../Deploy-Core/">Deploy: Core</a>.</li>
 </ol>
-<p>The role and system-account model is specified in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0036-keycloak-authentication-roles-and-system-accounts.md">ADR 0036</a>; the provider boundary is in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0035-api-authorization-oidc-authentication.md">ADR 0035</a>. For chart secret names, see the <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/k8s/federated-node/README.md">chart README</a>.</p>
+<p>The role and system-account model is specified in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0036-keycloak-authentication-roles-and-system-accounts.md">ADR 0036</a>; the provider boundary is in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0035-api-authorization-oidc-authentication.md">ADR 0035</a>. For chart secret names and rotation, see the <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/k8s/federated-node/README.md">chart README</a>.</p>
 
 
 

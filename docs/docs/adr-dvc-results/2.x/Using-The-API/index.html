@@ -51,8 +51,6 @@
       
     
     
-      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
-    
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -343,26 +341,6 @@
   
 
       
-        
-  
-  
-  
-  
-    
-    
-      <li class="md-tabs__item">
-        <a href="../code-docs/" class="md-tabs__link">
-          
-  
-  
-  Code docs
-
-        </a>
-      </li>
-    
-  
-
-      
     </ul>
   </div>
 </nav>
@@ -502,62 +480,6 @@
     
   
     Architecture overview
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Design-Decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Design decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Security-And-Governance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Security and governance
   
 
     
@@ -1623,14 +1545,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../Projects/" class="md-nav__link">
+      <a href="../Experiments/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Projects
+    Experiments
   
 
     
@@ -1702,177 +1624,6 @@
   
 
       </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
-        
-          
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Code docs
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Code docs
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Code docs
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    nexus-api state rules
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Dagster task launcher
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    fednode tokens
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
     </li>
   
 
@@ -2041,7 +1792,7 @@
 
 <h1 id="using-the-api">Using the API<a class="headerlink" href="#using-the-api" title="Permanent link">&para;</a></h1>
 <p>This guide covers everyday interactions with the nexus-api of a Federated Node 2.x: logging in, what the routes are for, and the conventions they share. A researcher does not need the API to run a task: see the <a href="../Researcher-Guide/">Researcher guide</a>.</p>
-<p>Every node serves its own interactive reference at <code>/docs</code>, for example <code>https://fn.your-institution.example.com/docs</code>, and the same description as <code>openapi.json</code> (also in the repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/dagster-develop/nexus/api">nexus/api</a> folder). Treat those as the source of truth for request and response bodies.</p>
+<p>Every node serves its own interactive reference at <code>/docs</code>, for example <code>https://fn.your-institution.example.com/docs</code>, and the same description as <code>openapi.json</code> (also in the repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/beta/nexus/api">nexus/api</a> folder). Treat those as the source of truth for request and response bodies.</p>
 <h2 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">FN</span><span class="o">=</span>https://fn.your-institution.example.com
 </code></pre></div>
@@ -2107,9 +1858,9 @@ curl<span class="w"> </span>--silent<span class="w"> </span>-X<span class="w"> <
 <td>Task rights. <code>GET /tasks</code> (every task) is admin</td>
 </tr>
 <tr>
-<td>Node settings (which sensors run)</td>
-<td><code>/global/settings</code></td>
-<td>Read: admins and Dagster; change: a <code>NodeAdmin</code>, the operator, or a grant on the setting group (<code>/global/settings/groups</code>)</td>
+<td>Sensors</td>
+<td><code>/dagster/sensors</code></td>
+<td>Admin</td>
 </tr>
 <tr>
 <td>Health checks</td>
@@ -2121,7 +1872,7 @@ curl<span class="w"> </span>--silent<span class="w"> </span>-X<span class="w"> <
 <p>The pattern for each kind of resource is the same: <code>GET</code> lists or reads, <code>POST</code> creates (globals), <code>PUT</code> assigns (to a project), <code>PATCH</code> changes, <code>DELETE</code> removes. The id in the URL of an assignment is the <strong>global resource's id</strong>, not the assignment's.</p>
 <h2 id="conventions">Conventions<a class="headerlink" href="#conventions" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Enabled and revoked.</strong> Every resource has an <code>enabled</code> flag, which anyone allowed to manage it can flip, and a <code>revoked</code> flag, which needs <code>write</code> on the resource (so never a <code>Users</code> account) and takes effect at once. Only a resource that is enabled and not revoked is used. See <a href="../Operations/#switch-things-on-and-off">Operations</a>.</li>
+<li><strong>Enabled and revoked.</strong> Every resource has an <code>enabled</code> flag, which anyone allowed to manage it can flip, and a <code>revoked</code> flag, which is admin only and takes effect at once. Only a resource that is enabled and not revoked is used. See <a href="../Operations/#switch-things-on-and-off">Operations</a>.</li>
 <li><strong>Soft delete.</strong> <code>DELETE</code> hides the record and frees its name. A resource that projects still use gives a <code>409</code> that lists them.</li>
 <li><strong>Health checks.</strong> A failing check is reported in the response body with a status of 200, never a 500, and never contains a secret value.</li>
 <li><strong>Secrets are write-only.</strong> No call returns a secret's values or even its key names.</li>
@@ -2143,7 +1894,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 </code></pre></div>
 <p>Only <code>email</code> is required. <code>username</code> defaults to the email, and <code>role</code> to <code>Users</code>. A user that already exists is a <code>400</code>.</p>
 <p>The new user changes the temporary password with <code>PUT /global/users/reset-password</code> and the body <code>{"email": "...", "tempPassword": "...", "newPassword": "..."}</code>, which needs no login.</p>
-<p>A user is a <code>Users</code> account, or an <code>Administrator</code> when the <code>SuperUser</code> or a <code>NodeAdmin</code> asks. The six roles, and what each may do, are in <a href="../Sign-In-And-Roles/">Sign-in and roles</a>. The first admin (a <code>NodeAdmin</code>) is created at install time from <code>firstUserSecret</code> (<a href="../Auth-Setup/">Auth setup</a>).</p>
+<p>A user is a <code>Users</code> account, or an <code>Administrator</code> when the <code>SuperUser</code> asks. The five roles, and what each may do, are in <a href="../Sign-In-And-Roles/">Sign-in and roles</a>. The first admin is created at install time from <code>firstUserSecret</code> (<a href="../Auth-Setup/">Auth setup</a>).</p>
 <h2 id="datasets-repositories-projects">Datasets, repositories, projects<a class="headerlink" href="#datasets-repositories-projects" title="Permanent link">&para;</a></h2>
 <p>These are covered where you set them up:</p>
 <ul>
@@ -2169,14 +1920,14 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 <p>Read a run's logs in the Dagster UI (<a href="../Operations/#reading-a-run">Operations</a>).</p>
 <p><code>POST /projects/&lt;id&gt;/tasks</code> creates a task without a pull request, but results delivery is built around the pull request, so such a task has no results delivery. Use a pull request.</p>
 <h2 id="sensors">Sensors<a class="headerlink" href="#sensors" title="Permanent link">&para;</a></h2>
-<p>The node setting <code>sensor.&lt;name&gt;</code> (value <code>{}</code>) belongs to a Dagster sensor, and its <code>enabled</code> flag turns the sensor on or off. A sensor with no setting runs as the chart says (on by default); Dagster only reads the settings. The interval is a chart value, not a setting. A setting belongs to a setting group, its name before the first dot; an <code>operate</code> grant on the group lets a caller switch a setting or change its value, <code>write</code> adds or removes settings, <code>manage</code> grants. A disabled setting (<code>enabled: false</code>) counts as unset for whoever reads it, except a sensor: a disabled sensor setting stops the sensor. Dagster's <code>settings_sync</code> sensor applies the settings on its next tick. As a <code>NodeAdmin</code> (or the operator):</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Stop one</span>
-curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/global/settings/sensor.task_launcher_sensor"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"value": {}, "enabled": false}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
+<p>Nothing runs until the Dagster sensors are started. As an admin, start and stop them from the API:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># Start every sensor</span>
+curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/dagster/sensors"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"status": "RUNNING"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
 
-<span class="c1"># Back to on</span>
-curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/global/settings/sensor.task_launcher_sensor"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"value": {}, "enabled": true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
+<span class="c1"># Stop one</span>
+curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/dagster/sensors/task_launcher_sensor"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"status": "STOPPED"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
 </code></pre></div>
-<p><code>GET /global/settings</code> lists every setting; <code>?group=sensor</code> lists one group. <code>POST /global/settings</code> creates one (<code>{"name": ..., "value": ..., "enabled": ...}</code>, 409 if it exists). The groups are under <code>/global/settings/groups</code>. nexus-api stores any JSON value under any name and never reads them. See <a href="../Operations/#start-the-sensors">Operations</a>.</p>
+<p><code>GET /dagster/sensors</code> lists each sensor with its status and its latest tick. See <a href="../Operations/#start-the-sensors">Operations</a>.</p>
 
 
 

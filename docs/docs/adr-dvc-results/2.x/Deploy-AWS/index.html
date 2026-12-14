@@ -51,8 +51,6 @@
       
     
     
-      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
-    
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -343,26 +341,6 @@
   
 
       
-        
-  
-  
-  
-  
-    
-    
-      <li class="md-tabs__item">
-        <a href="../code-docs/" class="md-tabs__link">
-          
-  
-  
-  Code docs
-
-        </a>
-      </li>
-    
-  
-
-      
     </ul>
   </div>
 </nav>
@@ -502,62 +480,6 @@
     
   
     Architecture overview
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Design-Decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Design decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Security-And-Governance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Security and governance
   
 
     
@@ -1595,14 +1517,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../Projects/" class="md-nav__link">
+      <a href="../Experiments/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Projects
+    Experiments
   
 
     
@@ -1674,177 +1596,6 @@
   
 
       </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
-        
-          
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Code docs
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Code docs
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Code docs
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    nexus-api state rules
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/dagster-task-launcher/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Dagster task launcher
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    fednode tokens
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
     </li>
   
 
@@ -2046,6 +1797,7 @@
 <span class="w">  </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="nl">&amp;dbHost</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-instance.xxxxxxxx.eu-west-1.rds.amazonaws.com</span>
 <span class="w">  </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5432</span>
 <span class="w">  </span><span class="nt">superuser</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fn_admin</span><span class="w">          </span><span class="c1"># the RDS master user</span>
+<span class="w">  </span><span class="nt">enforceSSL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">  </span><span class="nt">secret</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres-superuser</span>
 <span class="w">    </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">password</span>
@@ -2054,6 +1806,8 @@
 <span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">  </span><span class="nt">postgresql</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">postgresqlHost</span><span class="p">:</span><span class="w"> </span><span class="nv">*dbHost</span>
+<span class="w">    </span><span class="nt">postgresqlParams</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">sslmode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">require</span>
 </code></pre></div>
 <p>Create the <code>postgres-superuser</code> secret as in <a href="../Deploy-Core/#3-create-the-namespace-and-the-secrets-you-must-provide">Deploy: Core</a>. If a DBA owns the databases and you have no admin login, see <a href="../Deploy-Core/#databases">Deploy: Core</a>. Put the instance in the cluster's VPC, and let the node security group reach port 5432 on it.</p>
 <h2 id="3-ingress-and-dns">3. Ingress and DNS<a class="headerlink" href="#3-ingress-and-dns" title="Permanent link">&para;</a></h2>
@@ -2097,7 +1851,7 @@
 <li><strong>Add a RoleBinding for cert-manager's service account.</strong> The chart's RoleBinding grants <code>serviceaccounts/token</code> to the service account <code>cert-manager</code> in the namespace <code>cert-manager</code>. The cert-manager subchart's service account is <code>&lt;release&gt;-cert-manager</code> (for example <code>federatednode-cert-manager</code>) in <code>fn-certmanager</code>. Check with <code>kubectl get serviceaccounts -n fn-certmanager</code>, and create a RoleBinding in <code>fn-certmanager</code> that binds the Role <code>cert-manager-acme-dns01-route53-tokenrequest</code> to it.</li>
 <li><strong>Pods stuck in <code>ContainerCreating</code> with an EFS mount error.</strong> Almost always the security group (NFS 2049 from the nodes), a missing mount target in a node's subnet, or the EFS CSI driver not installed.</li>
 <li><strong>A dataset on a public address is blocked by default.</strong> The task network policy only allows private address ranges. List it in <code>taskNetworkPolicy.datasetEgress</code> (<a href="../Deploy-Core/#let-tasks-reach-their-dataset">Deploy: Core</a>).</li>
-<li><strong>RDS refuses the connection.</strong> Every database connection from the node requires TLS, so the instance must accept TLS connections (RDS does by default).</li>
+<li><strong>RDS refuses the connection because SSL is off.</strong> Set <code>db.enforceSSL: true</code> <em>and</em> <code>dagster.postgresql.postgresqlParams.sslmode: require</code>. The chart refuses to render if you set only the first.</li>
 </ul>
 <h2 id="next-step">Next step<a class="headerlink" href="#next-step" title="Permanent link">&para;</a></h2>
 <p><a href="../Post-Deploy-Testing/">Post-deploy testing</a></p>
