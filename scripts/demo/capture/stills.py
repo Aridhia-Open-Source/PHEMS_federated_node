@@ -57,7 +57,10 @@ def fill_url(url: str, rec) -> str:
 
 
 def fill_clone_url(page):
+    """The template's URL, and the name the site gives its repository (Gitea suggests the template's)."""
     page.fill("#clone_addr", TEMPLATE_URL)
+    page.locator("#clone_addr").blur()  # Gitea fills the name in from the URL on change; ours replaces it
+    page.fill("#repo_name", config.SITE_REPO)
 
 
 def try_out_task_post(page):
