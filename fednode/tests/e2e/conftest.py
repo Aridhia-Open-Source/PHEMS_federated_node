@@ -1,6 +1,6 @@
 """
 Fixtures and helpers for the end-to-end tests. Run against a live dev cluster with `.dev.env` present and the
-experiments release deployed (`fncli experiment deploy`: the stand-in dataset logs in with the demo database's role).
+projects release deployed (`fncli project deploy`: the stand-in dataset logs in with the demo database's role).
 The node is bootstrap/examples/context.yaml, the project fn-dev of config/e2e/fn-dev.yaml, whatever
 bootstrap/context.yaml says. Its node config is applied with kubectl and synced by the nexus operator (ADR 0032):
 
@@ -36,7 +36,7 @@ from fednode.cli.cmds.pr import (
     merge_gitea_pr_command,
     new_branch_name,
 )
-from fednode.cli.cmds.project import project_healthcheck_command
+from fednode.cli.cmds.node_project import project_healthcheck_command
 from fednode.cli.cmds.repository import load_repo_config
 from fednode.cli.cmds.secret import verify_git_secret_command
 from fednode.cli.cmds.state import snapshot

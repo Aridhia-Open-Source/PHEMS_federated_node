@@ -2,7 +2,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: db-internal
+  name: postgres
   namespace: {{ .Release.Namespace }}
   labels:
     app: postgres
@@ -32,7 +32,7 @@ spec:
               mountPath: /tls
       containers:
         - image: postgres:17-alpine
-          name: db-internal
+          name: postgres
           args:
             - -c
             - ssl=on

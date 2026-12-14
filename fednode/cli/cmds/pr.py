@@ -25,7 +25,7 @@ from fednode.cli.cmds.common import (
     find_under,
 )
 from fednode.cli.cmds.target import context_option, step_project_option
-from fednode.cli.cmds.project import find_project
+from fednode.cli.cmds.node_project import find_project
 from fednode.cli.cmds.repository import step_repo_config
 from fednode.cli.cmds.sensor import SENSORS
 from fednode.cli.cmds.verify import RUN_TO_TASK_STATUS, Links, Report, delivered, is_push_only, verify_task

@@ -123,8 +123,8 @@ echo "=== Clearing local PV data ===============================================
 # POSTGRES_PASSWORD when initdb creates the data directory, so data that outlives its
 # password breaks the next install. If this step fails, the passwords are still there.
 #
-# Everything under /data except experiments/, which belongs to the experiments chart
-# (its own release and namespace, see experiments/README.md) and outlives this one:
+# Everything under /data except projects/, which belongs to the projects chart
+# (its own release and namespace, see projects/README.md) and outlives this one:
 # wiping it leaves that release's database pod crash-looping on a missing PV directory.
 #
 # Deleted from inside the node rather than from the host, because these files belong to
@@ -143,7 +143,7 @@ else
   kubectl delete pod fn-data-wipe -n "$NAMESPACE" --ignore-not-found >/dev/null 2>&1
   kubectl run fn-data-wipe -n "$NAMESPACE" --rm -i --restart=Never --image=busybox:1.36 --quiet \
     --overrides='{"spec":{"containers":[{"name":"fn-data-wipe","image":"busybox:1.36",
-      "command":["sh","-c","find /host -mindepth 1 -maxdepth 1 ! -name experiments -exec rm -rf {} + 2>/dev/null; echo remaining entries: $(ls -A /host | wc -l)"],
+      "command":["sh","-c","find /host -mindepth 1 -maxdepth 1 ! -name projects -exec rm -rf {} + 2>/dev/null; echo remaining entries: $(ls -A /host | wc -l)"],
       "securityContext":{"runAsUser":0},
       "volumeMounts":[{"name":"host","mountPath":"/host"}]}],
       "volumes":[{"name":"host","hostPath":{"path":"/data"}}]}}'

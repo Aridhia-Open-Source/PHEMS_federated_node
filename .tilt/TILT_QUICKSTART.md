@@ -41,14 +41,14 @@ tilt open
 
 # Or from command line
 kubectl logs -f deployment/nexus-api -n fn
-kubectl logs -f deployment/fn-dev-dagster-daemon -n fn
-kubectl logs -f deployment/fn-dev-dagster-user-deployments-dagster-fn -n fn
+kubectl logs -f deployment/dagster-daemon -n fn
+kubectl logs -f deployment/dagster-fn -n fn
 ```
 
 ### Force rebuild a service
 ```bash
 tilt trigger nexus-api
-tilt trigger fn-dev-dagster-user-deployments-dagster-fn
+tilt trigger dagster-fn
 ```
 
 ## Common Commands

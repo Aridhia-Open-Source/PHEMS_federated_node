@@ -1,6 +1,6 @@
 # The Gitea demo (DEMO.md): its two repositories, their credentials and the project demo-gitea. The dataset demo-db is
-# the experiments chart's (`fncli experiment deploy`), the provider is gitea.yaml.
-#   fncli experiment deploy; fncli experiment seed demo; fncli experiment setup demo
+# the projects chart's (`fncli project deploy`), the provider is gitea.yaml.
+#   fncli project deploy; fncli project seed demo; fncli project setup demo
 #   fncli gitea setup -f config/gitea.yaml -f config/demo.yaml           # the Gitea repositories, and the OAuth apps' Secrets
 #   kubectl apply -f config/                         # gitea.yaml and this file
 #   kubectl get fn -n fn-operator                             # synced, or the operator's message
@@ -50,7 +50,7 @@ metadata:
   name: demo-gitea
   namespace: fn-operator
 spec:
-  datasets: [demo-db]                              # the experiments chart's, in namespace experiments
+  datasets: [demo-db]                              # the projects chart's, in namespace projects
   access:                                          # the operator manages it; admins (fncli, the UI) read it
     - {group: /roles/admins, relation: read}
   repositories:

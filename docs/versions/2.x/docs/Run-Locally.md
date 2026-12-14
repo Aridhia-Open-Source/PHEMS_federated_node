@@ -82,7 +82,7 @@ In `k8s/federated-node/dev.values.yaml`, set `nodeId` to a name for your node (a
 
 ## 4. Install fncli
 
-Do this before the deploy in step 5: `mise run deploy` runs `fncli experiment deploy`.
+Do this before the deploy in step 5: `mise run deploy` runs `fncli project deploy`.
 
 ```sh
 mise trust               # if mise asks
@@ -145,13 +145,13 @@ The login prints a token when nexus-api and Keycloak work. Do not paste it anywh
 
 ## 6. The demo database and the sensors
 
-Both demos use one dataset, `demo-db`: a tiny Postgres with a `cdm.person` table of three rows and an empty `results` schema, in its own `experiments` release.
+Both demos use one dataset, `demo-db`: a tiny Postgres with a `cdm.person` table of three rows and an empty `results` schema, in its own `projects` release.
 
 ```sh
-fncli experiment deploy                 # the release: the database, its role and secret
-fncli experiment seed demo          # the schemas and rows
-fncli experiment setup demo         # waits for demo-db (and its secret) to sync to the node
-kubectl get pods -n experiments     # the database Running
+fncli project deploy                 # the release: the database, its role and secret
+fncli project seed demo          # the schemas and rows
+fncli project setup demo         # waits for demo-db (and its secret) to sync to the node
+kubectl get pods -n projects     # the database Running
 ```
 
 Every Dagster sensor starts stopped, and nothing runs a merged pull request until you start them:
@@ -190,7 +190,7 @@ Clean up:
 kubectl delete -f config/demo.yaml       # the project, repositories and NodeSecrets (config/gitea.yaml stays)
 ```
 
-The operator soft-deletes the records, and keeps anything another project still uses. The Gitea repos, OAuth apps and Secrets stay, and the next run reuses them. The dataset `demo-db` is the experiments chart's, so the delete does not touch it.
+The operator soft-deletes the records, and keeps anything another project still uses. The Gitea repos, OAuth apps and Secrets stay, and the next run reuses them. The dataset `demo-db` is the projects chart's, so the delete does not touch it.
 
 
 ## 8. The GitHub demo with your own repository
@@ -255,8 +255,8 @@ Nothing is deleted in your GitHub repository, and the dataset stays.
 | `node.env_file ... not found` | The env file must exist in or above the context file's directory. Make `.dev.env` (step 3) |
 | `fncli: command not found` | Activate mise in your shell (step 1), then open a new terminal. Or run `mise run setup` if you have not |
 | `No such command 'gitea'` or `No module named 'fncli'` | Run `mise run setup` in this checkout. An old pipx copy: `pipx uninstall phems` |
-| A resource in `kubectl get fn -n fn-operator` is not synced | Read its `Message`: a Kubernetes Secret that is missing (`fncli gitea setup`, or `kubectl create secret` for GitHub), a dataset that is not on the node (the `fncli experiment` steps), or a repository not applied yet |
-| `No experiments deployment: run fncli experiment deploy first` | `fncli experiment deploy` |
+| A resource in `kubectl get fn -n fn-operator` is not synced | Read its `Message`: a Kubernetes Secret that is missing (`fncli gitea setup`, or `kubectl create secret` for GitHub), a dataset that is not on the node (the `fncli project` steps), or a repository not applied yet |
+| `No projects deployment: run fncli project deploy first` | `fncli project deploy` |
 | `Writing to a GitHub repo needs RESEARCHER_GIT_TOKEN, or gh auth login` | Step 8, item 5 |
 | A merged pull request does nothing | `fncli sensor-status`. Sensors are stopped by default: `fncli start-sensor --group all` |
 | `fncli demo`: `Project ... is not synced to the node yet` | `kubectl get fn -n fn-operator`, fix what the `Message` names, `kubectl apply -f config/` again, then the demo |
@@ -281,6 +281,6 @@ Nothing is deleted in your GitHub repository, and the dataset stays.
 | Delete the cluster and the registries | `./scripts/cluster.sh down --remove-registries` |
 | Teardown, new cluster and deploy in one go | `mise run teardown && mise run cluster down && mise run cluster up && mise run deploy` |
 
-`mise run teardown` wipes the node's data and releases the cluster's owner. It keeps the `experiments` release, so the demo database survives. After `mise run teardown` and `mise run deploy`, or the full reset above, run `tilt up --stream` again, then `fncli start-sensor --group all`, then the demo. Your `.dev.env`, `dev.values.yaml`, `bootstrap/context.yaml`, your files under `config/` and the App's key file are untouched. The node resources and Secrets in namespace `fn` go with the namespace: run the `fncli gitea setup` and `kubectl apply` of the demo again. After the full reset, run `fncli experiment deploy` again if `kubectl get pods -n experiments` shows nothing.
+`mise run teardown` wipes the node's data and releases the cluster's owner. It keeps the `projects` release, so the demo database survives. After `mise run teardown` and `mise run deploy`, or the full reset above, run `tilt up --stream` again, then `fncli start-sensor --group all`, then the demo. Your `.dev.env`, `dev.values.yaml`, `bootstrap/context.yaml`, your files under `config/` and the App's key file are untouched. The node resources and Secrets in namespace `fn` go with the namespace: run the `fncli gitea setup` and `kubectl apply` of the demo again. After the full reset, run `fncli project deploy` again if `kubectl get pods -n projects` shows nothing.
 
-`fncli experiment down` deletes every experiment's node project and uninstalls the release, which removes the datasets' resources. `demo-db` stays `Terminating` while a demo project still uses it: delete that project first (`kubectl delete -f config/demo.yaml`).
+`fncli project down` deletes every project's node project and uninstalls the release, which removes the datasets' resources. `demo-db` stays `Terminating` while a demo project still uses it: delete that project first (`kubectl delete -f config/demo.yaml`).

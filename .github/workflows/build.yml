@@ -202,8 +202,9 @@ jobs:
     needs:
       - init
       - changes
+    # actions-sandbox publishes without the linters and tests (a throwaway target for quick demo chart builds)
     if: >-
-      needs.init.outputs.is_tag == 'false' &&
+      needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' &&
       (needs.changes.outputs.api == 'true' || needs.changes.outputs.dagster == 'true' || needs.changes.outputs.operator == 'true' || needs.changes.outputs.build == 'true')
     defaults:
       run:
@@ -261,7 +262,7 @@ jobs:
       - changes
       - linters
     if: >-
-      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && needs.changes.outputs.chart == 'true'
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.chart == 'true'
     defaults:
       run:
         shell: bash
@@ -291,7 +292,7 @@ jobs:
       - changes
       - linters
     if: >-
-      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && needs.changes.outputs.api == 'true'
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.api == 'true'
     defaults:
       run:
         shell: bash
@@ -333,7 +334,7 @@ jobs:
       - changes
       - linters
     if: >-
-      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && needs.changes.outputs.dagster == 'true'
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.dagster == 'true'
     defaults:
       run:
         shell: bash
@@ -356,7 +357,7 @@ jobs:
       - changes
       - linters
     if: >-
-      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && needs.changes.outputs.operator == 'true'
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.operator == 'true'
     defaults:
       run:
         shell: bash
@@ -439,6 +440,27 @@ jobs:
       TAG: ${{ needs.init.outputs.tag }}
       IMAGE: federated_keycloak
       BUILD_PATH: build/keycloak/
+      HASH_SUFFIX: false
+      DOCKER_ACR: ${{ vars.DOCKER_CR }}
+    secrets:
+      DOCKER_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  build-demo-image:
+    # The demo project's task image (projects/demo), so demos and guides can name a published image
+    needs:
+      - init
+      - chart-tests
+      - api-tests
+      - dagster-tests
+    if: >-
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && needs.init.outputs.publish == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: Aridhia-Open-Source/pipelines/.github/workflows/build-docker.yml@main
+    with:
+      TAG: ${{ needs.init.outputs.tag }}
+      IMAGE: demo-fn
+      BUILD_PATH: projects/demo/image
       HASH_SUFFIX: false
       DOCKER_ACR: ${{ vars.DOCKER_CR }}
     secrets:

@@ -117,6 +117,21 @@ class RealmSetup:
             )
             logger.info(f"System user {settings.dagster_kc_user} created in /roles/dagster")
 
+        # The nexus operator's user (ADR 0032): in /roles/service, the group that manages the records it
+        # creates (ADR 0037). Its password follows operator-keycloak-creds, like Dagster's.
+        if settings.operator_kc_user and settings.operator_kc_password and settings.operator_kc_email:
+            logger.info("Creating the nexus operator user")
+            self.create_user(
+                self.realm,
+                settings.operator_kc_user,
+                settings.operator_kc_password,
+                email=settings.operator_kc_email,
+                first_name="Nexus",
+                last_name="Operator",
+                group="/roles/service",
+                reset_password_if_exists=True
+            )
+
     def delete_bootstrap_users(self):
         """
         Sweep every bootstrap user rather than only the one this run was configured with.

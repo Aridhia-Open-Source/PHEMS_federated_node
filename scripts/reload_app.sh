@@ -12,9 +12,9 @@ echo
 echo "=== Restarting Dagster pods ==="
 # The code server is part of this chart: <release>-<fnDagster.codeServer.name>.
 DAGSTER_USER_DEPLOYMENT="${DAGSTER_USER_DEPLOYMENT:-dagster-fn}"
-kubectl rollout restart deployment/${RELEASE_NAME}-dagster-daemon -n "$NAMESPACE"
-kubectl rollout restart deployment/${RELEASE_NAME}-dagster-webserver -n "$NAMESPACE"
-kubectl rollout restart "deployment/${RELEASE_NAME}-${DAGSTER_USER_DEPLOYMENT}" -n "$NAMESPACE"
+kubectl rollout restart deployment/dagster-daemon -n "$NAMESPACE"
+kubectl rollout restart deployment/dagster-webserver -n "$NAMESPACE"
+kubectl rollout restart "deployment/${DAGSTER_USER_DEPLOYMENT}" -n "$NAMESPACE"
 
 echo "=== Restarting nexus-api pod ==="
 kubectl rollout restart deployment/nexus-api -n "$NAMESPACE"

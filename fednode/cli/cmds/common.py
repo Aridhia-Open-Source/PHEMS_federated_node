@@ -22,7 +22,7 @@ from fednode.clients.git.provider import GitProvider, parse_time
 from fednode.clients.git.uri import normalise_repo_uri
 from fednode.clients.nexus.models import ResultsRepository, TriggerRepository
 from fednode.cli.gitea import GiteaAdminAPI, GiteaAdminClient, GiteaWebClient
-from fednode.cli.k8s import get_k8s_secret
+from fednode.cli.k8s import get_k8s_secret, in_cluster
 from fednode.cli.context import NodeSpec
 from fednode.http import BackendSession
 
@@ -34,10 +34,11 @@ def to_host_url(url: str) -> str:
     The URL as this host-side script reaches it. An in-cluster host (gitea.fn.svc) is only
     reachable from the host through the Tilt port-forward on localhost, on the same port, so
     only the hostname changes. External Docker Gitea uses gitea-bootstrap inside the kind
-    network; GITEA_LOCAL_URL provides its host-published URL. Any other URL is returned as it is.
+    network; GITEA_LOCAL_URL provides its host-published URL. Any other URL is returned as it is, and so is
+    every URL in a pod, which reaches the services directly.
     """
     host = urlparse(url).hostname
-    if not host:
+    if not host or in_cluster():
         return url
     if host.endswith(IN_CLUSTER_SUFFIX):
         return url.replace(host, "localhost", 1)
