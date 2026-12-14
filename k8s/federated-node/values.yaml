@@ -450,7 +450,7 @@ fnDagster:
     name: dagster-fn
     port: 3030
     replicas: 1
-    module: app.definitions
+    module: codelocs.core
     resources:
       requests:
         cpu: 250m

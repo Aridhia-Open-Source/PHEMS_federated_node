@@ -1,6 +1,6 @@
 # Settings sync
 
-Sensor `settings_sync` (`SettingsSyncSensor`). Code: `dagster/app/definitions/sensors/settings_sync.py`. Index: [README](README.md).
+Sensor `settings_sync` (`SettingsSyncSensor`). Code: `engine/codelocs/core/sensors/settings_sync.py`. Index: [README](README.md).
 
 ## 1. Purpose
 

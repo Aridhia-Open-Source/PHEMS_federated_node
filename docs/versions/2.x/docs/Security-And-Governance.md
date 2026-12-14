@@ -54,13 +54,13 @@ Where to look in the code: `nexus/api/app/routers/projects/tasks_api.py` (`launc
 - Delivery pushes a new branch to the results repository. The branch holds `results.zip` (everything the task wrote to its folder), `spec.json` (the pull request's spec file, byte for byte) and `run.json` (the node id, the project, the trigger pull request and merge commit, the task id, the dataset name, the zip's size and file count, and the delivery time).
 - A zip over `fnDagster.results.maxZipBytes` (10 MiB by default) is refused and nothing is pushed.
 
-Where to look in the code: `dagster/app/delivery/results.py` (`ResultsDelivery._push`), `dagster/app/delivery/git_push.py` (`zip_dir`), `k8s/federated-node/values.yaml` (`fnDagster.results.maxZipBytes`).
+Where to look in the code: `engine/lib/delivery/results.py` (`ResultsDelivery._push`), `engine/lib/delivery/git_push.py` (`zip_dir`), `k8s/federated-node/values.yaml` (`fnDagster.results.maxZipBytes`).
 
 ### When the zip leaves
 
 The push comes before the review. Once Dagster pushes the branch, `results.zip` is on your git host, and anyone who can read the results repository can read it, whether or not the pull request is ever merged. The merge approves the result into the base branch. It does not approve the push. Decide who can read the results repository with that in mind.
 
-Where to look in the code: `dagster/app/delivery/results.py` (`ResultsDelivery`: "Delivery stops at the push"), `dagster/app/definitions/sensors/task/pull_request_sync.py` (opens the pull request after the push).
+Where to look in the code: `engine/lib/delivery/results.py` (`ResultsDelivery`: "Delivery stops at the push"), `engine/codelocs/core/sensors/task/pull_request_sync.py` (opens the pull request after the push).
 
 ### Read more
 
@@ -91,7 +91,7 @@ Where to look in the code: `k8s/federated-node/templates/task-network-policy.yam
 - A pod is killed after `fnDagster.taskPod.activeDeadlineSeconds` (21600 seconds, 6 hours, by default).
 - The container runs as non-root, with no privilege escalation, all Linux capabilities dropped and the runtime's default seccomp profile.
 
-Where to look in the code: `k8s/federated-node/templates/task-limit-range.yaml`, `fednode/clients/nexus/models/task_compute.py` (`TaskCompute`), `nexus/api/app/dtos/task_spec.py`, `dagster/app/definitions/pipes.py` (`_build_base_pod_spec`), `dagster/app/settings/groups.py` (`to_container_security_context`).
+Where to look in the code: `k8s/federated-node/templates/task-limit-range.yaml`, `fednode/clients/nexus/models/task_compute.py` (`TaskCompute`), `nexus/api/app/dtos/task_spec.py`, `engine/lib/pipes.py` (`_build_base_pod_spec`), `engine/lib/settings/groups.py` (`to_container_security_context`).
 
 ### Storage and Kubernetes access
 
@@ -99,7 +99,7 @@ Where to look in the code: `k8s/federated-node/templates/task-limit-range.yaml`,
 - Delivery skips symbolic links when it zips, refuses an artifacts folder that is a link, and checks that the output path stays inside the clone.
 - The pod gets no Kubernetes token (`automountServiceAccountToken: false`). The Role in the tasks namespace is for Dagster's service accounts, and covers pods, pod logs and events only.
 
-Where to look in the code: `dagster/app/definitions/pipes.py` (`_pod_volume_mounts`, `_build_base_pod_spec`), `dagster/app/definitions/sensors/base.py` (`artifacts_volume_tags`), `dagster/app/delivery/git_push.py` (`zip_dir`), `k8s/federated-node/templates/dagster-user-roles.yaml`.
+Where to look in the code: `engine/lib/pipes.py` (`_pod_volume_mounts`, `_build_base_pod_spec`), `engine/codelocs/core/sensors/base.py` (`artifacts_volume_tags`), `engine/lib/delivery/git_push.py` (`zip_dir`), `k8s/federated-node/templates/dagster-user-roles.yaml`.
 
 ### No cross-project access
 
@@ -143,7 +143,7 @@ A result only moves forward. `MERGED`, `CLOSED`, `REVOKED` and `STALE` are final
 - `results_pull_request_sync_sensor` opens the pull request into the task's pinned base branch, then records it as `OPENED`, `MERGED` or `CLOSED` as the git host reports it.
 - A node that wants push-only delivery stops that sensor. Sensors run from the chart defaults (`fnDagster.sensors.defaults`, on) unless a node setting `sensor.<name>` overrides one, set by a `NodeAdmin` through the API or by the operator from git.
 
-Where to look in the code: `dagster/app/delivery/results.py` (`ResultsDelivery._push`), `dagster/app/definitions/sensors/task/pull_request_sync.py`, `nexus/api/app/models/pull_request_result_step.py` (`PullRequestResultStep`), `k8s/federated-node/values.yaml` (`fnDagster.sensors`), `dagster/app/definitions/sensors/settings_sync.py`.
+Where to look in the code: `engine/lib/delivery/results.py` (`ResultsDelivery._push`), `engine/codelocs/core/sensors/task/pull_request_sync.py`, `nexus/api/app/models/pull_request_result_step.py` (`PullRequestResultStep`), `k8s/federated-node/values.yaml` (`fnDagster.sensors`), `engine/codelocs/core/sensors/settings_sync.py`.
 
 ### Who approves
 
@@ -252,7 +252,7 @@ Where to look in the code: `nexus/api/app/routers/globals/secrets_api.py` (`patc
 - The pod reads them as `DB_USERNAME` and `DB_PASSWORD` through `secretKeyRef`, and `CONNECTION_STRING` refers to them as `$(DB_USERNAME)` and `$(DB_PASSWORD)`, so the password is not written into the pod spec.
 - When the task reaches `SUCCESS`, `FAILED` or `CANCELED`, nexus-api deletes the run's Secret and ConfigMap by their `fn/run_id` label.
 
-Where to look in the code: `nexus/api/app/helpers/run_resources.py`, `dagster/app/definitions/pipes.py` (`_pod_env`).
+Where to look in the code: `nexus/api/app/helpers/run_resources.py`, `engine/lib/pipes.py` (`_pod_env`).
 
 ### Short-lived git tokens
 
@@ -270,7 +270,7 @@ Where to look in the code: `nexus/api/app/helpers/git.py` (`repository_session`,
 - A repository's connection check returns nothing that includes the token.
 - The dataset password reaches the pod by reference, not as a literal in its spec.
 
-Where to look in the code: `dagster/app/delivery/git_push.py` (`auth_env`), `nexus/api/app/models/git_repository.py` (`prepare_connection_check`), `dagster/app/definitions/pipes.py` (`_secret_env`).
+Where to look in the code: `engine/lib/delivery/git_push.py` (`auth_env`), `nexus/api/app/models/git_repository.py` (`prepare_connection_check`), `engine/lib/pipes.py` (`_secret_env`).
 
 ### Read more
 
@@ -377,7 +377,7 @@ Where to look in the code: `nexus/api/app/rules/authz.py` (`is_allowed`, `Listin
 
 Each delivered result is a branch with its `run.json`, and each merge or close is in the results repository's history. The trigger pull requests stay in the trigger repository.
 
-Where to look in the code: `dagster/app/delivery/results.py` (`RunRecord`).
+Where to look in the code: `engine/lib/delivery/results.py` (`RunRecord`).
 
 ### Read more
 
@@ -413,13 +413,13 @@ Where to look in the code: `nexus/api/app/models/task.py` (`Task.validate_image_
 
 The node does not inspect `results.zip`. The only limit is its size. The approve and block routes answer 501, and the review is whatever your reviewers do before they merge.
 
-Where to look in the code: `dagster/app/delivery/results.py`, `nexus/api/app/routers/projects/tasks_api.py` (`approve_results`, `block_results`).
+Where to look in the code: `engine/lib/delivery/results.py`, `nexus/api/app/routers/projects/tasks_api.py` (`approve_results`, `block_results`).
 
 ### No hold before the push
 
 The branch with `results.zip` is pushed before anyone reviews it. Anyone who can read the results repository can read it from then on.
 
-Where to look in the code: `dagster/app/delivery/results.py` (`ResultsDelivery._push`).
+Where to look in the code: `engine/lib/delivery/results.py` (`ResultsDelivery._push`).
 
 ### No stop for running work
 
@@ -455,7 +455,7 @@ Where to look in the code: `k8s/federated-node/templates/dagster-user-roles.yaml
 
 Per-run folders on the artifacts volume are not removed after delivery, so every task's output stays on the volume until someone removes it.
 
-Where to look in the code: `dagster/app/delivery/results.py`, `dagster/app/definitions/sensors/base.py` (`artifacts_volume_tags`: the delivery run mounts the folder read-only).
+Where to look in the code: `engine/lib/delivery/results.py`, `engine/codelocs/core/sensors/base.py` (`artifacts_volume_tags`: the delivery run mounts the folder read-only).
 
 ### Read more
 

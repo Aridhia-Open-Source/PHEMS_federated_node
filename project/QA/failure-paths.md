@@ -39,7 +39,7 @@ Needs: the dev project with all sensors running, and a finished happy path ([run
 
 - **Expected:** step 3: the counts do not change. Step 4: the ingest sensor's ticks fail, naming the repository with an authentication error, while the evaluate and launcher sensors keep ticking. Step 5: exit code is not 0. Step 7: the pull request merged during the outage gets a trigger and a task (this is not a gap: the global cursor did not move because nothing was stored), and the healthcheck is `ok` again.
 - **Rule:** the cursor moves only when a batch is stored, so a failed poll loses nothing ([Pull requests stored once per repository, fanned out to project resources, with cursors]; [The Dagster pipeline: ingest as an op, twelve sensors, one interval, retries]).
-- **Automated by:** Partly automated: the end-to-end failure suite, group "a lost token fails clearly, then recovers" (written, never run on a cluster). Its check that the failed tick's error text contains "Ingest failed" reads the tick error's stack and causes, and it is unconfirmed that Dagster puts that text there ([known issues](known-issues.md)). `dagster/app/tests/test_pr_ingest_sensor.py` covers a failing repository. A lost results-repository token is in [failures mid-flow and limits](failures-mid-flow-and-limits.md).
+- **Automated by:** Partly automated: the end-to-end failure suite, group "a lost token fails clearly, then recovers" (written, never run on a cluster). Its check that the failed tick's error text contains "Ingest failed" reads the tick error's stack and causes, and it is unconfirmed that Dagster puts that text there ([known issues](known-issues.md)). `engine/tests/test_pr_ingest_sensor.py` covers a failing repository. A lost results-repository token is in [failures mid-flow and limits](failures-mid-flow-and-limits.md).
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -51,7 +51,7 @@ Needs: the dev project with all sensors running, and a finished happy path ([run
 
 - **Expected:** the task goes `FAILED` within seconds of starting; it has no result; it is not retried or relaunched on its own; the pull request stays `YIELDED`. The Dagster run is `FAILURE`.
 - **Rule:** the task status mirrors the run; delivery only starts after a run succeeds; retrying a failed task is a manual action ([Task status is written by the run-status sensors and the reconcile sensor]; [Run keys, retries and the results pull request sync]).
-- **Automated by:** Partly automated: the end-to-end failure suite, group "a failing task stays failed" (written, never run on a cluster); `dagster/app/tests/test_task_run_status_sensor.py` (a failed delivery run never patches the task). The exit code is not recorded.
+- **Automated by:** Partly automated: the end-to-end failure suite, group "a failing task stays failed" (written, never run on a cluster); `engine/tests/test_task_run_status_sensor.py` (a failed delivery run never patches the task). The exit code is not recorded.
 - [ ] Pass
 - [ ] Fail — notes:
 

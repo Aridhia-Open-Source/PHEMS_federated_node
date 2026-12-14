@@ -2,7 +2,7 @@
 # Personal overrides go in mise.local.toml (gitignored).
 
 [tools]
-# dagster/Dockerfile (python:3.12-slim). nexus/api needs 3.13, pinned in nexus/api/mise.toml.
+# engine/Dockerfile (python:3.12-slim). nexus/api needs 3.13, pinned in nexus/api/mise.toml.
 python = "3.12"
 # nexus/ui/Dockerfile (node:20-alpine)
 node = "20"
@@ -28,25 +28,25 @@ _.file = [".generated.env", ".dev.env"]
 _.python.venv = { path = ".venv", create = true }
 
 [tasks.setup]
-description = "Install the pinned tools, the fncli virtualenv and the nexus/api, dagster and nexus/operator virtualenvs"
+description = "Install the pinned tools, the fncli virtualenv and the nexus/api, engine and nexus/operator virtualenvs"
 run = [
   "command -v pyenv >/dev/null && mise sync python --pyenv || true",
   "mise install",
   # fncli, editable, into the root .venv (mise creates it)
   "mise exec -- python -m pip install -e './fednode[cli]'",
   "mise -C nexus/api install",
-  "mise -C dagster install",
+  "mise -C engine install",
   # requirements-dev.txt is a superset of requirements.txt (adds pytest, pylint)
   "mise -C nexus/api exec -- python -m pip install -r requirements-dev.txt",
-  "mise -C dagster exec -- python -m pip install -r requirements.txt",
-  "mise -C dagster exec -- python -m pip install --no-deps -e '.[cli]'",
+  "mise -C engine exec -- python -m pip install -r requirements.txt",
+  "mise -C engine exec -- python -m pip install --no-deps -e '.[cli]'",
   "mise -C nexus/operator install",
   "mise -C nexus/operator exec -- python -m pip install -r requirements.txt",
   "mise -C nexus/operator exec -- python -m pip install -e '.[dev]'",
   "mise -C nexus/operator exec -- python -m pip install --no-deps -e ../../fednode",
   # pip-compile resolves for the Python it runs on, so each component's own interpreter gets it
   "mise -C nexus/api exec -- python -m pip install pip-tools",
-  "mise -C dagster exec -- python -m pip install pip-tools",
+  "mise -C engine exec -- python -m pip install pip-tools",
   "mise -C nexus/operator exec -- python -m pip install pip-tools",
   "mise -C build exec -- python -m pip install pip-tools",
   # Print only, never edits the shell config. `mise run` works without activation;
@@ -83,15 +83,15 @@ description = "Lint the Dockerfiles"
 run = "./scripts/run_hadolint.sh"
 
 [tasks.pylint]
-description = "Lint nexus-api, or Dagster / the operator with `mise run pylint dagster|operator`"
+description = "Lint nexus-api, or Dagster / the operator with `mise run pylint engine|operator`"
 usage = '''
-arg "[project]" default="nexus-api" help="nexus-api, dagster or operator" {
-  choices "nexus-api" "dagster" "operator"
+arg "[project]" default="nexus-api" help="nexus-api, engine or operator" {
+  choices "nexus-api" "engine" "operator"
 }
 '''
 run = '''
 case "$usage_project" in
-  dagster) PROJECT=dagster ./scripts/pylint.sh ;;
+  engine) PROJECT=engine ./scripts/pylint.sh ;;
   operator) PROJECT=nexus/operator ./scripts/pylint.sh ;;
   *) ./scripts/pylint.sh ;;
 esac
@@ -99,7 +99,7 @@ esac
 
 [tasks.tests-dagster]
 description = "Run the Dagster tests the way CI does"
-run = "cd dagster && ./run_tests.sh ci"
+run = "cd engine && ./run_tests.sh ci"
 
 [tasks.tests-operator]
 description = "Run the operator tests the way CI does"

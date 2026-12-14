@@ -996,7 +996,7 @@
                         },
                         "module": {
                             "type": "string",
-                            "default": "app.definitions",
+                            "default": "codelocs.core",
                             "description": "Python module passed to `dagster code-server start -m`"
                         },
                         "resources": {

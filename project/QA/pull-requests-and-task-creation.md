@@ -36,7 +36,7 @@ Needs: the dev project with all sensors running, and a way to create a branch, a
 
 - **Expected:** the trigger goes `REJECTED` with a `state_cause` that names the files. No task.
 - **Rule:** none or several spec files gives `REJECTED` ([The Dagster pipeline: ingest as an op, twelve sensors, one interval, retries]); a `REJECTED` trigger is final ([State transition tables for triggers, tasks and result steps; 409 on a refused move]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_pr_parser.py` and `dagster/app/tests/test_evaluate_job.py` (several watched files are rejected, naming them). They miss the live evaluate run.
+- **Automated by:** Partly automated: `engine/tests/test_pr_parser.py` and `engine/tests/test_evaluate_job.py` (several watched files are rejected, naming them). They miss the live evaluate run.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -89,7 +89,7 @@ This is a probe listed in the end-to-end README, not a pass or fail there.
 
 - **Expected:** the stored count goes up by 101 (the run posts batches of at most 100, oldest first). No pull request is skipped or stored twice.
 - **Rule:** ingest posts in batches of 100 and the cursor moves only when a batch is stored ([The Dagster pipeline: ingest as an op, twelve sensors, one interval, retries]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_ingest_job.py` (batches of at most 100, oldest first) and `nexus/api/tests/test_pull_requests_and_tasks.py` (`test_batch_limit`); they miss a real provider's paging.
+- **Automated by:** Partly automated: `engine/tests/test_ingest_job.py` (batches of at most 100, oldest first) and `nexus/api/tests/test_pull_requests_and_tasks.py` (`test_batch_limit`); they miss a real provider's paging.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -129,7 +129,7 @@ Needs a test repository on GitHub and a token for it. The end-to-end suites use 
 
 - **Expected:** the same states as on Gitea: trigger `UNKNOWN`, `YIELDED`, a task, a results pull request. Ingest uses the list-pulls endpoint (no search rate limit). Errors map the same way as on Gitea.
 - **Rule:** both providers give the same results ([GitAPI protocol and GitAPIFactory over Gitea and GitHub]; [Ingest merged pull requests through the pulls endpoint, not search]).
-- **Automated by:** Partly automated: `fednode/tests/test_git_github.py`, `dagster/app/tests/test_github_parity.py` (canned responses). No end-to-end test uses GitHub. A pull request whose file list hit the provider's cap (3000 on GitHub) is treated as matching every project resource of the right branch, so its trigger may be rejected at evaluation for having no spec file ([Pull requests stored once per repository, fanned out to project resources, with cursors]); do not try that by hand.
+- **Automated by:** Partly automated: `fednode/tests/test_git_github.py`, `engine/tests/test_github_parity.py` (canned responses). No end-to-end test uses GitHub. A pull request whose file list hit the provider's cap (3000 on GitHub) is treated as matching every project resource of the right branch, so its trigger may be rejected at evaluation for having no spec file ([Pull requests stored once per repository, fanned out to project resources, with cursors]); do not try that by hand.
 - [ ] Pass
 - [ ] Fail — notes:
 

@@ -1,7 +1,7 @@
 {{/*
 Read access to the project secrets. Dagster no longer reads any: nexus-api copies a dataset's
 credentials into the run's own Secret and mints the git tokens (K8sSecretProvider in
-dagster/app/secrets.py is unused).
+engine/secrets.py is unused).
 
 Both service accounts are bound, as the op executes in the per-run pod, which the subchart's
 k8sRunLauncher runs under its own service account ({{ .Release.Name }}-dagster), not under

@@ -6,7 +6,7 @@ set -eu
 #
 PRE_LINT=${PRE_LINT:-"pip3 install --no-cache-dir pipenv && pipenv install --categories \"packages dev-packages\" && pipenv run "} # Bash to run before executing the linter
 OUTPUT_DIR=${OUTPUT_DIR:-artifacts} # Path to write the results file in
-PROJECT=${PROJECT:-nexus/api} # Directory to lint: nexus/api, dagster or nexus/operator
+PROJECT=${PROJECT:-nexus/api} # Directory to lint: nexus/api, engine or nexus/operator
 
 # Internal variables
 BUILD_ID=${BUILD_ID:-$(uuidgen)}
@@ -18,8 +18,8 @@ report_name=$([[ "${PROJECT}" == "nexus/api" ]] && echo "pylint.txt" || echo "py
 
 set +e
 # The dagster lint image is built FROM the local Dagster image, so build that first
-if [[ "${PROJECT}" == "dagster" ]]; then
-  docker compose -f dagster/docker-compose-tests-ci.yaml build base || exit 1
+if [[ "${PROJECT}" == "engine" ]]; then
+  docker compose -f engine/docker-compose-tests-ci.yaml build base || exit 1
 fi
 # nexus/api installs the shared fednode package from a named build context
 build_context=()

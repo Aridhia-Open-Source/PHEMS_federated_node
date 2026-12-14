@@ -13,7 +13,7 @@ A task runs a partner-supplied image next to the node's data and secrets. It is 
 Each run has a folder on the artifacts volume, `<mount>/<run id>`. A task pod mounts only that folder. The delivery run mounts only that run's folder, read-only. The volume does not allow symbolic links, and delivery skips links when it zips.
 
 **Built today**
-- The run pod creates `<mount>/<run id>` and the task is told the path in `ARTIFACT_PATH` (`dagster/app/definitions/pipes.py`).
+- The run pod creates `<mount>/<run id>` and the task is told the path in `ARTIFACT_PATH` (`engine/lib/pipes.py`).
 - The volume is ReadWriteMany. `dagster-artifacts-pv.yaml` emits a PersistentVolume and claim in the node's namespace (run pods) and another in the tasks namespace (task pods) over the same storage, because a claim cannot cross namespaces.
 - Delivery refuses a zip over `fnDagster.results.maxZipBytes`.
 - A task pod mounts only its own folder (`subPath: <run id>`), read-write.

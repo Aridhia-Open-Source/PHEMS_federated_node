@@ -32,7 +32,7 @@ set -euo pipefail
 #                                                       # your own generated files (its Gitea repos stay)
 #
 # Run it as `mise x -- ./scripts/proxy-sim-sensors.sh ...` (deploy.sh needs fncli on the PATH). It needs
-# the port-forwards (mise run portfwd; not Tilt, which deploys without the proxy) and dagster/.venv
+# the port-forwards (mise run portfwd; not Tilt, which deploys without the proxy) and engine/.venv
 # (mise run setup), or FNCLI_PYTHON set to a python that runs fncli. fncli calls Gitea under its outside
 # name, so setup, pr and status reach it as the node does: through proxysim (port-forwarded to the
 # host for the call), trusting its CA. Setup also has the node call Gitea, so run it after `deploy right`.
@@ -74,7 +74,7 @@ cp "${ROOT}/bootstrap/examples/context.yaml" "$CONTEXT_FILE"
 
 # Without .dev.env's PYTHONPATH=./app, whose secrets.py hides the standard library's.
 fncli() {
-  (cd "$ROOT/dagster" && env -u PYTHONPATH FNCLI_CONTEXT="$CONTEXT_FILE" NAMESPACE="$NAMESPACE" \
+  (cd "$ROOT/engine" && env -u PYTHONPATH FNCLI_CONTEXT="$CONTEXT_FILE" NAMESPACE="$NAMESPACE" \
     "$FNCLI_PYTHON" -m fednode.cli "$@")
 }
 

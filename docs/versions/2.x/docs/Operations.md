@@ -5,7 +5,7 @@ How to look after a running Federated Node 2.x: switch the sensors and other thi
 
 ## Start the sensors
 
-The sensors run from the chart's defaults, so nothing needs starting after an install: each is on and ticks every 30 seconds (`fnDagster.sensors.defaults`; `fnDagster.sensors.sensors.<name>` overrides one sensor). This section is for switching one off or on again.
+The node settings decide which Dagster sensors run. Dagster's `settings_sync` sensor is always on: every tick it starts or stops each other sensor to match its node setting `sensor.<name>` (value `{}`): the setting's `enabled` flag, or the chart's `fnDagster.sensors` default (on) for a sensor with no setting. Dagster only reads the settings; it never creates or changes one. A `Setting` resource (`config/settings.yaml`) puts one in git: the operator writes its `spec.value` and `spec.enabled` (each optional, applied when set, so `enabled: false` switches a sensor off; give `value: {}` too, since a sensor with no setting yet needs one created and a new setting needs a value), and its next apply wins over an admin's change. An admin changes a setting with an `operate` grant on its setting group (`sensor`). A change takes effect within one sensor interval. The order does not matter.
 
 A node setting `sensor.<name>` (value `{}`) overrides the default for one sensor. It does not exist until someone writes it, and its `enabled` flag is the switch. Dagster's `settings_sync` sensor is always on: every tick it starts or stops each other sensor to match its setting, or the chart default when there is none. Dagster only reads the settings; it never creates or changes one. A change takes effect within one sensor interval. The order does not matter.
 

@@ -52,7 +52,7 @@ def test_a_custom_group_with_settings_is_not_deleted_and_a_rename_moves_them(cli
     assert client.delete(f"{URL}/{group['id']}", headers=admin_headers).status_code == 204
 
 
-def test_the_operator_renames_a_custom_group_but_cannot_delete_it(client, admin_headers, operator_headers):
+def test_the_operator_renames_and_deletes_a_custom_group(client, admin_headers, operator_headers):
     group = create(client, admin_headers, "lab").json()
     assert client.patch(f"{URL}/{group['id']}", headers=operator_headers, json={"name": "x"}).status_code == 200
-    assert client.delete(f"{URL}/{group['id']}", headers=operator_headers).status_code == 409
+    assert client.delete(f"{URL}/{group['id']}", headers=operator_headers).status_code == 204

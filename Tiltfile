@@ -109,7 +109,7 @@ custom_build_with_restart(
 # ==============================================================================
 # What the code server and the run pods use from the Dagster image, plus the shared nexus-api
 # client (fednode), which the image takes from the fednode named build context.
-# Everything else under dagster/ (tests, docs, lint and CI files) is not used by either,
+# Everything else under engine/ (tests, docs, lint and CI files) is not used by either,
 # so changing it rebuilds nothing.
 DAGSTER_IMAGE_FILES = [
   'app',
@@ -118,14 +118,14 @@ DAGSTER_IMAGE_FILES = [
   'dagster.yaml',
   'workspace.yaml',
 ]
-DAGSTER_BUILD_DEPS = ['dagster/' + f for f in DAGSTER_IMAGE_FILES] + [
-  'dagster/Dockerfile',
-  'dagster/.dockerignore',
+DAGSTER_BUILD_DEPS = ['engine/' + f for f in DAGSTER_IMAGE_FILES] + [
+  'engine/Dockerfile',
+  'engine/.dockerignore',
   'fednode',
 ]
 # Test edits and pytest runs don't rebuild or restart the code server
 DAGSTER_BUILD_IGNORE = [
-  'dagster/app/tests',
+  'engine/tests',
   'fednode/tests',
   '**/.pytest_cache',
   '**/__pycache__',
@@ -134,7 +134,7 @@ DAGSTER_BUILD_IGNORE = [
 ]
 # docker_build has no named build context, so the Dagster image is a custom build
 DAGSTER_BUILD_CMD = ' '.join(
-  ['docker buildx build --load --build-context fednode=fednode'] + BUILD_SECRET + ['-t {ref} dagster'])
+  ['docker buildx build --load --build-context fednode=fednode'] + BUILD_SECRET + ['-t {ref} engine'])
 
 # The image has no ENTRYPOINT or CMD: the chart passes the whole `dagster code-server start`
 # command as the container args (templates/dagster-code-server.yaml). With an empty entrypoint Tilt's
@@ -149,14 +149,15 @@ custom_build_with_restart(
   ignore=DAGSTER_BUILD_IGNORE,
   live_update=[
     fall_back_on([
-      'dagster/requirements.txt',
-      'dagster/pyproject.toml',
-      'dagster/dagster.yaml',
-      'dagster/workspace.yaml',
+      'engine/requirements.txt',
+      'engine/pyproject.toml',
+      'engine/dagster.yaml',
+      'engine/workspace.yaml',
       'fednode/pyproject.toml',
     ]),
-    sync('dagster/app', '/opt/dagster/home/app'),
-    # The client is installed editable from here (dagster/Dockerfile)
+    sync('engine/lib', '/opt/dagster/home/lib'),
+    sync('engine/codelocs', '/opt/dagster/home/codelocs'),
+    # The client is installed editable from here (engine/Dockerfile)
     sync('fednode', '/opt/dagster/fednode'),
   ],
 )

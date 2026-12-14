@@ -9,7 +9,7 @@ ignore-paths=^tests/
 fail-under=9.0
 
 [MESSAGES CONTROL]
-# Same as dagster/pylintrc
+# Same as engine/pylintrc
 disable=not-callable,
         raw-checker-failed,
         bad-inline-option,

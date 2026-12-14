@@ -18,7 +18,7 @@ Needs: the dev project with all sensors running, an administrator login for `--r
 
 - **Expected:** the task stays `PENDING` (not failed) while the project is off, and launches after step 2 and runs.
 - **Rule:** the launcher only looks at enabled projects; waiting costs nothing ([Enabled, revoked and soft delete]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_task_launcher.py` (`test_only_enabled_projects_are_acted_on`) and `nexus/api/tests/test_projects_api.py`. No end-to-end group.
+- **Automated by:** Partly automated: `engine/tests/test_task_launcher.py` (`test_only_enabled_projects_are_acted_on`) and `nexus/api/tests/test_projects_api.py`. No end-to-end group.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -42,7 +42,7 @@ Needs: the dev project with all sensors running, an administrator login for `--r
 
 - **Expected:** after step 2 the task is still `PENDING`. After step 3 it goes `FAILED` with a "revoked: " cause. Restore with `fncli project-set --revoked false`.
 - **Rule:** the launcher only reads enabled projects, so they fail once it is enabled ([Enabled, revoked and soft delete]).
-- **Automated by:** Partly automated: `dagster/app/tests/test_task_launcher.py` (`test_a_disabled_project_keeps_its_task_pending_until_it_is_enabled_then_the_backend_fails_it`). It mocks nexus-api's answer and misses the live launcher.
+- **Automated by:** Partly automated: `engine/tests/test_task_launcher.py` (`test_a_disabled_project_keeps_its_task_pending_until_it_is_enabled_then_the_backend_fails_it`). It mocks nexus-api's answer and misses the live launcher.
 - [ ] Pass
 - [ ] Fail — notes:
 
@@ -54,7 +54,7 @@ Needs: the dev project with all sensors running, an administrator login for `--r
 
 - **Expected:** the task goes `FAILED` with a cause that starts "revoked: " and names the dataset. No run and no result. It stays `FAILED` after step 3.
 - **Rule:** anything the task uses that is revoked fails it at launch ([docs/architecture/revoke-and-enabled.md#may-a-waiting-task-launch]).
-- **Automated by:** Partly automated: `nexus/api/tests/test_task_config.py` (`test_a_revoked_resource_fails_with_the_revoked_cause`), `nexus/api/tests/test_task_launch.py`, `dagster/app/tests/test_task_launcher.py`. Removed from the end-to-end failure suite; never tested with the live launcher.
+- **Automated by:** Partly automated: `nexus/api/tests/test_task_config.py` (`test_a_revoked_resource_fails_with_the_revoked_cause`), `nexus/api/tests/test_task_launch.py`, `engine/tests/test_task_launcher.py`. Removed from the end-to-end failure suite; never tested with the live launcher.
 - [ ] Pass
 - [ ] Fail — notes:
 

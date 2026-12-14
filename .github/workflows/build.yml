@@ -119,7 +119,7 @@ jobs:
             ui:
               - 'nexus/ui/**'
             dagster:
-              - 'dagster/**'
+              - 'engine/**'
               # the shared fednode package, whose tests run with Dagster's
               - 'fednode/**'
               # the Dagster tests mount these models from nexus-api
@@ -228,10 +228,10 @@ jobs:
           mise run pylint
 
       # Runs even if the nexus-api lint fails, so both reports land in one run.
-      - name: Run pylint (dagster)
+      - name: Run pylint (engine)
         if: ${{ !cancelled() && needs.changes.outputs.dagster == 'true' }}
         run: |
-          mise run pylint dagster
+          mise run pylint engine
 
       - name: Run pylint (operator)
         if: ${{ !cancelled() && needs.changes.outputs.operator == 'true' }}
@@ -249,7 +249,7 @@ jobs:
           name: lint-reports
           path: |
             artifacts/pylint.txt
-            artifacts/pylint-dagster.txt
+            artifacts/pylint-engine.txt
             artifacts/pylint-nexus-operator.txt
             artifacts/hadolint.xml
           if-no-files-found: ignore
@@ -561,8 +561,8 @@ jobs:
       - name: Build and push dagster_fn image
         uses: docker/build-push-action@v5
         with:
-          context: dagster
-          file: dagster/Dockerfile
+          context: engine
+          file: engine/Dockerfile
           build-contexts: fednode=fednode
           tags: ${{ vars.DOCKER_CR }}/${{ env.OWNER_LC }}/dagster_fn:${{ needs.init.outputs.tag }}
           push: true
