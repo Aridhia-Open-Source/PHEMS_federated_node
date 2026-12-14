@@ -238,10 +238,13 @@ class BackendAPI:
         response = self.session.post(f"/projects/{project_id}/tasks/{task_id}/runs/{run_id}/resources")
         return TaskResources(**response.json())
 
-    def get_task_trigger(self, project_id: int, task_id: int) -> TaskTrigger:
-        """Get the pull request that yielded a task, with its trigger repository. 404 if the task has none."""
+    def get_task_trigger(self, project_id: int, task_id: int) -> TaskTrigger | None:
+        """Get the pull request that yielded a task, with its trigger repository. None if the task has none (404)."""
         self.logger.info(f"Fetching the trigger of task {task_id}")
-        response = self.session.get(f"/projects/{project_id}/tasks/{task_id}/trigger")
+        response = self.session.get(f"/projects/{project_id}/tasks/{task_id}/trigger", raise_for_status=False)
+        if response.status_code == HTTPStatus.NOT_FOUND:
+            return None
+        response.raise_for_status()
         return TaskTrigger(**response.json())
 
     def get_global_results_repository(self, repository_id: int) -> ResultsRepository:

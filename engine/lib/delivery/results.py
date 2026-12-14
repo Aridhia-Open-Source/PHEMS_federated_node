@@ -8,6 +8,7 @@ Delivery stops at the push: the results are DELIVERED once the branch is pushed.
 results_pull_request_sync_sensor opens the pull request and tracks it to MERGED or CLOSED.
 """
 
+import json
 import tempfile
 from datetime import datetime, timezone
 from http import HTTPStatus
@@ -37,8 +38,10 @@ PUSHED_OR_BEYOND = {
 FINAL = PUSHED_OR_BEYOND | {PullRequestResultStep.REVOKED, PullRequestResultStep.STALE}
 
 
-def results_title(pull_request: TaskTrigger, task_id: int) -> str:
+def results_title(pull_request: TaskTrigger | None, task_id: int) -> str:
     """The commit message of a task's results and the title of their pull request."""
+    if pull_request is None:
+        return f"task API - task {task_id} - results"
     return f"{pull_request.trigger_repository.repo_path} PR{pull_request.number} - task {task_id} - results"
 
 
@@ -109,8 +112,8 @@ class ResultsDelivery:
         try:
             pull_request = self._find_pull_request(task)
             branch, commit_sha = self._push(
-                task, run_id, repository, results["base_branch"], results["target_dir"], pull_request.trigger_repository,
-                pull_request, results_title(pull_request, task.id),
+                task, run_id, repository, results["base_branch"], results["target_dir"], pull_request,
+                results_title(pull_request, task.id),
             )
             # The pull request's opening starts from no attempts and no error
             self.backend_api.patch_result(task.project_id, result.id, {
@@ -146,22 +149,26 @@ class ResultsDelivery:
         repository: ResultsRepository,
         base_branch: str,
         target_dir: str,
-        trigger_repository: TriggerRepositoryRef,
-        pull_request: TaskTrigger,
+        pull_request: TaskTrigger | None,
         message: str,
     ) -> tuple[str, str]:
         """
         Push the results to a new branch of base_branch and return the branch and its commit sha.
         The branch name is fixed by the layout and the merge sha, so a branch already on the remote
-        is from an earlier attempt and is not pushed again.
+        is from an earlier attempt and is not pushed again. A task requested through the task API has
+        no pull request: its layout is <target_dir>/api/<task id> and its branch has no sha.
         """
         # Asked for here, just before the git commands that need it: it lasts an hour
         env = git_push.auth_env(self.backend_api.get_repository_token("results", repository.id, task.project_id).token)
 
-        layout = Path(target_dir.strip("/")) / self._name(trigger_repository) / str(
-            pull_request.number
-        ) / str(task.id)
-        branch = f"{layout.as_posix()}-{pull_request.merge_commit_sha[:7]}"
+        if pull_request is None:
+            layout = Path(target_dir.strip("/")) / "api" / str(task.id)
+            branch = layout.as_posix()
+        else:
+            layout = Path(target_dir.strip("/")) / self._name(pull_request.trigger_repository) / str(
+                pull_request.number
+            ) / str(task.id)
+            branch = f"{layout.as_posix()}-{pull_request.merge_commit_sha[:7]}"
 
         with tempfile.TemporaryDirectory(prefix="phems-results-") as work:
             clone_dir = Path(work) / "repo"
@@ -193,13 +200,17 @@ class ResultsDelivery:
             git_push.checkout_new_branch(clone_dir, branch)
             out_dir.mkdir(parents=True, exist_ok=True)
             zip_path.replace(out_dir / ZIP_NAME)
-            # The spec file as it was merged, not re-serialised
-            (out_dir / SPEC_NAME).write_bytes(pull_request.spec_raw.encode())
+            if pull_request is None:
+                # No spec file: the task's pinned spec, in the shape of one
+                (out_dir / SPEC_NAME).write_text(json.dumps({"spec": task.spec.model_dump(mode="json")}, indent=2) + "\n")
+            else:
+                # The spec file as it was merged, not re-serialised
+                (out_dir / SPEC_NAME).write_bytes(pull_request.spec_raw.encode())
             run = RunRecord(
                 node=RunNode(id=self.config.node.id),
                 project=RunProject(id=task.project_id, name=task.project_name),
-                trigger=RunTrigger(
-                    repository_uri=trigger_repository.uri,
+                trigger=pull_request and RunTrigger(
+                    repository_uri=pull_request.trigger_repository.uri,
                     pr_number=pull_request.number,
                     merge_commit_sha=pull_request.merge_commit_sha,
                 ),
@@ -214,8 +225,8 @@ class ResultsDelivery:
 
             return branch, git_push.commit_and_push(clone_dir, message, env)
 
-    def _find_pull_request(self, task: Task) -> TaskTrigger:
-        """The pull request that yielded the task, with its trigger repository. A task without one is a 404."""
+    def _find_pull_request(self, task: Task) -> TaskTrigger | None:
+        """The pull request that yielded the task, with its trigger repository. None for a task requested through the task API."""
         return self.backend_api.get_task_trigger(task.project_id, task.id)
 
     @staticmethod

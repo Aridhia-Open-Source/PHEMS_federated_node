@@ -143,7 +143,15 @@
       "$ref": "#/$defs/RunProject"
     },
     "trigger": {
-      "$ref": "#/$defs/RunTrigger"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RunTrigger"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The merged pull request, null for a task requested through the task API"
     },
     "task": {
       "$ref": "#/$defs/RunTask"

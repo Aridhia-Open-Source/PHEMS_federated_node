@@ -159,9 +159,14 @@ class TestPullRequests:
 
         trigger = api.get_task_trigger(1, 9)
 
-        session.get.assert_called_once_with("/projects/1/tasks/9/trigger")
+        session.get.assert_called_once_with("/projects/1/tasks/9/trigger", raise_for_status=False)
         assert (trigger.number, trigger.trigger_repository.repo_path) == (SAMPLE_PR["number"], "org/repo")
         assert trigger.spec_raw == '{"spec": {"image": "a/b:1"}}'
+
+    def test_get_task_trigger_is_none_for_a_task_requested_through_the_api(self, api, session):
+        session.get.return_value = make_response({"detail": "no pull request trigger"}, status_code=404)
+
+        assert api.get_task_trigger(1, 9) is None
 
     def test_get_task_config_reads_whether_the_task_configuration_is_current(self, api, session):
         body = {"current": False, "changes": ["image changed"], "config_hash": "abc"}
