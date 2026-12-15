@@ -183,6 +183,45 @@ arg "[flags]..." var=#true help="Extra pip-compile flags, e.g. --upgrade"
 '''
 run = './scripts/pip_compile.sh "$usage_dir" ${usage_out:-} ${usage_flags:-}'
 
+# mise run login --username U --password P
+[tasks.login]
+description = "Save a nexus-api login in the fncli context, after signing in once with it"
+quiet = true
+usage = '''
+flag "--username <username>" required=#true help="The nexus-api username"
+flag "--password <password>" required=#true help="The nexus-api password"
+'''
+run = 'fncli login --username "$usage_username" --password "$usage_password"'
+
+# mise run project run PROJECT SPEC [--guided]
+[tasks.project]
+description = "Run a project's pull request process with a spec file (a path or an http(s) URL): fncli project run"
+quiet = true
+usage = '''
+arg "<action>" help="run" {
+  choices "run"
+}
+arg "<project>" help="The project's name on the node"
+arg "<spec>" help="The spec file: a local path or an http(s) URL of a raw file"
+flag "--guided" help="One step at a time: Enter runs a step, s skips it, q quits"
+'''
+run = 'fncli project "$usage_action" "$usage_project" "$usage_spec" ${usage_guided:+--guided}'
+
+# mise run user add EMAIL [--role administrator]
+[tasks.user]
+description = "Add a node user and print the username and temporary password: fncli user add"
+quiet = true
+usage = '''
+arg "<action>" help="add" {
+  choices "add"
+}
+arg "<email>" help="The new user's email, which is their username"
+flag "--role <role>" help="users (default) or administrator" {
+  choices "users" "administrator"
+}
+'''
+run = 'fncli user "$usage_action" "$usage_email" ${usage_role:+--role "$usage_role"}'
+
 # Images are docker buildx bake targets, see docker-bake.hcl. Dev images are tagged latest and pushed to localhost:5001.
 [tasks.build]
 description = "Build and push every image and the node chart to localhost:5001; the chart version goes to FN_CHART_VERSION in .generated.env"

@@ -3,7 +3,6 @@ Config and helpers shared by the commands: what the env holds, and the Gitea and
 APIs built from it.
 """
 
-import getpass
 import os
 import subprocess
 import tempfile
@@ -290,27 +289,30 @@ def build_git_api(config: RepoConfig) -> GitProvider:
     raise ValueError(f"Unsupported git provider {provider.type!r} for repository {repository.uri}")
 
 
-# What was typed at the prompts, so a command that builds the client twice asks once. Kept here, not in os.environ,
-# so the password never reaches the kubectl, helm and docker processes fncli starts.
-_prompted: dict[str, str] = {}
+# The login given as --username / --password of fncli. Kept here, not in os.environ, so the password never reaches the
+# kubectl, helm and docker processes fncli starts.
+given_login: dict[str, str] = {}
 
 
-def login() -> tuple[str, str]:
+def login(node: NodeSpec) -> tuple[str, str]:
     """
-    Who fncli logs in to nexus-api as: FN_USERNAME and FN_PASSWORD, read on every call, else asked for once. Nothing
-    is picked for you: a step on a System-only route (minting a repository's git token) needs the System user's
-    login given here like any other.
+    Who fncli logs in to nexus-api as, read on every call: the --username / --password options, else FN_USERNAME and
+    FN_PASSWORD, else the credentials `fncli login` saved in the context file, else an error. Nothing is asked for and
+    nothing is picked for you: a step on a System-only route (minting a repository's git token) needs the System user's
+    login given like any other.
     """
-    username = os.getenv("FN_USERNAME") or _prompted.get("username")
-    if not username:
-        username = _prompted["username"] = click.prompt("nexus-api username", err=True)
-    password = os.getenv("FN_PASSWORD") or _prompted.get("password")
-    if not password:
-        password = _prompted["password"] = getpass.getpass(f"Password for {username}: ")
+    saved = node.credentials
+    username = given_login.get("username") or os.getenv("FN_USERNAME") or (saved.username if saved else None)
+    password = given_login.get("password") or os.getenv("FN_PASSWORD") or (saved.password if saved else None)
+    if not username or not password:
+        raise click.ClickException(
+            "No nexus-api login. Give --username and --password (fncli --username U --password P COMMAND), set "
+            "FN_USERNAME and FN_PASSWORD, or save them in the context with `fncli login --username U --password P`"
+        )
     return username, password
 
 
 def build_backend_api(config: BackendConfig) -> FncliBackendAPI:
     """Logs in to the node's nexus-api as the user login() gives."""
-    username, password = login()
-    return FncliBackendAPI(BackendSession(config.node.url, username, lambda: login()[1]))
+    username, _ = login(config.node)
+    return FncliBackendAPI(BackendSession(config.node.url, username, lambda: login(config.node)[1]))
