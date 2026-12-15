@@ -31,7 +31,7 @@ metadata:
     {{- toYaml $hook | nindent 4 }}
 rules:
 - apiGroups: ["fn.aridhia.com"]
-  resources: ["gitproviders", "nodesecrets", "repositories", "datasets", "projects"]
+  resources: ["gitproviders", "nodesecrets", "repositories", "datasets", "projects", "settings"]
   verbs: ["get", "list", "patch"]
 {{- if eq . $operatorNs }}
 - apiGroups: ["apps"]
@@ -85,7 +85,7 @@ spec:
               kubectl scale deployment nexus-operator -n {{ $operatorNs }} --replicas=0
               kubectl wait pod -l app=nexus-operator -n {{ $operatorNs }} --for=delete --timeout=120s || true  # no pod left is the goal
               for ns in {{ include "operatorNamespaces" . | fromJsonArray | join " " }}; do
-                for kind in gitproviders nodesecrets repositories datasets projects; do
+                for kind in gitproviders nodesecrets repositories datasets projects settings; do
                   # A CRD deleted by hand, or never applied, has nothing to strip
                   for name in $(kubectl get "$kind.fn.aridhia.com" -n "$ns" -o name 2>/dev/null || true); do
                     kubectl patch "$name" -n "$ns" --type=merge -p '{"metadata":{"finalizers":null}}'

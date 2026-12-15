@@ -33,6 +33,7 @@ from app.helpers.exceptions import AuthenticationError
 from app.rules.ownership import set_creator
 from app.dtos.caller import Caller
 from app.models.user import User
+from app.models.setting_group import BUILTIN_GROUPS, SettingGroup
 from tests.helpers.pull_requests import pr_body
 
 # Sample responses shared with the nexus client (fednode/tests/contract). The test compose file mounts them at /contract; outside docker they are in the repo.
@@ -195,6 +196,9 @@ class Client(TestClient):
 def client():
     token = request_scope.set("test")
     Base.metadata.create_all(engine)
+    # The built-in setting groups, which the migration creates
+    db.session.add_all(SettingGroup(name=name, builtin=True) for name in BUILTIN_GROUPS)
+    db.session.commit()
     with Client(create_app(), raise_server_exceptions=False) as tclient:
         yield tclient
     db.session.remove()

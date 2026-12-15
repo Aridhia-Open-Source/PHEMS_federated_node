@@ -1,0 +1,26 @@
+# Node settings managed in git (ADR 0032): the operator writes each into nexus-api's /global/settings; change it here.
+# Deleting the resource deletes the setting, and the sensor follows the chart default again. A sensor's value is {}; its
+# enabled flag is the switch. spec.value and spec.enabled are each optional and applied when set; the operator's next
+# apply wins over an admin's change through the API. The interval is not a setting: it comes from the chart
+# (fnDagster.sensors).
+#   kubectl apply -f config/settings.yaml
+apiVersion: fn.aridhia.com/v1alpha1
+kind: Setting
+metadata:
+  name: results-pull-request-sync-sensor
+  namespace: fn-operator
+spec:
+  name: sensor.results_pull_request_sync_sensor
+  value: {}
+---
+# A sensor switched off. It carries its value too: a sensor has no row until one is written, and a new setting needs
+# a value (nexus-api refuses enabled alone with 422).
+apiVersion: fn.aridhia.com/v1alpha1
+kind: Setting
+metadata:
+  name: task-launcher-sensor
+  namespace: fn-operator
+spec:
+  name: sensor.task_launcher_sensor
+  value: {}
+  enabled: false

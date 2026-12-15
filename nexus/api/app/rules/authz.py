@@ -33,6 +33,7 @@ from app.models.node_role import ADMIN_ROLES, NodeRole
 from app.models.grant import GROUP, USER, Grant
 from app.models.policy_version import PolicyVersion
 from app.models.secret import Secret
+from app.models.setting_group import SettingGroup
 
 AUTHZ_DIR = Path(__file__).resolve().parents[2] / "authz"
 POLICY_FILES = ("policies.cedar", "schema.cedarschema", "roles.yaml", "cases.yaml")
@@ -41,7 +42,8 @@ NEVER = 253402300799
 logger = logging.getLogger("authz")
 
 # The record types under Global::"0"; projects are created under it but are not its children
-GLOBAL_TYPES = frozenset({"Dataset", "GitProvider", "Secret", "TriggerRepository", "ResultsRepository"})
+# Setting is a group of node settings (app/models/setting_group.py)
+GLOBAL_TYPES = frozenset({"Dataset", "GitProvider", "Secret", "TriggerRepository", "ResultsRepository", "Setting"})
 # Every record type a request can be about; each has a model action per Action in the schema, but SYSTEM (Global only)
 MODELS = ("Global", "Project", *sorted(GLOBAL_TYPES))
 
@@ -52,7 +54,7 @@ class Action(StrEnum):
     WRITE = "write"
     EXECUTE = "execute"
     ASSIGN = "assign"
-    OPERATE = "operate"       # turning a project and its parts on or off, and backfill
+    OPERATE = "operate"       # turning a project and its parts on or off, backfill, and a setting group's settings
     MANAGE = "manage"         # changing the record's grants
     SYSTEM = "system"         # what system accounts do after nexus-api decides (ADR 0021): pipeline state writes,
                               # token mints; checked on the node (Global)
@@ -277,7 +279,11 @@ def grants_for(caller: Caller, record) -> dict[str, int]:
 
 def resource_of(record) -> Resource:
     """The record as a Cedar resource, with its attributes."""
-    attrs = {"revoked": bool(record.revoked)} if record.authz_type == "Dataset" else {}
+    attrs = {}
+    if record.authz_type == "Dataset":
+        attrs = {"revoked": bool(record.revoked)}
+    elif record.authz_type == "Setting":
+        attrs = {"name": record.name}
     return Resource(type=record.authz_type, id=str(record.id), attrs=attrs)
 
 
@@ -317,11 +323,17 @@ PATH_PARAMS = {
     "Secret": ("label", str),
     "TriggerRepository": ("repo_id", int),
     "ResultsRepository": ("repo_id", int),
+    "Setting": ("group_id", int),
 }
 
 
 def _load(model, key):
-    """The record the path names, 404 if missing. Secrets are addressed by label."""
+    """
+    The record the path names, 404 if missing. Secrets are addressed by label; a setting group by its id, or by the
+    name of a setting in it (the name is a str).
+    """
+    if model is SettingGroup and isinstance(key, str):
+        return SettingGroup.for_setting(key)
     if model is Secret:
         secret = Secret.query.filter(Secret.label == key).one_or_none()
         if secret is None:
@@ -337,11 +349,13 @@ class Access:
       caller may do the action on it (409 if not) and returns it, so the handler takes the record from here;
     - Access(model=Global, action=Action.WRITE): a global create, checked on Global::"0"; returns GLOBAL;
     - Access(action=Action.UNCHECKED): no check and no token needed; the route says why in a comment;
+    - Access(model=SettingGroup, action=Action.OPERATE, param="name", key_type=str): a setting's route, checked on
+      the group its name starts with;
     - param="repository_id" names the path parameter when the route does not use the one in PATH_PARAMS.
     create_app refuses to start if a route has none (see routes_without_access). List routes use Readable.
     """
 
-    def __init__(self, *, action: Action, model=None, param: str | None = None):
+    def __init__(self, *, action: Action, model=None, param: str | None = None, key_type: type | None = None):
         if action == Action.UNCHECKED and model is not None:
             raise TypeError("Access(action=UNCHECKED) takes no model")
         if action != Action.UNCHECKED and model is None:
@@ -356,6 +370,7 @@ class Access:
             if model is not Global:
                 name, type_ = PATH_PARAMS[model.authz_type]
                 name = param or name
+                type_ = key_type or type_
                 params.insert(0, inspect.Parameter(name, inspect.Parameter.KEYWORD_ONLY, annotation=type_))
         # FastAPI reads the dependency's parameters from here: the path parameter and the caller
         self.__signature__ = inspect.Signature(params)
@@ -404,9 +419,8 @@ class Listing:
         self.caller = caller
         self.model = model
         self.now = int(time.time())
-        probe = Resource(
-            type=model.authz_type, id="probe", attrs={"revoked": False} if model.authz_type == "Dataset" else {},
-        )
+        probe_attrs = {"Dataset": {"revoked": False}, "Setting": {"name": ""}}
+        probe = Resource(type=model.authz_type, id="probe", attrs=probe_attrs.get(model.authz_type, {}))
         self.without_grants = is_allowed(_principal(caller), Action.READ, probe, {}, self.now)
 
     def filter(self, query):
@@ -435,8 +449,6 @@ class Listing:
         return self.allowed(self.filter(query).all())
 
 
-# Sensor reads are also used by fncli while authenticated as the System account; sensor mutations remain admin-only.
-DAGSTER_READ_UNCHECKED = [Depends(require_role(*ADMIN_ROLES, NodeRole.SYSTEM)), Depends(Access(action=Action.UNCHECKED))]
 # Routes with no record: the admin roles gate them
 ADMIN_UNCHECKED = [Depends(require_role(*ADMIN_ROLES)), Depends(Access(action=Action.UNCHECKED))]
 

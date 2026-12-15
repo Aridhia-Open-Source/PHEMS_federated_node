@@ -1,5 +1,6 @@
 """
-Client for the Dagster webserver's GraphQL API: sensors (read, start, stop) and a task's run. The webserver needs no auth,
+Client for the Dagster webserver's GraphQL API: sensors (read, start, stop) and a task's
+run. The webserver needs no auth,
 so the session defines no login. A service builds one and keeps it.
 """
 
@@ -9,6 +10,14 @@ from fednode.http import DEFAULT_TIMEOUT, BaseSession, ClientError, RetryAdapter
 
 LOCATION = "dagster-fn"
 REPOSITORY = "__repository__"
+
+
+def sensor_setting(name: str) -> str:
+    """
+    The node setting of a sensor, whose value is {}; the setting row's own "enabled" switches the sensor. Dagster's
+    settings_sync sensor creates the row of a sensor that has none and applies it on its next tick.
+    """
+    return f"sensor.{name}"
 
 SELECTOR_VARS = "$selector: SensorSelector!"
 
@@ -22,6 +31,7 @@ query Sensors {
         location { name }
         sensors {
           name
+          minIntervalSeconds
           sensorState {
             id
             status
@@ -137,7 +147,7 @@ class DagsterClient(BaseSession):
         }
 
     def list_sensors(self) -> list[dict]:
-        """Every sensor with its status and latest tick, plus the ids needed to change it."""
+        """Every sensor with its status, interval and latest tick, plus the ids needed to change it."""
         sensors = []
         for repository in self.graphql_ok(SENSORS, None, "RepositoryConnection")["nodes"]:
             for sensor in repository["sensors"]:
@@ -146,6 +156,7 @@ class DagsterClient(BaseSession):
                 sensors.append({
                     "name": sensor["name"],
                     "status": state["status"],
+                    "interval_seconds": sensor["minIntervalSeconds"],
                     "last_tick": (
                         datetime.fromtimestamp(tick["timestamp"], timezone.utc).isoformat()
                         if tick else None
