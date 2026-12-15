@@ -255,7 +255,7 @@ run = "./scripts/teardown.sh"
 description = "Install the demo recorder's tools into .local/demo (venv with Playwright, ffmpeg, VHS, ttyd)"
 run = "python scripts/demo/setup.py"
 
-# mise run demo-record --all | --list | run-a-task [--stitch-only]
+# mise run demo-record --all | --list | run [--stitch-only]
 [tasks.demo-record]
 description = "Record demo-video chapters on the live cluster and stitch them into .local/demo/chapters"
 run = ".local/demo/venv/bin/python -m scripts.demo.record"
@@ -264,6 +264,11 @@ run = ".local/demo/venv/bin/python -m scripts.demo.record"
 [tasks.demo-deck]
 description = "Build the demo slide deck (.local/demo/deck.pptx) from the chapter videos"
 run = ".local/demo/venv/bin/python scripts/demo/deck.py"
+
+# mise run demo-story-deck  (one screenshot per slide, from docs/demo/onboarding-story.yaml and .local/demo/shots)
+[tasks.demo-story-deck]
+description = "Build the one-screenshot-per-slide story deck (.local/demo/story-deck.pptx) from docs/demo/onboarding-story.yaml"
+run = ".local/demo/venv/bin/python -m scripts.demo.story_deck --new .local/demo/story-deck.pptx"
 
 [tasks.portfwd]
 description = "Port-forward the node's services (when Tilt is not running)"
