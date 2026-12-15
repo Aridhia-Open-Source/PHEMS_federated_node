@@ -1,16 +1,16 @@
 # The onboarding story: set up the infrastructure, create the site, add a project, run a task. One shot per slide picture.
 #
 # Read by:
-#   scripts/demo/story_deck.py   - builds the slides (--new OUT.pptx, or --into DECK.pptx --after "<title>")
+#   scripts/demo/deck.py         - builds the deck (mise run demo-deck)
 #   scripts/demo/capture/        - takes each shot into .local/demo/shots/<id>.png
-#   scripts/demo/onboard.py      - runs the path; each shot's `after` names the step whose check must pass first
+#   scripts/demo/record.py      - runs the path; each shot's `after` names the step whose check must pass first
 #
 # Shot fields:
 #   id       file name of the picture (.local/demo/shots/<id>.png)
 #   source   gitea (the Docker Gitea) | nexus-ui | dagster | terminal
 #   url      page to open (browser shots); {project_id}, {pr}, {task_id} are filled in at capture time
 #   run      commands (terminal shots)
-#   after    the onboard.py step that must have passed (its check is the assertion) before the shot
+#   after    the record.py step that must have passed (its check is the assertion) before the shot
 #   what     what the picture shows
 #   caption  the line under the picture on the slide
 #   scroll_to  a Playwright selector scrolled to the top of the view before the shot

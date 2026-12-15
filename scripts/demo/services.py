@@ -1,4 +1,4 @@
-"""Off-camera calls to the node and its git host: find the trigger and results pull requests of a project run, merge
+"""Calls to the node and its git host: find the trigger and results pull requests of a project run, merge
 the results one, and read the Dagster runs."""
 import requests
 

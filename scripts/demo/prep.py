@@ -1,4 +1,4 @@
-"""Off-camera preparation: reset to "no site, no node", the steps of the setup that are not on camera, the node's
+"""The steps of the run: reset to "no site, no node", the setup commands, the node's
 port-forwards, and the waits. Everything calls the repo's own scripts (mise run ...)."""
 import json
 import os
