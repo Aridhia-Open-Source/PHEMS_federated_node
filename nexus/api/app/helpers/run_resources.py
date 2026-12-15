@@ -2,7 +2,7 @@
 The Kubernetes objects of one task run, in the tasks namespace: a Secret with the dataset's credentials
 and a ConfigMap with the task's config file. nexus-api creates them when the run asks for them (POST
 /projects/<id>/tasks/<id>/runs/<run_id>/resources) and deletes them when the task ends, found by the run
-label they carry. Dagster only puts their names in the task pod's spec (engine/app/definitions/pipes.py):
+label they carry. Dagster only puts their names in the task pod's spec (engine/lib/pipes.py):
 it never reads, writes or deletes them, and the credentials never pass through it.
 """
 import json
@@ -16,11 +16,11 @@ from app.settings import settings
 from app.helpers.exceptions import InvalidRequest
 from app.models.task import Task
 
-# On the Secret, the ConfigMap and the task pod. The pod's are set in engine/app/definitions/pipes.py.
+# On the Secret, the ConfigMap and the task pod. The pod's are set in engine/lib/pipes.py.
 RUN_LABEL = "fn/run_id"
 TASK_LABEL = "fn/task_id"
 
-# What the task pod reads from them (engine/app/definitions/pipes.py): the Secret's USERNAME and PASSWORD through
+# What the task pod reads from them (engine/lib/pipes.py): the Secret's USERNAME and PASSWORD through
 # secretKeyRef, the ConfigMap's one file as a mounted file.
 CONFIG_FILE_NAME = "config.json"
 

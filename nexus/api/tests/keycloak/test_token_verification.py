@@ -70,7 +70,7 @@ def test_a_bad_token_is_a_401_end_to_end(client, real_verification):
     pytest.param(["default-roles-federatednode", "offline_access"], 401, id="only Keycloak roles"),
     pytest.param(["Users"], 200, id="Users get a list of what they may read"),
     pytest.param(["Administrator", "offline_access"], 200, id="Keycloak roles ignored"),
-    pytest.param(["Dagster"], 200, id="Dagster passes the admin routers"),
+    pytest.param(["System"], 200, id="System passes the admin routers"),
 ])
 def test_the_caller_holds_exactly_one_node_role(client, token_claims, roles, status):
     token_claims["t"] = {**claims_for("id-t", "t", "Users"), "realm_access": {"roles": roles}}
@@ -79,12 +79,27 @@ def test_the_caller_holds_exactly_one_node_role(client, token_claims, roles, sta
 
 @pytest.mark.parametrize("caller_role, new_role, status", [
     pytest.param("Administrator", None, 201, id="Users by default"),
-    pytest.param("Administrator", "Administrator", 403, id="only the SuperUser makes an Administrator"),
+    pytest.param("Administrator", "Administrator", 409, id="only the SuperUser makes an Administrator"),
+    pytest.param("Operator", None, 409, id="the operator adds no users"),
+    pytest.param("Users", None, 409, id="Users add no users"),
+    pytest.param("System", None, 409, id="System adds no users"),
     pytest.param("SuperUser", "Administrator", 201, id="SuperUser makes an Administrator"),
-    pytest.param("SuperUser", "Dagster", 422, id="no other role"),
+    pytest.param("SuperUser", "System", 422, id="no other role"),
 ])
 def test_new_users_get_users_or_administrator(client, token_claims, mock_kc_client, caller_role, new_role, status):
     mock_kc_client["users_api_kc"].return_value.get_user_by_email.return_value = None
     token_claims["t"] = claims_for("id-t", "t", caller_role)
     body = {"email": "new@example.com"} | ({"role": new_role} if new_role else {})
     assert client.post("/global/users", json=body, headers=bearer("t")).status_code == status
+
+
+@pytest.mark.parametrize("caller_role, status", [
+    pytest.param("Administrator", 200, id="admins list users"),
+    pytest.param("SuperUser", 200, id="SuperUser lists users"),
+    pytest.param("Operator", 409, id="the operator lists no users"),
+    pytest.param("Users", 409, id="Users list no users"),
+])
+def test_listing_users_is_read_on_global(client, token_claims, mock_kc_client, caller_role, status):
+    mock_kc_client["users_api_kc"].return_value.list_users.return_value = []
+    token_claims["t"] = claims_for("id-t", "t", caller_role)
+    assert client.get("/global/users", headers=bearer("t")).status_code == status

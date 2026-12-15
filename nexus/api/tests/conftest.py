@@ -30,9 +30,10 @@ from app.models.results_backend import ResultsBackend
 from app.models.api_request_trigger import ApiRequestTrigger
 from app.helpers.wrappers import access_tokens
 from app.helpers.exceptions import AuthenticationError
-from app.rules.ownership import set_owner
+from app.rules.ownership import set_creator
 from app.dtos.caller import Caller
 from app.models.user import User
+from app.models.setting_group import BUILTIN_GROUPS, SettingGroup
 from tests.helpers.pull_requests import pr_body
 
 # Sample responses shared with the nexus client (fednode/tests/contract). The test compose file mounts them at /contract; outside docker they are in the repo.
@@ -62,15 +63,16 @@ def check_database_connection():
 
 
 sample_repo_uri = "github.com/org/test-repo"
-# Dagster's token: it passes the admin routers and the system_only routes, but is not an admin (no `revoked`)
+# Dagster's token (role System): it passes the routers and Cedar's system checks, but is not an admin (no `revoked`)
 SYSTEM_TOKEN = "system_token"
 # The test bearer tokens and the node role each one's verified claims carry. tests/keycloak/test_token_verification.py
 # checks the real verification; everywhere else access_tokens.claims (app.helpers.wrappers) is stubbed with these.
-TEST_TOKEN_ROLES = {"admin_token": "Administrator", SYSTEM_TOKEN: "Dagster", "user_token": "Users"}
+TEST_TOKEN_ROLES = {"admin_token": "Administrator", SYSTEM_TOKEN: "System", "user_token": "Users"}
 # The role group each node role comes from (ADR 0036); a token carries it in its groups claim
 ROLE_GROUPS = {
-    "SuperUser": "/roles/superuser", "Administrator": "/roles/admins", "Service": "/roles/service",
-    "Dagster": "/roles/dagster",
+    "SuperUser": "/roles/superuser", "Administrator": "/roles/admins", "Operator": "/roles/operator",
+    "NodeAdmin": "/roles/nodeadmin",
+    "System": "/roles/system",
 }
 SYSTEM_UUID = "5d0e7c56-3b1f-4f0a-9d7e-2f4c1a8b9e10"
 
@@ -81,7 +83,7 @@ ADMIN_UUID = "9f18d2b5-edbc-4b4a-aab9-3a57bf67adbb"
 def owned_by_admin(record):
     """A record made in a test without the API is created and owned by the admin user, who manages it."""
     admin = Caller(user_id=ADMIN_UUID, role="Administrator", groups=["/roles/admins"], user=User.seen(ADMIN_UUID, "admin"))
-    set_owner(record, admin)
+    set_creator(record, admin)
     return record
 
 
@@ -194,6 +196,9 @@ class Client(TestClient):
 def client():
     token = request_scope.set("test")
     Base.metadata.create_all(engine)
+    # The built-in setting groups, which the migration creates
+    db.session.add_all(SettingGroup(name=name, builtin=True) for name in BUILTIN_GROUPS)
+    db.session.commit()
     with Client(create_app(), raise_server_exceptions=False) as tclient:
         yield tclient
     db.session.remove()
@@ -640,7 +645,7 @@ def token_claims(mocker, admin_user, basic_user) -> dict:
     claims = {
         "admin_token": claims_for(admin_user["id"], admin_user["username"], "Administrator"),
         "user_token": claims_for(basic_user["id"], basic_user["username"], "Users"),
-        SYSTEM_TOKEN: claims_for(SYSTEM_UUID, "service-account-dagster", "Dagster"),
+        SYSTEM_TOKEN: claims_for(SYSTEM_UUID, "service-account-dagster", "System"),
     }
 
     def decode(token: str) -> dict:

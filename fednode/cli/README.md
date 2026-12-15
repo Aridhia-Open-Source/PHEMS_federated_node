@@ -90,11 +90,11 @@ with an unknown field added to its spec, so the PR is rejected; `failing` adds `
 
 | Command | What it does |
 |---|---|
-| `start-sensor (--group G \| --name N)` | Starts Dagster sensors. Give one of the two. `--group` is `ingest` (`git_pull_request_ingest_sensor`), `evaluate` (`git_pull_request_evaluate_sensor`), `launcher` (`task_launcher_sensor`), `status` (the five run-status sensors and `task_reconcile_sensor`), `delivery` (`task_results_delivery_sensor`, `results_pull_request_sync_sensor`, `results_delivery_retry_sensor`) or `all` (the twelve). `--name` is one sensor by its Dagster name, e.g. `task_reconcile_sensor` |
+| `start-sensor (--group G \| --name N)` | Starts Dagster sensors: writes the node setting `sensor.<name>` true for each and waits (up to 120s) until the `settings_sync` sensor has started them. Give one of the two. `--group` is `ingest` (`git_pull_request_ingest_sensor`), `evaluate` (`git_pull_request_evaluate_sensor`), `launcher` (`task_launcher_sensor`), `status` (the five run-status sensors and `task_reconcile_sensor`), `delivery` (`task_results_delivery_sensor`, `results_pull_request_sync_sensor`, `results_delivery_retry_sensor`) or `all` (the twelve). `--name` is one sensor by its Dagster name, e.g. `task_reconcile_sensor` |
 | `stop-sensor (--group G \| --name N)` | Stops them, the same choices; a group stops in reverse order, so `all` stops the launcher first |
 | `sensor-status` | Prints every sensor's status and last 3 ticks (status, skip reason or error) |
 
-Everything is STOPPED in Dagster by default. The whole path from a merged PR is: `ingest` polls the repository once and stores the PR, which nexus-api fans out to every project assigned to the repository (a trigger per assignment, UNKNOWN), `evaluate` turns each into a task (YIELDED, or REJECTED with a cause), `launcher`
+Every sensor runs unless its node setting turns it off. The whole path from a merged PR is: `ingest` polls the repository once and stores the PR, which nexus-api fans out to every project assigned to the repository (a trigger per assignment, UNKNOWN), `evaluate` turns each into a task (YIELDED, or REJECTED with a cause), `launcher`
 starts a Dagster run for each PENDING task, and the run-status sensors copy the run's status onto the
 task. The reconcile sensor sets every unfinished task to the current status of its run on each tick,
 so the start order of the sensors does not matter. `start-sensor --group all` starts them all.

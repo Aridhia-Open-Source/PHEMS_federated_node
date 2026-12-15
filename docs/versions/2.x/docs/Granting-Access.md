@@ -15,8 +15,8 @@ A grant gives one user or one Keycloak group one relation on one record, optiona
 | `assign` | add it to a project, without changing it; read it |
 | `execute` | run tasks with it; read it |
 | `operate` | turn a project and its parts on or off, and backfill; read it. Not secrets, repository settings or assignments |
-| `write` | change or delete it; turn it on or off; revoke it; read it |
-| `manage` | everything, plus adding and removing the record's grants |
+| `write` | change it; turn it on or off; revoke it; read it |
+| `manage` | everything, including deleting the record, plus adding and removing the record's grants |
 
 Normal users get at most `read`, `execute` and `operate` on a project. `write` and `manage` stay with admins.
 
@@ -27,9 +27,9 @@ A project's secrets, repositories and assignments have no grants of their own: e
 
 Only a `manage` holder, or the `SuperUser`. A user with `write` cannot give access to others.
 
-Whoever creates a project or global record gets `manage` on it, and is its `owned_by` user. That grant cannot be removed while they own it. Records the operator creates give `manage` to the `/roles/service` group, so admins can read and assign them but not edit them.
+Whoever creates a project or global record gets `manage` on it. Records the operator creates give `manage` to the `/roles/operator` group, so admins can read and assign them but not edit them.
 
-Creating a global record or a project needs no grant: the `Administrator` and `Service` roles may. Adding a dataset to a project needs `write` on the project and `assign` on the dataset; admins hold `assign` on every global record.
+Creating a global record or a project needs no grant: the `Administrator`, `NodeAdmin` and `Operator` roles may; the creator gets a `manage` grant on it. Adding a dataset to a project needs `write` on the project and `assign` on the dataset; admins hold `assign` on every global record.
 
 
 ## Grant access
@@ -62,21 +62,17 @@ Revoking a grant applies at once. Removing someone from a group applies when the
 
 ## A refused call
 
-A call the caller has no grant for is a `409` that names the record's `owned_by` user: ask them. Nothing changes.
+A call the caller has no grant for is a `409` that names the record: ask someone who holds `manage` on it. Nothing changes.
 
 
 ## When the owner leaves
 
-Only the `SuperUser` can take over a record:
+A `manage` holder (or the `SuperUser`) gives `manage` to the new owner with a grant, then removes the old owner's grant:
 
 ```sh
-# Claim it, or give it to a user who has called nexus-api
-curl -sS -X PUT "$FN/projects/3/owner" "${AUTH[@]}"
-curl -sS -X PUT "$FN/projects/3/owner" "${AUTH[@]}" -d '{"user_id": "<erin-keycloak-user-id>"}'
+curl -sS -X POST "$FN/projects/3/grants" "${AUTH[@]}" -d '{"relation": "manage", "subject_type": "user", "subject_id": "<erin-keycloak-user-id>"}'
+curl -sS -X DELETE "$FN/projects/3/grants/<old-owner-grant-id>" "${AUTH[@]}"
 ```
-
-The new owner gets `manage`. The old owner's grant stays until a `manage` holder removes it.
-
 
 ## Not covered by grants yet
 

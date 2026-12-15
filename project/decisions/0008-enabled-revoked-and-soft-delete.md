@@ -45,7 +45,7 @@ Switching off stops new work and work in flight finishes once it is back on. Rev
 
 ### Who owns what
 
-nexus-api owns the business record, the rules, audit and compliance; Dagster holds operational history (runs). Dagster calls nexus-api's API. nexus-api also has `/dagster/sensors` routes that call Dagster, kept as an operational convenience. The pipeline stays event driven: sensors react to nexus-api's state, so waiting costs nothing.
+nexus-api owns the business record, the rules, audit and compliance; Dagster holds operational history (runs). Dagster calls nexus-api's API. nexus-api never calls Dagster: the sensors are switched by node settings that Dagster reads (`settings_sync`). The pipeline stays event driven: sensors react to nexus-api's state, so waiting costs nothing.
 
 ## Consequences
 

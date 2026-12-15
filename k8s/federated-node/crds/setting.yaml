@@ -1,0 +1,86 @@
+# A node setting (nexus-api /global/settings): spec.name is the setting's name, spec.value any JSON value and
+# spec.enabled on or off, each optional. The operator applies them on every sync, so its next apply wins over an
+# admin's change through the API; deleting the resource deletes the setting.
+# Static YAML: Helm installs crds/ before the templates (ADR 0032) but never upgrades them, so on upgrade the
+# chart's pre-upgrade hook (templates/crds-upgrade-hook.yaml), Flux (crds: CreateReplace) or scripts/deploy.sh apply them.
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: settings.fn.aridhia.com
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  group: fn.aridhia.com
+  scope: Namespaced
+  names:
+    kind: Setting
+    listKind: SettingList
+    plural: settings
+    singular: setting
+    categories:
+      - fn
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Setting
+          type: string
+          jsonPath: .spec.name
+        - name: Synced
+          type: boolean
+          jsonPath: .status.synced
+        - name: Message
+          type: string
+          jsonPath: .status.message
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+          properties:
+            spec:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 253
+                  description: The setting's name in nexus-api, named by area, e.g. sensor.task_launcher_sensor
+                value:
+                  x-kubernetes-preserve-unknown-fields: true
+                  description: >-
+                    Any JSON value; nexus-api never reads it. A sensor's is {}. Optional: left out, the setting's value
+                    is not changed (a new setting needs one).
+                enabled:
+                  type: boolean
+                  description: >-
+                    Whether the setting is on; a sensor's is its switch. Optional: left out, it is not changed (a new
+                    setting is enabled).
+            status:
+              type: object
+              properties:
+                synced:
+                  type: boolean
+                nexusId:
+                  type: integer
+                message:
+                  type: string
+                observedGeneration:
+                  type: integer
+                  format: int64
+                access:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      group:
+                        type: string
+                      relation:
+                        type: string

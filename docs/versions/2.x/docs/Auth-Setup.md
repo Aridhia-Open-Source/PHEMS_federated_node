@@ -5,7 +5,7 @@ What to set when you install a node: the first admin, the break-glass superuser,
 
 ## The first admin
 
-`firstUserSecret` creates the first admin, in `/roles/admins`. The password is a Secret you create; the rest is in values ([Deploy: Core](./Deploy-Core#3-create-the-namespace-and-the-secrets-you-must-provide)):
+`firstUserSecret` creates the first admin, a `NodeAdmin`, in `/roles/nodeadmin`. The password is a Secret you create; the rest is in values ([Deploy: Core](./Deploy-Core#3-create-the-namespace-and-the-secrets-you-must-provide)):
 
 ```yaml
 firstUserSecret:
@@ -40,7 +40,7 @@ Leave it out and the node has no way to recover a record whose owner has left, s
 
 - It is created once, like the first admin.
 - It has a password only, no second factor yet. Keep it out of daily use and treat the Secret as the most sensitive one on the node.
-- Use it to [claim or re-assign a record](./Granting-Access#when-the-owner-leaves) and little else.
+- Use it to [take over a record whose owner has left](./Granting-Access#when-the-owner-leaves) and little else.
 
 
 ## The realm
@@ -52,9 +52,5 @@ Tokens are issued for the node's host (`https://<host>/keycloak`), so `host` mus
 
 ## Hand sign-in to your directory
 
-Add Entra ID, GitHub or LDAP as an identity provider in the Keycloak admin console, then put the people who should be admins in the `/roles/admins` group (or map a directory group to it). nexus-api sees the same three claims either way.
+Add Entra ID, GitHub or LDAP as an identity provider in the Keycloak admin console, then put the people who should run the node in the `/roles/nodeadmin` group, and other admins in `/roles/admins` (or map a directory group to either). nexus-api sees the same three claims either way.
 
-
-## Upgrading from an older 2.x
-
-Earlier 2.x versions held access in Keycloak's Authorization Services and in an `ownerGroups` chart value. Both are gone: access is [grants](./Granting-Access) and `ownerGroups` no longer exists. The realm migration moves existing accounts into the role groups on upgrade.

@@ -2,6 +2,8 @@
 
 This guide installs the Federated Node 2.x on a cluster you already have. It covers the steps common to **all platforms**. Work through [Prerequisites](./Prerequisites) first, then use the guide for your platform alongside this one.
 
+Everything here works through the API alone: you install with Helm and then set the node up by calling the API (or with `fncli`). Keeping the node's config in git with Flux and the operator is optional, for all of the config or only part of it. See [Deploy with Flux](./Deploy-With-Flux).
+
 
 ## Platform guides
 
@@ -73,20 +75,23 @@ Git and dataset credentials are **not** Helm secrets. You register them through 
 Start from this example, then replace its `storage` block with the one in your platform guide. It renders cleanly with `helm template`.
 
 ```yaml
+# Keycloak and tasks namespaces are created by you in step 3, not by the chart.
+global:
+  createNamespaces: false
+
 # The public hostname. Needs a DNS record pointing at Traefik, and a certificate.
 host: fn.your-institution.example.com
 
 # Names this node in the results it delivers (run.json, node.id). Required.
 nodeId: your-institution
 
-# One external Postgres server shared by every component.
+# One external Postgres server shared by every component. Every connection to it uses TLS.
 db:
   host: &dbHost postgres.your-institution.example.com
   port: 5432
   # The admin login the *-db-init jobs use to create each database and role.
   # Managed Postgres has no role called "postgres" (Azure, RDS, Cloud SQL): set yours.
   superuser: fn_admin
-  enforceSSL: true
   secret:
     name: postgres-superuser     # the secret from step 3
     key: password
@@ -126,9 +131,6 @@ dagster:
     # Must equal db.host. Helm cannot template a subchart value, so it is written
     # twice (the anchor keeps them together). The chart fails to render if they differ.
     postgresqlHost: *dbHost
-    # Needed when db.enforceSSL is true, and the chart insists on it:
-    postgresqlParams:
-      sslmode: require
 ```
 
 Things that are easy to get wrong:
@@ -141,7 +143,7 @@ Things that are easy to get wrong:
 - **Task CPU and memory** come from `taskCompute.default` and `taskCompute.max`. A task spec that asks for more than the max is rejected.
 - Optional: `smoketests: true` lets `helm test` create and delete real rows.
 
-Every value, with comments, is in the chart's [values.yaml](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/k8s/federated-node/values.yaml), and `values.schema.json` beside it says which are required.
+Every value, with comments, is in the chart's [values.yaml](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/k8s/federated-node/values.yaml), and `values.schema.json` beside it says which are required.
 
 ### Shared storage
 
@@ -197,7 +199,7 @@ helm template federatednode federated-node/federated-node \
   --devel --version <VERSION> -f values.yaml --namespace federated-node > /dev/null
 ```
 
-Then install. The release name is `federatednode` throughout the docs, and some service names derive from it (`federatednode-dagster-webserver`), so keep it.
+Then install. The release name is `federatednode` throughout the docs, and some resource names derive from it (for example the `federatednode-dagster-artifacts` StorageClass), so keep it.
 
 ```sh
 helm upgrade --install federatednode federated-node/federated-node \
@@ -212,7 +214,7 @@ The install reads the live cluster, so missing CRDs and missing secrets fail it 
 
 ## 6. Check it
 
-Follow [Post-deploy testing](./Post-Deploy-Testing). All Dagster sensors start **stopped**, so nothing runs until you set up a project and start them ([Operations](./Operations#start-the-sensors)).
+Follow [Post-deploy testing](./Post-Deploy-Testing). The Dagster sensors run from the chart's defaults (`fnDagster.sensors.defaults`: on, every 30 seconds), so there is nothing to start. Until you set up a project there is nothing for them to do. To switch one off or change it, see [Operations](./Operations#start-the-sensors).
 
 > **Never publish the Dagster UI.** It has no login of its own. Anyone who can reach it can start, cancel and read runs. The chart creates no route for it on purpose: reach it with a port-forward, and treat that access as cluster access.
 
@@ -262,4 +264,4 @@ CI builds the images and packages the chart on every push, and the branch decide
 | `dagster-main` | `2.0.0-dagster-beta.N` | The Dagster line before it joins `main` |
 | `dagster-develop` | `2.0.0-dagster-alpha.N` | Earliest builds of that line |
 
-Use `--devel` for anything with a suffix. The full install guide is the repo's [DEPLOYMENT.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/DEPLOYMENT.md).
+Use `--devel` for anything with a suffix. The full install guide is the repo's [DEPLOYMENT.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/DEPLOYMENT.md).

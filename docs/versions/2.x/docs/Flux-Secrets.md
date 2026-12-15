@@ -1,6 +1,6 @@
 # Flux secrets
 
-A site's Secrets come from one of two places ([ADR 0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0031-gitops-deployment-with-flux.md)), each a folder in the site repository that makes the same Secrets:
+A site's Secrets come from one of two places ([ADR 0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0031-gitops-deployment-with-flux.md)), each a folder in the site repository that makes the same Secrets:
 
 - `secrets/sops` (the default): committed encrypted with [SOPS](https://getsops.io) and an age key; Flux decrypts them when it applies them.
 - `secrets/vault`: kept in Azure Key Vault; the [External Secrets Operator](https://external-secrets.io) copies them into the cluster.
@@ -14,7 +14,7 @@ The Secrets live in the site repository, not the chart, because Flux reads `keyc
 1. Against the site's `kubectl` context: `mise run flux sops-key`. It makes the age key if there is none and loads it into Flux as Secret `flux-system/sops-age`. The private half is kept in `bootstrap/sops/<kubectl context>.agekey` (gitignored, one file per cluster): back it up, it is the only way to decrypt the site's Secrets.
 2. In the site repository's `.sops.yaml`, replace `AGE_PUBLIC_KEY` with the public key it printed.
 3. The Flux Kustomization needs `--decryption-provider=sops --decryption-secret=sops-age` ([Deploy with Flux](./Deploy-With-Flux), step 5).
-4. Fill in `secrets/sops/first-user-secret.yaml` and encrypt it in place: `sops encrypt -i secrets/sops/first-user-secret.yaml`. Only `data` and `stringData` are encrypted, so the rest stays readable in review.
+4. Fill in `secrets/sops/first-user-secret.yaml` and encrypt it in place: `sops encrypt -i secrets/sops/first-user-secret.yaml`. Only `data` and `stringData` are encrypted, so the rest stays readable in review. `secrets/sops/superuser-secret.yaml` (the break-glass superuser's login; an empty `USERNAME` creates none) is filled in and encrypted the same way.
 5. Another Secret: a file in `secrets/sops` whose name matches `*secret*.yaml` (the rule in `.sops.yaml`), encrypted the same way and listed in `secrets/sops/kustomization.yaml`. Edit one later with `sops <file>` (needs the private key, e.g. `SOPS_AGE_KEY_FILE=bootstrap/sops/<kubectl context>.agekey`).
 
 `secrets/sops/first-user-secret.yaml` makes `keycloak-first-user` in two namespaces: `keycloak` for the Keycloak realm controller, the release namespace for the `HelmRelease`'s email. The chart copies no Secret, so each goes where it is read; `namespaces.yaml` makes the namespaces first (`global.createNamespaces: false`). `secrets/vault` fills the same two.

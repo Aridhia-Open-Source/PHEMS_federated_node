@@ -61,7 +61,7 @@ STATIC_LIFETIME = timedelta(minutes=10)
 
 
 def parse_time(value: str) -> dt:
-    """Parse an ISO time; one with no offset is taken as UTC."""
+    """An aware time: a provider's ISO time, or nexus-api's wire time, which is UTC without an offset"""
     parsed = dt.fromisoformat(value.replace("Z", "+00:00"))
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 

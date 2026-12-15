@@ -1,6 +1,6 @@
 """
 The users table, the record creator and owner (ADR 0037): each authenticated call upserts the caller's row; the
-creator of a record is its created_by, and of a project or global record also its owned_by, with a manage grant.
+creator of a record is its created_by, and of a project or global record also a manage grant.
 """
 from datetime import datetime as dt
 
@@ -19,7 +19,7 @@ PROV = "/global/providers"
 USERS = {
     "admin_token": {"id": ADMIN_UUID, "username": "admin", "role": "Administrator"},
     "person_token": {"id": "id-person", "username": "person", "role": "Administrator"},
-    "service_token": {"id": "id-svc", "username": "svc", "role": "Service"},
+    "service_token": {"id": "id-svc", "username": "svc", "role": "Operator"},
 }
 
 
@@ -98,15 +98,13 @@ def test_the_creator_of_a_record_creates_and_owns_it_and_manages_it(client, call
     by_person = create_provider(client, "person_token", "p1")
 
     assert by_person["created_by"] == {"id": "id-person", "username": "person"}
-    assert by_person["owned_by"] == {"id": "id-person", "username": "person"}
     assert grants_on("GitProvider", by_person["id"]) == {("manage", "user", "id-person")}
 
 
 def test_an_operator_record_is_owned_by_its_account_and_managed_by_the_service_group(client, callers):
     by_service = create_provider(client, "service_token", "p2")
 
-    assert by_service["owned_by"] == {"id": "id-svc", "username": "svc"}
-    assert grants_on("GitProvider", by_service["id"]) == {("manage", "group", "/roles/service")}
+    assert grants_on("GitProvider", by_service["id"]) == {("manage", "group", "/roles/operator")}
 
 
 def test_a_project_resource_has_a_creator_and_no_grants(client, callers, global_dataset):
@@ -114,7 +112,7 @@ def test_a_project_resource_has_a_creator_and_no_grants(client, callers, global_
     # The dataset is admin's: the operator needs assign on it
     client.post(
         f"/global/datasets/{global_dataset.id}/grants", headers=as_("admin_token"),
-        json={"relation": "assign", "subject_type": "group", "subject_id": "/roles/service"},
+        json={"relation": "assign", "subject_type": "group", "subject_id": "/roles/operator"},
     )
     response = client.put(f"/projects/{project_id}/datasets/{global_dataset.id}", json={}, headers=as_("service_token"))
 
@@ -122,7 +120,7 @@ def test_a_project_resource_has_a_creator_and_no_grants(client, callers, global_
     assert response.json()["created_by"]["id"] == "id-svc"
     assert "owned_by" not in response.json()
     project = Project.get_by_id(project_id)
-    assert (project.created_by_id, project.owned_by_id) == ("id-svc", "id-svc")
+    assert project.created_by_id == "id-svc"
     assert ProjectDataset.query.filter_by(project_id=project_id).one().created_by_id == "id-svc"
     # Grants on the project and the global records, none on the assignment
     assert "ProjectDataset" not in {g.object_type for g in Grant.query}
@@ -141,6 +139,8 @@ def test_deleting_a_record_deletes_its_grants(client, callers):
 # Every write route on a record, walked from the OpenAPI document
 
 OWNED_WRITE_ROUTES = {
+    ("PATCH", "/global/settings/groups/{group_id}"): {"name": "renamed"},
+    ("DELETE", "/global/settings/groups/{group_id}"): None,
     ("PATCH", "/global/providers/{provider_id}"): {"name": "renamed"},
     ("DELETE", "/global/providers/{provider_id}"): None,
     ("PATCH", "/global/secrets/{label}"): {"enabled": False},
@@ -168,8 +168,8 @@ OWNED_WRITE_ROUTES = {
 }
 # Write routes on records that have no owner
 UNOWNED_WRITE_ROUTES = {
-    ("PATCH", "/dagster/sensors"),
-    ("PATCH", "/dagster/sensors/{name}"),
+    ("PUT", "/global/settings/{name}"),
+    ("DELETE", "/global/settings/{name}"),
     ("PATCH", "/projects/{project_id}/repositories/triggers/{repo_id}/pull_requests/{number}"),
     ("PATCH", "/projects/{project_id}/results/{result_id}"),
     ("PATCH", "/projects/{project_id}/tasks/{task_id}"),
@@ -181,8 +181,9 @@ GRANT_ROUTES = {
     for record in (
         "/projects/{project_id}", "/global/datasets/{dataset_id}", "/global/providers/{provider_id}",
         "/global/secrets/{label}", "/global/repositories/triggers/{repo_id}", "/global/repositories/results/{repo_id}",
+        "/global/settings/groups/{group_id}",
     )
-    for method, route in (("DELETE", "/grants/{grant_id}"), ("PUT", "/owner"))
+    for method, route in (("DELETE", "/grants/{grant_id}"),)
 }
 
 
@@ -201,8 +202,9 @@ def every_owned_record(
     assigned_dataset, assigned_secret, assigned_trigger_repo, assigned_results_repo,
 ) -> dict:
     """One of each owned record; the path parameters that address them."""
+    group = client.post("/global/settings/groups", json={"name": "lab"}, headers=as_("admin_token")).json()
     return {
-        "provider_id": global_trigger_repo.provider_id, "label": global_secret.label,
+        "group_id": group["id"], "provider_id": global_trigger_repo.provider_id, "label": global_secret.label,
         "dataset_id": global_dataset.id, "project_id": project.id,
         "repo_id": global_trigger_repo.id, "repository_id": global_results_repo.id,
         "results_repo_id": global_results_repo.id,
@@ -221,7 +223,7 @@ def test_a_write_without_a_grant_is_a_409_and_changes_nothing(client, callers, e
     response = client.request(method, url, json=OWNED_WRITE_ROUTES[(method, path)], headers=as_("person_token"))
 
     assert response.status_code == 409, response.json()
-    assert "owned by admin" in response.json()["error"]
+    assert "You cannot" in response.json()["error"]
     db.session.expire_all()
     assert client.get(url, headers=as_("admin_token")).json() == before
 
@@ -240,6 +242,7 @@ RECORD_READ_ROUTES = {
     "/global/repositories/triggers/{repo_id}/pull_requests",
     "/global/repositories/triggers/{repository_id}/healthcheck",
     "/global/secrets/{label}", "/global/secrets/{label}/grants", "/global/secrets/{label}/healthcheck",
+    "/global/settings/groups/{group_id}", "/global/settings/groups/{group_id}/grants",
     "/projects/{project_id}", "/projects/{project_id}/grants", "/projects/{project_id}/healthcheck",
     "/projects/{project_id}/datasets", "/projects/{project_id}/datasets/{dataset_id}",
     "/projects/{project_id}/datasets/{dataset_id}/healthcheck",
@@ -259,19 +262,20 @@ RECORD_READ_ROUTES = {
 # Lists, narrowed to what the caller may read (tests/test_list_filtering.py)
 LIST_ROUTES = {
     "/global/datasets", "/global/providers", "/global/repositories/results", "/global/repositories/triggers",
-    "/global/secrets", "/projects", "/tasks",
+    "/global/secrets", "/global/settings/groups", "/projects", "/tasks",
 }
 # No record: probes, and the admin-only routes (tests/test_unchecked_routes.py)
 UNCHECKED_READ_ROUTES = {
-    "/ready_check", "/health_check", "/global/users", "/dagster/sensors",
-    "/dagster/sensors/{name}",
+    "/ready_check", "/health_check", "/global/users",
 }
+# Node settings: read on their group (tests/test_settings_api.py)
+GLOBAL_READ_ROUTES = {"/global/settings", "/global/settings/{name}"}
 
 
 def test_every_read_route_is_classed():
     """A new GET route has to be added to one of the lists, and tested."""
     routes = {path for path, operations in create_app().openapi()["paths"].items() if "get" in operations}
-    assert routes == RECORD_READ_ROUTES | LIST_ROUTES | UNCHECKED_READ_ROUTES
+    assert routes == RECORD_READ_ROUTES | LIST_ROUTES | UNCHECKED_READ_ROUTES | GLOBAL_READ_ROUTES
 
 
 @pytest.mark.parametrize("path", sorted(RECORD_READ_ROUTES))

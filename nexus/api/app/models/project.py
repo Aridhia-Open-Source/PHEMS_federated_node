@@ -10,10 +10,10 @@ from app.helpers.exceptions import InvalidRequest
 from app.helpers.git import dirs_overlap, normalise_dir
 from app.database.soft_delete import SoftDeleteMixin
 from app.models import Models, sqla_column
-from app.models.user import OwnedMixin
+from app.models.user import GrantableMixin
 
 
-class Project(OwnedMixin, SoftDeleteMixin, db.Model, BaseModel):
+class Project(GrantableMixin, SoftDeleteMixin, db.Model, BaseModel):
     authz_type = 'Project'
     __tablename__ = 'projects'
 

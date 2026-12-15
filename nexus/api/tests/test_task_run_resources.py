@@ -134,7 +134,7 @@ def test_a_run_id_that_cannot_be_a_name_or_a_label_value_is_a_422(
 
 
 def test_only_the_system_user_creates_them(client, admin_headers, project, dataset_task, k8s_client):
-    assert create(client, admin_headers, project, dataset_task).status_code == 403
+    assert create(client, admin_headers, project, dataset_task).status_code == 409
     k8s_client["create_namespaced_secret_mock"].assert_not_called()
 
 

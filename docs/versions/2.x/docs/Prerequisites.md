@@ -33,7 +33,7 @@ The cluster's network plugin (CNI) must **enforce NetworkPolicy**: Calico, Ciliu
 
 The FN needs a PostgreSQL server that the cluster can reach, with an admin login. It needs its own databases on it (`fn_nexus` for nexus-api, `keycloak_db` and `dagster`), not your research data. By default the chart creates them and their roles for you, and nexus-api creates its tables on first start.
 
-Have ready the hostname, the port, and the admin login and password. On a managed service (Azure, RDS, Cloud SQL) the admin is not called `postgres`: you set it in `db.superuser`. If the server requires TLS, set `db.enforceSSL`.
+Have ready the hostname, the port, and the admin login and password. On a managed service (Azure, RDS, Cloud SQL) the admin is not called `postgres`: you set it in `db.superuser`. The node always connects over TLS, so the server must offer it.
 
 If a DBA owns the databases and you have no admin login, the chart can instead use roles and databases that already exist. [Deploy: Core](./Deploy-Core#databases) covers both.
 

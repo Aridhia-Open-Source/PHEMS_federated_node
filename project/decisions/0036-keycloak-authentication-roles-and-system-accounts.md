@@ -2,7 +2,7 @@
 
 Status: Proposed, 2026-11-20.
 
-Keycloak is the OIDC provider the node ships ([0035](0035-api-authorization-oidc-authentication.md)). Each account holds one of five fixed realm roles, given by membership of a role group; the operator and Dagster sign in as Keycloak clients with client credentials. `SuperUser` bypasses grants, not the application's rules.
+Keycloak is the OIDC provider the node ships ([0035](0035-api-authorization-oidc-authentication.md)). Each account holds one of six fixed realm roles, given by membership of a role group; the operator and Dagster sign in as Keycloak clients with client credentials. `SuperUser` bypasses grants, not the application's rules.
 
 ## Context
 
@@ -30,21 +30,22 @@ Each account holds exactly one node role, a realm role. The roles are fixed in c
 | Role | Role group | Held by | What it is for |
 |---|---|---|---|
 | `SuperUser` | `/roles/superuser` | the break-glass account | recovering records: may read, change, delete, grant, claim and re-assign any record without a grant |
-| `Administrator` | `/roles/admins` | admins, the first user included | setting up the node: creates global records and projects, assigns global records to projects |
-| `Service` | `/roles/service` | the operator's client | applying node config from git; manages the records it creates |
+| `Administrator` | `/roles/admins` | admins | setting up the node: reads every project and global record, creates them, manages the ones it created, assigns global records to projects |
+| `Operator` | `/roles/operator` | the operator's client | applying node config from git; manages the records it creates |
+| `NodeAdmin` | `/roles/nodeadmin` | the people who run the node day to day, the first user included | everything an `Administrator` can, plus writes and manages any project and any global record, and manages every setting |
 | `Users` | `/roles/users` | normal users | the access their grants give them, nothing more |
-| `Dagster` | `/roles/dagster` | the Dagster client | writing pipeline state, on the routes the pipeline calls only |
+| `System` | `/roles/system` | the Dagster client | carrying out what nexus-api decided: pipeline state writes and token mints (Cedar `system`, checked on the node) |
 
-- **Exactly one node role per account.** nexus-api counts only the five node roles; Keycloak's built-in roles (`offline_access`, `default-roles-<realm>`) do not count. A token with no node role is a 401; a token with more than one is a 401 "account has more than one node role".
-- **Roles do not reach records.** Grants name users and groups ([0037](0037-cedar-authorization-grants-and-policies.md)). A role matters in two places only: `SuperUser` skipping grants, and the routes `Dagster` may call. Rules for everyone in a role group (for example, admins may create global records) are Cedar rules on the group.
+- **Exactly one node role per account.** nexus-api counts only the six node roles; Keycloak's built-in roles (`offline_access`, `default-roles-<realm>`) do not count. A token with no node role is a 401; a token with more than one is a 401 "account has more than one node role".
+- **Roles do not reach records.** Grants name users and groups ([0037](0037-cedar-authorization-grants-and-policies.md)). A role matters in two places only: `SuperUser` skipping grants, and the routes `System` may call. Rules for everyone in a role group (for example, admins may create global records) are Cedar rules on the group.
 - **SuperUser bypasses grants, not the rules.** It may read, change, delete and grant any record without a grant, but the application's rules still apply to it. For example, nobody can run tasks on a revoked dataset, SuperUser included; it has to un-revoke the dataset first, like any other caller with `manage`. A state change that is a 409 for others is a 409 for it too.
 - **SuperUser is for recovery, not daily work.** It is the only role that may claim a record or re-assign it to another user (`PUT <record path>/owner`), for example when the responsible admin has left. Every action it takes is recorded like any other caller's.
 
 ### System accounts
 
-- **kc-init creates them on install:** the first admin (in `/roles/admins`) and the superuser (in `/roles/superuser`) as users, and two confidential clients with service accounts: the operator's client (its service account in `/roles/service`) and Dagster's (in `/roles/dagster`).
+- **kc-init creates them on install:** the first admin (in `/roles/admins`) and the superuser (in `/roles/superuser`) as users, and two confidential clients with service accounts: the operator's client (its service account in `/roles/operator`) and Dagster's (in `/roles/system`).
 - **Programs sign in with client credentials.** The operator and Dagster have no user and no password; each gets its token from its client id and secret. The superuser's password and each client's secret are Kubernetes Secrets referenced by name from values.
-- **A program's records are managed through its role group.** Records the operator creates are `owned_by` its service account and give `manage` to `/roles/service` ([0037](0037-cedar-authorization-grants-and-policies.md)), so a rotated secret or a second operator client still manages them.
+- **A program's records are managed through its role group.** Records the operator creates give `manage` to `/roles/operator` ([0037](0037-cedar-authorization-grants-and-policies.md)), so a rotated secret or a second operator client still manages them.
 
 ### Examples
 
@@ -55,25 +56,27 @@ The realm's roles, role groups, operator client and groups mapper (`realms.json`
   "realm": [
     { "name": "SuperUser" },
     { "name": "Administrator" },
-    { "name": "Service" },
+    { "name": "Operator" },
+    { "name": "NodeAdmin" },
     { "name": "Users" },
-    { "name": "Dagster" }
+    { "name": "System" }
   ]
 },
 "groups": [
   { "name": "roles", "subGroups": [
     { "name": "superuser", "realmRoles": ["SuperUser"] },
     { "name": "admins", "realmRoles": ["Administrator"] },
-    { "name": "service", "realmRoles": ["Service"] },
+    { "name": "operator", "realmRoles": ["Operator"] },
+    { "name": "nodeadmin", "realmRoles": ["NodeAdmin"] },
     { "name": "users", "realmRoles": ["Users"] },
-    { "name": "dagster", "realmRoles": ["Dagster"] }
+    { "name": "system", "realmRoles": ["System"] }
   ] }
 ],
 "clients": [
   { "clientId": "fn-operator", "publicClient": false, "serviceAccountsEnabled": true, "standardFlowEnabled": false }
 ],
 "users": [
-  { "username": "service-account-fn-operator", "serviceAccountClientId": "fn-operator", "groups": ["/roles/service"] }
+  { "username": "service-account-fn-operator", "serviceAccountClientId": "fn-operator", "groups": ["/roles/operator"] }
 ],
 "clientScopes": [
   { "name": "groups", "protocol": "openid-connect", "protocolMappers": [
@@ -133,4 +136,3 @@ operatorClientSecret:
 
 - Whether the superuser's use should raise an alert.
 - Whether superuser sign-in should need a second factor, as an optional setting. Left out for now: nexus-api's `/login` has no field for the code, so a superuser with two-factor could only sign in through Keycloak's own pages.
-- Whether `Dagster` should become a grant-checked role once its routes are settled, instead of a fixed list of unchecked routes.

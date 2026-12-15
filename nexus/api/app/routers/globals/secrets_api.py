@@ -22,7 +22,7 @@ from app.dtos.secret import SecretDTO, SecretPatchRequest, SecretRequest
 from app.database.base_model import db
 from app.helpers.exceptions import DBRecordNotFoundError, InvalidRequest
 from app.helpers.secret_store import SecretProvider
-from app.rules.ownership import set_owner
+from app.rules.ownership import set_creator
 from app.rules.authz import Access, Action, Global, Listing, Readable, require_each
 from app.helpers.wrappers import Caller, get_caller
 from app.models.secret import Secret
@@ -83,14 +83,17 @@ def post_secret(req: SecretRequest, caller: Caller = Depends(get_caller)):
     # One created disabled goes straight to quarantine, as if it had been disabled after.
     store = SecretProvider(secret.provider)
     store.set(secret.key, secret.namespace if secret.enabled else store.quarantine_namespace, req.values)
-    set_owner(secret, caller)
+    set_creator(secret, caller)
     secret.add()
 
     return SecretDTO.from_model(secret)
 
 
 @router.patch('/{label}', response_model=SecretDTO)
-def patch_secret(req: SecretPatchRequest, *, secret: Secret = Depends(Access(model=Secret, action=Action.WRITE))):
+def patch_secret(
+    req: SecretPatchRequest, *,
+    secret: Secret = Depends(Access(model=Secret, action=Action.OPERATE)),
+):
     """
     PATCH /global/secrets/<label> — replace the stored values, e.g. to rotate a token, and/or turn it on
     or off (enabled). The secret then holds exactly these keys, so send every key it needs: any other,
@@ -103,7 +106,7 @@ def patch_secret(req: SecretPatchRequest, *, secret: Secret = Depends(Access(mod
     row keeps the secret's own namespace, which is what makes it unreadable there meanwhile. A disabled
     secret cannot be rotated (409), unless the same request turns it on. Rotation comes before the move
     when both are asked for.
-    Body: {"values": {"KEY": "value", ...}, "enabled": true}, any of them.
+    Body: {"values": {"KEY": "value", ...}, "enabled": true}, any of them. Both need operate.
     """
     if not req.model_fields_set:
         raise InvalidRequest("values or enabled is required")
@@ -141,7 +144,7 @@ def patch_secret(req: SecretPatchRequest, *, secret: Secret = Depends(Access(mod
 
 @router.delete('/{label}', status_code=HTTPStatus.NO_CONTENT)
 def delete_secret(
-    force: bool = False, *, secret: Secret = Depends(Access(model=Secret, action=Action.WRITE)),
+    force: bool = False, *, secret: Secret = Depends(Access(model=Secret, action=Action.MANAGE)),
     caller: Caller = Depends(get_caller),
 ):
     """

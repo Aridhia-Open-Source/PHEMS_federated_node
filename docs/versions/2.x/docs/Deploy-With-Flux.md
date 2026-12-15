@@ -1,18 +1,18 @@
 # Deploy with Flux
 
-A site's node is installed, upgraded, reverted and configured from a git repository by Flux, running in the node's own cluster. Why, and what was weighed against it: [ADR 0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0031-gitops-deployment-with-flux.md).
+A site's node is installed, upgraded, reverted and configured from a git repository by Flux, running in the node's own cluster. Why, and what was weighed against it: [ADR 0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0031-gitops-deployment-with-flux.md).
 
 - The **site repository** holds what the site owns: a `HelmRepository` (where the chart comes from), a `HelmRelease` that pins the chart version, the site's `values.yaml`, and its Secrets, SOPS-encrypted. `site-example/` is the template.
 - **Flux** pulls the site repository and upgrades the node to whatever it pins. Nothing reaches into the cluster.
-- The site repository lives in the node's own **Gitea**, so Flux needs nothing outside the cluster for it.
+- The site repository lives on a git host the site chooses (GitHub or any other host Flux can reach, or a Gitea of its own). Flux polls it outbound.
 - The chart and images come from `ghcr.io/aridhia-open-source`, published by a `v*` tag.
 
 ## Set up a site
 
-1. Deploy the node once with Helm ([Deploy: Core](./Deploy-Core)), with `gitea.enabled: true` in its values. Flux adopts this release later.
+1. Optional: deploy the node once with Helm ([Deploy: Core](./Deploy-Core)). Flux adopts this release later, or installs the node itself.
 2. Install Flux: `flux install`.
 3. Choose where the site's Secrets come from, SOPS (the default) or a vault, and set it up: [Flux secrets](./Flux-Secrets).
-4. Make the site repository in the node's Gitea from `site-example/`:
+4. Make the site repository on the site's git host from `site-example/`:
    - `helmrepository.yaml`: `url: oci://ghcr.io/aridhia-open-source/charts`, drop `insecure`.
    - The namespace `fn` appears in `helmrelease.yaml`, `helmrepository.yaml`, the files under `secrets/` and the `configMapGenerator` in `kustomization.yaml`: change all of them to the node's namespace.
    - `helmrelease.yaml`: `releaseName` is the one step 1 used, so Flux adopts that release rather than installing a second node; `version` is the chart version to run.
@@ -27,7 +27,7 @@ A site's node is installed, upgraded, reverted and configured from a git reposit
      --decryption-provider=sops --decryption-secret=sops-age
    ```
 
-   The URL inside the cluster is `http://gitea.<namespace>.svc:4000/<owner>/<repo>.git`.
+   Use the repository's clone URL, reachable from inside the cluster.
 
 ## Use a site repository on GitHub
 

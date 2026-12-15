@@ -14,12 +14,13 @@ Each account has exactly one node role. The built-in roles are:
 | Role | Use |
 |---|---|
 | `SuperUser` | break-glass recovery; bypasses grants but not application state rules |
-| `Administrator` | node setup and global resource administration |
-| `Service` | the operator's client-credentials account |
+| `Administrator` | node setup: reads everything, creates global records and projects, manages only what it created |
+| `NodeAdmin` | runs the node: everything an `Administrator` has, plus manage on every record and the node settings |
+| `Operator` | the operator, which applies node config from git |
 | `Users` | normal researcher access through grants |
-| `Dagster` | the pipeline client on its documented routes |
+| `System` | the Dagster account: reads everything, and the pipeline routes |
 
-Role membership is represented by Keycloak groups (`/roles/admins`, `/roles/users`, and so on), so a site can map directory groups into the node realm. The first user is an `Administrator`. The operator and Dagster use confidential clients and client credentials; they do not use a person's password.
+Role membership is represented by Keycloak groups (`/roles/admins`, `/roles/users`, and so on), so a site can map directory groups into the node realm. The first user is a `NodeAdmin`. The operator and Dagster each sign in with their own Keycloak account, whose password is kept in a Kubernetes Secret; they never use a person's login.
 
 `SuperUser` is for recovery, not daily work. It can claim or reassign records and operate without a grant, but revoked resources and invalid state transitions still fail. Keep its credentials in the Kubernetes Secret named by the chart values.
 
@@ -42,7 +43,7 @@ curl -sS -X POST https://<host>/login \
   -F 'username=<email>' -F 'password=<password>'
 ```
 
-Programs should use their client id and secret, then send `Authorization: Bearer <access-token>` to nexus-api. Refresh tokens go only to Keycloak. If the identity provider is unavailable, existing tokens can still be verified; only sign-in or token refresh is affected.
+Programs sign in the same way with an account of their own, then send `Authorization: Bearer <access-token>` to nexus-api. A refresh token is swapped for a new pair at `POST /refresh_token`. If the identity provider is unavailable, existing tokens can still be verified; only sign-in or token refresh is affected.
 
 ## Deployment checklist
 
@@ -50,6 +51,6 @@ Programs should use their client id and secret, then send `Authorization: Bearer
 2. Provide the first administrator Secret; do not put its password in values or git.
 3. Protect the generated or supplied Keycloak, operator and Dagster client credentials.
 4. Check that the `keycloak-realm-init` job completed and that `/health_check` returns `status: ok`.
-5. If using an external identity provider, set `keycloak.allowExternalEgress: true` and configure its trust chain as described in [Deploy: Core](Deploy-Core.md).
+5. If using an external identity provider, set `keycloak.allowExternalEgress: true` and configure its trust chain as described in [Deploy: Core](./Deploy-Core).
 
-The role and system-account model is specified in [ADR 0036](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0036-keycloak-authentication-roles-and-system-accounts.md); the provider boundary is in [ADR 0035](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0035-api-authorization-oidc-authentication.md). For chart secret names and rotation, see the [chart README](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/k8s/federated-node/README.md).
+The role and system-account model is specified in [ADR 0036](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0036-keycloak-authentication-roles-and-system-accounts.md); the provider boundary is in [ADR 0035](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0035-api-authorization-oidc-authentication.md). For chart secret names, see the [chart README](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/k8s/federated-node/README.md).

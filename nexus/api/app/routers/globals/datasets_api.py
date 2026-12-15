@@ -18,9 +18,9 @@ from fastapi_pagination import Page
 from app.dtos.base import page_of
 from app.dtos.dataset import DatasetDTO, DatasetPatchRequest, DatasetRequest
 from app.database.base_model import db
-from app.rules.authz import Access, Action, Global, Listing, Readable, require_each
+from app.rules.authz import Access, Action, Global, Listing, Readable, require, require_each
 from app.helpers.exceptions import InvalidRequest
-from app.rules.ownership import set_owner
+from app.rules.ownership import set_creator
 from app.database.soft_delete import delete_global
 from app.helpers.wrappers import Caller, get_caller
 from app.models.dataset import Dataset
@@ -64,7 +64,7 @@ def post_datasets(req: DatasetRequest, caller: Caller = Depends(get_caller)):
         secret = Secret.get_enabled_by_label(req.secret_label)
         fields = req.model_dump(exclude={"secret_label"})
         dataset = Dataset(secret_id=secret.id, **fields)
-        set_owner(dataset, caller)
+        set_creator(dataset, caller)
 
         dataset.add(commit=False)
 
@@ -87,7 +87,7 @@ def get_dataset(*, ds: Dataset = Depends(Access(model=Dataset, action=Action.REA
 
 @router.delete('/{dataset_id}', status_code=HTTPStatus.NO_CONTENT)
 def delete_dataset(
-    force: bool = False, *, ds: Dataset = Depends(Access(model=Dataset, action=Action.WRITE)),
+    force: bool = False, *, ds: Dataset = Depends(Access(model=Dataset, action=Action.MANAGE)),
     caller: Caller = Depends(get_caller),
 ):
     """
@@ -101,16 +101,21 @@ def delete_dataset(
 
 
 @router.patch('/{dataset_id}', response_model=DatasetDTO)
-def patch_dataset(req: DatasetPatchRequest, *, ds: Dataset = Depends(Access(model=Dataset, action=Action.WRITE))):
+def patch_dataset(
+    req: DatasetPatchRequest, *, caller: Caller = Depends(get_caller),
+    ds: Dataset = Depends(Access(model=Dataset, action=Action.OPERATE)),
+):
     """
     PATCH /global/datasets/id endpoint. Edits an existing dataset with a given id. The tasks created before
-    are pinned to the old setup and fail instead of running against the new one. Admin only. Returns 200. A disabled secret_label is a 400, unless it is the
+    are pinned to the old setup and fail instead of running against the new one. Admin only. Returns 200. Switching `enabled` alone needs operate; any other field needs write. A disabled secret_label is a 400, unless it is the
     one already in use. Enabling the dataset is a 409 while its secret (the new one, if secret_label is also sent) is disabled or deleted. `revoked` (a boolean) withdraws the dataset from every project at once, or restores it:
     the tasks that use it fail and nothing of theirs is delivered while it is revoked. It does not change `enabled`.
     """
 
     if not req.model_fields_set:
         raise InvalidRequest("No field to update")
+    if not req.model_fields_set <= {"enabled"}:
+        require(caller, Action.WRITE, ds)
     fields = req.model_dump(exclude_unset=True, exclude={"secret_label"})
     if req.name is not None:
         _reject_taken_name(req.name, ds.id)

@@ -53,14 +53,13 @@ The chart mounts the share with `file_mode=0777`, `dir_mode=0777`, `nosharesock`
 
 ## 2. PostgreSQL: Azure Database for PostgreSQL
 
-Azure's flexible server has no role called `postgres`, and it requires TLS. Set both:
+Azure's flexible server has no role called `postgres`, so set `db.superuser` to the admin login. The node always connects over TLS, which the flexible server requires anyway:
 
 ```yaml
 db:
   host: &dbHost your-server.postgres.database.azure.com
   port: 5432
   superuser: fn_admin          # the admin login you created with the server
-  enforceSSL: true
   secret:
     name: postgres-superuser
     key: password
@@ -69,8 +68,6 @@ dagster:
   enabled: true
   postgresql:
     postgresqlHost: *dbHost
-    postgresqlParams:
-      sslmode: require
 ```
 
 Create the `postgres-superuser` secret as in [Deploy: Core](./Deploy-Core#3-create-the-namespace-and-the-secrets-you-must-provide). If a DBA owns the databases and you have no admin login, see [Deploy: Core](./Deploy-Core#databases).
@@ -103,10 +100,11 @@ You have two choices.
 
 **Bring your own certificate.** Create the `tls` secret from [Deploy: Core](./Deploy-Core#3-create-the-namespace-and-the-secrets-you-must-provide) and set `tls.secretName`. Nothing else is needed.
 
-**Automatic renewal with cert-manager and Azure DNS.** The chart can issue and renew a Let's Encrypt certificate with a DNS-01 challenge against an Azure DNS zone. It needs a service principal with the *DNS Zone Contributor* role on the zone, and two objects that you create **before** you install: the ConfigMap in the release namespace, and the secret in the cert-manager namespace (`cert-manager.namespace`), where the issuer reads it. The install fails at the start, naming whichever is missing.
+**Automatic renewal with cert-manager and Azure DNS.** The chart can issue and renew a Let's Encrypt certificate with a DNS-01 challenge against an Azure DNS zone. It needs a service principal with the *DNS Zone Contributor* role on the zone, and two objects that you create **before** you install: the ConfigMap in the release namespace, and the secret in the cert-manager namespace (`cert-manager.namespace`, `fn-certmanager` by default), where the issuer reads it. Create that namespace yourself, and set `global.createNamespaces: false`. The install fails at the start, naming whichever is missing.
 
 ```sh
-kubectl create secret generic fn-azure-ssl-sp -n federated-node \
+kubectl create namespace fn-certmanager
+kubectl create secret generic fn-azure-ssl-sp -n fn-certmanager \
   --from-literal=SP_SECRET='<service-principal-secret>'
 ```
 
@@ -125,7 +123,7 @@ data:
   TENANT_ID: your-tenant-id
 ```
 
-The ConfigMap keys are exactly those six names. The chart copies the secret into the cert-manager namespace.
+The ConfigMap keys are exactly those six names.
 
 
 ## 5. Add the Azure block to values.yaml
@@ -162,7 +160,7 @@ certs:
 - **The file share is not created for you.** A missing share or a wrong key shows up as task pods and the Dagster run pod stuck in `ContainerCreating` with a mount error.
 - **Azure Files needs both secret keys.** The names are `azurestorageaccountname` and `azurestorageaccountkey`. The chart fails to render if `storage.azure` has no `secretName` or `shareName`.
 - **A dataset on an Azure SQL public endpoint is blocked by default.** The task network policy only allows private address ranges. List the database in `taskNetworkPolicy.datasetEgress`, with both `to` and `ports` ([Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset)). Azure SQL in *redirect* connection mode, and private endpoints whose addresses change, cannot be listed reliably. For those set `taskNetworkPolicy.enabled: false` and manage the tasks namespace's policies yourself.
-- **Postgres refuses connections because SSL is off.** Set `db.enforceSSL: true` *and* `dagster.postgresql.postgresqlParams.sslmode: require`: the first covers nexus-api, the second Dagster. The chart refuses to render if you set only the first.
+- **Postgres refuses connections.** Every database connection from the node requires TLS, so the server must accept TLS connections (the flexible server does by default).
 - **Tasks cannot write to the share.** The default mount options make it writable by any user. If you replaced them with `fnDagster.artifacts.mountOptions`, keep `file_mode` and `dir_mode`.
 
 

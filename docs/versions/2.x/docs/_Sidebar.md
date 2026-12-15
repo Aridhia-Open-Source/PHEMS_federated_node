@@ -3,6 +3,8 @@
 
 **Concepts**
 - [Architecture overview](./Architecture)
+- [Design decisions](./Design-Decisions)
+- [Security and governance](./Security-And-Governance)
 
 
 **Getting started**

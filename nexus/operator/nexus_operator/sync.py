@@ -5,7 +5,7 @@ compares first and sends only what differs: a PUT resets what its body omits, an
 its source Secret changed.
 
 A record is found by its natural key (name, label or uri) and adopted; the resource's status.nexusId is a cache.
-The operator signs in with the Service role, so a record it creates is managed by group /roles/service (ADR 0037) and
+The operator signs in with the Operator role, so a record it creates is managed by group /roles/operator (ADR 0037) and
 an edit in the UI is a 409: config changes go through git. A record made by hand is owned by whoever made it, so
 adopting it is a 409 too, until the SuperUser re-assigns it to the operator's account (PUT <record path>/owner).
 A resource's `access` list is reconciled into the record's group grants (sync_access).
@@ -46,6 +46,8 @@ def record_path(plural: str, name: str, spec: Mapping, nexus_id: int | None) -> 
     """The record's own path in nexus-api, under which its /grants routes are"""
     if plural == "nodesecrets":
         return f"/global/secrets/{name}"
+    if plural == "settings":
+        return f"/global/settings/{spec['name']}"
     if plural == "repositories":
         return f"/global/repositories/{'triggers' if spec['type'] == 'trigger' else 'results'}/{nexus_id}"
     return {
@@ -384,3 +386,23 @@ def delete_project(api: BackendAPI, name: str, spec: Mapping):
     current = api.find_project(name)
     if current:
         api.delete_project(current.id)
+
+
+# Setting
+
+def sync_setting(api: BackendAPI, name: str, spec: Mapping) -> Synced:
+    """
+    Found by its setting name (spec.name). spec.value and spec.enabled are each optional and written only when set:
+    the setting is written when it is missing or when a field set here differs.
+    """
+    current = api.get_setting(spec["name"])
+    fields = {key: spec[key] for key in ("value", "enabled") if key in spec}
+    if current is not None and all(current[key] == value for key, value in fields.items()):
+        return Synced(None, False)
+    api.put_setting(spec["name"], **fields)
+    return Synced(None, True)
+
+
+def delete_setting(api: BackendAPI, name: str, spec: Mapping):
+    if api.get_setting(spec["name"]) is not None:
+        api.delete_setting(spec["name"])

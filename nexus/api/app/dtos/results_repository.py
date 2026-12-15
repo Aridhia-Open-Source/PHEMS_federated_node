@@ -17,7 +17,6 @@ class ResultsRepositoryDTO(DTO):
     enabled: bool
     revoked: bool
     created_by: UserRefDTO | None
-    owned_by: UserRefDTO | None
 
     @classmethod
     def from_model(cls, obj: ResultsRepository):
@@ -30,7 +29,6 @@ class ResultsRepositoryDTO(DTO):
             enabled=obj.enabled,
             revoked=obj.revoked,
             created_by=UserRefDTO.of(obj.created_by),
-            owned_by=UserRefDTO.of(obj.owned_by),
         )
 
 
