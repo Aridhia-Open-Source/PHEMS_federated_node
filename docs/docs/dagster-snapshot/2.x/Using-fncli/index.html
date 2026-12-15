@@ -721,6 +721,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../Flux-With-GitHub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with GitHub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Flux-With-Local-Gitea/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with a local Gitea
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Flux-Secrets/" class="md-nav__link">
         
   
@@ -897,6 +953,34 @@
     
   
     Run locally
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Behind-A-Proxy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behind a proxy
   
 
     
@@ -1497,6 +1581,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-login" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The login
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#kubectl-apply-delete-and-gitea-setup" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1519,10 +1614,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#demo" class="md-nav__link">
+  <a href="#run-a-project" class="md-nav__link">
     <span class="md-ellipsis">
       
-        demo
+        Run a project
       
     </span>
   </a>
@@ -1642,34 +1737,6 @@
     
   
     Projects
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Flux-Dev-Loop/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Flux dev loop
   
 
     
@@ -1976,6 +2043,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-login" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The login
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#kubectl-apply-delete-and-gitea-setup" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1998,10 +2076,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#demo" class="md-nav__link">
+  <a href="#run-a-project" class="md-nav__link">
     <span class="md-ellipsis">
       
-        demo
+        Run a project
       
     </span>
   </a>
@@ -2062,9 +2140,9 @@
 
 
 <h1 id="using-fncli">Using fncli<a class="headerlink" href="#using-fncli" title="Permanent link">&para;</a></h1>
-<p><code>fncli</code> is the command-line tool of the Federated Node repository. It makes the Gitea repositories and credentials a development node needs, asks the node to run a task, and checks what happened. The node's own configuration is Kubernetes resources that you apply with <code>kubectl</code>. This page explains the files and the commands.</p>
-<p><strong>It is a development and demo tool.</strong> Its setup commands assume the local development cluster, with Gitea as the git host and Tilt's port-forwards. On a real node, set the git provider, repositories and secrets up with the API (<a href="../Set-Up-A-Project/">Set up a project</a>) or the chart values. Using <code>kubectl apply</code> or <code>delete</code> of the dev files in <code>config/</code> on a node you care about needs a decision of its own.</p>
-<p>To install it and run the demo from nothing, see <a href="../Run-Locally/">Run locally</a>.</p>
+<p><code>fncli</code> is the command-line tool of the Federated Node repository. It makes the Gitea repositories and credentials a development node needs, asks the node to run a task, and checks what happened. The node's own configuration is Kubernetes resources, applied by <code>kubectl</code> or by Flux from a site repository. Most of what you do has a <code>mise run</code> task: <code>login</code>, <code>project run</code> and <code>user add</code>. This page explains the files and the commands.</p>
+<p><strong>It is a development and demo tool.</strong> Its setup commands assume the local development cluster, with Gitea as the git host and Tilt's port-forwards. On a real node, set the git provider, repositories and secrets up with the API (<a href="../Set-Up-A-Project/">Set up a project</a>) or the chart values. <code>kubectl apply</code> or <code>delete</code> of the dev files in <code>config/</code> on a node you care about deletes its project, dataset, repositories and secrets: do not.</p>
+<p>To install it and run the demo from nothing, see <a href="../Flux-With-Local-Gitea/">Flux with a local Gitea</a>, or <a href="../Run-Locally/">Run locally</a> for the Tilt loop.</p>
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
 <p>From the repo root, with <a href="https://mise.jdx.dev/">mise</a> installed.</p>
 <div class="highlight"><pre><span></span><code>mise<span class="w"> </span>run<span class="w"> </span>setup
@@ -2094,8 +2172,8 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 <td>Yes</td>
 </tr>
 <tr>
-<td><code>triggers/*.json</code></td>
-<td>A trigger file: the task spec a pull request adds</td>
+<td><code>projects/&lt;name&gt;/examples/specs/*.json</code></td>
+<td>A task spec: what a pull request adds</td>
 <td>Yes</td>
 </tr>
 <tr>
@@ -2108,12 +2186,12 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 <p>The files are split by who writes them and when. The node fncli talks to is chosen apart from the node config, so the same files serve the demo, the end-to-end tests and your own node.</p>
 <h3 id="the-context-file">The context file<a class="headerlink" href="#the-context-file" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="nt">node</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://localhost:5000</span><span class="w">          </span><span class="c1"># nexus-api (the Tilt port-forward)</span>
+<span class="w">  </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://localhost:5000</span><span class="w">          </span><span class="c1"># nexus-api (the port-forward)</span>
 <span class="w">  </span><span class="nt">kube_context</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kind-fn</span><span class="w">               </span><span class="c1"># fncli refuses to run when kubectl points elsewhere</span>
 <span class="w">  </span><span class="nt">keycloak_namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">keycloak</span><span class="w">        </span><span class="c1"># where fncli's login is read from</span>
 <span class="w">  </span><span class="nt">env_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.dev.env</span><span class="w">                  </span><span class="c1"># GH_APP_ID and friends; found from here up</span>
 <span class="nt">defaults</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">project</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">demo-gitea</span><span class="w">                 </span><span class="c1"># for fncli trigger and fncli demo without --project</span>
+<span class="w">  </span><span class="nt">project</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">demo</span><span class="w">                 </span><span class="c1"># for fncli trigger and the step commands without --project</span>
 <span class="w">  </span><span class="nt">trigger_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pr</span><span class="w">                    </span><span class="c1"># pr, or api (not built yet)</span>
 </code></pre></div>
 <ul>
@@ -2123,21 +2201,21 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 </ul>
 <h3 id="node-config">Node config<a class="headerlink" href="#node-config" title="Permanent link">&para;</a></h3>
 <p>The node's providers, secrets, repositories, datasets and projects are Kubernetes custom resources (group <code>fn.aridhia.com/v1alpha1</code>: GitProvider, NodeSecret, Repository, Dataset, Project) in <code>config/</code>. You apply them with <code>kubectl</code>, and the nexus operator syncs them to nexus-api. A project names what it is assigned, <strong>by name</strong>:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># config/demo.yaml (the project)</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># projects/demo/config/project.yaml (the project)</span>
 <span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fn.aridhia.com/v1alpha1</span>
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Project</span>
 <span class="nt">metadata</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">demo-gitea</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">demo</span>
 <span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fn-operator</span>
 <span class="nt">spec</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">datasets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">demo-db</span><span class="p p-Indicator">]</span><span class="w">                  </span><span class="c1"># the projects chart's</span>
 <span class="w">  </span><span class="nt">repositories</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">triggers</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://gitea.fn.svc:4000/gitea_admin/demo-trigger-repo</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">demo-trigger</span>
 <span class="w">        </span><span class="nt">watchDir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">specs/</span>
 <span class="w">        </span><span class="nt">baseBranch</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">main</span>
 <span class="w">    </span><span class="nt">results</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://gitea.fn.svc:4000/gitea_admin/demo-results-repo</span>
+<span class="w">      </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">demo-results</span>
 <span class="w">      </span><span class="nt">targetDir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">results/</span>
 <span class="w">      </span><span class="nt">baseBranch</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">main</span>
 </code></pre></div>
@@ -2149,7 +2227,13 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 </ul>
 <p>The format, the operator and more examples are in <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0032-declarative-node-config-through-an-operator.md">ADR 0032</a>.</p>
 <h3 id="trigger-files">Trigger files<a class="headerlink" href="#trigger-files" title="Permanent link">&para;</a></h3>
-<p>A trigger file is the JSON that asks the node to run a task: <code>{"spec": {"image": "...", "env": {...}}}</code>. It is the same task spec a researcher adds in a pull request (<a href="../Researcher-Guide/">Researcher guide</a>). A path, or one relative to <code>triggers/</code>, works. The repo has <code>triggers/examples/demo.json</code>, and <code>demo-failing.json</code>, whose task fails on purpose.</p>
+<p>A trigger file is the JSON that asks the node to run a task: <code>{"spec": {"image": "...", "env": {...}}}</code>. It is the same task spec a researcher adds in a pull request (<a href="../Researcher-Guide/">Researcher guide</a>). A local path works. The repo has <code>projects/demo/examples/specs/demo.json</code>, and <code>demo-failing.json</code>, whose task fails on purpose.</p>
+<h2 id="the-login">The login<a class="headerlink" href="#the-login" title="Permanent link">&para;</a></h2>
+<p>fncli signs in to nexus-api as, in this order: <code>--username</code> / <code>--password</code>, <code>FN_USERNAME</code> / <code>FN_PASSWORD</code> (in <code>.dev.env</code> or the shell), or the login <code>mise run login --username U --password P</code> saved in the context file (it signs in once to check it first). With none of them it stops: it never asks and never picks a user.</p>
+<ul>
+<li>A first user, or any user you add with <code>mise run user add EMAIL [--role administrator]</code> (it prints the username and a temporary password), can read and set up. Revoking (<code>--revoked</code>) needs an Administrator.</li>
+<li><code>project run</code>, <code>verify-git-secret</code> and <code>merge-results-pr</code> mint repository git tokens, which only the System user may do. It is <code>dagster</code>, and its password is in the Secret <code>dagster-keycloak-creds</code> in the Keycloak namespace: <code>kubectl get secret dagster-keycloak-creds -n keycloak -o jsonpath='{.data.DAGSTER_KC_PASSWORD}' | base64 -d</code>.</li>
+</ul>
 <h2 id="kubectl-apply-delete-and-gitea-setup">kubectl apply, delete and gitea setup<a class="headerlink" href="#kubectl-apply-delete-and-gitea-setup" title="Permanent link">&para;</a></h2>
 <p>The node config is applied in the style of kubectl, because it is kubectl.</p>
 <table>
@@ -2165,8 +2249,8 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 <td>Creates the Gitea repositories of the file's Repository resources and, for each NodeSecret they name, a Gitea OAuth app named after it. Writes <code>CLIENT_ID</code>, <code>CLIENT_SECRET</code> and <code>REFRESH_TOKEN</code> into the Kubernetes Secret the NodeSecret's <code>fromSecret</code> names</td>
 </tr>
 <tr>
-<td><code>kubectl apply -f config/</code></td>
-<td>The operator syncs each resource to nexus-api, in dependency order. A project is created disabled and enabled last</td>
+<td><code>kubectl apply -f config/gitea.yaml -f config/repositories.yaml</code></td>
+<td>The operator syncs each resource to nexus-api, in dependency order. A project is created disabled and enabled last. Name the files: <code>kubectl apply -f config/</code> also applies <code>config/settings.yaml</code>, which switches the task launcher off</td>
 </tr>
 <tr>
 <td><code>kubectl get fn -n fn-operator</code></td>
@@ -2193,17 +2277,17 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 <li>Applying a file again after <code>kubectl delete</code> recreates everything cleanly: a deleted name is free again. When projects share resources, delete the second project's file first, then the first.</li>
 </ul>
 <h2 id="trigger-a-task">Trigger a task<a class="headerlink" href="#trigger-a-task" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>trigger<span class="w"> </span>--pr<span class="w"> </span>--merge<span class="w"> </span>--watch<span class="w"> </span>examples/demo.json
+<div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>trigger<span class="w"> </span>--pr<span class="w"> </span>--merge<span class="w"> </span>--watch<span class="w"> </span>projects/demo/examples/specs/demo.json
 </code></pre></div>
 <p><code>fncli trigger FILE</code> asks the node to run a task with a trigger file. With <code>--pr</code> it adds the file on a new branch, under the watch directory of the project's trigger repository, and opens a pull request (taken from the project's record in the node, not from any env). With <code>--merge</code> it merges the pull request, which is what the sensors pick up, and with <code>--watch</code> it follows the pull request, its task and its run, and exits 1 on a rejection or a failed run.</p>
 <p>The project and the way default to the context's <code>defaults</code>. <code>--api</code> is reserved for sending the same file to the task API, and says it is not built yet. On GitHub, the pull requests into the trigger repository are the researcher's work, so they use <code>RESEARCHER_GIT_TOKEN</code>, or the token of <code>gh auth login</code>. On Gitea they use the admin login.</p>
-<h2 id="demo">demo<a class="headerlink" href="#demo" title="Permanent link">&para;</a></h2>
-<p><code>fncli demo [TRIGGER] [--project NAME]</code> shows the pull request process on a node where <code>kubectl apply</code> has already set up the project. It <strong>creates and deletes nothing</strong>.</p>
+<h2 id="run-a-project">Run a project<a class="headerlink" href="#run-a-project" title="Permanent link">&para;</a></h2>
+<p><code>mise run project run PROJECT SPEC [--guided]</code> (that is <code>fncli project run</code>; SPEC is a local path or an <code>http(s)</code> address of a raw file) shows the pull request process on a node where <code>kubectl apply</code> has already set up the project. It <strong>creates and deletes nothing</strong>.</p>
 <ol>
 <li>It reads the project's Project resource. If the operator has not synced it, it stops with exit 1 and shows the operator's message. Nothing is applied for you.</li>
-<li>Then it checks the dataset and the git host, walks a pull request into the trigger repository, the task it becomes and the results pull request, then checks the whole project. Before each step it says what the step does, shows the equivalent fncli command, and asks.</li>
+<li>Then it checks the dataset and the git host, walks a pull request into the trigger repository, the task it becomes and the results pull request, then checks the whole project. Before each step it says what the step does, shows the equivalent fncli command, and asks (<strong>Enter</strong> runs it, <strong>s</strong> skips it, <strong>q</strong> quits).</li>
 </ol>
-<p>The flow is <code>fncli gitea setup -f config/gitea.yaml -f config/demo.yaml</code>, <code>kubectl apply -f config/</code>, <code>demo</code> as often as you like, then <code>kubectl delete -f config/demo.yaml</code>. <a href="../Run-Locally/#7-the-gitea-demo">Run locally</a> walks it.</p>
+<p>The local Flux path does the setup and cleanup for you: <code>mise run flux project add</code>, and a delete from the site repository (<a href="../Flux-With-Local-Gitea/#3-project">Flux with a local Gitea</a>). The Tilt dev loop uses <code>fncli gitea setup</code>, <code>kubectl apply</code> of the named files in <code>config/</code> and of the project (<code>kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -</code>), then the run as often as you like, then the same with <code>kubectl delete</code>. <a href="../Run-Locally/#7-the-gitea-demo">Run locally</a> walks it.</p>
 <h2 id="sensors-and-checks">Sensors and checks<a class="headerlink" href="#sensors-and-checks" title="Permanent link">&para;</a></h2>
 <p>These act on the project in your context's defaults (or <code>--project NAME</code>), and talk only to nexus-api and Dagster. They are written for the development cluster.</p>
 <table>
@@ -2216,7 +2300,7 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 <tbody>
 <tr>
 <td><code>start-sensor</code> / <code>stop-sensor</code> (<code>--group G</code> or <code>--name N</code>)</td>
-<td>Starts or stops Dagster sensors, by writing the node settings <code>sensor.&lt;name&gt;</code> and waiting for the <code>settings_sync</code> sensor to apply them. Groups: <code>ingest</code>, <code>evaluate</code>, <code>launcher</code>, <code>status</code>, <code>delivery</code>, <code>all</code>. A group stops in reverse order</td>
+<td>Starts or stops Dagster sensors (on by default, so only if <code>sensor-status</code> shows one stopped), by editing the node's Setting resources for <code>sensor.&lt;name&gt;</code> (refused for one Flux manages: change the site repo's settings instead) and waiting for the <code>settings_sync</code> sensor to apply them. Groups: <code>ingest</code>, <code>evaluate</code>, <code>launcher</code>, <code>status</code>, <code>delivery</code>, <code>all</code>. A group stops in reverse order</td>
 </tr>
 <tr>
 <td><code>sensor-status</code></td>
@@ -2248,7 +2332,7 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 </tr>
 </tbody>
 </table>
-<p><code>KIND</code> is <code>trigger</code>, <code>results</code>, <code>dataset</code> or <code>secret</code>. The <code>--revoked</code> options need a login with <code>write</code> on the record, such as a <code>NodeAdmin</code> (<code>FN_USERNAME</code>). <code>start-sensor</code> and <code>stop-sensor</code> need a <code>NodeAdmin</code> login too.</p>
+<p><code>KIND</code> is <code>trigger</code>, <code>results</code>, <code>dataset</code> or <code>secret</code>. The <code>--revoked</code> options need a login with <code>write</code> on the record, such as a <code>NodeAdmin</code> (<code>FN_USERNAME</code>). <code>start-sensor</code> and <code>stop-sensor</code> need kubectl access to the node's cluster, not a login. On a node Flux manages they refuse: change the Setting in the site repository.</p>
 <h2 id="projects">Projects<a class="headerlink" href="#projects" title="Permanent link">&para;</a></h2>
 <p><code>fncli project</code> runs a real project image against the development node: see <a href="../Projects/">Projects</a>.</p>
 <h2 id="more-detail">More detail<a class="headerlink" href="#more-detail" title="Permanent link">&para;</a></h2>

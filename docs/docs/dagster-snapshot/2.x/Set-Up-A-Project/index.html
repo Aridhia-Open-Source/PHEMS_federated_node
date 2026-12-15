@@ -721,6 +721,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../Flux-With-GitHub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with GitHub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Flux-With-Local-Gitea/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with a local Gitea
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Flux-Secrets/" class="md-nav__link">
         
   
@@ -897,6 +953,34 @@
     
   
     Run locally
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Behind-A-Proxy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behind a proxy
   
 
     
@@ -1688,34 +1772,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Flux-Dev-Loop/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Flux dev loop
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -2246,6 +2302,7 @@
 <p>GitHub OAuth Apps (user tokens) are not supported. To withdraw the node's access on GitHub, remove the repository from the App's installation, or uninstall the App: GitHub has no finer switch.</p>
 <h3 id="gitea">Gitea<a class="headerlink" href="#gitea" title="Permanent link">&para;</a></h3>
 <p>Gitea is the development host. The chart can run one for you (<code>gitea.enabled</code>), and <code>fncli gitea setup</code> creates and authorizes the OAuth2 application for you: see <a href="../Using-fncli/">Using fncli</a>. The chart pins Gitea's <code>INVALIDATE_REFRESH_TOKENS=false</code>, which makes concurrent refreshes safe. A Gitea repository that goes unused for 30 days loses its refresh token and needs authorizing again.</p>
+<p>On the local Flux path, <code>mise run flux project add</code> makes the repositories and their tokens for you (<a href="../Flux-With-Local-Gitea/#3-project">Flux with a local Gitea</a>). By hand, the Gitea admin makes an OAuth2 application (Settings, Applications) for the node, authorizes it once, and the Kubernetes Secret named by the node's NodeSecret holds its <code>CLIENT_ID</code>, <code>CLIENT_SECRET</code> and <code>REFRESH_TOKEN</code>. <code>fncli gitea setup -f FILE</code> does this for each NodeSecret in the file, keeps a Secret that exists unless you pass <code>--rotate NODESECRET</code>, and should run before <code>kubectl apply</code> of the same file. A static <code>TOKEN</code> key also works for either provider as a fallback.</p>
 <h2 id="1-secrets">1. Secrets<a class="headerlink" href="#1-secrets" title="Permanent link">&para;</a></h2>
 <p>Make one per credential. A <strong>label</strong> is the name you use for it in later calls. It also becomes part of a Kubernetes name, so use lowercase letters, digits, <code>-</code> and <code>.</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># A GitHub App for a repository (here shared by the trigger and the results repository)</span>
@@ -2343,7 +2400,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span
 </code></pre></div>
 <p>A merged pull request is stored once, whatever the number of projects watching the repository, and each project whose <code>watch_dir</code> and <code>base_branch</code> match gets its own task. The project's own dataset assignment decides which dataset its tasks use.</p>
 <h2 id="more-detail">More detail<a class="headerlink" href="#more-detail" title="Permanent link">&para;</a></h2>
-<p>The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/MANAGEMENT.md">MANAGEMENT.md</a> has the same walk with more notes, and <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/SETUP_GIT_APPS.md">SETUP_GIT_APPS.md</a> covers the git credentials.</p>
+<p><a href="../Using-fncli/">Using fncli</a> makes the same records from files on a development cluster, and <a href="../Node-Config/">Node config</a> keeps them in git. On a development node, <code>fncli verify-git-secret --entity trigger --project &lt;name&gt;</code> (and <code>--entity results</code>) checks that nexus-api can mint a token for the repository and that the git host accepts it.</p>
 
 
 

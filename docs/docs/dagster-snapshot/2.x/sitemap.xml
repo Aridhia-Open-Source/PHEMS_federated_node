@@ -17,6 +17,10 @@
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
+         <loc>https://aridhia-open-source.github.io/PHEMS_federated_node/docs/dagster-snapshot/2.x/Behind-A-Proxy/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
          <loc>https://aridhia-open-source.github.io/PHEMS_federated_node/docs/dagster-snapshot/2.x/CI/</loc>
          <lastmod>2026-12-15</lastmod>
     </url>
@@ -57,11 +61,15 @@
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
-         <loc>https://aridhia-open-source.github.io/PHEMS_federated_node/docs/dagster-snapshot/2.x/Flux-Dev-Loop/</loc>
+         <loc>https://aridhia-open-source.github.io/PHEMS_federated_node/docs/dagster-snapshot/2.x/Flux-Secrets/</loc>
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
-         <loc>https://aridhia-open-source.github.io/PHEMS_federated_node/docs/dagster-snapshot/2.x/Flux-Secrets/</loc>
+         <loc>https://aridhia-open-source.github.io/PHEMS_federated_node/docs/dagster-snapshot/2.x/Flux-With-GitHub/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
+         <loc>https://aridhia-open-source.github.io/PHEMS_federated_node/docs/dagster-snapshot/2.x/Flux-With-Local-Gitea/</loc>
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>

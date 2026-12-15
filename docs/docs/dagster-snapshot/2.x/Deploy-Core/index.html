@@ -741,10 +741,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-add-the-helm-repository" class="md-nav__link">
+  <a href="#1-pick-the-chart-version" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Add the Helm repository
+        1. Pick the chart version
       
     </span>
   </a>
@@ -801,6 +801,17 @@
     <span class="md-ellipsis">
       
         TLS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#custom-ca" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom CA
       
     </span>
   </a>
@@ -913,6 +924,62 @@
     
   
     Deploy with Flux
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Flux-With-GitHub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with GitHub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Flux-With-Local-Gitea/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with a local Gitea
   
 
     
@@ -1109,6 +1176,34 @@
     
   
     Run locally
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Behind-A-Proxy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behind a proxy
   
 
     
@@ -1688,34 +1783,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Flux-Dev-Loop/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Flux dev loop
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1959,10 +2026,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-add-the-helm-repository" class="md-nav__link">
+  <a href="#1-pick-the-chart-version" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Add the Helm repository
+        1. Pick the chart version
       
     </span>
   </a>
@@ -2019,6 +2086,17 @@
     <span class="md-ellipsis">
       
         TLS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#custom-ca" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom CA
       
     </span>
   </a>
@@ -2169,12 +2247,11 @@
 </tbody>
 </table>
 <p>Everything below applies on every platform.</p>
-<h2 id="1-add-the-helm-repository">1. Add the Helm repository<a class="headerlink" href="#1-add-the-helm-repository" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>federated-node<span class="w"> </span>https://aridhia-open-source.github.io/PHEMS_federated_node
-helm<span class="w"> </span>repo<span class="w"> </span>update
-helm<span class="w"> </span>search<span class="w"> </span>repo<span class="w"> </span>federated-node<span class="w"> </span>--devel<span class="w"> </span>--versions
+<h2 id="1-pick-the-chart-version">1. Pick the chart version<a class="headerlink" href="#1-pick-the-chart-version" title="Permanent link">&para;</a></h2>
+<p>The chart is published as an OCI artifact, <code>oci://ghcr.io/aridhia-open-source/charts/federated-node</code>, so Helm needs no <code>helm repo add</code>. Its versions are on the <a href="https://github.com/orgs/Aridhia-Open-Source/packages/container/package/charts%2Ffederated-node">chart's package page</a>, and <a href="#chart-versions">Chart versions</a> says which to use. Pin one exact version with <code>--version</code> in step 5:</p>
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>show<span class="w"> </span>chart<span class="w"> </span>oci://ghcr.io/aridhia-open-source/charts/federated-node<span class="w"> </span>--version<span class="w"> </span>&lt;VERSION&gt;
 </code></pre></div>
-<p>The 2.x line is published as pre-releases, so it only shows with <code>--devel</code>. Pick the newest <code>2.0.0-...</code> entry and pin it with <code>--version</code> in step 5.</p>
+<p>Do not use the older Helm repository on GitHub Pages for 2.x: it only gets tagged releases, and its <code>2.0.0-...</code> entries are old builds.</p>
 <p>Leave <code>default_image_tag</code> unset. Every image tag then follows the chart's <code>appVersion</code>, so the chart and the images always move together.</p>
 <h2 id="2-install-the-crds">2. Install the CRDs<a class="headerlink" href="#2-install-the-crds" title="Permanent link">&para;</a></h2>
 <p>If you use the chart's Traefik, install the Gateway API and Traefik CRDs once per cluster. See <a href="../Prerequisites/#install-the-gateway-api-and-traefik-crds">Prerequisites</a>.</p>
@@ -2343,6 +2420,14 @@ kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="
 <p>Set <code>storage.nfs.provisioner</code> (for example <code>nfs.csi.k8s.io</code>) even without that driver installed: the chart writes it into the artifacts StorageClass, which is invalid empty.</p>
 <h3 id="tls">TLS<a class="headerlink" href="#tls" title="Permanent link">&para;</a></h3>
 <p>Either create the <code>tls</code> secret yourself (step 3), or let cert-manager renew it. The chart's own issuer exists for Azure DNS and Route 53 only: <code>cert-manager.enabled: true</code> plus <code>certs.azure.*</code> (<a href="../Deploy-Azure/#4-tls">Azure</a>) or <code>certs.aws</code> (<a href="../Deploy-AWS/#4-tls">AWS</a>). For any other CA or DNS provider (GCP, on-premises), run cert-manager yourself and point <code>tls.secretName</code> at the secret it produces, and leave <code>cert-manager.enabled</code> off.</p>
+<h3 id="custom-ca">Custom CA<a class="headerlink" href="#custom-ca" title="Permanent link">&para;</a></h3>
+<p>For outbound TLS to a git host, identity provider or registry signed by a private CA, or behind a TLS-intercepting proxy, put the CA in a Secret and name it:</p>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>corp-ca<span class="w"> </span>-n<span class="w"> </span>federated-node<span class="w"> </span>--from-file<span class="o">=</span>ca.crt<span class="o">=</span>corp-ca.pem
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="nt">customCA</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">secretName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">corp-ca</span><span class="w">     </span><span class="c1"># or customCA.pem: | the PEM, to have the chart render the Secret</span>
+</code></pre></div>
+<p>The CA is added to the system CAs of nexus-api, the Dagster code server, every Dagster run pod and Keycloak, and certificates are always verified: there is no way to skip verification. The pods restart when the CA changes on <code>helm upgrade</code>. A Secret changed outside Helm needs <code>kubectl rollout restart</code> on the nexus-api and code server deployments and the Keycloak StatefulSet, or a reloader controller. The chart cannot give the nodes' containerd the CA: if the container registry is behind a private CA, install it on each node. For a dev kind cluster, see <a href="../Behind-A-Proxy/">Behind a proxy</a>. Details, and what is not covered, are in the <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/k8s/federated-node/README.md#custom-ca">chart README</a>.</p>
 <h3 id="databases">Databases<a class="headerlink" href="#databases" title="Permanent link">&para;</a></h3>
 <p>By default the chart manages the databases: three init jobs connect as <code>db.superuser</code> and create <code>fn_nexus</code> (nexus-api), <code>keycloak_db</code> and <code>dagster</code>, each with its own role and a generated password. Re-running them is harmless. The names come from <code>nexus.api.db.name</code>, <code>keycloak.db.name</code> and <code>dagster.postgresql.postgresqlDatabase</code>.</p>
 <p>If a DBA owns the databases and you have no admin login, set <code>db.manageRolesAndDatabases: false</code>. The chart then needs no superuser, creates nothing, and each role's password becomes a secret you supply. Install once and it prints the exact SQL and <code>kubectl</code> commands for your names. A <code>db-check</code> hook verifies the roles before anything else installs.</p>
@@ -2361,12 +2446,12 @@ kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="
 <p>A rule needs both <code>to</code> and <code>ports</code>, or the chart refuses to render. The policy only works if your cluster's network plugin enforces NetworkPolicy. To manage the tasks namespace's policies yourself, set <code>taskNetworkPolicy.enabled: false</code>.</p>
 <h2 id="5-install">5. Install<a class="headerlink" href="#5-install" title="Permanent link">&para;</a></h2>
 <p>Check the file renders first. This needs no cluster:</p>
-<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>template<span class="w"> </span>federatednode<span class="w"> </span>federated-node/federated-node<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--devel<span class="w"> </span>--version<span class="w"> </span>&lt;VERSION&gt;<span class="w"> </span>-f<span class="w"> </span>values.yaml<span class="w"> </span>--namespace<span class="w"> </span>federated-node<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>template<span class="w"> </span>federatednode<span class="w"> </span>oci://ghcr.io/aridhia-open-source/charts/federated-node<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--version<span class="w"> </span>&lt;VERSION&gt;<span class="w"> </span>-f<span class="w"> </span>values.yaml<span class="w"> </span>--namespace<span class="w"> </span>federated-node<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
 </code></pre></div>
 <p>Then install. The release name is <code>federatednode</code> throughout the docs, and some resource names derive from it (for example the <code>federatednode-dagster-artifacts</code> StorageClass), so keep it.</p>
-<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>upgrade<span class="w"> </span>--install<span class="w"> </span>federatednode<span class="w"> </span>federated-node/federated-node<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--devel<span class="w"> </span>--version<span class="w"> </span>&lt;VERSION&gt;<span class="w"> </span><span class="se">\</span>
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>upgrade<span class="w"> </span>--install<span class="w"> </span>federatednode<span class="w"> </span>oci://ghcr.io/aridhia-open-source/charts/federated-node<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--version<span class="w"> </span>&lt;VERSION&gt;<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-f<span class="w"> </span>values.yaml<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--namespace<span class="w"> </span>federated-node<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--timeout<span class="w"> </span>15m
@@ -2391,9 +2476,8 @@ kubectl<span class="w"> </span>label<span class="w"> </span>namespace<span class
 </ul>
 <h2 id="upgrade-uninstall-reinstall">Upgrade, uninstall, reinstall<a class="headerlink" href="#upgrade-uninstall-reinstall" title="Permanent link">&para;</a></h2>
 <p><strong>Upgrade</strong> with the same command as the install and a new <code>--version</code>. Passwords are reused, and nexus-api applies database migrations itself (an init container runs them before it starts).</p>
-<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>repo<span class="w"> </span>update
-helm<span class="w"> </span>upgrade<span class="w"> </span>--install<span class="w"> </span>federatednode<span class="w"> </span>federated-node/federated-node<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--devel<span class="w"> </span>--version<span class="w"> </span>&lt;NEW_VERSION&gt;<span class="w"> </span>-f<span class="w"> </span>values.yaml<span class="w"> </span>-n<span class="w"> </span>federated-node<span class="w"> </span>--timeout<span class="w"> </span>15m
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>upgrade<span class="w"> </span>--install<span class="w"> </span>federatednode<span class="w"> </span>oci://ghcr.io/aridhia-open-source/charts/federated-node<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--version<span class="w"> </span>&lt;NEW_VERSION&gt;<span class="w"> </span>-f<span class="w"> </span>values.yaml<span class="w"> </span>-n<span class="w"> </span>federated-node<span class="w"> </span>--timeout<span class="w"> </span>15m
 </code></pre></div>
 <p><strong>Uninstall</strong> with <code>helm uninstall federatednode -n federated-node</code>. Helm does not remove what the hooks created: the generated password secrets (label <code>federatednode.com/generated-password=true</code>), the init jobs, the dataset credential secrets nexus-api wrote, and the data behind the Postgres volume if the chart ran the database.</p>
 <p><strong>Reinstall onto the same external database server</strong> works: the init jobs set each role's password to the newly generated one, and the databases and their data are still there. Drop the databases first if you want a clean start.</p>
@@ -2433,9 +2517,19 @@ helm<span class="w"> </span>upgrade<span class="w"> </span>--install<span class=
 <td><code>2.0.0-dagster-alpha.N</code></td>
 <td>Earliest builds of that line</td>
 </tr>
+<tr>
+<td><code>dagster-snapshot</code></td>
+<td><code>2.0.0-dagster-snapshot.N</code></td>
+<td>Builds for showing work early</td>
+</tr>
+<tr>
+<td>a pull request</td>
+<td><code>2.0.0-pr.&lt;number&gt;.g&lt;sha&gt;</code></td>
+<td>Review only</td>
+</tr>
 </tbody>
 </table>
-<p>Use <code>--devel</code> for anything with a suffix. The full install guide is the repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/DEPLOYMENT.md">DEPLOYMENT.md</a>.</p>
+<p><code>N</code> counts merges since the chart version last changed. A release is cut by running the <strong>Create Release</strong> workflow, which bumps <code>Chart.yaml</code>. Pin one exact version. The <code>1.x</code> chart versions are the previous, non-Dagster line: do not mix a 1.x values file with a 2.x chart.</p>
 
 
 

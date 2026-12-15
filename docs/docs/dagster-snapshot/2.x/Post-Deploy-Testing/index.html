@@ -726,6 +726,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../Flux-With-GitHub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with GitHub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Flux-With-Local-Gitea/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with a local Gitea
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Flux-Secrets/" class="md-nav__link">
         
   
@@ -1037,6 +1093,34 @@
     
   
     Run locally
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Behind-A-Proxy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behind a proxy
   
 
     
@@ -1616,34 +1700,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Flux-Dev-Loop/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Flux dev loop
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1990,7 +2046,7 @@
 kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>keycloak
 kubectl<span class="w"> </span>get<span class="w"> </span><span class="nb">jobs</span><span class="w"> </span>-A
 </code></pre></div>
-<p>Every pod should reach <code>Running</code>, and the <code>*-db-init</code> and <code>keycloak-realm-init</code> jobs should show <code>Completed</code>. The first start takes a few minutes while Keycloak and the databases initialise.</p>
+<p>Every pod should reach <code>Running</code>, and the <code>*-db-init</code> jobs should show <code>Completed</code> (<code>keycloak-realm-init</code> is a Deployment: its pod stays <code>Running</code>). The first start takes a few minutes while Keycloak and the databases initialise.</p>
 <p>If anything is stuck, check its logs:</p>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>describe<span class="w"> </span>pod<span class="w"> </span>&lt;pod&gt;<span class="w"> </span>-n<span class="w"> </span>federated-node
 kubectl<span class="w"> </span>logs<span class="w"> </span>&lt;pod&gt;<span class="w"> </span>-n<span class="w"> </span>federated-node
@@ -2010,13 +2066,13 @@ kubectl<span class="w"> </span>logs<span class="w"> </span>&lt;pod&gt;<span clas
 <p>It returns <code>"status": "ok"</code> when nexus-api can reach Keycloak, and a 502 otherwise. If it stays at 502, give Keycloak a minute and retry, then check the Keycloak pod's logs.</p>
 <h2 id="4-login">4. Login<a class="headerlink" href="#4-login" title="Permanent link">&para;</a></h2>
 <p>Log in as the first user, with the email from <code>firstUserSecret.email</code> and the password in the secret you created for it. <code>/login</code> takes form fields, not JSON, and returns a bearer token:</p>
-<div class="highlight"><pre><span></span><code><span class="nv">PASSWORD</span><span class="o">=</span><span class="k">$(</span>kubectl<span class="w"> </span>get<span class="w"> </span>secret<span class="w"> </span>-n<span class="w"> </span>federated-node<span class="w"> </span>fn-first-user<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.data.password}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-d<span class="k">)</span>
+<div class="highlight"><pre><span></span><code><span class="nv">PASSWORD</span><span class="o">=</span><span class="k">$(</span>kubectl<span class="w"> </span>get<span class="w"> </span>secret<span class="w"> </span>-n<span class="w"> </span>keycloak<span class="w"> </span>fn-first-user<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.data.password}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-d<span class="k">)</span>
 
 <span class="nv">TOKEN</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>--silent<span class="w"> </span><span class="s2">"</span><span class="nv">$FN_HOST</span><span class="s2">/login"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-F<span class="w"> </span><span class="s2">"username=admin@your-institution.example.com"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-F<span class="w"> </span><span class="s2">"password=</span><span class="nv">$PASSWORD</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.token'</span><span class="k">)</span>
 </code></pre></div>
-<p>The token lasts 8 hours (<code>POST /refresh_token</code> renews it). The Keycloak admin password, if you need it, is in the <code>kc-secrets</code> secret in the <code>keycloak</code> namespace.</p>
+<p>The access token lasts 5 minutes; <code>POST /refresh_token</code> with the refresh token gets a new pair, for the length of the session (<code>token.life</code>, 8 hours by default). See <a href="../Using-The-API/#refresh-a-token">Using the API</a>. The Keycloak admin password, if you need it, is in the <code>kc-secrets</code> secret in the <code>keycloak</code> namespace.</p>
 <p>Then check a resource, for example a dataset:</p>
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span><span class="nv">$FN_HOST</span><span class="s2">/global/datasets/&lt;id&gt;/healthcheck"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
 </code></pre></div>
@@ -2025,7 +2081,7 @@ kubectl<span class="w"> </span>logs<span class="w"> </span>&lt;pod&gt;<span clas
 <p>The Dagster UI has no login and no route, so reach it with a port-forward. It listens on port 80, so <code>3000:3000</code> fails:</p>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>port-forward<span class="w"> </span>-n<span class="w"> </span>federated-node<span class="w"> </span>svc/dagster-webserver<span class="w"> </span><span class="m">3000</span>:80
 </code></pre></div>
-<p>Open http://localhost:3000 and check that the code location loads with no error. Under <strong>Automation</strong> you should see the sensors. They start stopped and the <code>settings_sync</code> sensor switches them on within a minute or so, from the chart's defaults. With no project yet, they find nothing to do.</p>
+<p>Open http://localhost:3000 and check that the code location loads with no error. Under <strong>Automation</strong> you should see the sensors. They start running, and the <code>settings_sync</code> sensor stops any that a node setting or the chart's defaults turn off within a minute or so. With no project yet, they find nothing to do.</p>
 <h2 id="6-register-a-test-dataset">6. Register a test dataset<a class="headerlink" href="#6-register-a-test-dataset" title="Permanent link">&para;</a></h2>
 <p>A dataset registration tells the node where a research database lives. The node stores the connection details and never copies the data. This step proves the node can reach a database from inside the cluster. Use a database you have, with a login that can read it. The full list of fields and types is in <a href="../Datasets/">Datasets</a>.</p>
 <p>Store the login as a secret (the keys are <code>USERNAME</code> and <code>PASSWORD</code>), then register the dataset:</p>
@@ -2058,7 +2114,7 @@ curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../Datasets/">Datasets</a>: register the databases tasks will read from.</li>
-<li>Set up a project: its repositories, its dataset, and the sensors. The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/MANAGEMENT.md">MANAGEMENT.md</a> walks through it.</li>
+<li><a href="../Set-Up-A-Project/">Set up a project</a>: its repositories, its dataset, and enabling it.</li>
 <li><a href="../Researcher-Guide/">Researcher guide</a>: how a researcher asks for a task, once the project is enabled.</li>
 <li><a href="../Operations/">Operations</a>: looking after a running node.</li>
 </ul>

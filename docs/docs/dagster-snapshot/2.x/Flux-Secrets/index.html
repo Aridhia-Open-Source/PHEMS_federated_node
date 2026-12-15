@@ -11,7 +11,7 @@
         <link rel="canonical" href="https://aridhia-open-source.github.io/PHEMS_federated_node/docs/dagster-snapshot/2.x/Flux-Secrets/">
       
       
-        <link rel="prev" href="../Deploy-With-Flux/">
+        <link rel="prev" href="../Flux-With-Local-Gitea/">
       
       
         <link rel="next" href="../Deploy-Azure/">
@@ -723,6 +723,62 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../Flux-With-GitHub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with GitHub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Flux-With-Local-Gitea/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with a local Gitea
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -971,6 +1027,34 @@
     
   
     Run locally
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Behind-A-Proxy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behind a proxy
   
 
     
@@ -1550,34 +1634,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Flux-Dev-Loop/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Flux dev loop
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1861,11 +1917,11 @@
 <p>The Secrets live in the site repository, not the chart, because Flux reads <code>keycloak-first-user</code> (the first user's email, for the <code>HelmRelease</code>) before it renders the chart.</p>
 <h2 id="sops">SOPS<a class="headerlink" href="#sops" title="Permanent link">&para;</a></h2>
 <ol>
-<li>Against the site's <code>kubectl</code> context: <code>mise run flux sops-key</code>. It makes the age key if there is none and loads it into Flux as Secret <code>flux-system/sops-age</code>. The private half is kept in <code>bootstrap/sops/&lt;kubectl context&gt;.agekey</code> (gitignored, one file per cluster): back it up, it is the only way to decrypt the site's Secrets.</li>
-<li>In the site repository's <code>.sops.yaml</code>, replace <code>AGE_PUBLIC_KEY</code> with the public key it printed.</li>
-<li>The Flux Kustomization needs <code>--decryption-provider=sops --decryption-secret=sops-age</code> (<a href="../Deploy-With-Flux/">Deploy with Flux</a>, <code>mise run flux connect</code> sets it).</li>
+<li>The site's age key: on the local Gitea, <code>mise run flux site create</code> makes it and <code>mise run flux up</code> loads it into Flux as Secret <code>flux-system/sops-age</code>. For a site on GitHub, make it with <code>age-keygen -o bootstrap/sops/&lt;site name&gt;.agekey</code> in your checkout of the Federated Node repository, and <code>mise run flux up &lt;URL&gt;</code> loads it. The private half stays in <code>bootstrap/sops/&lt;site name&gt;.agekey</code> (gitignored, one file per site): back it up, it is the only way to decrypt the site's Secrets.</li>
+<li>In the site repository's <code>.sops.yaml</code>, replace <code>AGE_PUBLIC_KEY</code> with the key's public half (<code>age-keygen -y &lt;key file&gt;</code>). <code>flux site create</code> does this for you.</li>
+<li>The Flux Kustomization needs <code>--decryption-provider=sops --decryption-secret=sops-age</code> (<a href="../Deploy-With-Flux/">Deploy with Flux</a>; <code>mise run flux up</code> sets it).</li>
 <li>Fill in <code>secrets/sops/first-user-secret.yaml</code> and encrypt it in place: <code>sops encrypt -i secrets/sops/first-user-secret.yaml</code>. Only <code>data</code> and <code>stringData</code> are encrypted, so the rest stays readable in review. <code>secrets/sops/superuser-secret.yaml</code> (the break-glass superuser's login; an empty <code>USERNAME</code> creates none) is filled in and encrypted the same way.</li>
-<li>Another Secret: a file in <code>secrets/sops</code> whose name matches <code>*secret*.yaml</code> (the rule in <code>.sops.yaml</code>), encrypted the same way and listed in <code>secrets/sops/kustomization.yaml</code>. Edit one later with <code>sops &lt;file&gt;</code> (needs the private key, e.g. <code>SOPS_AGE_KEY_FILE=bootstrap/sops/&lt;kubectl context&gt;.agekey</code>).</li>
+<li>Another Secret: <code>mise run flux site secret set &lt;name&gt; key=value ... [-n &lt;namespace&gt;]</code> encrypts it into the current site and commits it to <code>main</code>. By hand, a file in <code>secrets/sops</code> whose name matches <code>*secret*.yaml</code> (the rule in <code>.sops.yaml</code>), encrypted the same way and listed in <code>secrets/sops/kustomization.yaml</code>. Edit one later with <code>sops &lt;file&gt;</code> (needs the private key, e.g. <code>SOPS_AGE_KEY_FILE=bootstrap/sops/&lt;site name&gt;.agekey</code>).</li>
 </ol>
 <p><code>secrets/sops/first-user-secret.yaml</code> makes <code>keycloak-first-user</code> in two namespaces: <code>keycloak</code> for the Keycloak realm controller, the release namespace for the <code>HelmRelease</code>'s email. The chart copies no Secret, so each goes where it is read; <code>namespaces.yaml</code> makes the namespaces first (<code>global.createNamespaces: false</code>). <code>secrets/vault</code> fills the same two.</p>
 <h2 id="vault-azure-key-vault">Vault (Azure Key Vault)<a class="headerlink" href="#vault-azure-key-vault" title="Permanent link">&para;</a></h2>

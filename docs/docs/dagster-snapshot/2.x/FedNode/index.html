@@ -721,6 +721,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../Flux-With-GitHub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with GitHub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Flux-With-Local-Gitea/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with a local Gitea
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Flux-Secrets/" class="md-nav__link">
         
   
@@ -897,6 +953,34 @@
     
   
     Run locally
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Behind-A-Proxy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behind a proxy
   
 
     
@@ -1572,34 +1656,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Flux-Dev-Loop/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Flux dev loop
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1899,11 +1955,11 @@
 <p>The Federated Node is the deployable unit that runs analysis against a site's data. <code>nexus-api</code> owns records and rules, Dagster carries out the pipeline, and task pods run the partner-supplied analysis. The shared <code>fednode</code> package provides the common settings and command-line entry points used by the node components.</p>
 <h2 id="configure-a-node-with-fncli">Configure a node with fncli<a class="headerlink" href="#configure-a-node-with-fncli" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/dagster-develop/fednode/cli"><code>fncli</code></a> is the development and demo CLI. It checks the target node (the context file), makes the Gitea repositories and credentials a development node needs, asks the node to run a task and checks what happened. It calls nexus-api and does not write the database directly. The node's own configuration is Kubernetes custom resources that you apply with <code>kubectl</code>, and the nexus operator syncs them to nexus-api.</p>
-<p>Typical development flow:</p>
-<div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>gitea<span class="w"> </span>setup<span class="w"> </span>-f<span class="w"> </span>config/gitea.yaml<span class="w"> </span>-f<span class="w"> </span>config/demo.yaml<span class="w">   </span><span class="c1"># Gitea repositories and OAuth apps</span>
-kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>config/<span class="w">                                     </span><span class="c1"># the operator syncs the node config</span>
-fncli<span class="w"> </span>demo<span class="w">                                                   </span><span class="c1"># walk one pull request through the pipeline</span>
-kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> </span>config/demo.yaml<span class="w">                           </span><span class="c1"># soft-delete the declared resources</span>
+<p>Typical development flow on the Tilt dev cluster. On the local Flux path, <code>mise run flux project add</code> replaces the first two lines (<a href="../Flux-With-Local-Gitea/">Flux with a local Gitea</a>):</p>
+<div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>gitea<span class="w"> </span>setup<span class="w"> </span>-f<span class="w"> </span>config/gitea.yaml<span class="w"> </span>-f<span class="w"> </span>config/repositories.yaml<span class="w">   </span><span class="c1"># Gitea repositories and OAuth apps</span>
+kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>config/gitea.yaml<span class="w"> </span>-f<span class="w"> </span>config/repositories.yaml<span class="w">   </span><span class="c1"># the operator syncs the node config</span>
+mise<span class="w"> </span>run<span class="w"> </span>project<span class="w"> </span>run<span class="w"> </span>demo<span class="w"> </span>projects/demo/examples/specs/demo.json<span class="w">  </span><span class="c1"># walk one pull request through the pipeline</span>
+kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> </span>config/repositories.yaml<span class="w">                       </span><span class="c1"># soft-delete the declared resources</span>
 </code></pre></div>
 <p>Applying again changes only what differs. A delete is a soft delete and keeps resources that another project still uses. Secret values are never stored in these files; they refer to Kubernetes Secrets by name. See <a href="../Using-fncli/">Using fncli</a> and <a href="../Set-Up-A-Project/">Set up a project</a> for the file layout and project workflow.</p>
 <h2 id="shared-settings">Shared settings<a class="headerlink" href="#shared-settings" title="Permanent link">&para;</a></h2>

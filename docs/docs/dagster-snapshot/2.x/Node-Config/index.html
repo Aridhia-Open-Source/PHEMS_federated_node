@@ -721,6 +721,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../Flux-With-GitHub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with GitHub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Flux-With-Local-Gitea/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with a local Gitea
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Flux-Secrets/" class="md-nav__link">
         
   
@@ -897,6 +953,34 @@
     
   
     Run locally
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Behind-A-Proxy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behind a proxy
   
 
     
@@ -1627,34 +1711,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Flux-Dev-Loop/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Flux dev loop
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -2034,12 +2090,14 @@
 <span class="w">      </span><span class="nt">fromSecret</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">analysis-github-app</span><span class="p p-Indicator">}</span><span class="w">   </span><span class="c1"># keys APP_ID, INSTALLATION_ID, PRIVATE_KEY</span>
 <span class="w">    </span><span class="nt">omop-db-creds</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">fromSecret</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">omop-db-login</span><span class="p p-Indicator">}</span><span class="w">         </span><span class="c1"># keys USERNAME, PASSWORD</span>
-<span class="w">  </span><span class="nt">repositories</span><span class="p">:</span><span class="w">                   </span><span class="c1"># named by type and uri unless given a name</span>
+<span class="w">  </span><span class="nt">repositories</span><span class="p">:</span><span class="w">                   </span><span class="c1"># named by type and uri unless given a name; projects use the name</span>
 <span class="w">    </span><span class="nt">triggers</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uri</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/example-org/analysis-requests</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">analysis-requests</span>
+<span class="w">        </span><span class="nt">uri</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/example-org/analysis-requests</span>
 <span class="w">        </span><span class="nt">secret</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">analysis-repo-creds</span>
 <span class="w">    </span><span class="nt">results</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uri</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/example-org/analysis-results</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">analysis-results</span>
+<span class="w">        </span><span class="nt">uri</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/example-org/analysis-results</span>
 <span class="w">        </span><span class="nt">secret</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">analysis-repo-creds</span>
 <span class="w">  </span><span class="nt">datasets</span><span class="p">:</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">omop-cdm</span>
@@ -2052,11 +2110,11 @@
 <span class="w">      </span><span class="nt">datasets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">omop-cdm</span><span class="p p-Indicator">]</span>
 <span class="w">      </span><span class="nt">repositories</span><span class="p">:</span>
 <span class="w">        </span><span class="nt">triggers</span><span class="p">:</span>
-<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/example-org/analysis-requests</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">analysis-requests</span>
 <span class="w">            </span><span class="nt">watchDir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">specs/</span>
 <span class="w">            </span><span class="nt">baseBranch</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">main</span>
 <span class="w">        </span><span class="nt">results</span><span class="p">:</span>
-<span class="w">          </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/example-org/analysis-results</span>
+<span class="w">          </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">analysis-results</span>
 <span class="w">          </span><span class="nt">targetDir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">results/</span>
 <span class="w">          </span><span class="nt">baseBranch</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">main</span>
 </code></pre></div>
@@ -2122,9 +2180,9 @@
 <p>To remove records, delete their entries and upgrade <strong>before</strong> turning the operator off.</p>
 <h2 id="in-development">In development<a class="headerlink" href="#in-development" title="Permanent link">&para;</a></h2>
 <p>Dev uses the same operator and resources, as YAML files in <code>config/</code>, applied with kubectl:</p>
-<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>diff<span class="w">   </span>-f<span class="w"> </span>config/demo.yaml<span class="w">     </span><span class="c1"># preview</span>
-kubectl<span class="w"> </span>apply<span class="w">  </span>-f<span class="w"> </span>config/demo.yaml
-kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> </span>config/demo.yaml<span class="w">     </span><span class="c1"># soft delete</span>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>kustomize<span class="w"> </span>projects/demo/config<span class="w"> </span><span class="p">|</span><span class="w"> </span>flux<span class="w"> </span>envsubst<span class="w"> </span><span class="p">|</span><span class="w"> </span>kubectl<span class="w"> </span>diff<span class="w"> </span>-f<span class="w"> </span>-<span class="w">     </span><span class="c1"># preview</span>
+kubectl<span class="w"> </span>kustomize<span class="w"> </span>projects/demo/config<span class="w"> </span><span class="p">|</span><span class="w"> </span>flux<span class="w"> </span>envsubst<span class="w"> </span><span class="p">|</span><span class="w"> </span>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>-
+kubectl<span class="w"> </span>kustomize<span class="w"> </span>projects/demo/config<span class="w"> </span><span class="p">|</span><span class="w"> </span>flux<span class="w"> </span>envsubst<span class="w"> </span><span class="p">|</span><span class="w"> </span>kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> </span>-<span class="w">     </span><span class="c1"># soft delete</span>
 </code></pre></div>
 <p><a href="../Run-Locally/">Run locally</a> walks through it.</p>
 

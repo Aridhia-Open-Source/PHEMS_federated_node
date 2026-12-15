@@ -941,6 +941,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../Flux-With-GitHub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with GitHub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Flux-With-Local-Gitea/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with a local Gitea
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Flux-Secrets/" class="md-nav__link">
         
   
@@ -1117,6 +1173,34 @@
     
   
     Run locally
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Behind-A-Proxy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behind a proxy
   
 
     
@@ -1696,34 +1780,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Flux-Dev-Loop/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Flux dev loop
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -2227,17 +2283,17 @@
 <p><strong><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0019-gitea-port-4000-and-localhost-forward.md">0019</a> Gitea on port 4000 in-cluster, localhost forward, fncli host translation.</strong> The in-cluster Gitea service listens on port 4000, git providers store the in-cluster URL, and fncli rewrites any <code>fn.svc</code> host to <code>localhost</code> with the same port. One stored URL works for pods and, through the rewrite, for tools on the host, and port 3000 stays free for the Dagster UI. Commands run on the host need the port-forward running.</p>
 <p><strong><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0020-tilt-dev-loop.md">0020</a> Tilt dev loop, with the tilt-run image for run pods.</strong> Helm owns the Kubernetes resources and Tilt only builds images, live-updates the code servers and forwards ports, while a rebuilt <code>tilt-run</code> image carries new code into Dagster's run pods. A full rebuild took minutes, and run pods start from an image that a live update never touches. The chart and the Tiltfile both define the Dagster gRPC command, so the two have to be kept in step.</p>
 <p><strong><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0028-experiments-own-their-database-seed-image-and-dataset-file.md">0028</a> Projects own their database, seed, image and dataset file (the record calls them experiments).</strong> Each project is one folder under <code>projects/</code> holding its database values, seed script, task image and dataset file, and <code>fncli project setup</code> checks that the names match before it applies anything. Those parts were spread over four places, and a rename in one left a dataset pointing at a secret that no longer existed. The names are checked, not generated, so both files still have to state them, and two projects cannot share a dataset name.</p>
-<p><strong><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0029-images-are-built-with-docker-buildx-bake.md">0029</a> Images are built with docker buildx bake.</strong> Images are targets in a root <code>docker-bake.hcl</code> plus one bake file per project folder, found automatically and built through <code>mise run images</code>, <code>image</code> and <code>images-release</code>. Each image has one definition and one place for its registry and tag, and a new project image needs no script edit. The tag is still a shared string, not tied to a commit.</p>
-<p><strong><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0030-fncli-demo-only-walks-the-pull-request-process.md">0030</a> fncli demo only walks the pull request process (set-up now through 0032).</strong> <code>fncli demo</code> creates and deletes nothing: it first checks that the node matches the config, then walks a pull request to a task and a results pull request one confirmed step at a time. Set-up inside the demo was a second copy of the setup commands, and a failed demo left its set-up behind. A demo needs the config applied first, which is more to type than the old single command.</p>
+<p><strong><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0029-images-are-built-with-docker-buildx-bake.md">0029</a> Images are built with docker buildx bake.</strong> Images are targets in a root <code>docker-bake.hcl</code> plus one bake file per project folder, found automatically and built through <code>mise run build</code>, <code>image</code> and <code>images-release</code>. Each image has one definition and one place for its registry and tag, and a new project image needs no script edit. The tag is still a shared string, not tied to a commit.</p>
+<p><strong><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0030-fncli-demo-only-walks-the-pull-request-process.md">0030</a> the demo command only walks the pull request process (set-up now through 0032).</strong> the demo command creates and deletes nothing: it first checks that the node matches the config, then walks a pull request to a task and a results pull request one confirmed step at a time. Set-up inside the demo was a second copy of the setup commands, and a failed demo left its set-up behind. A demo needs the config applied first, which is more to type than the old single command.</p>
 <p><strong><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0039-fednode-shared-package.md">0039</a> Fednode shared package (supersedes 0038, which has no file).</strong> One package, <code>fednode</code>, holds the HTTP transport, the clients for nexus-api, Keycloak, Dagster, Kubernetes and the git hosts, the shared settings and fncli, and every service installs it, with each setting read from an env name built from its path. Each service had its own copy of these clients with different timeouts, retries and error types, and the same setting had several env names. Every image build needs the package's source, and the env renames touched every chart configmap and development env file at once.</p>
-<p><strong><a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0044-security-scanning-and-version-pinning.md">0044</a> Security scanning and version pinning.</strong> Every version (Actions, command-line tools, images and packages) is locked to a hash with Renovate proposing the bumps, and Trivy, Gitleaks, Semgrep, zizmor and actionlint run through MegaLinter, first report-only and then as gates one at a time. A tag can be moved, as the March 2026 attack on Trivy's own release tags showed, and choosing between scanners needs findings from this repository. Renovate opens a steady stream of pull requests, and the tool versions inside MegaLinter's image can differ from those pinned for laptops.</p>
+<p><strong>0044 Security scanning and version pinning</strong> (the record is not in the repository yet). Every version (Actions, command-line tools, images and packages) is locked to a hash with Renovate proposing the bumps, and Trivy, Gitleaks, Semgrep, zizmor and actionlint run through MegaLinter, first report-only and then as gates one at a time. A tag can be moved, as the March 2026 attack on Trivy's own release tags showed, and choosing between scanners needs findings from this repository. Renovate opens a steady stream of pull requests, and the tool versions inside MegaLinter's image can differ from those pinned for laptops.</p>
 <h3 id="read-more_5">Read more<a class="headerlink" href="#read-more_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li><a href="../Using-fncli/">Using fncli</a>: the commands, the files they read and the demo.</li>
 <li><a href="../FedNode/">Federated Node tooling</a>: the shared settings and the database layout.</li>
 <li><a href="../Run-Locally/">Run locally</a>: the development cluster, Tilt and the demos.</li>
 <li><a href="../CI/">Continuous integration</a>: when CI runs and which checks it makes.</li>
-<li><a href="../Flux-Dev-Loop/">Flux dev loop</a>: trying Flux delivery on the development cluster.</li>
+<li><a href="../Flux-With-Local-Gitea/">Flux with a local Gitea</a>: trying Flux delivery on the development cluster.</li>
 </ul>
 
 

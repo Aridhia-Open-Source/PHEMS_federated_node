@@ -14,7 +14,7 @@
         <link rel="prev" href="../Post-Deploy-Testing/">
       
       
-        <link rel="next" href="../Auth-Setup/">
+        <link rel="next" href="../Behind-A-Proxy/">
       
       
         
@@ -726,6 +726,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../Flux-With-GitHub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with GitHub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Flux-With-Local-Gitea/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux with a local Gitea
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Flux-Secrets/" class="md-nav__link">
         
   
@@ -1053,6 +1109,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#day-to-day-with-tilt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Day to day with Tilt
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dev-container" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dev container
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#troubleshooting" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1078,6 +1156,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Behind-A-Proxy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behind a proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1649,34 +1755,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Flux-Dev-Loop/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Flux dev loop
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -2008,6 +2086,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#day-to-day-with-tilt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Day to day with Tilt
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dev-container" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dev container
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#troubleshooting" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2050,13 +2150,13 @@
 
 
 <h1 id="run-locally">Run Locally<a class="headerlink" href="#run-locally" title="Permanent link">&para;</a></h1>
-<p>This guide takes a Linux or WSL2 machine with nothing installed, and a fresh clone of the repository, to a working Federated Node 2.x on a local cluster, and walks a pull request through it to a results pull request. You do it once against a Gitea that runs inside the cluster, and once against a GitHub repository and GitHub App of your own.</p>
-<p>This is for trying and developing the FN. For a real cluster, use <a href="../Prerequisites/">Prerequisites</a> and <a href="../Deploy-Core/">Deploy: Core</a>. The repo's <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/FRESH_SETUP.md">FRESH_SETUP.md</a> and <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/DEMO.md">DEMO.md</a> are the sources for this page, and the repo wins where they differ.</p>
+<p>This guide is for developing the Federated Node: a local cluster that Tilt keeps in step with your code. It takes a Linux or WSL2 machine with nothing installed to a working node, and walks a pull request through it to a results pull request, once against a Gitea inside the cluster and once against a GitHub repository and GitHub App of your own.</p>
+<p><strong>To just try the node</strong>, the way a site installs it (Flux, from a site repository in a Docker Gitea), use <a href="../Flux-With-Local-Gitea/">Flux with a local Gitea</a>: four steps from nothing to a demo run. For a real cluster, use <a href="../Prerequisites/">Prerequisites</a> and <a href="../Deploy-Core/">Deploy: Core</a>. Behind a proxy that re-signs HTTPS, start with <a href="../Behind-A-Proxy/">Behind a proxy</a>.</p>
 <h2 id="what-you-end-up-with">What you end up with<a class="headerlink" href="#what-you-end-up-with" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A local <a href="https://kind.sigs.k8s.io/">kind</a> cluster with the FN installed, and a Gitea running inside it.</li>
 <li>A small demo database, registered with the node as a dataset (a Kubernetes resource that the nexus operator syncs).</li>
-<li><code>fncli</code>, a command-line tool, on your PATH. <code>kubectl apply</code> of the files in <code>config/</code> sets a node up, and <code>fncli demo</code> walks one pull request through it, one confirmed step at a time: it opens and merges a pull request, waits for the task to run, and merges the results pull request. <code>kubectl delete</code> cleans up. <a href="../Using-fncli/">Using fncli</a> explains the files.</li>
+<li><code>fncli</code>, a command-line tool, on your PATH. <code>kubectl apply</code> of the files in <code>config/</code> sets a node up, and <code>mise run project run</code> walks one pull request through it, one confirmed step at a time: it opens and merges a pull request, waits for the task to run, and merges the results pull request. <code>kubectl delete</code> cleans up. <a href="../Using-fncli/">Using fncli</a> explains the files.</li>
 </ul>
 <h2 id="1-install-the-tools">1. Install the tools<a class="headerlink" href="#1-install-the-tools" title="Permanent link">&para;</a></h2>
 <p>Install four yourself:</p>
@@ -2097,9 +2197,9 @@ git<span class="w"> </span>checkout<span class="w"> </span>dagster-develop
 <p>Run every command from here on from the repo root, unless a step says otherwise.</p>
 <p>One dev cluster has one owner at a time. To work in a second copy of the repo, tear the first down, or deploy with <code>--force-owner</code>. <code>mise run worktree --name &lt;dir&gt; --branch &lt;branch&gt;</code> makes a sibling copy with your local config files copied over.</p>
 <h2 id="3-local-config">3. Local config<a class="headerlink" href="#3-local-config" title="Permanent link">&para;</a></h2>
-<p>Two files, both gitignored. Do this before the cluster step.</p>
-<div class="highlight"><pre><span></span><code>cp<span class="w"> </span>.dev.env.example<span class="w"> </span>.dev.env
-cp<span class="w"> </span>k8s/federated-node/dev.example.values.yml<span class="w"> </span>k8s/federated-node/dev.values.yaml
+<p>Two files, both gitignored. Do this before the cluster step. <code>mise run configure</code> copies them from the examples, and never overwrites one that exists:</p>
+<div class="highlight"><pre><span></span><code>mise<span class="w"> </span>trust<span class="w">               </span><span class="c1"># if mise asks</span>
+mise<span class="w"> </span>run<span class="w"> </span>configure<span class="w">       </span><span class="c1"># .dev.env and k8s/federated-node/dev.values.yaml</span>
 </code></pre></div>
 <p>In <code>.dev.env</code>, set:</p>
 <table>
@@ -2124,15 +2224,14 @@ cp<span class="w"> </span>k8s/federated-node/dev.example.values.yml<span class="
 <p>In <code>k8s/federated-node/dev.values.yaml</code>, set <code>nodeId</code> to a name for your node (any text; it is required, and names the node in the results it delivers). Leave <code>db.host</code> as <code>db.fn.svc</code>, which has to match <code>NAMESPACE</code>, and every image <code>tag</code> as <code>latest</code>. The Gitea block is already switched on, and the chart generates its admin password.</p>
 <h2 id="4-install-fncli">4. Install fncli<a class="headerlink" href="#4-install-fncli" title="Permanent link">&para;</a></h2>
 <p>Do this before the deploy in step 5: <code>mise run deploy</code> runs <code>fncli project deploy</code>.</p>
-<div class="highlight"><pre><span></span><code>mise<span class="w"> </span>trust<span class="w">               </span><span class="c1"># if mise asks</span>
-mise<span class="w"> </span>run<span class="w"> </span>setup
+<div class="highlight"><pre><span></span><code>mise<span class="w"> </span>run<span class="w"> </span>setup
 fncli<span class="w"> </span>hello-world<span class="w">        </span><span class="c1"># Hello, world!</span>
 </code></pre></div>
 <p><code>mise run setup</code> installs fncli, editable, into <code>.venv</code> at the repo root. With mise activated, <code>fncli</code> is on your PATH anywhere in the repo. The install belongs to that checkout, so a worktree needs its own <code>mise run setup</code>. If you installed fncli with pipx before, remove that copy: <code>pipx uninstall phems</code>.</p>
 <p>Make your <strong>context file</strong>. It says which node fncli works on, and which project and way <code>fncli trigger</code> uses when you do not say. It is gitignored, so it stays local:</p>
 <div class="highlight"><pre><span></span><code>cp<span class="w"> </span>bootstrap/examples/context.yaml<span class="w"> </span>bootstrap/context.yaml
 </code></pre></div>
-<p>The example already matches this guide: nexus-api at <code>http://localhost:5000</code>, the kubectl context <code>kind-fn</code>, the Keycloak namespace, and <code>.dev.env</code> as the env file. Set <code>defaults.project</code> to the demo you run: <code>demo-gitea</code> or <code>demo-github</code>.</p>
+<p>The example already matches this guide: nexus-api at <code>http://localhost:5000</code>, the kubectl context <code>kind-fn</code>, the Keycloak namespace, and <code>.dev.env</code> as the env file. Set <code>defaults.project</code> to the demo you run: <code>demo</code> or <code>demo-github</code>.</p>
 <h2 id="5-cluster-and-deploy">5. Cluster and deploy<a class="headerlink" href="#5-cluster-and-deploy" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>mise<span class="w"> </span>run<span class="w"> </span>helm<span class="w"> </span>deps<span class="w">       </span><span class="c1"># fetch the chart's subcharts (a fresh clone has none)</span>
 mise<span class="w"> </span>run<span class="w"> </span>cluster<span class="w"> </span>up<span class="w">      </span><span class="c1"># a local registry, two pull-through caches, and a kind cluster called fn</span>
@@ -2180,7 +2279,7 @@ mise<span class="w"> </span>run<span class="w"> </span>deploy<span class="w">   
 <p>Check that it is healthy:</p>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>config<span class="w"> </span>current-context<span class="w">        </span><span class="c1"># kind-fn</span>
 kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>fn<span class="w">                </span><span class="c1"># all Running, a gitea pod among them</span>
-kubectl<span class="w"> </span>get<span class="w"> </span><span class="nb">jobs</span><span class="w"> </span>-A<span class="w">                   </span><span class="c1"># the *-db-init and keycloak-realm-init jobs Completed</span>
+kubectl<span class="w"> </span>get<span class="w"> </span><span class="nb">jobs</span><span class="w"> </span>-A<span class="w">                   </span><span class="c1"># the *-db-init jobs Completed (keycloak-realm-init is a Deployment: its pod stays Running)</span>
 <span class="nb">source</span><span class="w"> </span>.dev.env
 curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>localhost:5000/login<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-F<span class="w"> </span><span class="s2">"username=</span><span class="nv">$KEYCLOAK_FIRST_USER_EMAIL</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
@@ -2196,21 +2295,22 @@ kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> <
 </code></pre></div>
 <p>The Dagster sensors run from the chart's defaults, so there is nothing to start. <code>fncli sensor-status</code> shows them; if it says a sensor is not found, Dagster is still loading its code: wait a minute and run it again. Switching sensors off and on is in <a href="../Operations/#start-the-sensors">Operations</a>.</p>
 <h2 id="7-the-gitea-demo">7. The Gitea demo<a class="headerlink" href="#7-the-gitea-demo" title="Permanent link">&para;</a></h2>
-<p>Everything lives in the cluster's Gitea, so nothing outside is needed. The demo is two files in <code>config/</code>: <code>gitea.yaml</code> (the git provider) and <code>demo.yaml</code> (the OAuth app secrets, the two repositories and the project, which assigns the dataset).</p>
-<div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>gitea<span class="w"> </span>setup<span class="w"> </span>-f<span class="w"> </span>config/gitea.yaml<span class="w"> </span>-f<span class="w"> </span>config/demo.yaml<span class="w">    </span><span class="c1"># the Gitea repositories, and a Kubernetes Secret with each one's OAuth app</span>
-kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>config/gitea.yaml<span class="w"> </span>-f<span class="w"> </span>config/demo.yaml<span class="w">   </span><span class="c1"># the provider, NodeSecrets, repositories and the project (uses demo-db)</span>
+<p>Everything lives in the cluster's Gitea, so nothing outside is needed. The demo is two files in <code>config/</code>, <code>gitea.yaml</code> (the git provider) and <code>repositories.yaml</code> (the OAuth app secrets and the two repositories), and the project in <code>projects/demo/config</code>, which assigns the dataset.</p>
+<div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>gitea<span class="w"> </span>setup<span class="w"> </span>-f<span class="w"> </span>config/gitea.yaml<span class="w"> </span>-f<span class="w"> </span>config/repositories.yaml<span class="w">    </span><span class="c1"># the Gitea repositories, and a Kubernetes Secret with each one's OAuth app</span>
+kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>config/<span class="w">                 </span><span class="c1"># the provider, NodeSecrets and repositories</span>
+kubectl<span class="w"> </span>kustomize<span class="w"> </span>projects/demo/config<span class="w"> </span><span class="p">|</span><span class="w"> </span>flux<span class="w"> </span>envsubst<span class="w"> </span><span class="p">|</span><span class="w"> </span>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>-<span class="w">   </span><span class="c1"># the project (uses demo-db)</span>
 kubectl<span class="w"> </span>get<span class="w"> </span>fn<span class="w"> </span>-n<span class="w"> </span>fn-operator<span class="w">                     </span><span class="c1"># each resource's Synced and Message: wait for them all to sync</span>
-fncli<span class="w"> </span>demo<span class="w"> </span>--project<span class="w"> </span>demo-gitea<span class="w">          </span><span class="c1"># the guided pull request walk</span>
+mise<span class="w"> </span>run<span class="w"> </span>project<span class="w"> </span>run<span class="w"> </span>demo<span class="w"> </span>projects/demo/examples/specs/demo.json<span class="w"> </span>--guided<span class="w">   </span><span class="c1"># the guided pull request walk</span>
 </code></pre></div>
-<p><code>fncli gitea setup</code> keeps a Secret that exists, so it is safe to rerun. The nexus operator syncs the applied resources to nexus-api, and says in <code>Message</code> what a resource is waiting for.</p>
-<p><code>fncli demo</code> creates and deletes nothing. It first reads the project's Project resource, and stops, showing the operator's message, if it is not synced, so apply first. Before each step it says what the step does and shows the equivalent command. <strong>Enter</strong> runs it, <strong>s</strong> skips it, <strong>q</strong> quits. After each step it prints <code>Open:</code> addresses for your browser, and the objects it made. The pull request step waits up to 5 minutes for the task to run. Log in to the Gitea pages as <code>gitea_admin</code>. Useful options:</p>
+<p>Sign in first for the run: <code>mise run login --username dagster --password &lt;the System user's password&gt;</code> (<a href="../Using-fncli/#the-login">Using fncli</a> says where it is). <code>fncli gitea setup</code> keeps a Secret that exists, so it is safe to rerun. The nexus operator syncs the applied resources to nexus-api, and says in <code>Message</code> what a resource is waiting for.</p>
+<p><code>mise run project run</code> creates and deletes nothing. It first reads the project's Project resource, and stops, showing the operator's message, if it is not synced, so apply first. Before each step it says what the step does and shows the equivalent command. <strong>Enter</strong> runs it, <strong>s</strong> skips it, <strong>q</strong> quits. After each step it prints <code>Open:</code> addresses for your browser, and the objects it made. The pull request step waits up to 5 minutes for the task to run. Log in to the Gitea pages as <code>gitea_admin</code>. Useful options:</p>
 <ul>
 <li><code>-y</code> runs every step without asking.</li>
 <li><code>--from N</code> starts at step N, for example after a failed step.</li>
 </ul>
-<p>Run the demo again as often as you like. <code>fncli demo --project demo-gitea triggers/examples/demo-failing.json</code> makes the task fail on purpose, to see the failure path. Without the guided checks, <code>fncli trigger --pr --merge --watch triggers/examples/demo.json</code> opens, merges and follows a pull request directly.</p>
+<p>Run the demo again as often as you like. <code>mise run project run demo projects/demo/examples/specs/demo-failing.json</code> makes the task fail on purpose, to see the failure path. Without the guided checks, <code>fncli trigger --pr --merge --watch projects/demo/examples/specs/demo.json</code> opens, merges and follows a pull request directly.</p>
 <p>Clean up:</p>
-<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> </span>config/demo.yaml<span class="w">       </span><span class="c1"># the project, repositories and NodeSecrets (config/gitea.yaml stays)</span>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>kustomize<span class="w"> </span>projects/demo/config<span class="w"> </span><span class="p">|</span><span class="w"> </span>flux<span class="w"> </span>envsubst<span class="w"> </span><span class="p">|</span><span class="w"> </span>kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> </span>-<span class="w">       </span><span class="c1"># the project, repositories and NodeSecrets (config/gitea.yaml stays)</span>
 </code></pre></div>
 <p>The operator soft-deletes the records, and keeps anything another project still uses. The Gitea repos, OAuth apps and Secrets stay, and the next run reuses them. The dataset <code>demo-db</code> is the projects chart's, so the delete does not touch it.</p>
 <h2 id="8-the-github-demo-with-your-own-repository">8. The GitHub demo with your own repository<a class="headerlink" href="#8-the-github-demo-with-your-own-repository" title="Permanent link">&para;</a></h2>
@@ -2273,11 +2373,95 @@ chmod<span class="w"> </span><span class="m">600</span><span class="w"> </span>~
 <span class="w">  </span>--from-file<span class="o">=</span><span class="nv">PRIVATE_KEY</span><span class="o">=</span><span class="nv">$HOME</span>/.config/phems/&lt;your-app&gt;.private-key.pem
 kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>config/github/&lt;your-name&gt;-github.yaml
 kubectl<span class="w"> </span>get<span class="w"> </span>fn<span class="w"> </span>-n<span class="w"> </span>fn-operator<span class="w">                     </span><span class="c1"># wait for every resource to sync</span>
-fncli<span class="w"> </span>demo<span class="w"> </span>--project<span class="w"> </span>&lt;your-project&gt;
+mise<span class="w"> </span>run<span class="w"> </span>project<span class="w"> </span>run<span class="w"> </span>&lt;your-project&gt;<span class="w"> </span>projects/demo/examples/specs/demo.json<span class="w"> </span>--guided
 kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> </span>config/github/&lt;your-name&gt;-github.yaml
 </code></pre></div>
 <p><code>GH_APP_ID</code> and <code>GH_INSTALLATION_ID</code> must be set in your shell (<code>set -a; source .dev.env; set +a</code>). The demo asks nexus-api for a token for each repository and calls GitHub with it, then opens a pull request into your repository, merges it, and later merges the results pull request, which you can watch in your repository.</p>
 <p>Nothing is deleted in your GitHub repository, and the dataset stays.</p>
+<h2 id="day-to-day-with-tilt">Day to day with Tilt<a class="headerlink" href="#day-to-day-with-tilt" title="Permanent link">&para;</a></h2>
+<p>Tilt watches the code and updates the running pods. You do not redeploy for code changes.</p>
+<table>
+<thead>
+<tr>
+<th>You change</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nexus/api/app/</code>, <code>engine/</code></td>
+<td>Files are synced and the process restarts. For Dagster, <code>dagster-reload</code> then reloads the code location once the new code server is serving</td>
+</tr>
+<tr>
+<td><code>fednode/cli/</code>, <code>engine/tests/</code>, docs under <code>engine/</code></td>
+<td>Nothing: the code server and run pods don't use them</td>
+</tr>
+<tr>
+<td><code>requirements.txt</code>, <code>setup.py</code>, <code>alembic.ini</code>, migrations</td>
+<td>The image is rebuilt</td>
+</tr>
+<tr>
+<td>The chart (<code>k8s/federated-node</code>)</td>
+<td>Run <code>mise run deploy</code> (helm upgrade, then restarts the app deployments)</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stop or open Tilt</td>
+<td><code>tilt down</code>, <code>tilt open</code></td>
+</tr>
+<tr>
+<td>Rebuild one service</td>
+<td><code>tilt trigger nexus-api</code></td>
+</tr>
+<tr>
+<td>Read the generated database passwords</td>
+<td><code>mise run show-db-passwords</code></td>
+</tr>
+<tr>
+<td>Serve every docs version with the dropdown and live reload</td>
+<td><code>mise run docs</code> (<code>--port 8001</code>)</td>
+</tr>
+<tr>
+<td>Serve one docs version with live reload</td>
+<td><code>mise run docs --version 2.x</code></td>
+</tr>
+<tr>
+<td>Lint and render the chart without a cluster</td>
+<td><code>mise run helm lint &amp;&amp; mise run helm template</code></td>
+</tr>
+<tr>
+<td>Chart unit tests</td>
+<td><code>mise run helm tests</code></td>
+</tr>
+<tr>
+<td>Dagster tests, pylint</td>
+<td><code>mise run tests-dagster</code>, <code>mise run pylint</code> (nexus-api), <code>mise run pylint engine</code> (Dagster), <code>mise run pylint operator</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>mise tasks</code> lists every task, with what it does.</p>
+<h2 id="dev-container">Dev container<a class="headerlink" href="#dev-container" title="Permanent link">&para;</a></h2>
+<p>An optional alternative to installing the tools on your machine. Open the repo in VS Code and choose <strong>Reopen in Container</strong>; on first create it runs <code>mise run setup</code>.</p>
+<ul>
+<li>It uses your machine's Docker (socket) and kind cluster, and shares its network. It reads your <code>~/.kube/config</code> live (read-only), so a recreated cluster works without a restart, and keeps its own small overlay that makes <code>fn</code> the default namespace for <code>kind-fn</code>; your own kubeconfig is never changed, so <code>kubectl</code>, <code>kind</code> and Tilt work against the same cluster.</li>
+<li>Port-forwards from Tilt land on your machine's <code>localhost</code> (nexus-api on <code>localhost:5000</code> as usual). Run Tilt in one place at a time, or the ports clash.</li>
+<li>It mounts the checkout's parent folder at the same path as on your machine (and <code>~/.fn</code>, the local PV data, likewise). Your Docker resolves volume paths on your machine, so the scripts' <code>docker run -v "$(pwd)":...</code> and <code>FN_DATA_DIR</code> work unchanged, and the cluster owner recorded inside matches the one recorded outside.</li>
+<li>Git works in it for the main repo and for worktrees in the same parent folder (the layout <code>mise run worktree</code> creates). A worktree elsewhere has no git inside the container, because its <code>.git</code> points at a main repo the container cannot see.</li>
+<li>After changing <code>.devcontainer/devcontainer.json</code> or <code>.devcontainer/Dockerfile</code>, rebuild the container (<strong>Dev Containers: Rebuild Container</strong>).</li>
+<li>Its venvs live in the container (<code>/home/vscode/venvs/</code>), not in the checkout, so they don't clash with yours.</li>
+<li>Installed tools are kept in the <code>fn-mise-data</code> volume, so rebuilds and other worktrees' containers reuse them.</li>
+<li>The cluster ownership rules apply inside it as well: it's the same cluster.</li>
+<li>Behind a TLS-inspecting proxy it trusts the CA that <code>CUSTOM_CA_FILE</code> in <code>.dev.env</code> or <code>.generated.env</code> names (see <a href="../Behind-A-Proxy/">Behind a proxy</a>): before the image is built, <code>scripts/configure.sh --devcontainer</code> (the <code>initializeCommand</code>) checks the proxy and the CA and copies it to <code>.devcontainer/proxy-ca.crt</code>, and the image build adds it to the container's system trust. Rebuild the container after setting the CA up. With no CA nothing changes.</li>
+</ul>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2324,8 +2508,8 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> 
 <td><code>fncli sensor-status</code>. A sensor turned off by its node setting: <code>fncli start-sensor --group all</code>. Do not apply <code>config/settings.yaml</code> here: it switches the task launcher off</td>
 </tr>
 <tr>
-<td><code>fncli demo</code>: <code>Project ... is not synced to the node yet</code></td>
-<td><code>kubectl get fn -n fn-operator</code>, fix what the <code>Message</code> names, <code>kubectl apply -f config/gitea.yaml -f config/demo.yaml</code> again, then the demo</td>
+<td><code>mise run project run</code>: <code>Project ... is not synced to the node yet</code></td>
+<td><code>kubectl get fn -n fn-operator</code>, fix what the <code>Message</code> names, <code>kubectl apply -f config/gitea.yaml -f config/repositories.yaml</code> again (and the project: <code>kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -</code>), then the demo</td>
 </tr>
 <tr>
 <td>A demo step failed</td>
@@ -2388,7 +2572,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> 
 </tr>
 <tr>
 <td>Delete the cluster and the registries</td>
-<td><code>./scripts/cluster.sh down --remove-registries</code></td>
+<td><code>mise run cluster down --remove-registries</code></td>
 </tr>
 <tr>
 <td>Teardown, new cluster and deploy in one go</td>
@@ -2396,8 +2580,8 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> 
 </tr>
 </tbody>
 </table>
-<p><code>mise run teardown</code> wipes the node's data and releases the cluster's owner. It keeps the <code>projects</code> release, so the demo database survives. After <code>mise run teardown</code> and <code>mise run deploy</code>, or the full reset above, run <code>tilt up --stream</code> again, then <code>fncli start-sensor --group all</code>, then the demo. Your <code>.dev.env</code>, <code>dev.values.yaml</code>, <code>bootstrap/context.yaml</code>, your files under <code>config/</code> and the App's key file are untouched. The node resources and Secrets in namespace <code>fn</code> go with the namespace: run the <code>fncli gitea setup</code> and <code>kubectl apply</code> of the demo again. After the full reset, run <code>fncli project deploy</code> again if <code>kubectl get pods -n projects</code> shows nothing.</p>
-<p><code>fncli project down</code> deletes every project's node project and uninstalls the release, which removes the datasets' resources. <code>demo-db</code> stays <code>Terminating</code> while a demo project still uses it: delete that project first (<code>kubectl delete -f config/demo.yaml</code>).</p>
+<p><code>mise run teardown</code> wipes the node's data and releases the cluster's owner. It keeps the <code>projects</code> release, so the demo database survives. After <code>mise run teardown</code> and <code>mise run deploy</code>, or the full reset above, run <code>tilt up --stream</code> again, then the demo. The sensors start from the chart's defaults; run <code>fncli start-sensor --group all</code> only if <code>fncli sensor-status</code> shows them stopped. Your <code>.dev.env</code>, <code>dev.values.yaml</code>, <code>bootstrap/context.yaml</code>, your files under <code>config/</code> and the App's key file are untouched. The node resources and Secrets in namespace <code>fn</code> go with the namespace: run the <code>fncli gitea setup</code> and <code>kubectl apply</code> of the demo again. After the full reset, run <code>fncli project deploy</code> again if <code>kubectl get pods -n projects</code> shows nothing.</p>
+<p><code>fncli project down</code> deletes every project's node project and uninstalls the release, which removes the datasets' resources. <code>demo-db</code> stays <code>Terminating</code> while a demo project still uses it: delete that project first (<code>kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -</code>).</p>
 
 
 
