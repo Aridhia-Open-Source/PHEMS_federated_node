@@ -62,7 +62,7 @@ def test_action_missing_from_schema_stops_startup(policy_dir):
     start = policies.index("// operate turns")
     end = policies.index("// Any current grant")
     (policy_dir / "policies.cedar").write_text(policies[:start] + policies[end:])
-    with pytest.raises(PolicyError, match="Action operate"):
+    with pytest.raises(PolicyError, match='unrecognized action .Action::"operate"'):
         create_app()
 
 

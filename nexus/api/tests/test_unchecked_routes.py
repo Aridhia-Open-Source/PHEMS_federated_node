@@ -41,7 +41,7 @@ def test_the_unchecked_routes_are_the_known_ones():
     assert routes == UNCHECKED_ROUTES
 
 
-def test_dagster_sensor_reads_allow_the_dagster_role():
+def test_dagster_sensor_reads_allow_the_system_role():
     from app.rules.authz import DAGSTER_READ_UNCHECKED
 
     role_gate = next(
@@ -50,7 +50,7 @@ def test_dagster_sensor_reads_allow_the_dagster_role():
     )
     roles = set(inspect.getclosurevars(role_gate).nonlocals["roles"])
 
-    assert roles == set(ADMIN_ROLES) | {NodeRole.DAGSTER}
+    assert roles == set(ADMIN_ROLES) | {NodeRole.SYSTEM}
 
 
 def test_a_write_route_without_access_stops_the_app(mocker):
