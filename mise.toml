@@ -258,23 +258,24 @@ description = "Remove the deployment and its persistent data"
 run = "./scripts/teardown.sh"
 
 [tasks.demo-setup]
-description = "Install the demo recorder's tools into .local/demo (venv with Playwright, ffmpeg, VHS, ttyd)"
+description = "Install the demo's tools into .local/demo (venv with Playwright, python-pptx; Chromium)"
 run = "python scripts/demo/setup.py"
 
-# mise run demo-record --all | --list | run [--stitch-only]
-[tasks.demo-record]
-description = "Record demo-video chapters on the live cluster and stitch them into .local/demo/chapters"
+# mise run demo-shots [--from STEP | --only STEP | --list | --check]
+[tasks.demo-shots]
+description = "Run the demo on the live cluster and take its screenshots into .local/demo/shots"
 run = ".local/demo/venv/bin/python -m scripts.demo.record"
 
-# mise run demo-deck [VIDEO_DIR]  (default .local/demo/keep/v1)
+# mise run demo-deck [--from-shots]
 [tasks.demo-deck]
-description = "Build the demo slide deck (.local/demo/deck.pptx) from the chapter videos"
-run = ".local/demo/venv/bin/python scripts/demo/deck.py"
-
-# mise run demo-story-deck  (one screenshot per slide, from docs/demo/onboarding-story.yaml and .local/demo/shots)
-[tasks.demo-story-deck]
-description = "Build the one-screenshot-per-slide story deck (.local/demo/story-deck.pptx) from docs/demo/onboarding-story.yaml"
-run = ".local/demo/venv/bin/python -m scripts.demo.story_deck --new .local/demo/story-deck.pptx"
+description = "Run the demo and build the deck (.local/demo/deck.pptx); --from-shots builds it from the existing screenshots"
+usage = '''
+flag "--from-shots" help="Build the deck from the screenshots already in .local/demo/shots, without running the demo again"
+'''
+run = '''
+[ -n "${usage_from_shots:-}" ] || mise run demo-shots
+.local/demo/venv/bin/python -m scripts.demo.deck
+'''
 
 [tasks.portfwd]
 description = "Port-forward the node's services (when Tilt is not running)"

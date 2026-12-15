@@ -1,7 +1,10 @@
-"""Stills for the onboarding story: one PNG per shot (docs/demo/onboarding-story.yaml) in .local/demo/shots/, taken
-right after the onboard.py step the shot waits for. No caption or title is drawn: the pictures carry no text of their
+"""The screenshots of the onboarding story: one PNG per shot (docs/demo/onboarding-story.yaml) in .local/demo/shots/,
+taken right after the record.py step the shot waits for. No caption or title is drawn: the pictures carry no text of their
 own, only the highlight box round what the viewer clicks."""
+import html
+import os
 import re
+import subprocess
 import time
 
 from playwright.sync_api import Error as PlaywrightError
@@ -9,7 +12,6 @@ from playwright.sync_api import sync_playwright
 
 from scripts.demo import config
 from scripts.demo.capture import browser as browser_capture
-from scripts.demo.capture import terminal as terminal_capture
 
 SHOTS = config.HOME / "shots"
 
@@ -55,7 +57,7 @@ def storage_state(shot: dict):
 
 
 def log_in(shots: list):
-    """Sign in off camera, once per run, to what these shots need (before a browser is open: login has its own)."""
+    """Sign in once per run, to what these shots need (before a browser is open: login has its own)."""
     if "site" not in logged_in and any(s["source"] == "gitea" for s in shots):
         browser_capture.login_site()
         logged_in.add("site")
@@ -99,6 +101,25 @@ def goto(page, url: str):
     page.goto(url)
 
 
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+TERMINAL_PAGE = """<body style="margin:0;background:#1e1e2e"><pre style="margin:0;padding:40px;color:#e6e6f0;
+font:30px/1.35 DejaVu Sans Mono,monospace;white-space:pre-wrap">{text}</pre></body>"""
+
+
+def terminal_still(browser, shot: dict):
+    """The commands run in the repo root and drawn as a terminal: the command after a prompt, then what it printed."""
+    text = ""
+    for command in shot["run"]:
+        done = subprocess.run(
+            command, shell=True, cwd=config.ROOT, capture_output=True, text=True, env={**os.environ, "NO_COLOR": "1", "TERM": "dumb"}
+        )
+        text += f"$ {command}\n{ANSI.sub('', done.stdout + done.stderr)}\n"
+    page = browser.new_page(viewport={"width": config.WIDTH, "height": config.HEIGHT})
+    page.set_content(TERMINAL_PAGE.format(text=html.escape(text.rstrip())))
+    page.screenshot(path=str(SHOTS / f"{shot['id']}.png"))
+    page.close()
+
+
 def take(shots: list, rec):
     """Take these shots now (the state is right: their step has just passed)."""
     if not shots:
@@ -110,7 +131,7 @@ def take(shots: list, rec):
         for shot in shots:
             print(f"[shot] {shot['id']}", flush=True)
             if shot["source"] == "terminal":
-                terminal_capture.still(shot["id"], shot["run"], config.ROOT, SHOTS / f"{shot['id']}.png")
+                terminal_still(browser, shot)
             else:
                 browser_still(browser, shot, rec)
         browser.close()

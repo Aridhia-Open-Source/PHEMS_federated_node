@@ -1,4 +1,4 @@
-"""Paths, service addresses and where the demo gets its credentials (always from the cluster, never typed on camera)."""
+"""Paths, service addresses and where the demo gets its credentials."""
 import os
 from pathlib import Path
 
@@ -6,21 +6,12 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = ROOT / ".local" / "demo"
-BIN = HOME / "bin"
-PYTHON = HOME / "venv" / "bin" / "python"
-CLIPS = HOME / "clips"
-CHAPTERS = HOME / "chapters"
 STATE = HOME / "state"
-FRAMES = HOME / "frames"
 STORAGE_STATE = STATE / "browser.json"
 SITE_STORAGE_STATE = STATE / "site-browser.json"
-DEMO_DIR = Path("/tmp/demo-site")  # the clean working directory the terminal clips start in
 
 WIDTH = 1920
 HEIGHT = 1080
-FPS = 30
-HOLD_SECONDS = 1.5
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 # Localhost:4000 is the Docker Gitea (mise run gitea up): the site repository, and every project's trigger and results
 # repositories, are in it. The port-forwards of the node's services are made by prep.port_forwards.
@@ -41,8 +32,6 @@ PROJECT_SPEC = "projects/demo/examples/specs/demo.json"
 NEXUS_UI = "http://localhost:8088/nexus-ui"
 NEXUS_API = "http://localhost:5000"
 DAGSTER = "http://localhost:3000"
-DOCS_PORT = 8001
-DOCS = f"http://localhost:{DOCS_PORT}/PHEMS_federated_node/docs/main"  # the 2.x docs, served by prep.docs_serve
 
 GITEA_ADMIN = "gitea_admin"
 PROJECT = "demo"
