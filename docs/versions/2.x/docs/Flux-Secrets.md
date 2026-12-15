@@ -11,7 +11,7 @@ The Secrets live in the site repository, not the chart, because Flux reads `keyc
 
 ## SOPS
 
-1. Against the site's `kubectl` context: `mise run flux sops-key`. It makes the age key if there is none and loads it into Flux as Secret `flux-system/sops-age`. The private half is kept in `bootstrap/sops/<kubectl context>.agekey` (gitignored, one file per cluster): back it up, it is the only way to decrypt the site's Secrets.
+1. Against the site's `kubectl` context, from a checkout of the Federated Node repository with `mise run setup` and `mise run configure` done: `mise run flux sops-key`. It makes the age key if there is none and loads it into Flux as Secret `flux-system/sops-age`. The private half is kept in `bootstrap/sops/<kubectl context>.agekey` (gitignored, one file per cluster): back it up, it is the only way to decrypt the site's Secrets.
 2. In the site repository's `.sops.yaml`, replace `AGE_PUBLIC_KEY` with the public key it printed.
 3. The Flux Kustomization needs `--decryption-provider=sops --decryption-secret=sops-age` ([Deploy with Flux](./Deploy-With-Flux), `mise run flux connect` sets it).
 4. Fill in `secrets/sops/first-user-secret.yaml` and encrypt it in place: `sops encrypt -i secrets/sops/first-user-secret.yaml`. Only `data` and `stringData` are encrypted, so the rest stays readable in review. `secrets/sops/superuser-secret.yaml` (the break-glass superuser's login; an empty `USERNAME` creates none) is filled in and encrypted the same way.

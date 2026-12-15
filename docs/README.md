@@ -81,7 +81,7 @@ Testing and open items:
 
 Operations:
 
-- [DEPLOYMENT.md](../DEPLOYMENT.md), [k8s/federated-node/README.md](../k8s/federated-node/README.md): install and chart values.
+- [Deploy: Core](versions/2.x/docs/Deploy-Core.md), [k8s/federated-node/README.md](../k8s/federated-node/README.md): install and chart values.
 - [fednode/cli/README.md](../fednode/cli/README.md): the fncli tool.
 
 ## Suggested reading order

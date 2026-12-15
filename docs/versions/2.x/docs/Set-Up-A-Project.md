@@ -216,4 +216,4 @@ A merged pull request is stored once, whatever the number of projects watching t
 
 ## More detail
 
-The repo's [MANAGEMENT.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/MANAGEMENT.md) has the same walk with more notes, and [SETUP_GIT_APPS.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/SETUP_GIT_APPS.md) covers the git credentials.
+[Using fncli](./Using-fncli) makes the same records from files on a development cluster, and [Node config](./Node-Config) keeps them in git. On a development node, `fncli verify-git-secret --entity trigger --project <name>` (and `--entity results`) checks that nexus-api can mint a token for the repository and that the git host accepts it.

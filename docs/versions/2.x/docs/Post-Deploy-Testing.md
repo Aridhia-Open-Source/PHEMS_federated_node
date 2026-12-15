@@ -51,14 +51,14 @@ It returns `"status": "ok"` when nexus-api can reach Keycloak, and a 502 otherwi
 Log in as the first user, with the email from `firstUserSecret.email` and the password in the secret you created for it. `/login` takes form fields, not JSON, and returns a bearer token:
 
 ```sh
-PASSWORD=$(kubectl get secret -n federated-node fn-first-user -o jsonpath='{.data.password}' | base64 -d)
+PASSWORD=$(kubectl get secret -n keycloak fn-first-user -o jsonpath='{.data.password}' | base64 -d)
 
 TOKEN=$(curl --silent "$FN_HOST/login" \
     -F "username=admin@your-institution.example.com" \
     -F "password=$PASSWORD" | jq -r '.token')
 ```
 
-The token lasts 8 hours (`POST /refresh_token` renews it). The Keycloak admin password, if you need it, is in the `kc-secrets` secret in the `keycloak` namespace.
+The access token lasts 5 minutes; `POST /refresh_token` with the refresh token gets a new pair, for the length of the session (`token.life`, 8 hours by default). See [Using the API](./Using-The-API#refresh-a-token). The Keycloak admin password, if you need it, is in the `kc-secrets` secret in the `keycloak` namespace.
 
 Then check a resource, for example a dataset:
 
@@ -126,6 +126,6 @@ With `smoketests: true` in your values, the tests also create and delete real ro
 ## Next steps
 
 - [Datasets](./Datasets): register the databases tasks will read from.
-- Set up a project: its repositories, its dataset, and the sensors. The repo's [MANAGEMENT.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/MANAGEMENT.md) walks through it.
+- [Set up a project](./Set-Up-A-Project): its repositories, its dataset, and enabling it.
 - [Researcher guide](./Researcher-Guide): how a researcher asks for a task, once the project is enabled.
 - [Operations](./Operations): looking after a running node.

@@ -37,7 +37,7 @@ You also need a git host for the trigger and results repositories: GitHub (with 
 **Understanding how it fits together:** [Architecture](./Architecture) covers the components, the flow, and the decisions you need to make yourself before production. [Design decisions](./Design-Decisions) indexes every architecture decision record, and [Security and governance](./Security-And-Governance) says what happens to data and who decides.
 
 
-**Trying it on your own machine first:** [Run locally](./Run-Locally) takes a Linux or WSL2 machine from nothing to a working demo, on a local cluster with a Gitea inside it.
+**Trying it on your own machine first:** [Run locally](./Run-Locally) takes a Linux or WSL2 machine from nothing to a working demo, on a local cluster with a Gitea inside it. [Flux with a local Gitea](./Flux-With-Local-Gitea) does the same install the way a site does it: Flux installs the node from a site repository in a local Gitea, through a pull request.
 
 **Deploying for the first time:** [Prerequisites](./Prerequisites), then [Deploy: Core](./Deploy-Core) with the guide for your platform, then [Post-deploy testing](./Post-Deploy-Testing). The platform guides are [Azure (AKS)](./Deploy-Azure), [AWS (EKS)](./Deploy-AWS), [GCP (GKE)](./Deploy-GCP) and [On-Premises](./Deploy-On-Premises). Everything works through the API alone. To keep the node's deployment and config up to date from git instead, see [Deploy with Flux](./Deploy-With-Flux); that is optional.
 

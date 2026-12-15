@@ -2,7 +2,7 @@
 
 This guide takes a Linux or WSL2 machine with nothing installed, and a fresh clone of the repository, to a working Federated Node 2.x on a local cluster, and walks a pull request through it to a results pull request. You do it once against a Gitea that runs inside the cluster, and once against a GitHub repository and GitHub App of your own.
 
-This is for trying and developing the FN. For a real cluster, use [Prerequisites](./Prerequisites) and [Deploy: Core](./Deploy-Core). The repo's [FRESH_SETUP.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/FRESH_SETUP.md) and [DEMO.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/DEMO.md) are the sources for this page, and the repo wins where they differ.
+This is for trying and developing the FN. For a real cluster, use [Prerequisites](./Prerequisites) and [Deploy: Core](./Deploy-Core). To install through Flux instead, the way a site does, follow this page to step 4, then [Flux with a local Gitea](./Flux-With-Local-Gitea). Behind a proxy that re-signs HTTPS, start with [Behind a proxy](./Behind-A-Proxy).
 
 
 ## What you end up with
@@ -48,11 +48,11 @@ One dev cluster has one owner at a time. To work in a second copy of the repo, t
 
 ## 3. Local config
 
-Two files, both gitignored. Do this before the cluster step.
+Two files, both gitignored. Do this before the cluster step. `mise run configure` copies them from the examples, and never overwrites one that exists:
 
 ```sh
-cp .dev.env.example .dev.env
-cp k8s/federated-node/dev.example.values.yml k8s/federated-node/dev.values.yaml
+mise trust               # if mise asks
+mise run configure       # .dev.env and k8s/federated-node/dev.values.yaml
 ```
 
 In `.dev.env`, set:
@@ -72,7 +72,6 @@ In `k8s/federated-node/dev.values.yaml`, set `nodeId` to a name for your node (a
 Do this before the deploy in step 5: `mise run deploy` runs `fncli project deploy`.
 
 ```sh
-mise trust               # if mise asks
 mise run setup
 fncli hello-world        # Hello, world!
 ```
@@ -226,6 +225,46 @@ fncli never creates or deletes GitHub repositories, tokens or Apps. You make the
 Nothing is deleted in your GitHub repository, and the dataset stays.
 
 
+## Day to day with Tilt
+
+Tilt watches the code and updates the running pods. You do not redeploy for code changes.
+
+| You change | What happens |
+|---|---|
+| `nexus/api/app/`, `engine/` | Files are synced and the process restarts. For Dagster, `dagster-reload` then reloads the code location once the new code server is serving |
+| `fednode/cli/`, `engine/tests/`, docs under `engine/` | Nothing: the code server and run pods don't use them |
+| `requirements.txt`, `setup.py`, `alembic.ini`, migrations | The image is rebuilt |
+| The chart (`k8s/federated-node`) | Run `mise run deploy` (helm upgrade, then restarts the app deployments) |
+
+| Task | Command |
+|---|---|
+| Stop or open Tilt | `tilt down`, `tilt open` |
+| Rebuild one service | `tilt trigger nexus-api` |
+| Read the generated database passwords | `mise run show-db-passwords` |
+| Serve every docs version with the dropdown and live reload | `mise run docs` (`--port 8001`) |
+| Serve one docs version with live reload | `mise run docs --version 2.x` |
+| Lint and render the chart without a cluster | `mise run helm lint && mise run helm template` |
+| Chart unit tests | `mise run helm tests` |
+| Dagster tests, pylint | `mise run tests-dagster`, `mise run pylint` (nexus-api), `mise run pylint engine` (Dagster), `mise run pylint operator` |
+
+`mise tasks` lists every task, with what it does.
+
+
+## Dev container
+
+An optional alternative to installing the tools on your machine. Open the repo in VS Code and choose **Reopen in Container**; on first create it runs `mise run setup`.
+
+- It uses your machine's Docker (socket) and kind cluster, and shares its network. It reads your `~/.kube/config` live (read-only), so a recreated cluster works without a restart, and keeps its own small overlay that makes `fn` the default namespace for `kind-fn`; your own kubeconfig is never changed, so `kubectl`, `kind` and Tilt work against the same cluster.
+- Port-forwards from Tilt land on your machine's `localhost` (nexus-api on `localhost:5000` as usual). Run Tilt in one place at a time, or the ports clash.
+- It mounts the checkout's parent folder at the same path as on your machine (and `~/.fn`, the local PV data, likewise). Your Docker resolves volume paths on your machine, so the scripts' `docker run -v "$(pwd)":...` and `FN_DATA_DIR` work unchanged, and the cluster owner recorded inside matches the one recorded outside.
+- Git works in it for the main repo and for worktrees in the same parent folder (the layout `mise run worktree` creates). A worktree elsewhere has no git inside the container, because its `.git` points at a main repo the container cannot see.
+- After changing `.devcontainer/devcontainer.json` or `.devcontainer/Dockerfile`, rebuild the container (**Dev Containers: Rebuild Container**).
+- Its venvs live in the container (`/home/vscode/venvs/`), not in the checkout, so they don't clash with yours.
+- Installed tools are kept in the `fn-mise-data` volume, so rebuilds and other worktrees' containers reuse them.
+- The cluster ownership rules apply inside it as well: it's the same cluster.
+- Behind a TLS-inspecting proxy it trusts the CA that `CUSTOM_CA_FILE` in `.dev.env` or `.generated.env` names (see [Behind a proxy](./Behind-A-Proxy)): before the image is built, `scripts/configure.sh --devcontainer` (the `initializeCommand`) checks the proxy and the CA and copies it to `.devcontainer/proxy-ca.crt`, and the image build adds it to the container's system trust. Rebuild the container after setting the CA up. With no CA nothing changes.
+
+
 ## Troubleshooting
 
 | What you see | What to do |
@@ -258,9 +297,9 @@ Nothing is deleted in your GitHub repository, and the dataset stays.
 | Remove a demo project from the node | `kubectl delete -f` its file in `config/` |
 | Remove the release and all its data, keep the cluster | `mise run teardown`, then `mise run deploy` again |
 | Delete the cluster, keep the registries and their images | `mise run cluster down`, then `mise run cluster up` |
-| Delete the cluster and the registries | `./scripts/cluster.sh down --remove-registries` |
+| Delete the cluster and the registries | `mise run cluster down --remove-registries` |
 | Teardown, new cluster and deploy in one go | `mise run teardown && mise run cluster down && mise run cluster up && mise run deploy` |
 
-`mise run teardown` wipes the node's data and releases the cluster's owner. It keeps the `projects` release, so the demo database survives. After `mise run teardown` and `mise run deploy`, or the full reset above, run `tilt up --stream` again, then `fncli start-sensor --group all`, then the demo. Your `.dev.env`, `dev.values.yaml`, `bootstrap/context.yaml`, your files under `config/` and the App's key file are untouched. The node resources and Secrets in namespace `fn` go with the namespace: run the `fncli gitea setup` and `kubectl apply` of the demo again. After the full reset, run `fncli project deploy` again if `kubectl get pods -n projects` shows nothing.
+`mise run teardown` wipes the node's data and releases the cluster's owner. It keeps the `projects` release, so the demo database survives. After `mise run teardown` and `mise run deploy`, or the full reset above, run `tilt up --stream` again, then the demo. The sensors start from the chart's defaults; run `fncli start-sensor --group all` only if `fncli sensor-status` shows them stopped. Your `.dev.env`, `dev.values.yaml`, `bootstrap/context.yaml`, your files under `config/` and the App's key file are untouched. The node resources and Secrets in namespace `fn` go with the namespace: run the `fncli gitea setup` and `kubectl apply` of the demo again. After the full reset, run `fncli project deploy` again if `kubectl get pods -n projects` shows nothing.
 
 `fncli project down` deletes every project's node project and uninstalls the release, which removes the datasets' resources. `demo-db` stays `Terminating` while a demo project still uses it: delete that project first (`kubectl delete -f config/demo.yaml`).
