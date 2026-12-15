@@ -28,6 +28,8 @@ Secret values never go in `values.yaml`.
 
 ### Which chart version
 
+Latest for this documentation's branch: `{{ chart_version }}`.
+
 CI publishes the chart and the images to `ghcr.io/aridhia-open-source` on every push, as `<Chart.yaml version>-<channel>.<N>`:
 
 | Branch | Version | Use |

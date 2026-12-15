@@ -182,17 +182,8 @@ jobs:
           elif [[ "${{ github.event_name }}" == "pull_request" ]]; then
             suffix="-pr.${{ github.event.pull_request.number }}.${sha}"
           else
-            case "${{ github.ref_name }}" in
-              main) suffix="-rc.${n}" ;;
-              develop) suffix="-beta.${n}" ;;
-              # The dagster prefix stays until the dagster line merges into develop and main
-              dagster-main) suffix="-dagster-beta.${n}" ;;
-              dagster-develop) suffix="-dagster-alpha.${n}" ;;
-              # Builds for showing work before an alpha; sites pin the exact version
-              dagster-snapshot) suffix="-dagster-snapshot.${n}" ;;
-              actions-sandbox) suffix="-sandbox.${n}" ;;
-              *) suffix="-branch.${sha}" ;;
-            esac
+            channel=$(scripts/chart_channel.sh "${{ github.ref_name }}")
+            if [ -n "${channel}" ]; then suffix="-${channel}.${n}"; else suffix="-branch.${sha}"; fi
           fi
           echo "CHART_VERSION=${version}${suffix}" >> ${GITHUB_OUTPUT}
           echo "TAG=${appVersion}${suffix}" >> ${GITHUB_OUTPUT}
@@ -665,6 +656,21 @@ jobs:
         env:
           OWNER: ${{ github.repository_owner }}
           CHART_VERSION: ${{ needs.init.outputs.chart_version }}
+  # Branch pushes: publish the docs with the chart version just released
+  docs:
+    needs:
+      - init
+      - release
+    if: needs.release.result == 'success' && github.event_name == 'push' && github.ref_type == 'branch'
+    permissions:
+      actions: read
+      contents: write
+      deployments: write
+      packages: read
+      pull-requests: read
+    uses: ./.github/workflows/docs.yml
+    with:
+      chart_version: ${{ needs.init.outputs.chart_version }}
   release-gh-pages:
     needs:
       - init
