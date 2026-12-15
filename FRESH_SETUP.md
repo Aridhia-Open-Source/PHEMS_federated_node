@@ -254,7 +254,7 @@ fncli sensor-status
 
 ## 8. The Gitea demo
 
-The demo's repositories are `config/repositories.yaml`: two NodeSecrets (each one's Kubernetes Secret holds a Gitea OAuth app's credentials) and the repositories `demo-trigger` and `demo-results`. The project `demo-gitea` is `projects/demo/config/project.yaml`: it names them, and assigns the dataset from step 7. The git provider is `config/gitea.yaml`, which `kubectl apply -f config/` applies with them. The format and the operator are in [ADR 0032](project/decisions/0032-declarative-node-config-through-an-operator.md).
+The demo's repositories are `config/repositories.yaml`: two NodeSecrets (each one's Kubernetes Secret holds a Gitea OAuth app's credentials) and the repositories `demo-trigger` and `demo-results`. The project `demo` is `projects/demo/config/project.yaml`: it names them, and assigns the dataset from step 7. The git provider is `config/gitea.yaml`, which `kubectl apply -f config/` applies with them. The format and the operator are in [ADR 0032](project/decisions/0032-declarative-node-config-through-an-operator.md).
 
 1. Optional: use your own names. Copy `config/repositories.yaml` to a file of your own in `config/` and edit the copy (and set `TRIGGER_REPO` and `RESULTS_REPO` to your repositories' names when you apply the project). Names may use only lowercase letters, digits, `-` and `.`.
 
@@ -262,7 +262,7 @@ The demo's repositories are `config/repositories.yaml`: two NodeSecrets (each on
    |---|---|---|
    | NodeSecret names `demo-trigger-creds` and `demo-results-creds` | each NodeSecret's `metadata.name` and `spec.fromSecret.name`, and `spec.secret` of its Repository | Gitea tells OAuth apps apart by name, and fncli names each app after its NodeSecret. So they must differ from each other, from `fn-trigger-repo-creds` and `fn-results-repo-creds` (the e2e project's), and from the stock demo's if you also run it |
    | Repo names `demo-trigger` and `demo-results` | each Repository's `metadata.name` and `spec.uri`, and `repository:` in the project's `triggers` and `results` | Keep the host `gitea.fn.svc:4000` and the owner `gitea_admin`. `fncli gitea setup` creates the repos |
-   | Project name `demo-gitea` | the Project's `metadata.name` | Yours, and different from your GitHub project's. Put it in `defaults.project` of your context file too |
+   | Project name `demo` | the Project's `metadata.name` | Yours, and different from your GitHub project's. Put it in `defaults.project` of your context file too |
    | `watchDir`, `targetDir`, `baseBranch` | the project's `triggers` and `results` | Optional. Keep `main`. The two directories must not overlap |
 
    Leave the dataset `demo-db` in the project's `datasets:`. It is the name of the database on the host, which the projects chart creates, so renaming it makes the dataset unreachable.
@@ -286,8 +286,8 @@ The demo's repositories are `config/repositories.yaml`: two NodeSecrets (each on
 4. Run the guided demo. The trigger file is the JSON the pull request adds: `projects/demo/examples/specs/demo.json` by default, `projects/demo/examples/specs/demo-failing.json` for a task that fails. A path, or one relative to `triggers/`, works.
 
    ```bash
-   fncli project run demo-gitea projects/demo/examples/specs/demo.json
-   fncli project run demo-gitea projects/demo/examples/specs/demo-failing.json
+   fncli project run demo projects/demo/examples/specs/demo.json
+   fncli project run demo projects/demo/examples/specs/demo-failing.json
    ```
 
    Without `--project` it uses `defaults.project` of your context file. The demo creates and deletes nothing. It reads the project's Project resource and stops, showing the operator's message, unless the project is synced: apply first. Before each step it says what the step does and shows the equivalent command. Enter runs it, `s` skips it, `q` quits. After each step it prints `Open:` addresses for the browser and the objects that were made. The pull request step waits up to 5 minutes for the task to run. Useful options:

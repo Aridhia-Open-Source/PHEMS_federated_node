@@ -42,7 +42,7 @@ DOCS = f"http://localhost:{DOCS_PORT}/PHEMS_federated_node/docs/main"  # the 2.x
 
 GITEA_ADMIN = "gitea_admin"
 FN_USER = "dagster"
-PROJECT = "demo-gitea"
+PROJECT = "demo"
 PROJECT_ID = 1
 TRIGGER_REPO = "demo-trigger"
 RESULTS_REPO = "demo-results"

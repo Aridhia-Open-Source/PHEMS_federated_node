@@ -4,7 +4,7 @@ set -euo pipefail
 # Bootstrap a Gitea server and Actions runner outside the application Helm release.
 # The containers join kind's Docker network so Flux can reach Gitea before the node exists.
 
-GITEA_CONTAINER="${GITEA_CONTAINER:-fn-demo-gitea}"
+GITEA_CONTAINER="${GITEA_CONTAINER:-fn-demo}"
 RUNNER_CONTAINER="${RUNNER_CONTAINER:-fn-demo-act-runner}"
 GITEA_IMAGE="${GITEA_IMAGE:-gitea/gitea:28.1.0}"
 RUNNER_IMAGE="${RUNNER_IMAGE:-gitea/act_runner:0.2.11}"

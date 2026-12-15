@@ -4,7 +4,7 @@
 apiVersion: fn.aridhia.com/v1alpha1
 kind: Project
 metadata:
-  name: demo-gitea
+  name: demo
   namespace: fn-operator
 spec:
   datasets: [demo-db]                              # the projects chart's, in namespace projects

@@ -43,7 +43,7 @@ node:
   keycloak_namespace: keycloak        # where fncli's login is read from
   env_file: .dev.env                  # GH_APP_ID and friends; found from here up
 defaults:
-  project: demo-gitea                 # for fncli trigger and the step commands without --project
+  project: demo                 # for fncli trigger and the step commands without --project
   trigger_type: pr                    # pr, or api (not built yet)
 ```
 
@@ -60,7 +60,7 @@ The node's providers, secrets, repositories, datasets and projects are Kubernete
 apiVersion: fn.aridhia.com/v1alpha1
 kind: Project
 metadata:
-  name: demo-gitea
+  name: demo
   namespace: fn-operator
 spec:
   datasets: [demo-db]                  # the projects chart's

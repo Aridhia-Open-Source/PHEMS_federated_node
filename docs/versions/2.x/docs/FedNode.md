@@ -11,7 +11,7 @@ Typical development flow:
 ```bash
 fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml   # Gitea repositories and OAuth apps
 kubectl apply -f config/                                     # the operator syncs the node config
-fncli project run demo-gitea projects/demo/examples/specs/demo.json                                                   # walk one pull request through the pipeline
+fncli project run demo projects/demo/examples/specs/demo.json                                                   # walk one pull request through the pipeline
 kubectl delete -f config/repositories.yaml                           # soft-delete the declared resources
 ```
 
