@@ -126,11 +126,11 @@ spec:
   datasets: [omop-cdm]
   repositories:
     triggers:
-      - repository: https://github.com/example-org/analysis-requests
+      - repository: analysis-requests
         watchDir: specs/
         baseBranch: main
     results:
-      repository: https://github.com/example-org/analysis-results
+      repository: analysis-results
       targetDir: results/
       baseBranch: main
 ```
@@ -164,21 +164,23 @@ nodeConfig:
       fromSecret: {name: analysis-github-app}   # keys APP_ID, INSTALLATION_ID, PRIVATE_KEY
   repositories:
     triggers:
-      - uri: https://github.com/example-org/analysis-requests
+      - name: analysis-requests
+        uri: https://github.com/example-org/analysis-requests
         secret: analysis-repo-creds
     results:
-      - uri: https://github.com/example-org/analysis-results
+      - name: analysis-results
+        uri: https://github.com/example-org/analysis-results
         secret: analysis-repo-creds
   projects:
     - name: cohort-study
       datasets: [omop-cdm]
       repositories:
         triggers:
-          - repository: https://github.com/example-org/analysis-requests
+          - repository: analysis-requests
             watchDir: specs/
             baseBranch: main
         results:
-          repository: https://github.com/example-org/analysis-results
+          repository: analysis-results
           targetDir: results/
           baseBranch: main
 ```
@@ -194,11 +196,11 @@ spec:
   datasets: [omop-cdm]
   repositories:
     triggers:
-      - repository: https://github.com/example-org/analysis-requests
+      - repository: analysis-requests
         watchDir: specs/
         baseBranch: main
     results:
-      repository: https://github.com/example-org/analysis-results
+      repository: analysis-results
       targetDir: results/
       baseBranch: main
 status:

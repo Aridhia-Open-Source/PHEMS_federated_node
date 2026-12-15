@@ -40,12 +40,14 @@ nodeConfig:
       fromSecret: {name: analysis-github-app}   # keys APP_ID, INSTALLATION_ID, PRIVATE_KEY
     omop-db-creds:
       fromSecret: {name: omop-db-login}         # keys USERNAME, PASSWORD
-  repositories:                   # named by type and uri unless given a name
+  repositories:                   # named by type and uri unless given a name; projects use the name
     triggers:
-      - uri: https://github.com/example-org/analysis-requests
+      - name: analysis-requests
+        uri: https://github.com/example-org/analysis-requests
         secret: analysis-repo-creds
     results:
-      - uri: https://github.com/example-org/analysis-results
+      - name: analysis-results
+        uri: https://github.com/example-org/analysis-results
         secret: analysis-repo-creds
   datasets:
     - name: omop-cdm
@@ -58,11 +60,11 @@ nodeConfig:
       datasets: [omop-cdm]
       repositories:
         triggers:
-          - repository: https://github.com/example-org/analysis-requests
+          - repository: analysis-requests
             watchDir: specs/
             baseBranch: main
         results:
-          repository: https://github.com/example-org/analysis-results
+          repository: analysis-results
           targetDir: results/
           baseBranch: main
 ```

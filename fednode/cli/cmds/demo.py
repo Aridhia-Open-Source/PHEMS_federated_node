@@ -85,6 +85,15 @@ class Demo:
     api: FncliBackendAPI
     project: str
     spec: dict
+    namespace: str
+
+
+def repository_path(namespace: str, name: str) -> str:
+    """The owner/name path of the repository a Project names by its Repository resource"""
+    resource = get_node_config("repositories", namespace, name)
+    if resource is None:
+        raise click.ClickException(f"No Repository resource {name} in namespace {namespace}")
+    return repo_path_of(resource["spec"]["uri"])
 
 
 def step_names(demo: Demo) -> dict[str, str]:
@@ -93,9 +102,9 @@ def step_names(demo: Demo) -> dict[str, str]:
     return {
         "trigger": str(demo.trigger_file),
         "project": demo.project,
-        "trigger_repo": repo_path_of(repositories["triggers"][0]["repository"]),
+        "trigger_repo": repository_path(demo.namespace, repositories["triggers"][0]["repository"]),
         "watch_dir": repositories["triggers"][0]["watchDir"],
-        "results_repo": repo_path_of(repositories["results"]["repository"]),
+        "results_repo": repository_path(demo.namespace, repositories["results"]["repository"]),
         "target_dir": repositories["results"]["targetDir"],
         "dataset": demo.spec["datasets"][0],
     }
@@ -381,7 +390,7 @@ def demo_command(ctx, trigger_file, context, project, yes_to_all, from_step):
             f"Dataset {', '.join(absent)} is not on the node. Make it first: fncli project deploy, fncli project "
             "seed demo, fncli project setup demo"
         )
-    demo = Demo(context, trigger_file, api, project, spec)
+    demo = Demo(context, trigger_file, api, project, spec, namespace)
     names = step_names(demo)
     click.echo(
         "Demo project: {project}. Trigger repo: {trigger_repo}. Results repo: {results_repo}. "

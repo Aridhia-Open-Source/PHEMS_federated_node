@@ -46,10 +46,10 @@ spec:
   datasets: [attacker-db]
   repositories:
     triggers:
-      - repository: http://gitea.fn.svc:4000/gitea_admin/attacker-trigger-repo
+      - repository: attacker-trigger-repo
         watchDir: specs/
         baseBranch: main
     results:
-      repository: http://gitea.fn.svc:4000/gitea_admin/attacker-results-repo
+      repository: attacker-results-repo
       targetDir: results/
       baseBranch: main

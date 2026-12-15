@@ -52,10 +52,10 @@ spec:
   datasets: [demo-db]
   repositories:
     triggers:
-      - repository: https://github.com/Aridhia-Open-Source/phems-sandbox
+      - repository: phems-sandbox-trigger
         watchDir: mgmt/requests/
         baseBranch: main
     results:
-      repository: https://github.com/Aridhia-Open-Source/phems-sandbox
+      repository: phems-sandbox-results
       targetDir: mgmt/results/
       baseBranch: main

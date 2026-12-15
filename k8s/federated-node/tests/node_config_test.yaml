@@ -149,7 +149,7 @@ tests:
             access:
               - {group: /studies/uc1, relation: read}
             repositories:
-              results: {repository: https://github.com/example-org/r, targetDir: r/, baseBranch: main}
+              results: {repository: results-r, targetDir: r/, baseBranch: main}
     asserts:
       - equal:
           path: spec.access

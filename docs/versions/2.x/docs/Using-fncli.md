@@ -66,11 +66,11 @@ spec:
   datasets: [demo-db]                  # the projects chart's
   repositories:
     triggers:
-      - repository: http://gitea.fn.svc:4000/gitea_admin/demo-trigger-repo
+      - repository: demo-trigger-repo
         watchDir: specs/
         baseBranch: main
     results:
-      repository: http://gitea.fn.svc:4000/gitea_admin/demo-results-repo
+      repository: demo-results-repo
       targetDir: results/
       baseBranch: main
 ```

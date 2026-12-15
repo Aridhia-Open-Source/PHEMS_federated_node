@@ -67,11 +67,11 @@ spec:
   access: [{{group: /roles/admins, relation: read}}]
   repositories:
     triggers:
-      - repository: {TRIGGER}
+      - repository: demo-trigger-repo
         watchDir: specs/
         baseBranch: main
     results:
-      repository: {RESULTS}
+      repository: demo-results-repo
       targetDir: results/
       baseBranch: main
 """,

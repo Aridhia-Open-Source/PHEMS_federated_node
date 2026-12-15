@@ -48,10 +48,10 @@ spec:
   datasets: [dev-dataset]
   repositories:
     triggers:
-      - repository: http://gitea.fn.svc:4000/gitea_admin/fn-trigger-repo
+      - repository: fn-trigger-repo
         watchDir: specs/
         baseBranch: main
     results:
-      repository: http://gitea.fn.svc:4000/gitea_admin/fn-results-repo
+      repository: fn-results-repo
       targetDir: results/
       baseBranch: main
