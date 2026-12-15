@@ -6,16 +6,17 @@ set -euo pipefail
 # Start Docker Gitea with `mise run gitea up`, push the images and chart with `mise run build`.
 #
 # Usage (from `mise run flux ...`):
-#   site create <URL> <template> --admin-email <email> [--overlay <dir>] [--superuser <username>] [--login]
+#   site create <URL> <template> --admin-email <email> [--overlay <dir>] [--superuser <username>]
 #                                # a new site repository in Docker Gitea from <template> (a git URL or a folder), with
 #                                # <dir> laid over it: the chart version, the site's age key and its encrypted first-user
 #                                # Secret, installed on main; makes it the current site
 #   site use <URL>               # make <URL> the current site (FN_SITE in .generated.env)
 #   site secret set <name> key=value ... [-n <namespace>]
 #                                # an encrypted Secret in the current site repository, committed to main
-#   up [URL]                     # Flux in the cluster, reading main of URL (else the current site); waits for the node
+#   up [URL] [--login]           # Flux in the cluster, reading main of URL (else the current site); waits for the node;
+#                                # --login then signs fncli in as the site's first user (password decrypted from the site repository)
 #   status                       # Flux objects, and the release's helm history
-#   down                         # remove Flux; the site repository stays
+#   down                         # Flux prunes what the site applied (the node, its Secrets and config), then Flux is removed; the site repository stays
 #   purge                        # down, then remove the releases (node and projects), their data and PVCs (teardown.sh)
 #   check                        # fail if Flux manages the release (deploy.sh and teardown.sh call it)
 #
@@ -140,17 +141,16 @@ site_git() {
   fi
 }
 
-# site_create URL TEMPLATE --admin-email EMAIL [--superuser NAME] [--login]
+# site_create URL TEMPLATE --admin-email EMAIL [--superuser NAME]
 site_create() {
-  local url="${1:-}" template="${2:-}" email="" superuser="" overlay="" login=0
-  [ -n "$url" ] && [ -n "$template" ] || die "usage: flux site create <URL> <template> --admin-email <email> [--overlay <dir>] [--superuser <username>] [--login]"
+  local url="${1:-}" template="${2:-}" email="" superuser="" overlay=""
+  [ -n "$url" ] && [ -n "$template" ] || die "usage: flux site create <URL> <template> --admin-email <email> [--overlay <dir>] [--superuser <username>]"
   shift 2
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --admin-email) email="${2:?--admin-email needs a value}"; shift 2 ;;
       --overlay) overlay="${2:?--overlay needs a value}"; shift 2 ;;
       --superuser) superuser="${2:?--superuser needs a value}"; shift 2 ;;
-      --login) login=1; shift ;;
       *) die "Unknown option: $1" ;;
     esac
   done
@@ -204,9 +204,6 @@ site_create() {
   echo "Site $url created (checkout $dir, age key $key_file); it is now the current site (FN_SITE)."
   echo "First user: $email  password: $password   (shown once)"
   [ -z "$superuser" ] || echo "Superuser: $superuser  password: $superuser_password   (shown once)"
-  if [ "$login" = 1 ]; then
-    fncli login --username "$email" --password "$password"
-  fi
 }
 
 # site_secret_set NAME key=value ... [-n NAMESPACE]: an encrypted Secret in the current site repository
@@ -271,8 +268,13 @@ case "$COMMAND" in
   # UP
   ###############################################################################
   up)
-    if [ -n "${2:-}" ]; then
-      SITE_URL="${2%/}"
+    LOGIN=0
+    ARGS=()
+    for arg in "${@:2}"; do
+      if [ "$arg" = --login ]; then LOGIN=1; else ARGS+=("$arg"); fi
+    done
+    if [ -n "${ARGS[0]:-}" ]; then
+      SITE_URL="${ARGS[0]%/}"
       echo "Site: $SITE_URL (the argument)"
     elif [ -n "${FN_SITE:-}" ]; then
       SITE_URL="$FN_SITE"
@@ -339,6 +341,29 @@ case "$COMMAND" in
     echo "=== Flux Ready ==========================================================="
     echo "Flux is watching main of $SITE_URL; the node $HR_NAME is installed. Commit to main to change it."
     echo "The loop: docs/versions/2.x/docs/Flux-Dev-Loop.md"
+    if [ "$LOGIN" = 1 ]; then
+      LOGIN_DIR="$(mktemp -d)"
+      site_git "$SITE_URL" clone -q --depth 1 "$SITE_URL.git" "$LOGIN_DIR"
+      # decrypted in memory only; the clone holds the encrypted file
+      SITE_SECRET="$(SOPS_AGE_KEY_FILE="$(age_key_file "$SITE_URL")" sops decrypt "$LOGIN_DIR/secrets/sops/first-user-secret.yaml")"
+      rm -rf "$LOGIN_DIR"
+      LOGIN_USER="$(printf '%s' "$SITE_SECRET" | yq 'select(.metadata.namespace == "keycloak") | .stringData.EMAIL')"
+      LOGIN_PASSWORD="$(printf '%s' "$SITE_SECRET" | yq 'select(.metadata.namespace == "keycloak") | .stringData.PASSWORD')"
+      # the node answers on localhost:5000 through a port-forward of our own; Keycloak may still be starting
+      kubectl wait -n "$NAMESPACE" --for=condition=Available deployment/nexus-api --timeout=10m
+      kubectl port-forward -n "$NAMESPACE" svc/nexus-api 5000:5000 >/dev/null 2>&1 &
+      LOGIN_PF=$!
+      for _ in $(seq 30); do
+        curl -s -o /dev/null localhost:5000/ && break
+        sleep 1
+      done
+      for attempt in $(seq 30); do
+        fncli login --username "$LOGIN_USER" --password "$LOGIN_PASSWORD" && break
+        [ "$attempt" -lt 30 ] || { kill "$LOGIN_PF"; die "fncli login did not succeed"; }
+        sleep 10
+      done
+      kill "$LOGIN_PF"
+    fi
     ;;
 
   ###############################################################################
@@ -365,15 +390,11 @@ case "$COMMAND" in
     ./scripts/deploy_owner.sh check
 
     echo "=== Removing Flux ========================================================"
-    # flux uninstall drops the finalizers before it deletes the Flux objects, so the Helm release
-    # and everything it made stay. Suspending first stops a reconcile starting meanwhile.
-    flux suspend helmrelease "$HR_NAME" -n "$NAMESPACE" 2>/dev/null || true
-    flux suspend kustomization "$SITE_REPO" -n "$FLUX_NS" 2>/dev/null || true
+    # flux uninstall drops the finalizers before it deletes the Flux objects, so what the site applied would stay.
+    # Deleting the site's Kustomization first makes Flux prune its inventory (the node's HelmRelease, the Secrets,
+    # the node config); wait until it is gone, then remove Flux.
+    kubectl delete kustomization "$SITE_REPO" -n "$FLUX_NS" --ignore-not-found --timeout=10m
     flux uninstall --silent
-    kubectl delete configmap -n "$NAMESPACE" -l "kustomize.toolkit.fluxcd.io/name=$SITE_REPO" --ignore-not-found
-
-    echo
-    echo "Release $RELEASE_NAME kept at its current version; mise run deploy takes it back to the dev images."
     ;;
 
   ###############################################################################
@@ -388,7 +409,7 @@ case "$COMMAND" in
     [[ -z "$fn_kinds" ]] || kubectl delete "$fn_kinds" --all -A --ignore-not-found --timeout=120s
     echo
     echo "=== Removing the Flux-installed releases ================================="
-    # down leaves them in place; the HelmRelease name differs from RELEASE_NAME, which teardown.sh removes
+    # whatever is left; the HelmRelease name differs from RELEASE_NAME, which teardown.sh removes
     helm uninstall "$HR_NAME" -n "$NAMESPACE" --ignore-not-found || true
     helm uninstall projects -n projects --ignore-not-found || true
     ./scripts/teardown.sh

@@ -197,19 +197,6 @@ for ns in "${teardown_namespaces[@]}"; do
 done
 
 echo
-echo "=== Clearing Released PersistentVolumes ==================================="
-for pv in $(kubectl get pv -o jsonpath='{range .items[?(@.status.phase=="Released")]}{.metadata.name}{"\n"}{end}' 2>/dev/null); do
-  case "$pv" in
-    "$RELEASE_NAME"-*)
-      echo "Clearing claimRef for $pv"
-      kubectl patch pv "$pv" -p '{"spec":{"claimRef":null}}'
-      ;;
-  esac
-done
-
-echo "Persistent volumes cleared"
-
-echo
 echo "=== Forcefully deleting namespace ==========================================="
 # Namespace may have lingering resources preventing deletion. Force delete with
 # grace period 0 to ensure complete cleanup before the next deploy.
@@ -230,6 +217,20 @@ for ns in "$NAMESPACE"; do
   fi
 done
 echo "Namespace cleanup complete"
+
+# After the namespace is gone: its PVCs release the PVs only now
+echo
+echo "=== Clearing Released PersistentVolumes ==================================="
+for pv in $(kubectl get pv -o jsonpath='{range .items[?(@.status.phase=="Released")]}{.metadata.name}{"\n"}{end}' 2>/dev/null); do
+  case "$pv" in
+    "$RELEASE_NAME"-*)
+      echo "Clearing claimRef for $pv"
+      kubectl patch pv "$pv" -p '{"spec":{"claimRef":null}}'
+      ;;
+  esac
+done
+
+echo "Persistent volumes cleared"
 
 echo
 echo "=== Teardown Complete ======================================================="
