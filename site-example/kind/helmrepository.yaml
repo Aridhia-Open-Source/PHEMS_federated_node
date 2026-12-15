@@ -1,4 +1,4 @@
-# Where Flux gets the chart. Dev: the kind registry, where `mise run flux publish` pushes it. Flux's
+# Where Flux gets the chart. Dev: the kind registry, where `mise run build` pushes it. Flux's
 # source-controller is a pod, so it reaches that registry as kind-registry:5000 (localhost:5001 is the
 # host's name for it), over plain HTTP.
 # A site: url: oci://ghcr.io/aridhia-open-source/charts (the chart a v* tag publishes), no insecure.

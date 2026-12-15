@@ -60,7 +60,7 @@ storage:
     artifacts: /data/dagster/artifacts # dagster artifacts volume
 
 # Locally built images. Tilt tags them by content hash and overrides these tags; other dev deploys
-# (mise run images, deploy.sh) use the latest tag, and the chart pulls with pullPolicy Always (its
+# (mise run build, deploy.sh) use the latest tag, and the chart pulls with pullPolicy Always (its
 # default), so a redeploy picks up new builds. On a real cluster
 # you set none of this - the chart's images track its appVersion.
 nexus:

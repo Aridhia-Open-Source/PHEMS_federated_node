@@ -8,13 +8,13 @@ set -euo pipefail
 #
 #   scripts/e2e_flux.sh deploy               # Gitea, Flux, the installation PR merged (unless the HelmRelease is Ready),
 #                                            # the projects database. Safe to rerun.
-#   scripts/e2e_flux.sh upgrade VERSION      # this checkout's chart published as VERSION, and a merged site PR pinning it
+#   scripts/e2e_flux.sh upgrade              # a new build of this checkout (scripts/build.sh), and a merged site PR pinning its chart version
 #   scripts/e2e_flux.sh node-config FILE...  # a merged site PR that makes node-config/e2e hold exactly FILE...
 #   scripts/e2e_flux.sh node-config          # a merged site PR that removes node-config/e2e
 #   scripts/e2e_flux.sh sensor-interval SECONDS RETRY_SECONDS  # a merged site PR setting the Dagster sensor intervals
 #
-# Images: the site values pin the dev images (localhost:5001/*:latest, pullPolicy Always), so build them first
-# (`mise run images`); `deploy` publishes this checkout's chart as CHART_VERSION.
+# Images: the site values pin the dev images (localhost:5001/*:latest, pullPolicy Always); `deploy` and `upgrade` run
+# scripts/build.sh, which builds them and pushes this checkout's chart as FN_CHART_VERSION (in .generated.env).
 ###############################################################################
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -22,7 +22,6 @@ cd "$ROOT"
 
 COMMAND="${1:-}"
 shift || true
-CHART_VERSION="${FLUX_CHART_VERSION:-0.0.1-dev}"
 NODE_CONFIG_DIR=node-config/e2e
 
 source scripts/load_env.sh
@@ -45,8 +44,9 @@ case "$COMMAND" in
     if [ "$(kubectl get helmrelease "$HR_NAME" -n "$NAMESPACE" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)" = True ]; then
       echo "== Flux already installs the node (HelmRelease $HR_NAME Ready)"
     else
-      echo "== Publishing the chart as $CHART_VERSION and installing Flux"
-      ./scripts/flux.sh publish "$CHART_VERSION"
+      echo "== Building the images and the chart, and installing Flux"
+      ./scripts/build.sh
+      set -a; . ./.generated.env; set +a
       ./scripts/flux.sh up
       echo "== Installing the node through the site repository"
       site_install 1
@@ -59,10 +59,10 @@ case "$COMMAND" in
     "$FNCLI" project seed demo
     ;;
   upgrade)
-    version="${1:?usage: $0 upgrade VERSION}"
     gitea_connect
-    ./scripts/flux.sh publish "$version"
-    site_upgrade "$version" 1
+    ./scripts/build.sh
+    set -a; . ./.generated.env; set +a
+    site_upgrade "$FN_CHART_VERSION" 1
     ;;
   node-config)
     gitea_connect

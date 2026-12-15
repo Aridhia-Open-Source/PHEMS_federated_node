@@ -48,11 +48,11 @@ The `failing task` scenario needs the run image to honour `DEMO_FORCE_EXIT_CODE`
 `E2E_DEPLOY=flux` runs a suite against a node deployed the way a site deploys it (ADR 0031): Docker Gitea holds the site repository `gitea_admin/fn-site`, Flux installs the chart from it, and the node config is committed to it, under `node-config/e2e`, through merged pull requests. The trigger and results repositories are on that Docker Gitea too (`gitea-bootstrap:3000` in the cluster, `localhost:4000` on the host).
 
 ```bash
-mise run images                       # Flux pulls the dev images (localhost:5001/*:latest)
+mise run build                        # Flux pulls the dev images (localhost:5001/*:latest)
 E2E_DEPLOY=flux engine/.venv/bin/python -m pytest fednode --e2e success -v -x -p no:cacheprovider
 ```
 
-The session fixture runs `scripts/e2e_flux.sh deploy` (Docker Gitea, `flux publish` and `flux up`, the installation PR merged, `fncli project deploy` and `seed demo`) unless the HelmRelease is already Ready, and starts the port-forwards it needs. Setup and teardown run `scripts/e2e_flux.sh node-config FILE...` instead of `kubectl apply` and `kubectl delete`; the files are copies of `config/gitea.yaml` and `config/e2e/` with the Docker Gitea URIs, in `.local/e2e-config/`. A project patch (`patch_project`) is a merged site PR too (about 7 s with the reconcile); the second projects are kubectl-applied, which Flux leaves alone. `success`, `failure` and `failure_long` run under Flux.
+The session fixture runs `scripts/e2e_flux.sh deploy` (Docker Gitea, `mise run build` and `flux up`, the installation PR merged, `fncli project deploy` and `seed demo`) unless the HelmRelease is already Ready, and starts the port-forwards it needs. Setup and teardown run `scripts/e2e_flux.sh node-config FILE...` instead of `kubectl apply` and `kubectl delete`; the files are copies of `config/gitea.yaml` and `config/e2e/` with the Docker Gitea URIs, in `.local/e2e-config/`. A project patch (`patch_project`) is a merged site PR too (about 7 s with the reconcile); the second projects are kubectl-applied, which Flux leaves alone. `success`, `failure` and `failure_long` run under Flux.
 
 ## Removed for now
 

@@ -22,7 +22,7 @@ Use an existing kind cluster named `fn`, or create one:
 ```bash
 mise run cluster up
 mise run helm deps
-mise run images
+mise run build
 ```
 
 Do not run `mise run deploy`: the application must be installed by Flux.
@@ -32,13 +32,13 @@ If reusing a previous test, clean the application and Flux state first:
 ```bash
 mise run flux down || true
 mise run teardown || true
-mise run gitea-down || true
+mise run gitea down || true
 ```
 
 ## 2. Start independent Gitea and Actions
 
 ```bash
-mise run gitea-bootstrap
+mise run gitea up
 ```
 
 This starts:
@@ -58,11 +58,11 @@ installed. This keeps the bootstrap independent from the application release.
 
 ## 3. Publish the chart and bootstrap Flux
 
-Publish the chart to the local registry, then install Flux and configure it to
+`mise run build` already pushed the chart to the local registry (its version is
+`FN_CHART_VERSION` in `.generated.env`). Install Flux and configure it to
 watch the Gitea repository:
 
 ```bash
-mise run flux publish 0.0.1-dev
 mise run flux up
 ```
 
@@ -148,7 +148,7 @@ Expected result:
 - `fn-site` GitRepository is `Ready=True`
 - `fn-site` Kustomization is `Ready=True`
 - `federated-node` HelmRelease is `Ready=True`
-- Helm history contains the Flux-managed `0.0.1-dev` release
+- Helm history contains the Flux-managed `FN_CHART_VERSION` release
 
 Flux has now installed the application from the merged Gitea revision; no
 plain `mise run deploy` was used.
@@ -209,7 +209,7 @@ services:
 ```bash
 mise run flux down || true
 mise run teardown || true
-mise run gitea-down
+mise run gitea down
 ```
 
 The generated site checkout and Gitea data remain under `.local/` so the
