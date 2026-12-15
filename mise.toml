@@ -43,7 +43,8 @@ run = [
   # requirements-dev.txt is a superset of requirements.txt (adds pytest, pylint)
   "mise -C nexus/api exec -- python -m pip install -r requirements-dev.txt",
   "mise -C engine exec -- python -m pip install -r requirements.txt",
-  "mise -C engine exec -- python -m pip install --no-deps -e '.[cli]'",
+  # .[dev] adds pytest, which the engine and e2e tests run with
+  "mise -C engine exec -- python -m pip install -e '.[dev]'",
   "mise -C nexus/operator install",
   "mise -C nexus/operator exec -- python -m pip install -r requirements.txt",
   "mise -C nexus/operator exec -- python -m pip install -e '.[dev]'",
