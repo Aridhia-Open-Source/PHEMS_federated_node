@@ -15,5 +15,5 @@ node:
 # project-healthcheck, project-show, project-set, resource-set, global-set, secret-set, verify-git-secret, open-pr, the
 # *-gitea-* and merge-results-pr ones) take --project, else this project, and fail if there is neither.
 defaults:
-  project: demo-gitea                              # for `fncli trigger FILE`, `fncli demo` and the step commands without --project
+  project: demo-gitea                              # for `fncli trigger FILE`, `fncli project run` and the step commands without --project
   trigger_type: pr                                 # pr, or api (not built yet)

@@ -111,11 +111,11 @@ fncli project setup demo                  # waits for the dataset demo-db to syn
 fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml        # the Gitea repos and OAuth Secrets (Gitea demo only; GitHub: see SETUP_GIT_APPS.md)
 kubectl apply -f config/                     # the provider and the repos (or config/github/demo-github.yaml, which has the project too)
 kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -   # the project, which assigns demo-db
-fncli demo --project demo-gitea              # the pull request walk on the applied node, with the dataset healthcheck (repeatable)
+fncli project run demo-gitea projects/demo/examples/specs/demo.json              # the pull request walk on the applied node, with the dataset healthcheck (repeatable)
 kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -           # clean up (demo-github: config/github/demo-github.yaml)
 ```
 
-`fncli demo` creates and deletes nothing: it stops, showing the operator's message, unless the Project resource is synced (`kubectl get fn -A`).
+`fncli project run` creates and deletes nothing: it stops, showing the operator's message, unless the Project resource is synced (`kubectl get fn -A`).
 
 A project that names a dataset that is not on the node does not sync, so run `deploy` and `setup` first.
 

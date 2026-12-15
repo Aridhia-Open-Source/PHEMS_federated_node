@@ -239,7 +239,7 @@ setup() {
 # Starts the sensors (a no-op when running), then opens and merges one watched pull request.
 pr() {
   fncli start-sensor --group all
-  fncli open-pr --merge --project "$PROJECT"
+  fncli open-pr --merge --trigger projects/demo/examples/specs/demo.json --project "$PROJECT"
 }
 
 gitea_get() {

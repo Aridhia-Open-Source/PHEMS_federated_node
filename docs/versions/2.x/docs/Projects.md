@@ -29,19 +29,19 @@ fncli project deploy                    # install the databases release (safe to
 fncli project build NAME            # build and push the task image
 fncli project seed NAME             # load the dummy data
 fncli project setup NAME            # wait for the dataset to sync, then the repositories and project
-fncli project run NAME              # trigger a pull request, follow the task to the results pull request
+fncli project launch NAME              # trigger a pull request, follow the task to the results pull request
 ```
 
 They are safe to rerun after a failure. `setup`, `run`, `teardown` and `down` talk to the node, so they need your context file ([Using fncli](./Using-fncli#the-context-file)). If `fncli project` says "No such command", run `mise run setup` in this checkout.
 
 `deploy` makes the dataset: it is `dbs.<name>.name` of `values.yaml`, and its secret reads the Kubernetes secret `dbs.<name>.secret.name` in `projects`. `setup` waits for it to sync to the node. If `config/projects/<name>.yaml` exists, it then runs `fncli gitea setup` on it (the Gitea repositories, and a Secret with an OAuth app for each NodeSecret), applies it with `config/gitea.yaml` using `kubectl apply`, and waits for every resource to sync. `kubectl get fn -A` shows each resource's Synced and Message.
 
-`run` takes its pull request's project and repositories from the node, and the task's image from `trigger.json`. It adds `DEV_ENV` from your shell (JSON) to the task's `env`, which is how a quick run is asked for (`DEV_ENV='{"SOME_FLAG": "1"}' fncli project run NAME`). `FULL=1` leaves it out.
+`launch` takes its pull request's project and repositories from the node, and the task's image from `trigger.json`. It adds `DEV_ENV` from your shell (JSON) to the task's `env`, which is how a quick run is asked for (`DEV_ENV='{"SOME_FLAG": "1"}' fncli project launch NAME`). `FULL=1` leaves it out.
 
 To run just the image, against the database and with no node:
 
 ```sh
-fncli project run NAME --local
+fncli project launch NAME --local
 ```
 
 It needs `fncli` directly. The results land under `projects/results/NAME/`.

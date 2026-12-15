@@ -130,7 +130,7 @@ def test_no_project_and_no_default_is_a_usage_error(ran, context_file):
 def test_a_trigger_file_that_is_not_found_is_a_usage_error(ran):
     result = invoke("nope.json")
 
-    assert result.exit_code == 2 and "nope.json not found, as given or under triggers/ from here up" in result.output
+    assert result.exit_code == 2 and "nope.json not found" in result.output
 
 
 def test_the_pull_request_is_the_trigger_file_into_the_projects_record_from_the_backend(monkeypatch, tmp_path):

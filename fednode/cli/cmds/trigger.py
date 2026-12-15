@@ -45,7 +45,7 @@ def trigger_pr(
 
 
 @click.command("trigger")
-@click.argument("trigger_file", metavar="FILE", type=click.Path(dir_okay=False, path_type=Path), callback=resolve_trigger)
+@click.argument("trigger_file", metavar="FILE", callback=resolve_trigger)
 @context_option
 @click.option("--project", default=None, help="The project to trigger. Default: the context's defaults.project.")
 @click.option("--pr", is_flag=True, help="Open a pull request that adds FILE under the project's trigger repository.")
@@ -55,7 +55,7 @@ def trigger_pr(
 @timeout_option
 def trigger_command(trigger_file, context, project, pr, api, merge, watch, timeout):
     """
-    Trigger a task in a project with a trigger file: a path, or one relative to triggers/ (found from here up), such
+    Trigger a task in a project with a trigger file: a local path or an http(s) URL of a raw file, such
     as projects/demo/examples/specs/demo.json. With --pr: a branch, the file under the watch directory of the project's trigger
     repository, a PR, and with --merge the merge, which is what makes the sensor pick it up. The repository comes from
     the project's record in the node (kubectl apply -f config/ made it). The project and the way (--pr or --api) default to the

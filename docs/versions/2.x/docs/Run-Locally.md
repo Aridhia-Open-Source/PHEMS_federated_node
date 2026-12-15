@@ -9,7 +9,7 @@ This is for trying and developing the FN. For a real cluster, use [Prerequisites
 
 - A local [kind](https://kind.sigs.k8s.io/) cluster with the FN installed, and a Gitea running inside it.
 - A small demo database, registered with the node as a dataset (a Kubernetes resource that the nexus operator syncs).
-- `fncli`, a command-line tool, on your PATH. `kubectl apply` of the files in `config/` sets a node up, and `fncli demo` walks one pull request through it, one confirmed step at a time: it opens and merges a pull request, waits for the task to run, and merges the results pull request. `kubectl delete` cleans up. [Using fncli](./Using-fncli) explains the files.
+- `fncli`, a command-line tool, on your PATH. `kubectl apply` of the files in `config/` sets a node up, and `fncli project run` walks one pull request through it, one confirmed step at a time: it opens and merges a pull request, waits for the task to run, and merges the results pull request. `kubectl delete` cleans up. [Using fncli](./Using-fncli) explains the files.
 
 
 ## 1. Install the tools
@@ -153,17 +153,17 @@ fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml    # the Gite
 kubectl apply -f config/                 # the provider, NodeSecrets and repositories
 kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -   # the project (uses demo-db)
 kubectl get fn -n fn-operator                     # each resource's Synced and Message: wait for them all to sync
-fncli demo --project demo-gitea          # the guided pull request walk
+fncli project run demo-gitea projects/demo/examples/specs/demo.json          # the guided pull request walk
 ```
 
 `fncli gitea setup` keeps a Secret that exists, so it is safe to rerun. The nexus operator syncs the applied resources to nexus-api, and says in `Message` what a resource is waiting for.
 
-`fncli demo` creates and deletes nothing. It first reads the project's Project resource, and stops, showing the operator's message, if it is not synced, so apply first. Before each step it says what the step does and shows the equivalent command. **Enter** runs it, **s** skips it, **q** quits. After each step it prints `Open:` addresses for your browser, and the objects it made. The pull request step waits up to 5 minutes for the task to run. Log in to the Gitea pages as `gitea_admin`. Useful options:
+`fncli project run` creates and deletes nothing. It first reads the project's Project resource, and stops, showing the operator's message, if it is not synced, so apply first. Before each step it says what the step does and shows the equivalent command. **Enter** runs it, **s** skips it, **q** quits. After each step it prints `Open:` addresses for your browser, and the objects it made. The pull request step waits up to 5 minutes for the task to run. Log in to the Gitea pages as `gitea_admin`. Useful options:
 
 - `-y` runs every step without asking.
 - `--from N` starts at step N, for example after a failed step.
 
-Run the demo again as often as you like. `fncli demo --project demo-gitea projects/demo/examples/specs/demo-failing.json` makes the task fail on purpose, to see the failure path. Without the guided checks, `fncli trigger --pr --merge --watch projects/demo/examples/specs/demo.json` opens, merges and follows a pull request directly.
+Run the demo again as often as you like. `fncli project run demo-gitea projects/demo/examples/specs/demo-failing.json` makes the task fail on purpose, to see the failure path. Without the guided checks, `fncli trigger --pr --merge --watch projects/demo/examples/specs/demo.json` opens, merges and follows a pull request directly.
 
 Clean up:
 
@@ -218,7 +218,7 @@ fncli never creates or deletes GitHub repositories, tokens or Apps. You make the
      --from-file=PRIVATE_KEY=$HOME/.config/phems/<your-app>.private-key.pem
    kubectl apply -f config/github/<your-name>-github.yaml
    kubectl get fn -n fn-operator                     # wait for every resource to sync
-   fncli demo --project <your-project>
+   fncli project run <your-project> projects/demo/examples/specs/demo.json
    kubectl delete -f config/github/<your-name>-github.yaml
    ```
 
@@ -240,7 +240,7 @@ Nothing is deleted in your GitHub repository, and the dataset stays.
 | `No projects deployment: run fncli project deploy first` | `fncli project deploy` |
 | `Writing to a GitHub repo needs RESEARCHER_GIT_TOKEN, or gh auth login` | Step 8, item 5 |
 | A merged pull request does nothing | `fncli sensor-status`. A sensor turned off by its node setting: `fncli start-sensor --group all`. Do not apply `config/settings.yaml` here: it switches the task launcher off |
-| `fncli demo`: `Project ... is not synced to the node yet` | `kubectl get fn -n fn-operator`, fix what the `Message` names, `kubectl apply -f config/gitea.yaml -f config/repositories.yaml` again (and the project: `kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`), then the demo |
+| `fncli project run`: `Project ... is not synced to the node yet` | `kubectl get fn -n fn-operator`, fix what the `Message` names, `kubectl apply -f config/gitea.yaml -f config/repositories.yaml` again (and the project: `kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`), then the demo |
 | A demo step failed | Fix the cause and rerun with `--from N` |
 | `Connection refused` on localhost 5000, 4000 or 3000 | Tilt must be running (`tilt up --stream`) |
 | Helm will not render, or the chart's subcharts are missing | `mise run helm deps` |

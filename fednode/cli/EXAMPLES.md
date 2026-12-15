@@ -27,7 +27,7 @@ fncli logs in first with `POST /login` on nexus-api, then makes its backend call
 
 Every command that talks to the node reads `bootstrap/context.yaml` first (`cp bootstrap/examples/context.yaml bootstrap/context.yaml`). The commands that work on a project (`verify-project`, `project-show`, `open-pr`, `merge-results-pr`, ...) take `--project NAME`, else the context's `defaults.project`, and read its repositories and dataset from the node. The examples below are for the e2e project: `export FNCLI_DEFAULT_PROJECT=fn-dev` once, or add `--project fn-dev` to each.
 
-To watch the pull request part one confirmed step at a time, run `fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml` `kubectl apply -f config/` and `kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`, then `fncli demo --project demo-gitea` (see Demo in [README.md](README.md)), then `kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -`. The demo creates and deletes nothing.
+To watch the pull request part one confirmed step at a time, run `fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml` `kubectl apply -f config/` and `kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`, then `fncli project run demo-gitea projects/demo/examples/specs/demo.json --guided` (see Demo in [README.md](README.md)), then `kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -`. The demo creates and deletes nothing.
 
 A PR in the Gitea trigger repo, through a task, to a merged results PR in the Gitea results repo:
 
@@ -88,18 +88,18 @@ Each command opens a PR and merges it, using the Gitea API only (`trigger` reads
   - Gitea: creates a branch, commits the trigger file under the watch directory, opens the PR and merges it.
   - Expect a Task and a run.
   - The project and the way (`--pr`) can be left out when the context's `defaults` name them; the first line then says so.
-- `fncli open-pr --kind watched --merge`
-  - The same by the names in `.dev.env`, with the default trigger file `projects/demo/examples/specs/demo.json` (`--trigger FILE` for another).
-- `fncli open-pr --kind unwatched --merge`
+- `fncli open-pr --trigger projects/demo/examples/specs/demo.json --kind watched --merge`
+  - The same by the names in `.dev.env`, with the trigger file you give (`--trigger FILE`, a path or an http(s) URL).
+- `fncli open-pr --trigger projects/demo/examples/specs/demo.json --kind unwatched --merge`
   - Gitea: the same, with a file outside the watched paths.
   - Expect no trigger for it: the PR is not listed for the project resource (`--watch` times out, as it waits for the PR to show up).
-- `fncli open-pr --kind invalid --merge`
+- `fncli open-pr --trigger projects/demo/examples/specs/demo.json --kind invalid --merge`
   - Gitea: the same, with a file that fails validation.
   - Expect it to be rejected.
 
 Add `--watch` to follow the merged PR in real time (and `--timeout <seconds>`, default 300). It prints a timestamped line each time something changes (including a link to the Dagster run once it starts), and exits 1 on REJECTED, a FAILURE or CANCELED run, or a timeout. On a timeout it also lists the sensors that are not running at the stage it is stuck at. A dropped connection (Dagster reloading, say) is retried; it gives up after 10 failed polls in a row.
 
-- `fncli trigger FILE --pr --merge --watch`, `fncli open-pr --kind watched --merge --watch`, or `fncli merge-gitea-pr --number <n> --watch`
+- `fncli trigger FILE --pr --merge --watch`, `fncli open-pr --trigger FILE --kind watched --merge --watch`, or `fncli merge-gitea-pr --number <n> --watch`
   - Backend: `GET /projects/{project_id}/repositories/triggers/{repository_id}/pull_requests`, until the PR shows up ("waiting for ingest") and shows its state (UNKNOWN, then YIELDED or REJECTED, with its state_cause).
   - Backend: `GET /projects/{project_id}/tasks/{task_id}` for a YIELDED PR, showing the task's status.
   - Dagster: GraphQL `runsOrError` filtered by the fn/task_id tag, showing the run's id and status until SUCCESS, FAILURE or CANCELED.

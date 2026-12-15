@@ -43,7 +43,7 @@ node:
   keycloak_namespace: keycloak        # where fncli's login is read from
   env_file: .dev.env                  # GH_APP_ID and friends; found from here up
 defaults:
-  project: demo-gitea                 # for fncli trigger and fncli demo without --project
+  project: demo-gitea                 # for fncli trigger and the step commands without --project
   trigger_type: pr                    # pr, or api (not built yet)
 ```
 
@@ -123,7 +123,7 @@ The project and the way default to the context's `defaults`. `--api` is reserved
 
 ## demo
 
-`fncli demo [TRIGGER] [--project NAME]` shows the pull request process on a node where `kubectl apply` has already set up the project. It **creates and deletes nothing**.
+`fncli project run PROJECT SPEC [--guided]` shows the pull request process on a node where `kubectl apply` has already set up the project. It **creates and deletes nothing**.
 
 1. It reads the project's Project resource. If the operator has not synced it, it stops with exit 1 and shows the operator's message. Nothing is applied for you.
 2. Then it checks the dataset and the git host, walks a pull request into the trigger repository, the task it becomes and the results pull request, then checks the whole project. Before each step it says what the step does, shows the equivalent fncli command, and asks.

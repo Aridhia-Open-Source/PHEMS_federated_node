@@ -95,6 +95,7 @@ CHART_GITEA_URI = "http://gitea.fn.svc:4000"
 DOCKER_GITEA_URI = "http://gitea-bootstrap:3000"
 DOCKER_GITEA_LOCAL_URL = "http://localhost:4000"
 E2E_FLUX = REPO_ROOT / "scripts" / "e2e_flux.sh"
+TRIGGER_FILE = REPO_ROOT / "projects" / "demo" / "examples" / "specs" / "demo.json"
 GITEA_FILE = CONFIG / "gitea.yaml"
 DATASET_FILE = CONFIG / "e2e" / "dev-dataset.yaml"
 PROJECT_FILE = CONFIG / "e2e" / "fn-dev.yaml"
@@ -693,7 +694,7 @@ def create_branch(fncli, flow, key):
 
 
 def commit_file(fncli, flow, key, kind):
-    fncli.call(commit_gitea_file_command, branch=flow[f"{key}_branch"], kind=kind)
+    fncli.call(commit_gitea_file_command, branch=flow[f"{key}_branch"], kind=kind, trigger_file=TRIGGER_FILE)
 
 
 def create_pr(fncli, flow, key, kind):

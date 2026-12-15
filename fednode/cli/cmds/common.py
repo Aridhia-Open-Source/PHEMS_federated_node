@@ -6,12 +6,14 @@ APIs built from it.
 import getpass
 import os
 import subprocess
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import ClassVar
 from urllib.parse import urlparse
 
 import click
+import requests
 from pydantic import Field
 
 from fednode.cli.backend import FncliBackendAPI
@@ -24,7 +26,7 @@ from fednode.clients.nexus.models import ResultsRepository, TriggerRepository
 from fednode.cli.gitea import GiteaAdminAPI, GiteaAdminClient, GiteaWebClient
 from fednode.cli.k8s import get_k8s_secret, in_cluster
 from fednode.cli.context import NodeSpec
-from fednode.http import BackendSession
+from fednode.http import DEFAULT_TIMEOUT, BackendSession, ClientError, HttpClient, transport_errors
 
 IN_CLUSTER_SUFFIX = "fn.svc"
 
@@ -55,7 +57,7 @@ def to_host_url(url: str) -> str:
 
 
 def find_under(directory: str, value: Path, hint: str = "") -> Path:
-    """The path as given, else the same path under the nearest `directory`/ from here up (bootstrap/, triggers/)"""
+    """The path as given, else the same path under the nearest `directory`/ from here up (bootstrap/)"""
     if value.is_file():
         return value
     for parent in (Path.cwd(), *Path.cwd().parents):
@@ -63,6 +65,24 @@ def find_under(directory: str, value: Path, hint: str = "") -> Path:
         if candidate.is_file():
             return candidate
     raise click.BadParameter(f"{value} not found, as given or under {directory}/ from here up{hint}")
+
+
+def fetch_spec(value: str) -> Path:
+    """A spec file: a local path as given, or an http(s) URL of a raw file, downloaded to a temporary file"""
+    if urlparse(value).scheme not in ("http", "https"):
+        path = Path(value)
+        if not path.is_file():
+            raise click.BadParameter(f"{value} not found")
+        return path
+    try:
+        with transport_errors():
+            response = HttpClient.new_session().get(value, timeout=DEFAULT_TIMEOUT)
+            response.raise_for_status()
+    except (ClientError, requests.HTTPError) as error:
+        raise click.BadParameter(f"{value} could not be downloaded: {error}") from error
+    path = Path(tempfile.mkdtemp(prefix="fncli-spec-")) / (Path(urlparse(value).path).name or "spec.json")
+    path.write_text(response.text)
+    return path
 
 
 class BackendConfig(EnvConfig):
