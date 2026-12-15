@@ -133,18 +133,17 @@ To let a second person in: `mise run user add colleague@example.org [--role admi
 
 ## Record the demo for a presentation
 
-The four steps above can be recorded as a walk through the node, one chapter per step plus a tour of the UIs, with one screenshot per slide, and built into a slide deck. Do it on a cluster you can reset: the first chapter resets the site and the node.
+The four steps above can be run as a demo with one screenshot per step, and built into a slide deck. Do it on a cluster you can reset: the run resets the site and the node first.
 
 ```sh
-mise run demo-setup               # once: the recorder's tools (Playwright and Chromium, python-pptx, ffmpeg, VHS, ttyd) into .local/demo
-mise run demo-record --list       # the chapters
-mise run demo-record --all        # record every chapter, then stitch each one
-mise run demo-record run          # or one chapter, by name (add --stitch-only to stitch it again)
-mise run demo-deck                # build the deck from the chapter videos
-mise run demo-story-deck          # build the screenshot deck: one screenshot per slide
+mise run demo-setup               # once: the tools (Playwright and Chromium, python-pptx) into .local/demo
+mise run demo-deck                # run the demo, take the screenshots, build the deck
+mise run demo-deck --from-shots   # build the deck from the screenshots you already have
 ```
 
-The tools install into `.local/demo/` (gitignored); nothing else is installed on the machine. Screenshots are in `.local/demo/shots/`, the stitched chapter videos in `.local/demo/chapters/`, the video deck is `.local/demo/deck.pptx`, and the screenshot deck is `.local/demo/story-deck.pptx`.
+`mise run demo-shots` takes the screenshots alone (`--list` shows its steps, `--from <step>` starts partway).
+
+The tools install into `.local/demo/` (gitignored); nothing else is installed on the machine. Screenshots land in `.local/demo/shots/` and the deck is `.local/demo/deck.pptx`.
 
 
 ## Change the node
