@@ -131,6 +131,21 @@ mise run project run demo projects/demo/examples/specs/demo.json --guided
 To let a second person in: `mise run user add colleague@example.org [--role administrator]` prints their username and a temporary password.
 
 
+## Record the demo for a presentation
+
+The four steps above can be recorded as a walk through the node, one chapter per step plus a tour of the UIs, with one screenshot per slide, and built into a slide deck. Do it on a cluster you can reset: the first chapter resets the site and the node.
+
+```sh
+mise run demo-setup               # once: the recorder's tools (Playwright and Chromium, python-pptx, ffmpeg, VHS, ttyd) into .local/demo
+mise run demo-record --list       # the chapters
+mise run demo-record --all        # record every chapter, then stitch each one
+mise run demo-record run          # or one chapter, by name (add --stitch-only to stitch it again)
+mise run demo-deck                # build the deck from the chapter videos
+```
+
+The tools install into `.local/demo/` (gitignored); nothing else is installed on the machine. Screenshots are in `.local/demo/shots/`, the stitched chapter videos in `.local/demo/chapters/`, and the deck is `.local/demo/deck.pptx`.
+
+
 ## Change the node
 
 The site repository is the node's config. Work in a clone of http://localhost:4000/gitea_admin/fn-site.git (sign in as `gitea_admin`), or commit a branch and merge its pull request as a site would. The Actions runner checks each pull request ([Pull request checks](./Deploy-With-Flux#pull-request-checks)).
