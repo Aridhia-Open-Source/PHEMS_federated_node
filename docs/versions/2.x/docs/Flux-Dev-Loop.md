@@ -9,15 +9,15 @@ mise run build                    # every image and this chart (as a 0.0.0-dev.<
 mise run gitea up                 # the Docker Gitea at http://localhost:4000 (stop it with `mise run gitea down`)
 mise run flux site create http://localhost:4000/gitea_admin/fn-site https://github.com/Aridhia-Open-Source/phems-deployment-template --overlay site-example/kind --admin-email admin@fn.local
                                   # make gitea_admin/fn-site: the template with `site-example/kind/` over it, the chart version, an age key and the first user's encrypted Secret, installed on main; the password is printed once, and it is the current site (`FN_SITE`)
-mise run flux up                  # install Flux, point it at the current site (or `flux up <URL>`), wait for the node
+mise run flux up [--login]        # install Flux, point it at the current site (or `flux up <URL>`), wait for the node; --login signs fncli in as the first user
 mise run flux site secret set <name> key=value ...   # an encrypted Secret in the current site, committed to main
 mise run flux status              # Flux objects and the release's helm history
-mise run flux down                # remove Flux and fn-site; the release stays
+mise run flux down                # Flux removes what the site applied (the node, its Secrets), then is removed itself; the site repository stays
 ```
 
 - `site create` makes the site's age key (`bootstrap/sops/<site name>.agekey`, kept) and encrypts the first user's Secret with a generated password; `--superuser <username>` adds the superuser Secret, otherwise there is none. `up` loads the key into Flux. Nothing comes from `.dev.env`.
 - `site-example/kind/` is what the dev loop adds to the [site template](https://github.com/Aridhia-Open-Source/phems-deployment-template): the kind registry as the chart source, the dev values and `helmrelease.yaml`, the `HelmRelease` `fn`; it uses the release name (`fn-dev`) and namespace (`fn`) of `.dev.env`, so Flux adopts a release `mise run deploy` made.
-- While Flux owns the release, `mise run deploy` and `mise run teardown` refuse; `mise run flux down` hands it back.
+- While Flux owns the release, `mise run deploy` and `mise run teardown` refuse; `mise run flux down` removes the node.
 - The dev site values pin the dev images (`latest`), so a version bump changes only the chart.
 
 ## The loop
