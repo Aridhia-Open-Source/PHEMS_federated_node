@@ -1,6 +1,6 @@
 # 0044. Security scanning and version pinning
 
-Status: Proposed, 2026-11-26.
+Status: Accepted, 2026-12-15.
 
 ## Context
 
@@ -25,24 +25,36 @@ One rule for versions: **every version is locked to a hash, and one bot proposes
 
 | Area | Tool | Why over the alternative |
 |---|---|---|
-| Images, dependencies, config, secrets in files | Trivy | Over Grype: it also scans Helm, Kubernetes and Dockerfile config and finds secrets. Over pip-audit and `npm audit`: one tool and one report for Python and npm. |
-| Chart, manifests, Dockerfiles, Flux | Trivy config | Over Checkov and KICS: good enough for Helm and Kubernetes, and no second tool to run. |
-| Secrets in git history | Gitleaks | Over TruffleHog: faster, and it never sends a found key to the provider to "verify" it. |
-| Our Python code, Pulumi Python | Semgrep | Over Bandit: several languages, custom rules, and the same tool covers Pulumi. |
+| Images, dependencies | Trivy (`vuln`) | Over Grype: no loose name matching and no unfixed noise. Over pip-audit and `npm audit`: one tool and one report for Python and npm. |
+| Chart, manifests, Dockerfiles, Flux | Trivy (`misconfig`) | Over Checkov and KICS: good enough for Helm and Kubernetes, and no second configuration tool to run. |
+| Secrets in files | Betterleaks (in MegaLinter) | Finds everything Trivy's secret scanner finds. |
+| Secrets in git history | Gitleaks, in its own job | Over TruffleHog: it never sends a found key to the provider to "verify" it. |
+| Our Python code, Pulumi Python | Semgrep | Over Bandit: focused findings, custom rules, and the same tool covers Pulumi. |
 | GitHub workflows | zizmor and actionlint | zizmor finds security problems (injection, over-broad permissions, unpinned actions); actionlint finds syntax and expression errors. Neither does the other's job. |
 | Version bumps | Renovate | Over Dependabot version updates: it updates mise tools and Action commit pins and keeps the version comment. Dependabot security alerts stay on, since they cost nothing. |
 | Action pins | pinact | Rewrites tags to full commit SHAs with a version comment, and checks that every Action is pinned. |
+| Runner | MegaLinter | One pinned image, one config, one SARIF upload. |
 
-Grype, TruffleHog, Checkov, KICS, Bandit and OSV-Scanner run report-only in the first stage as comparison candidates. The rollout decides which stay; the table above is the expected winner for each area.
+#### Comparison result
+
+A report-only run of every candidate on [PR #798](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/798) (CI, 2026-12-07) decided which tools stay.
+
+| Area | Kept | Dropped | Why |
+|---|---|---|---|
+| Dependencies | Trivy | Grype, OSV-Scanner | Grype matches loosely by product name (CPE) and reports unfixed CVEs: 178 extra findings, mostly noise, and the slowest tool (108 s). OSV-Scanner: 49 extra findings, all warnings with no severity split (80 s). Every Trivy finding was confirmed by another tool. |
+| Configuration | Trivy | Checkov, KICS | Checkov found 7 that Trivy missed, not worth a second tool with its own ignores and pins. KICS produced no results. |
+| Code | Semgrep | Bandit | Bandit had 2118 findings, almost all notes; Semgrep's 18 are focused. |
+| Secrets | Betterleaks, Gitleaks | TruffleHog, Trivy's secret scanner | TruffleHog found nothing (0; 18 s). Trivy's secret scanner found nothing Betterleaks did not. |
+| Workflows | zizmor, actionlint | none | Neither does the other's job. |
 
 ### Overlaps
 
-- **Trivy and Gitleaks both find secrets.** Trivy's secret scanner reads current files; Gitleaks also walks history. Keep both for the first stage and compare; if Trivy's finds nothing Gitleaks does not, turn Trivy's off (`scanners: vuln,misconfig`).
+- **Secrets:** Trivy's secret scanner is off (`scanners: [vuln, misconfig]`). Betterleaks reads the files and Gitleaks walks the history, so each secret finding has one owner.
 - **Trivy and Semgrep both look at code-adjacent files** (Dockerfiles, YAML). Trivy owns configuration; Semgrep owns source.
 
 ### Pulumi
 
-Trivy config and Checkov do not read Pulumi programs: they read rendered Terraform, CloudFormation and Kubernetes files, not Python that calls a provider. So:
+Trivy config does not read Pulumi programs: it reads rendered Terraform, CloudFormation and Kubernetes files, not Python that calls a provider. Checkov does not either, which is one reason it is not added. So:
 
 - **Semgrep custom rules on the Pulumi Python** catch the known-bad settings (public blob access, an AKS cluster with no network policy, a Key Vault with purge protection off).
 - **Pulumi CrossGuard policies** run on `pulumi preview` and check the planned resources. They arrive with the real Pulumi stack, not with this ADR.
@@ -68,10 +80,8 @@ All open source, and none ships with the node.
 |---|---|
 | Trivy | Apache-2.0 |
 | Gitleaks, Betterleaks | MIT |
-| TruffleHog | AGPL-3.0 |
 | Semgrep | LGPL-2.1 (the community rules are under the Semgrep Rules License) |
 | zizmor, actionlint, pinact, mise | MIT |
-| Checkov, KICS, Grype, OSV-Scanner, Bandit | Apache-2.0 |
 | Renovate, MegaLinter | AGPL-3.0 |
 
 AGPL tools only run in CI; we run them, we do not offer them as a service or distribute them, so the AGPL has nothing to attach to. Gitleaks' official GitHub Action needs a free licence key for organisation repositories, so CI runs the pinned binary instead. MegaLinter v10 replaced Gitleaks with Betterleaks (same author, reads `.gitleaks.toml`); the full history scan runs the Gitleaks binary in its own job, since a runner image rarely gets a full clone.
@@ -83,7 +93,7 @@ Scope, ignores and pass bars live in each tool's own file, one per tool. Every i
 ```yaml
 # trivy.yaml: what to scan, and what to skip
 scan:
-  scanners: [vuln, misconfig, secret]
+  scanners: [vuln, misconfig]
   skip-dirs: [node_modules, charts, .venv]
   skip-files: [nexus/api/openapi.json, nexus/ui/src/api/schema.d.ts]
 severity: [CRITICAL, HIGH]
@@ -113,20 +123,19 @@ FILTER_REGEX_EXCLUDE: '(node_modules/|charts/|nexus/ui/src/api/schema\.d\.ts|nex
 
 **Pass bars**
 
-| Tool | Stage 1 | Stage 2 (gate) |
+| Tool | Report only (now) | Gate |
 |---|---|---|
-| Trivy vulnerabilities, Grype, OSV-Scanner | report only | fail on CRITICAL and HIGH with a fix available |
+| Trivy vulnerabilities | report only | fail on CRITICAL and HIGH with a fix available |
 | Trivy config | report only | fail on CRITICAL and HIGH |
-| Secrets (Trivy, Gitleaks, TruffleHog) | report only | fail on any finding |
+| Secrets (Betterleaks, Gitleaks) | report only | fail on any finding |
 | Workflows (zizmor, actionlint) | report only | fail on any finding |
 | Semgrep | report only | fail on `ERROR` severity; `WARNING` and `INFO` report only |
-| Bandit, Checkov, KICS | report only | decided after the comparison |
 
 ### Rollout
 
-1. **Report only.** MegaLinter runs every candidate with errors disabled and uploads SARIF. Nothing blocks a merge.
-2. **Compare.** A job reads each tool's SARIF and writes a table to the job summary: findings seen by more than one tool, findings seen by only one, counts by severity, and run time per tool. The team reads the Security tab against it.
-3. **Choose and gate.** Tools that add nothing are dropped. The survivors move to the pass bars above, one at a time, secrets and workflows first.
+1. **Report only (done, 2026-12-07).** MegaLinter ran every candidate with errors disabled and uploaded SARIF. Nothing blocked a merge.
+2. **Compare (done, 2026-12-15).** A job read each tool's SARIF and wrote a table to the job summary. The result is in "Comparison result" above, and the dropped tools are removed from the run.
+3. **Gate the kept tools.** The kept tools move to the pass bars above, one at a time, secrets and workflows first.
 4. **Pin and bump.** Actions, tools and images are pinned in the same stack; Renovate is turned on once the pins exist.
 
 ## Consequences
@@ -135,8 +144,8 @@ FILTER_REGEX_EXCLUDE: '(node_modules/|charts/|nexus/ui/src/api/schema\.d\.ts|nex
 - Every ignore has an owner's reason and an expiry; an expired ignore makes the finding visible again.
 - Pinned versions mean a bump is always a reviewed pull request, never a surprise. The cost is the volume of Renovate pull requests; grouping keeps it to a handful a week.
 - MegaLinter's image bundles its own tool versions, while mise pins the local and standalone ones. The two can drift: a finding can appear in CI and not on a laptop. The MegaLinter image digest is the reference, and Renovate bumps it.
-- Early on, report-only runs produce a long list. Triage is a one-off cost and the comparison keeps it bounded.
-- CI run time grows by one MegaLinter job; the comparison records each tool's time, so a slow tool can be dropped.
+- Early on, report-only runs produce a long list. Triage is a one-off cost.
+- CI run time grows by one MegaLinter job and one Gitleaks job.
 
 ## Alternatives considered
 
@@ -145,13 +154,16 @@ FILTER_REGEX_EXCLUDE: '(node_modules/|charts/|nexus/ui/src/api/schema\.d\.ts|nex
 - **Super-Linter:** covers formatting and syntax well but has less security coverage than MegaLinter.
 - **DefectDojo (an aggregator for findings):** a server to host and feed; far more than one repository needs. The GitHub Security tab does the job.
 - **Dependabot for version updates:** does not update mise tools or Action commit pins with a version comment as well as Renovate does. Dependabot security alerts stay on.
-- **Grype, pip-audit, `npm audit`:** see the table; Trivy covers all three, so the first stage keeps Grype only to measure the difference.
-- **TruffleHog as the secret scanner:** its verification step sends a found key to the provider to test it. The report-only run uses `--no-verification`.
+- **Grype:** it matches packages loosely by product name (CPE) and reports unfixed CVEs, so most of its 178 extra findings were noise, given the gate fails only on fixable ones. It was also the slowest tool (108 s). Every Trivy dependency finding was confirmed by another tool.
+- **pip-audit and `npm audit`:** Trivy covers both in one report.
+- **OSV-Scanner:** 49 extra findings, all warnings with no severity split; 80 s.
+- **Bandit:** 2118 findings of its own, almost all notes. Semgrep's 18 are focused.
+- **Checkov:** 7 configuration findings that Trivy missed. A second configuration tool means a second set of ignores and pins, and it does not read Pulumi Python either. Any of the 7 that matter become Trivy or Semgrep custom rules.
+- **KICS:** produced no results in the comparison run.
+- **TruffleHog:** found nothing (0 findings); 18 s. Its verification step also sends a found key to the provider to test it.
 
 ## Open questions
 
-- Which of Trivy's and Gitleaks' secret scanners stays, once the comparison shows what each finds?
-- Does the repository keep Trivy config alone, or add Checkov or KICS for Helm? The comparison decides.
 - Does the Security tab (code scanning alerts) or a monthly written summary serve the people who triage?
 - What do CrossGuard policies check, and when does `pulumi preview` run in CI? This belongs to the Pulumi stack's ADR (0034).
 - Should the images the node builds be scanned in the same workflow, after `docker buildx bake`, or in a separate release job?
