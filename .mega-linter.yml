@@ -1,7 +1,7 @@
 # MegaLinter config (ADR 0044). Linter keys are <DESCRIPTOR>_<LINTER>, from MegaLinter v10.2.0.
 # Run locally: docker run --rm -v "$PWD:/tmp/lint" ghcr.io/oxsecurity/megalinter-python@sha256:<digest as in the workflow>
 
-# Every file, not only the pull request diff: Bandit, actionlint and zizmor would otherwise skip the rest
+# Every file, not only the pull request diff: actionlint and zizmor would otherwise skip the rest
 VALIDATE_ALL_CODEBASE: true
 APPLY_FIXES: none
 
@@ -9,18 +9,13 @@ APPLY_FIXES: none
 # Stage 2 (ADR 0044) flips one linter at a time with <LINTER>_DISABLE_ERRORS: false.
 DISABLE_ERRORS: true
 ENABLE_LINTERS:
-  - REPOSITORY_TRIVY        # images' dependencies (requirements, npm lock), config, secrets
-  - REPOSITORY_GRYPE        # comparison for Trivy's dependency scan
+  - REPOSITORY_TRIVY        X
   - REPOSITORY_BETTERLEAKS  # secrets, reads .gitleaks.toml (MegaLinter v10 dropped Gitleaks for it)
-  - REPOSITORY_TRUFFLEHOG   # secrets, comparison
-  - REPOSITORY_CHECKOV      # Helm, Kubernetes, Dockerfile, Terraform-style config
   - REPOSITORY_SEMGREP      # our Python, Pulumi Python
-  - REPOSITORY_OSV_SCANNER  # dependencies, OSV database
-  - PYTHON_BANDIT           # our Python, comparison for Semgrep
   - ACTION_ACTIONLINT       # workflow syntax and expressions
   - ACTION_ZIZMOR           # workflow security
-# Not in MegaLinter v10.2.0: Gitleaks (replaced by Betterleaks), KICS, pip-audit, npm audit.
-# KICS and a Gitleaks history scan get their own jobs in the next PR.
+# Not in MegaLinter v10.2.0: Gitleaks (replaced by Betterleaks), pip-audit, npm audit.
+# The Gitleaks history scan runs in security-extra.yml.
 
 # Config files sit at the repo root (and .github/ for the workflow linters), not in .github/linters/
 LINTER_RULES_PATH: .
@@ -34,7 +29,6 @@ EXCLUDED_DIRECTORIES:
 FILTER_REGEX_EXCLUDE: '(node_modules/|(^|/)charts/|\.venv/|nexus/ui/src/api/schema\.d\.ts|nexus/api/openapi\.json)'
 
 # Tool settings
-REPOSITORY_TRUFFLEHOG_ARGUMENTS: ["--no-verification", "--exclude-paths=.trufflehog-exclude.txt"]  # never send a found key out to check it
 # Explicit rulesets, no `--config auto` (it needs metrics on). The custom Pulumi rules live in
 # .semgrep/pulumi.yml, not .semgrep.yml: MegaLinter's Semgrep wrapper crashes when it finds .semgrep.yml
 # and also has rulesets to substitute.

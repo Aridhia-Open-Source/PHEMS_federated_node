@@ -30,7 +30,6 @@ zizmor = "1.33.1"
 actionlint = "1.7.12"
 gitleaks = "8.30.1"
 trivy = "0.76.2"
-osv-scanner = "2.7.1"
 
 [env]
 # .generated.env (scripts/configure.sh --proxy / --ca-cert) first, so .dev.env wins

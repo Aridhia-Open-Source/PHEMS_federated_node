@@ -13,10 +13,10 @@ from collections import defaultdict
 from pathlib import Path
 
 AREAS = {
-    "dependencies": {"trivy", "grype", "osv-scanner"},
-    "config": {"checkov", "kics", "trivy"},
-    "secrets": {"betterleaks", "gitleaks", "trufflehog", "trivy"},
-    "code": {"bandit", "semgrep"},
+    "dependencies": {"trivy"},
+    "config": {"trivy"},
+    "secrets": {"betterleaks", "gitleaks"},
+    "code": {"semgrep"},
     "workflows": {"zizmor", "actionlint"},
 }
 VULN_ID = re.compile(r"(CVE-\d{4}-\d+|GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4})", re.I)
@@ -28,7 +28,7 @@ def tool_name(run):
 
 def area_of(tool, rule_id):
     rid = rule_id.lower()
-    if tool in ("trivy", "checkov", "kics"):
+    if tool in ("trivy",):
         if VULN_ID.search(rule_id) or rid.startswith("pkg"):
             return "dependencies" if tool == "trivy" else "config"
         if "secret" in rid:

@@ -1,4 +1,4 @@
-# Custom Semgrep rules (ADR 0044): Trivy and Checkov do not read Pulumi programs.
+# Custom Semgrep rules (ADR 0044): Trivy does not read Pulumi programs.
 # Registry rulesets are passed on the command line (REPOSITORY_SEMGREP_ARGUMENTS in .mega-linter.yml).
 rules:
   - id: pulumi-azure-storage-public-blob-access
