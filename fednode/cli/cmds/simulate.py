@@ -38,7 +38,7 @@ from fednode.cli.cmds.common import (
     build_gitea_api,
 )
 from fednode.cli.cmds.target import context_option, open_target
-from fednode.cli.cmds.pr import DEFAULT_TRIGGER_FILE, file_for, load_trigger, new_branch_name
+from fednode.cli.cmds.pr import file_for, load_trigger, new_branch_name, resolve_trigger
 from fednode.cli.cmds.node_project import init_backend_project
 from fednode.cli.cmds.repository import init_backend_results_repo, init_backend_trigger_repo, init_gitea_repo
 from fednode.cli.cmds.secret import init_git_secret, verify_gitea_accepts_bearer_token
@@ -220,11 +220,11 @@ def teardown(target: Target):
 # --- The run ----------------------------------------------------------------------------------
 
 
-def merge_pull_requests(target: Target, repo: str, kinds: list[str], seed: int) -> list[dict]:
+def merge_pull_requests(target: Target, repo: str, kinds: list[str], seed: int, trigger_file: Path) -> list[dict]:
     """Open and merge one pull request of each kind in a trigger repository, one after the other."""
     rng = random.Random(f"{seed}-{repo}")
     config = trigger_config(target, repo)
-    trigger = load_trigger(DEFAULT_TRIGGER_FILE)
+    trigger = load_trigger(trigger_file)
     gitea_api = build_gitea_api(target.gitea_config())  # one client per thread
     base = gitea_api.get_or_create_repo(repo)["default_branch"]
     merged = []
@@ -295,18 +295,19 @@ def simulate_setup_command(context):
 
 
 @click.command("simulate-run")
+@click.argument("trigger_file", metavar="SPEC", callback=resolve_trigger)
 @click.option("--seed", default=1, show_default=True, help="Seeds the kinds of the pull requests.")
 @click.option("--prs-per-repo", default=6, show_default=True, help="Pull requests merged in each trigger repository.")
 @click.option("--timeout", default=900, show_default=True, help="Seconds to wait for the sensors to settle everything.")
 @context_option
-def simulate_run_command(seed, prs_per_repo, timeout, context):
-    """Start the sensors, merge the planned pull requests in all trigger repositories at once, wait, and check."""
+def simulate_run_command(trigger_file, seed, prs_per_repo, timeout, context):
+    """Start the sensors, merge (with the spec file SPEC: a local path or an http(s) URL) the planned pull requests in all trigger repositories at once, wait, and check."""
     target = open_simulation(context)
     switch_sensors(target.backend_api, ALL_SENSORS, True)
     plan = simulation.make_plan(LAYOUT, seed, prs_per_repo)
     logger.info(f"Plan (seed {seed}): {plan}")
     with ThreadPoolExecutor(max_workers=len(plan)) as pool:
-        futures = {repo: pool.submit(merge_pull_requests, target, repo, kinds, seed) for repo, kinds in plan.items()}
+        futures = {repo: pool.submit(merge_pull_requests, target, repo, kinds, seed, trigger_file) for repo, kinds in plan.items()}
         merged = {repo: future.result() for repo, future in futures.items()}
     STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
     STATE_FILE.write_text(json.dumps(merged, indent=2))

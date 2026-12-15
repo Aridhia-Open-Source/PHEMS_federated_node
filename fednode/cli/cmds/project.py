@@ -24,6 +24,7 @@ from dotenv import find_dotenv, load_dotenv
 from pydantic import Field
 
 from fednode.cli.config import EnvConfig
+from fednode.cli.cmds.demo import project_run_command
 from fednode.cli.cmds.gitea import gitea_setup
 from fednode.cli.cmds.sensor import start_sensor_command
 from fednode.cli.cmds.target import check_kube_context, context_option, open_target
@@ -262,7 +263,7 @@ def build_command(name):
     run(command, cwd=repo)
 
 
-@project_group.command("run")
+@project_group.command("launch")
 @name_argument
 @context_option
 @click.option("--local", is_flag=True, help="Run the image in docker against its database, with no node.")
@@ -380,5 +381,7 @@ def down_command(context):
         teardown_project(context, name)
     run(["helm", "uninstall", RELEASE, "--namespace", NAMESPACE])
 
+
+project_group.add_command(project_run_command)
 
 COMMANDS = [project_group]

@@ -2,7 +2,7 @@
 
 How to set up and run the demo once the node is deployed (`mise run deploy` done). For everything before that (tools, config, cluster), see [FRESH_SETUP.md](FRESH_SETUP.md).
 
-The flow: deploy the demo database, apply the node resources in `config/` with `kubectl`, then run the demo as often as you like. The resources are Kubernetes custom resources that the nexus operator syncs to nexus-api (ADR 0032, [`project/decisions/0032-declarative-node-config-through-an-operator.md`](project/decisions/0032-declarative-node-config-through-an-operator.md)). `fncli demo` creates nothing: it reads the Project resource, stops unless it is synced, then walks one pull request through task and results.
+The flow: deploy the demo database, apply the node resources in `config/` with `kubectl`, then run the demo as often as you like. The resources are Kubernetes custom resources that the nexus operator syncs to nexus-api (ADR 0032, [`project/decisions/0032-declarative-node-config-through-an-operator.md`](project/decisions/0032-declarative-node-config-through-an-operator.md)). `fncli project run` creates nothing: it reads the Project resource, stops unless it is synced, then walks one pull request through task and results.
 
 ## 0. Once per machine
 
@@ -42,7 +42,7 @@ fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml    # the two 
 kubectl apply -f config/                 # the provider (gitea.yaml), and repositories.yaml: NodeSecrets and repos
 kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -   # the project (uses demo-db)
 kubectl get fn -n fn-operator                     # wait for Synced on every row; the Message says what is missing
-fncli demo --project demo-gitea          # the guided pull request walk (or rely on defaults.project)
+fncli project run demo-gitea projects/demo/examples/specs/demo.json          # the guided pull request walk (or rely on defaults.project)
 ```
 
 ## 3b. GitHub demo
@@ -55,11 +55,11 @@ kubectl create secret generic phems-sandbox-github-app -n fn-operator \
   --from-file=PRIVATE_KEY=$HOME/.config/phems/phems-sandbox.private-key.pem
 kubectl apply -f config/github/demo-github.yaml   # provider, NodeSecret, repos, project demo-github
 kubectl get fn -n fn-operator                              # wait for Synced
-fncli demo --project demo-github                  # or defaults.project: demo-github
+fncli project run demo-github projects/demo/examples/specs/demo.json                  # or defaults.project: demo-github
 ```
 
-- Run `fncli demo --project demo-gitea` again for another pull request; nothing needs resetting.
-- `fncli demo --project demo-gitea projects/demo/examples/specs/demo-failing.json` makes the task fail on purpose, to see the failure path.
+- Run `fncli project run demo-gitea` projects/demo/examples/specs/demo.json again for another pull request; nothing needs resetting.
+- `fncli project run demo-gitea projects/demo/examples/specs/demo-failing.json` makes the task fail on purpose, to see the failure path.
 - Without the guided checks: `fncli trigger --pr projects/demo/examples/specs/demo.json` opens the pull request directly.
 - A different project or route than the context's defaults: `--project NAME`, `--pr`.
 

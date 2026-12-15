@@ -336,7 +336,7 @@ def test_without_the_release_seed_and_setup_tell_you_to_run_up(command, commands
     assert steps == []
 
 
-@pytest.mark.parametrize("command", ["setup", "run", "teardown", "down"])
+@pytest.mark.parametrize("command", ["setup", "launch", "teardown", "down"])
 def test_the_commands_that_talk_to_the_node_need_a_context_file(command, repo, commands, steps, monkeypatch):
     monkeypatch.delenv("FNCLI_CONTEXT")
     (repo / "bootstrap" / "context.yaml").unlink()
@@ -377,7 +377,7 @@ def test_run_triggers_the_node_project_and_puts_nothing_in_the_env(steps, monkey
     for name in ("TEST_TRIGGER_REPO", "TEST_RESULTS_REPO", "DEFAULT_PROJECT_DATASET", "NEXUS_API_URL"):
         monkeypatch.delenv(name, raising=False)
 
-    invoke("run", "x")
+    invoke("launch", "x")
 
     _, options, env = steps[1]
     assert options["project"] == "exp"
@@ -388,7 +388,7 @@ def test_run_triggers_the_node_project_and_puts_nothing_in_the_env(steps, monkey
 def test_run_starts_the_sensors_then_triggers_the_project_with_the_trigger_file_and_dev_env(steps, monkeypatch):
     monkeypatch.setenv("DEV_ENV", '{"X_DEV": "1"}')
 
-    invoke("run", "x")
+    invoke("launch", "x")
 
     (sensors, _, _), (pr, options, _) = steps
     assert (sensors, pr) == ("start-sensor", "trigger-pr")
@@ -404,7 +404,7 @@ def test_full_leaves_the_dev_env_out_of_the_pr(monkeypatch, steps):
     monkeypatch.setenv("DEV_ENV", '{"X_DEV": "1"}')
     monkeypatch.setenv("FULL", "1")
 
-    invoke("run", "x")
+    invoke("launch", "x")
 
     assert steps[1][1]["trigger"] == TRIGGER
 
@@ -413,7 +413,7 @@ def test_run_of_an_project_with_no_node_project_is_an_error_before_anything_star
     (repo / "projects" / "y" / "project.env").write_text(PROJECT_ENV)
     (repo / "projects" / "y" / "trigger.json").write_text(json.dumps(TRIGGER))
 
-    result = CliRunner().invoke(project_group, ["run", "y"])
+    result = CliRunner().invoke(project_group, ["launch", "y"])
 
     assert result.exit_code == 1
     assert "y has no node project" in result.output
@@ -423,7 +423,7 @@ def test_run_of_an_project_with_no_node_project_is_an_error_before_anything_star
 def test_run_of_a_project_that_setup_has_not_made_is_an_error_before_the_sensors_start(steps, monkeypatch):
     monkeypatch.setattr(project, "open_target", lambda context: SimpleNamespace(find_project=lambda name: None))
 
-    result = CliRunner().invoke(project_group, ["run", "x"])
+    result = CliRunner().invoke(project_group, ["launch", "x"])
 
     assert result.exit_code == 1
     assert "Project exp is not on the node: run `fncli project setup x` first" in result.output
@@ -433,7 +433,7 @@ def test_run_of_a_project_that_setup_has_not_made_is_an_error_before_the_sensors
 def test_run_of_an_project_without_a_trigger_file_is_an_error(repo, steps):
     (repo / "projects" / "x" / "trigger.json").unlink()
 
-    result = CliRunner().invoke(project_group, ["run", "x"])
+    result = CliRunner().invoke(project_group, ["launch", "x"])
 
     assert result.exit_code == 1 and "No trigger.json for x" in result.output
     assert steps == []
@@ -490,7 +490,7 @@ def test_run_local_runs_the_image_of_the_trigger_file_against_the_port_forward_a
     monkeypatch.setattr(project.subprocess, "Popen", popen)
     monkeypatch.setenv("DEV_ENV", '{"X_DEV": "1"}')
 
-    invoke("run", "x", "--local")
+    invoke("launch", "x", "--local")
 
     results = repo / "projects" / "results" / "x"
     assert popen.call_args.args[0] == ["kubectl", "port-forward", "-n", "projects", "svc/projects-db", "5434:5432"]
@@ -511,7 +511,7 @@ def test_a_failing_run_local_stops_the_port_forward_and_does_not_show_the_passwo
     monkeypatch.setattr(project.subprocess, "Popen", MagicMock(return_value=forward))
     commands.failing = "docker"
 
-    result = CliRunner().invoke(project_group, ["run", "x", "--local"])
+    result = CliRunner().invoke(project_group, ["launch", "x", "--local"])
 
     assert result.exit_code == 3
     assert "pwd=" not in result.output

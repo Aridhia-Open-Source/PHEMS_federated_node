@@ -44,5 +44,5 @@ fncli project deploy                 # chart: databases, roles, secrets
 fncli project seed demo          # schemas and rows
 fncli project setup demo         # name check, then apply projects/demo/dataset.yaml
 kubectl apply -f config/github/demo-github.yaml   # project, repos, assigns demo-db
-fncli demo --project demo-github    # guided PR -> task -> results walk, with the dataset healthcheck
+fncli project run demo-github projects/demo/examples/specs/demo.json --guided  # guided PR -> task -> results walk, with the dataset healthcheck
 ```

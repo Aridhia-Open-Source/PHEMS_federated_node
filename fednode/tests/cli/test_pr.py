@@ -8,7 +8,7 @@ import click
 from click.testing import CliRunner
 import pytest
 
-from fednode.cli.cmds import pr
+from fednode.cli.cmds import common, pr
 from fednode.cli.cmds.pr import KINDS, file_for, load_trigger, new_branch_name
 from fednode.tests.cli.conftest import NODE, results_config, trigger_config
 from fednode.clients.nexus.models import TriggerState
@@ -74,19 +74,22 @@ def test_a_kind_changes_a_copy_never_the_trigger_file_loaded(config):
     assert trigger == {"spec": {"image": "busybox:1", "env": {"A": "1"}}}
 
 
-def test_a_trigger_file_is_found_as_given_or_under_triggers_from_here_up(triggers, tmp_path, monkeypatch):
+def test_a_trigger_file_is_a_local_path_and_not_found_is_a_usage_error(triggers):
     (triggers / "mine.json").write_text('{"spec": {"image": "mine"}}')
-    (tmp_path / "deeper" / "still").mkdir(parents=True)
-    monkeypatch.chdir(tmp_path / "deeper" / "still")
 
-    assert load_trigger(Path("mine.json")) == {"spec": {"image": "mine"}}
-    assert load_trigger(triggers / "mine.json") == {"spec": {"image": "mine"}}
-    with pytest.raises(click.BadParameter, match="nope.json not found, as given or under triggers/ from here up"):
-        load_trigger(Path("nope.json"))
+    assert load_trigger(pr.resolve_trigger(None, None, str(triggers / "mine.json"))) == {"spec": {"image": "mine"}}
+    with pytest.raises(click.BadParameter, match="nope.json not found"):
+        pr.resolve_trigger(None, None, "nope.json")
 
 
-def test_the_default_trigger_file_is_the_demo_projects_example_from_the_repo_root(triggers):
-    assert load_trigger(pr.DEFAULT_TRIGGER_FILE) == TRIGGER
+def test_a_trigger_file_url_is_downloaded(monkeypatch):
+    response = SimpleNamespace(text='{"spec": {"image": "remote"}}', raise_for_status=lambda: None)
+    session = SimpleNamespace(get=lambda url, timeout: response)
+    monkeypatch.setattr(common.HttpClient, "new_session", staticmethod(lambda: session))
+
+    path = pr.resolve_trigger(None, None, "https://example.org/raw/spec.json")
+
+    assert path.name == "spec.json" and load_trigger(path) == {"spec": {"image": "remote"}}
 
 
 def test_invalid_file_is_watched_but_has_a_field_the_spec_forbids(config):
@@ -382,8 +385,10 @@ def test_create_branch_is_the_researchers_off_the_base_branch_of_the_projects_re
     researcher.create_branch.assert_called_once_with("gitea_admin/trigger", "b1", "release")
 
 
-def test_commit_file_is_the_researchers_and_the_content_is_the_default_trigger_file(researcher):
-    result = CliRunner().invoke(pr.commit_gitea_file_command, ["--branch", "b1"])
+def test_commit_file_is_the_researchers_and_the_content_is_the_trigger_file(researcher, triggers):
+    result = CliRunner().invoke(
+        pr.commit_gitea_file_command, ["--branch", "b1", "--trigger", str(triggers / "examples" / "demo.json")]
+    )
 
     assert result.exit_code == 0, result.output
     assert researcher.create_file.call_args.args[:2] == ("gitea_admin/trigger", "specs/b1.json")
@@ -393,7 +398,7 @@ def test_commit_file_is_the_researchers_and_the_content_is_the_default_trigger_f
 def test_commit_file_takes_a_trigger_file_by_option(researcher, triggers):
     (triggers / "mine.json").write_text('{"spec": {"image": "mine"}}')
 
-    result = CliRunner().invoke(pr.commit_gitea_file_command, ["--branch", "b1", "--trigger", "mine.json"])
+    result = CliRunner().invoke(pr.commit_gitea_file_command, ["--branch", "b1", "--trigger", str(triggers / "mine.json")])
 
     assert result.exit_code == 0, result.output
     assert json.loads(researcher.create_file.call_args.args[2]) == {"spec": {"image": "mine"}}

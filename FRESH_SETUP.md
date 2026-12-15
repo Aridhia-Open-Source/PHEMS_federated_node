@@ -1,6 +1,6 @@
 # Fresh setup: from an empty machine to the Gitea and GitHub demos
 
-This guide takes a Linux or WSL2 machine with nothing installed, and a fresh clone, to a working `fncli demo` against both Gitea and GitHub. You use your own GitHub repo, your own GitHub App and your own names.
+This guide takes a Linux or WSL2 machine with nothing installed, and a fresh clone, to a working `fncli project run` against both Gitea and GitHub. You use your own GitHub repo, your own GitHub App and your own names.
 
 The source of truth is the repo: [DEPLOYMENT.md](DEPLOYMENT.md), [MANAGEMENT.md](MANAGEMENT.md), [SETUP_GIT_APPS.md](SETUP_GIT_APPS.md), [fednode/cli/README.md](fednode/cli/README.md) and [projects/README.md](projects/README.md). Where this guide could not be confirmed from the code, it says `TODO(verify)`.
 
@@ -18,7 +18,7 @@ The source of truth is the repo: [DEPLOYMENT.md](DEPLOYMENT.md), [MANAGEMENT.md]
 
 ## 1. What you end up with
 
-A local Federated Node on a kind cluster, with Gitea running inside it, a small demo database, and `fncli` on your PATH. `kubectl apply` of the node resources in `config/` sets up one project: the git provider, the secrets, the repositories and the project (the nexus operator syncs them to nexus-api, ADR 0032). `fncli demo` then walks a pull request through it, one confirmed step at a time: it opens and merges a pull request, waits for the task to run, and merges the results pull request. `kubectl delete` cleans up. You run it twice: once on the in-cluster Gitea, and once on a GitHub repo of yours, with a GitHub App that you created.
+A local Federated Node on a kind cluster, with Gitea running inside it, a small demo database, and `fncli` on your PATH. `kubectl apply` of the node resources in `config/` sets up one project: the git provider, the secrets, the repositories and the project (the nexus operator syncs them to nexus-api, ADR 0032). `fncli project run` then walks a pull request through it, one confirmed step at a time: it opens and merges a pull request, waits for the task to run, and merges the results pull request. `kubectl delete` cleans up. You run it twice: once on the in-cluster Gitea, and once on a GitHub repo of yours, with a GitHub App that you created.
 
 ## 2. Install the tools
 
@@ -101,7 +101,7 @@ cd PHEMS_federated_node
 git checkout fncli-declarative-config
 ```
 
-> TODO(verify): `fncli demo`, the demo resources in `config/` and the demo database exist only on the `fncli-declarative-config` branch at the time of writing. Once it is merged, stay on the default branch instead.
+> TODO(verify): `fncli project run`, the demo resources in `config/` and the demo database exist only on the `fncli-declarative-config` branch at the time of writing. Once it is merged, stay on the default branch instead.
 
 Run every command from here on from the repo root, unless a step says otherwise.
 
@@ -246,7 +246,7 @@ fncli project setup demo
 - `deploy` also renders the dataset `demo-db` and its secret as node resources (namespace `projects`), which the operator syncs to the node. `setup demo` waits for them to sync (it needs your context file from step 5). The demo project only assigns the dataset, so run this before it.
 - Check: `kubectl get pods -n projects` shows the database `Running`.
 
-Start the Dagster sensors. Every sensor starts stopped, and `fncli demo` does not start them. Without them a merged pull request is never picked up.
+Start the Dagster sensors. Every sensor starts stopped, and `fncli project run` does not start them. Without them a merged pull request is never picked up.
 
 ```bash
 fncli start-sensor --group all
@@ -289,8 +289,8 @@ The demo's repositories are `config/repositories.yaml`: two NodeSecrets (each on
 4. Run the guided demo. The trigger file is the JSON the pull request adds: `projects/demo/examples/specs/demo.json` by default, `projects/demo/examples/specs/demo-failing.json` for a task that fails. A path, or one relative to `triggers/`, works.
 
    ```bash
-   fncli demo --project demo-gitea
-   fncli demo --project demo-gitea projects/demo/examples/specs/demo-failing.json
+   fncli project run demo-gitea projects/demo/examples/specs/demo.json
+   fncli project run demo-gitea projects/demo/examples/specs/demo-failing.json
    ```
 
    Without `--project` it uses `defaults.project` of your context file. The demo creates and deletes nothing. It reads the project's Project resource and stops, showing the operator's message, unless the project is synced: apply first. Before each step it says what the step does and shows the equivalent command. Enter runs it, `s` skips it, `q` quits. After each step it prints `Open:` addresses for the browser and the objects that were made. The pull request step waits up to 5 minutes for the task to run. Useful options:
@@ -377,7 +377,7 @@ fncli never creates or deletes GitHub repos, tokens or Apps. You make them, then
       --from-file=PRIVATE_KEY=$HOME/.config/phems/<your-app>.private-key.pem
     kubectl apply -f config/github/<your-name>-github.yaml
     kubectl get fn -n fn-operator
-    fncli demo --project <your-project>
+    fncli project run <your-project> projects/demo/examples/specs/demo.json
     kubectl delete -f config/github/<your-name>-github.yaml
     ```
 
@@ -401,8 +401,8 @@ Only what the repo's scripts and docs already call out.
 | `fncli project`: `No such command`, or `No module named 'fncli'` | Run `mise run setup` in this checkout (step 5). An old pipx copy: `pipx uninstall phems` |
 | `Writing to a GitHub repo needs RESEARCHER_GIT_TOKEN, or gh auth login` | Step 9, item 7 |
 | A merged pull request does nothing | `fncli sensor-status`. Sensors are stopped by default: `fncli start-sensor --group all` |
-| `fncli demo`: `Project ... is not synced to the node yet` | `kubectl get fn -n fn-operator` and read the `Message`. Fix what it names, `kubectl apply -f config/` again, then the demo |
-| A demo step failed | Fix the cause and rerun with `fncli demo --project <your project> --from N` |
+| `fncli project run`: `Project ... is not synced to the node yet` | `kubectl get fn -n fn-operator` and read the `Message`. Fix what it names, `kubectl apply -f config/` again, then the demo |
+| A demo step failed | Fix the cause and rerun with `fncli project run <your projects/demo/examples/specs/demo.json project> --from N` |
 | `Connection refused` on localhost 5000, 4000 or 3000 | Tilt must be running (`tilt up --stream`). Check `tilt logs \| grep "Port forward"`, or forward by hand: `kubectl port-forward service/nexus-api 5000:5000 -n fn` |
 | Helm will not render, or the chart's subcharts are missing | `mise run helm deps` |
 | `mise run deploy`: `<FN_DATA_DIR> does not exist - run ./scripts/cluster.sh up first` | `mise run cluster up` first. The bind mount is set when the cluster is created |

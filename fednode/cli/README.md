@@ -34,7 +34,7 @@ Three kinds of file, none with a secret value:
 
 - **The context** (`bootstrap/context.yaml`, from `bootstrap/examples/context.yaml`): which node fncli works on (its url, the kubectl context it must be on, its env file) and the `defaults` of the commands. Every command that talks to the node reads it. It is found from the current directory up, or give `--context FILE` (`FNCLI_CONTEXT`). Without one the command stops and tells you to copy the example.
 - **Node config** (`config/*.yaml`, `config/*/*.yaml`): Kubernetes custom resources (`fn.aridhia.com/v1alpha1`: GitProvider, NodeSecret, Repository, Dataset, Project) for the dev flows: `gitea.yaml`, `repositories.yaml`, `github/`, `projects/` and `e2e/`. They are applied with `kubectl apply -f`, and the nexus operator syncs them to nexus-api; `kubectl get fn -n fn-operator` shows each resource's Synced and Message. A NodeSecret names a Kubernetes Secret, never a value. [ADR 0032](../../project/decisions/0032-declarative-node-config-through-an-operator.md) has the format and examples.
-- **Trigger files** (`triggers/*.json`, the demo's examples in `projects/demo/examples/specs/`; a path, or one relative to the nearest `triggers/`): the JSON that asks the node to run a task, `{"spec": {"image": "...", "env": {...}}}`, the same file whether it is sent in a pull request or (later) to the API.
+- **Trigger files** (`triggers/*.json`, examples in `projects/demo/examples/specs/`; a local path or an http(s) URL of a raw file, always given): the JSON that asks the node to run a task, `{"spec": {"image": "...", "env": {...}}}`, the same file whether it is sent in a pull request or (later) to the API.
 
 ```bash
 cp bootstrap/examples/context.yaml bootstrap/context.yaml
@@ -45,12 +45,12 @@ kubectl get fn -n fn-operator                        # each resource's Synced an
 fncli start-sensor --group all      # ingest -> evaluate -> launcher, plus the run-status sensors (fncli sensor-status to watch)
 fncli trigger projects/demo/examples/specs/demo.json --project fn-dev --pr --merge   # a task, by a merged pull request
 kubectl delete -f config/e2e/fn-dev.yaml -f config/e2e/dev-dataset.yaml   # delete it all again, last (Gitea repos stay)
-fncli demo [--project demo-gitea] [TRIGGER] [-y] [--from N]   # on an applied node: the pull request walk, one confirmed step at a time (see Demo)
+fncli project run PROJECT SPEC [--guided] [--from N]   # on an applied node: the pull request walk, straight through or one confirmed step at a time (see Demo)
 ```
 
 - `gitea setup -f FILE [-f FILE ...] [--rotate NODESECRET]`: for the Repository resources of the files that are on a Gitea provider (a GitProvider of `type: gitea`, in the files or on the cluster), creates the repository in Gitea under the node's Gitea admin user, and for each NodeSecret they name, a Gitea OAuth app named after the NodeSecret, authorized, with `CLIENT_ID`, `CLIENT_SECRET` and `REFRESH_TOKEN` written into the Kubernetes Secret the NodeSecret's `fromSecret` names. A Secret that exists is kept; `--rotate NODESECRET` authorizes the app again, which rotates its client secret, and rewrites the Secret. Run it before `kubectl apply` of the same file. Secrets that do not come from Gitea (a GitHub App's, a dataset login) are made with `kubectl create secret`, or by the projects chart. Dev only: production Secrets come from SOPS or External Secrets.
 - `trigger FILE [--project P] [--pr | --api] [--merge] [--watch] [--timeout N]`: asks the node to run a task with a trigger file. With `--pr`, it adds the file in a new branch and a PR under the watch directory of the project's trigger repository (taken from the project's record in the node, not from the env), and with `--merge` merges the PR, which is what the sensor picks up; with `--watch` it then follows the PR, its task and its run. `--api` is reserved for sending the same file to the task API and says it is not built yet. The project and the way default to the context's `defaults` (`project`, `trigger_type`), `FNCLI_DEFAULT_PROJECT` and `FNCLI_DEFAULT_TRIGGER_TYPE` in the env win over those, and a flag wins over both. When a default is used, the first line of the output says which: `Using the defaults of bootstrap/context.yaml: project demo-gitea, via pr`. So with the defaults set, `fncli trigger projects/demo/examples/specs/demo.json --merge --watch` is enough.
-- `open-pr [--kind watched|unwatched|invalid|failing] [--merge] [--trigger FILE]`: the end-to-end checks' version of the same, on `--project` (else the context's default) and able to open the kinds of pull request the sensor must ignore or reject (see the pull request commands). Use `trigger` for your own work.
+- `open-pr --trigger FILE [--kind watched|unwatched|invalid|failing] [--merge]`: the end-to-end checks' version of the same, on `--project` (else the context's default) and able to open the kinds of pull request the sensor must ignore or reject (see the pull request commands). Use `trigger` for your own work.
 
 Each command that talks to the node first checks that kubectl points at the context's `node.kube_context`, because it reads cluster secrets from the current one. The context's `node.env_file` is loaded first (found from the context file's directory up, like `.dev.env`). A Gitea repository in a file must be under the context's `node.gitea_admin_user`.
 
@@ -75,7 +75,7 @@ Secrets, datasets and the trigger and results repositories are global: they belo
 | Command | What it does |
 |---|---|
 | `create-gitea-branch [--branch]` | Branches off the repo's default branch |
-| `commit-gitea-file --branch [--kind] [--trigger FILE]` | Commits one new file to the branch: the trigger file (default `projects/demo/examples/specs/demo.json`), changed by the kind |
+| `commit-gitea-file --branch --trigger FILE [--kind]` | Commits one new file to the branch: the trigger file, changed by the kind |
 | `create-gitea-pr --branch [--kind]` | Opens the PR into the default branch |
 | `merge-gitea-pr --number` | Merges the PR; the sensor only picks up merged PRs |
 | `merge-results-pr --number` | Merges a results PR in the results repo; the sync sensor then records it as MERGED |
@@ -127,17 +127,17 @@ A second project on the same global resources is `kubectl apply -f config/e2e/qa
 
 ## Demo
 
-`fncli demo [TRIGGER] [--project NAME]` walks the pull request process on a node that `kubectl apply` has already set up with the project's node config, and proves it works: checks that the node can log in to the dataset's database and the git host, a merged pull request that adds the trigger file, its task and its results pull request, then checks of the whole project. It creates and deletes nothing. The flow is `fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml`, `kubectl apply -f config/`, then `fncli demo --project demo-gitea` (as often as you like), then `kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -`. First it reads the project's Project resource and stops with exit 1, showing the operator's message, unless the resource is synced. Before each step it says what the step does, shows the equivalent fncli command and asks: Enter runs it, `s` skips it, `q` quits. Steps are separated by a line of dashes. After each step it lists nexus-api calls it made (`METHOD /path -> status`, repeats counted) and shows what the step made: links to open in the browser (`Open:` lines) and nexus-api objects as JSON. A step that changes the project waits for the change to show in the project's state, polling every second, and prints it when it changes.
+`fncli project run PROJECT SPEC [--guided]` walks the pull request process on a node that `kubectl apply` has already set up with the project's node config, and proves it works: checks that the node can log in to the dataset's database and the git host, a merged pull request that adds the trigger file, its task and its results pull request, then checks of the whole project. It creates and deletes nothing. The flow is `fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml`, `kubectl apply -f config/` and `kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`, then `fncli project run demo-gitea projects/demo/examples/specs/demo.json` (as often as you like), then `kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -`. First it reads the project's Project resource and stops with exit 1, showing the operator's message, unless the resource is synced. Without `--guided` every step runs straight through. With `--guided`, before each step it says what the step does, shows the equivalent fncli command and asks: Enter runs it, `s` skips it, `q` quits. Steps are separated by a line of dashes. After each step it lists nexus-api calls it made (`METHOD /path -> status`, repeats counted) and shows what the step made: links to open in the browser (`Open:` lines) and nexus-api objects as JSON. A step that changes the project waits for the change to show in the project's state, polling every second, and prints it when it changes.
 
 ```bash
 fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml                # first: the Gitea repos and OAuth Secrets
 kubectl apply -f config/                             # then the node config (config/gitea.yaml and config/repositories.yaml)
 kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -   # and the demo project
 kubectl get fn -n fn-operator                                 # wait for every row to be synced
-fncli demo --project demo-gitea                      # step by step, with projects/demo/examples/specs/demo.json
-fncli demo --project demo-github -y                  # every step without asking, on GitHub (phems-sandbox; apply config/github/demo-github.yaml first)
-fncli demo --project demo-gitea projects/demo/examples/specs/demo-failing.json   # a task that fails
-fncli demo --project demo-gitea --from 5             # start at step 5, e.g. after a step failed
+fncli project run demo-gitea projects/demo/examples/specs/demo.json --guided             # step by step
+fncli project run demo-github projects/demo/examples/specs/demo.json                      # every step straight through, on GitHub (phems-sandbox; apply config/github/demo-github.yaml first)
+fncli project run demo-gitea projects/demo/examples/specs/demo-failing.json   # a task that fails
+fncli project run demo-gitea projects/demo/examples/specs/demo.json --from 5             # start at step 5, e.g. after a step failed
 kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -                   # last: clean up
 ```
 
@@ -154,8 +154,8 @@ fncli project deploy              # install/upgrade the release: Postgres + ever
 fncli project build NAME      # docker build + push of the image
 fncli project seed NAME       # load the dummy data (recreates its schemas); needs `deploy`; safe to rerun
 fncli project setup NAME      # wait for the dataset to sync, then `gitea setup` and `kubectl apply` of config/projects/NAME.yaml if it has one; needs `deploy`; safe to rerun
-fncli project run NAME        # start-sensor, then trigger --pr --merge --watch with trigger.json; DEV_ENV in the shell is added to the task's env, FULL=1 leaves it out
-fncli project run NAME --local  # the image of trigger.json in docker against the database, no node
+fncli project launch NAME        # start-sensor, then trigger --pr --merge --watch with trigger.json; DEV_ENV in the shell is added to the task's env, FULL=1 leaves it out
+fncli project launch NAME --local  # the image of trigger.json in docker against the database, no node
 fncli project teardown NAME   # kubectl delete config/projects/NAME.yaml: NAME's project and repositories (dataset, Gitea repos stay)
 fncli project down            # teardown every project, then uninstall the release and with it the datasets (secrets and database files stay)
 ```

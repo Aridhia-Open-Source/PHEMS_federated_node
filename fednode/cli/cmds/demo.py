@@ -1,5 +1,5 @@
 """
-`fncli demo` walks the pull request process of a project that kubectl has applied (projects/demo/config, or
+`fncli project run` walks the pull request process of a project that kubectl has applied (projects/demo/config, or
 config/github/demo-github.yaml), one confirmed step at a time, then proves it works. It creates and deletes nothing
 itself: it reads the project's Project resource (ADR 0032) and stops unless the nexus operator has synced it, with the
 operator's message. The steps (checks, pull request, task, results) are the step commands, run in this process with
@@ -21,8 +21,8 @@ from fednode.http import BackendSession
 from fednode.cli.backend import FncliBackendAPI
 from fednode.clients.git.uri import repo_path_of
 from fednode.cli.cmds.common import DagsterConfig, OperatorNamespaceConfig, RepoConfig, to_host_url
-from fednode.cli.cmds.target import announce_defaults, context_option, open_target
-from fednode.cli.cmds.pr import DEFAULT_TRIGGER_FILE, merge_results_pr_command, resolve_trigger
+from fednode.cli.cmds.target import context_option, open_target
+from fednode.cli.cmds.pr import merge_results_pr_command, resolve_trigger
 from fednode.cli.cmds.node_project import project_healthcheck_command
 from fednode.cli.cmds.repository import load_repo_config
 from fednode.cli.cmds.secret import verify_git_secret_command
@@ -335,44 +335,35 @@ def run_step(ctx: click.Context, demo: Demo, step: Step):
         click.echo(f"--- now:\n{step.show(demo, None)}")
 
 
-@click.command("demo")
-@click.argument(
-    "trigger_file", metavar="[TRIGGER]", required=False, default=DEFAULT_TRIGGER_FILE,
-    type=click.Path(dir_okay=False, path_type=Path), callback=resolve_trigger,
-)
+@click.command("run")
+@click.argument("project")
+@click.argument("trigger_file", metavar="SPEC", callback=resolve_trigger)
 @context_option
-@click.option("--project", default=None, help="The project to demo. Default: the context's defaults.project.")
-@click.option("-y", "--yes", "yes_to_all", is_flag=True, help="Run every step without asking.")
+@click.option("--guided", is_flag=True, help="Go one step at a time: Enter runs a step, s skips it, q quits.")
 @click.option(
     "--from", "from_step", type=click.IntRange(min=1), default=1, show_default=True,
     help="Start at this step.",
 )
 @click.pass_context
-def demo_command(ctx, trigger_file, context, project, yes_to_all, from_step):
+def project_run_command(ctx, project, trigger_file, context, guided, from_step):
     """
-    Walk the pull request process of a project, one step at a time: checks that the node can reach the dataset's
-    database and the git host, then a pull request into the trigger repository that is merged, becomes a task and
-    delivers its results in a results pull request, which is merged, then checks of the whole project. It creates and
-    deletes nothing: set the node up first with kubectl apply of the project's node config (projects/demo/config, after
-    `fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml`), and remove it afterwards with kubectl delete. It stops unless the
-    project's Project resource is synced (`kubectl get fn -n OPERATOR_NAMESPACE`, default fn-operator).
+    Run PROJECT's pull request process with the spec file SPEC (a local path or an http(s) URL of a raw file): checks
+    that the node can reach the dataset's database and the git host, then a pull request into the trigger repository
+    that is merged, becomes a task and delivers its results in a results pull request, which is merged, then checks of
+    the whole project. It creates and deletes nothing: set the node up first with kubectl apply of the project's node
+    config (projects/demo/config, after `fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml`), and remove it
+    afterwards with kubectl delete. It stops unless the project's Project resource is synced
+    (`kubectl get fn -n OPERATOR_NAMESPACE`, default fn-operator).
 
-    TRIGGER is the trigger file the pull request adds: a path, or one relative to triggers/, default
-    projects/demo/examples/specs/demo.json (projects/demo/examples/specs/demo-failing.json makes a task that fails).
-
-    Before each step it says what the step does, shows the command and asks: Enter runs it, s skips it, q quits.
-    A failing step stops it: rerun with --from N. The names it uses are the Project resource's: its first trigger
-    repository, results repository and dataset. The dataset must be on the node already (`fncli project setup
-    demo`). After each step it shows what the step made (links to open in the browser, and the backend objects as
-    JSON). After a step that changes the project it waits for the change to show, polling every second.
+    Without --guided every step runs straight through. With --guided, before each step it says what the step does,
+    shows the command and asks: Enter runs it, s skips it, q quits. A failing step stops it: rerun with --from N. The
+    names it uses are the Project resource's: its first trigger repository, results repository and dataset. The
+    dataset must be on the node already (`fncli project setup demo`). After each step it shows what the step made
+    (links to open in the browser, and the backend objects as JSON). After a step that changes the project it waits
+    for the change to show, polling every second.
 
     Needs the dev cluster with Tilt running and the Dagster sensors already running.
     """
-    if project is None:
-        project = context.defaults.project
-        if project is None:
-            raise click.UsageError(f"Give --project, or set defaults.project in {context.path}")
-        announce_defaults(context, [f"project {project}"])
     api = open_target(context)
     namespace = OperatorNamespaceConfig().namespace
     resource = get_node_config("projects", namespace, project)
@@ -403,7 +394,7 @@ def demo_command(ctx, trigger_file, context, project, yes_to_all, from_step):
         click.secho(f"Step {number}: {step.title}", bold=True)
         click.echo(step.text.format_map(names))
         click.secho(f"$ {step.line.format_map(names)}", fg="cyan")
-        if not yes_to_all:
+        if guided:
             answer = click.prompt("[Enter] run, [s]kip, [q]uit", default="", show_default=False)
             if answer.strip().lower() == "s":
                 continue
@@ -413,4 +404,4 @@ def demo_command(ctx, trigger_file, context, project, yes_to_all, from_step):
     click.echo("\nDone.")
 
 
-COMMANDS = [demo_command]
+COMMANDS = []

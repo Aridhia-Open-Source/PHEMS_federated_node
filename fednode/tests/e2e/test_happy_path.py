@@ -29,6 +29,7 @@ from fednode.clients.dagster.client import DagsterClient
 from fednode.http import BackendSession
 from fednode.tests.e2e.conftest import (
     PR_STATES,
+    TRIGGER_FILE,
     RESULT_STEPS,
     SETUP_STEPS,
     TASK_STATUSES,
@@ -116,7 +117,7 @@ def test_create_gitea_branch(fncli, flow):
 
 
 def test_commit_gitea_file(fncli, flow):
-    fncli.call(commit_gitea_file_command, branch=flow["branch"], kind="watched")
+    fncli.call(commit_gitea_file_command, branch=flow["branch"], kind="watched", trigger_file=TRIGGER_FILE)
 
 
 def test_create_gitea_pr(fncli, flow):

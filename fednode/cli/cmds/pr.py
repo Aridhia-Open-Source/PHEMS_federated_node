@@ -22,7 +22,7 @@ from fednode.cli.cmds.common import (
     build_backend_api,
     build_git_api,
     build_researcher_git_api,
-    find_under,
+    fetch_spec,
 )
 from fednode.cli.cmds.target import context_option, step_project_option
 from fednode.cli.cmds.node_project import find_project
@@ -54,23 +54,19 @@ DELIVERY_SECONDS = 180
 RUN_DONE = ["SUCCESS", "FAILURE", "CANCELED"]
 
 
-# The trigger file the step commands add when given none, relative to the repo root (the demo project's example)
-DEFAULT_TRIGGER_FILE = Path("projects/demo/examples/specs/demo.json")
-
-
 def load_trigger(path: Path) -> dict:
-    """A trigger file: as given, else under the nearest triggers/ from here up"""
-    return json.loads(find_under("triggers", path).read_text())
+    """A trigger file, read from a local path"""
+    return json.loads(path.read_text())
 
 
-def resolve_trigger(ctx, param, value: Path) -> Path:
-    return find_under("triggers", value)
+def resolve_trigger(ctx, param, value: str) -> Path:
+    """The spec: a local path, or an http(s) URL of a raw file, which is downloaded to a temporary file"""
+    return fetch_spec(value)
 
 
 trigger_option = click.option(
-    "-t", "--trigger", "trigger_file", default=DEFAULT_TRIGGER_FILE, show_default=True,
-    type=click.Path(dir_okay=False, path_type=Path), callback=resolve_trigger,
-    help="The trigger file: a path, or one relative to the repo's triggers/ (found from here up).",
+    "-t", "--trigger", "trigger_file", required=True, callback=resolve_trigger,
+    help="The trigger file: a local path, or an http(s) URL of a raw file.",
 )
 
 
