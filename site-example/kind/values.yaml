@@ -78,7 +78,7 @@ fnDagster:
   sensors:
     defaults:
       enabled: true
-      minIntervalSeconds: 5
+      minIntervalSeconds: 10
     retryIntervalSeconds: 10
 
 dagster:
