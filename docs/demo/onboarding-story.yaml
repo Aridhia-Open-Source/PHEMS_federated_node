@@ -55,7 +55,7 @@ chapters:
             source: terminal
             run: [flux get sources git -n flux-system]
             after: reset
-            what: the GitRepository source on fn-site (made by mise run flux up), Ready
+            what: the GitRepository source on fn-site (made by mise run flux site create, then flux up), Ready
             caption: Flux watches the site repository
       - title: Install by pull request
         say: The install itself is a pull request. The chart version, the values, and the first admin's password,

@@ -13,7 +13,7 @@ helm = "3.22.1"
 tilt = "0.37.8"
 # Flux CLI for `mise run flux` (ADR 0031)
 flux2 = "2.9.6"
-# SOPS-encrypted secrets in the site repository (`mise run flux sops-key`, GitOps-Delivery.md)
+# SOPS-encrypted secrets in the site repository (`mise run flux site create`, GitOps-Delivery.md)
 sops = "3.13.3"
 age = "1.3.2"
 # YAML edits in scripts/flux.sh and the site template's ci/validate.sh
@@ -133,20 +133,13 @@ case "$usage_action" in
 esac
 '''
 
-# mise run gitea up | flux up | connect | site-secrets | site-install | sops-key | status | down | purge
-# Flux delivering the dev node from a test site repository in Gitea (scripts/flux.sh, Flux-Dev-Loop.md)
+# mise run flux site create <URL> <template> --admin-email <email> [--overlay <dir>] [--superuser <name>] [--login]
+# mise run flux site use <URL> | site secret set <name> key=value ... | up [URL] | status | down | purge
+# Flux delivering the dev node from a site repository in Docker Gitea (scripts/flux.sh, Flux-Dev-Loop.md)
 [tasks.flux]
-description = "Flux in the dev cluster: up, site-secrets, site-install (an existing site repository, see .flux.env), sops-key, status, down or purge"
+description = "Flux in the dev cluster: site create|use|secret set (the site repository), up [URL], status, down or purge; arguments go to scripts/flux.sh"
 quiet = true
-usage = '''
-arg "<action>" help="up, connect, site-install, site-secrets, sops-key, status, down or purge" {
-  choices "up" "connect" "site-install" "site-secrets" "sops-key" "status" "down" "purge"
-}
-flag "--repo <url>" help="connect: the site repository on GitHub"
-flag "--path <dir>" help="connect: the folder Flux applies (default ./)"
-flag "--site <dir>" help="sops-key: the site checkout whose .sops.yaml gets the public key"
-'''
-run = 'FLUX_REPO="${usage_repo:-}" FLUX_PATH="${usage_path:-}" FLUX_SITE="${usage_site:-}" ./scripts/flux.sh "$usage_action"'
+run = './scripts/flux.sh'
 
 # mise run gitea up | down
 [tasks.gitea]

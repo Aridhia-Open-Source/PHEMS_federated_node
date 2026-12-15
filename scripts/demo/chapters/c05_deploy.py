@@ -141,8 +141,7 @@ STEPS = [
         "flux",
         "The cluster gets its own encryption key, and Flux starts watching the site repository",
         [
-            "mise run flux sops-key",
-            f"mise run flux connect --repo {gh.URL}",
+            f"mise run flux up {gh.URL}",
             "mise run flux status",
         ],
         workdir=config.ROOT,

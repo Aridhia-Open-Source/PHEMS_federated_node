@@ -7,13 +7,15 @@ Needs the dev cluster (`mise run cluster up`) and `mise run setup` for the pinne
 ```bash
 mise run build                    # every image and this chart (as a 0.0.0-dev.<time> version, in FN_CHART_VERSION in .generated.env) into the kind registry
 mise run gitea up                 # the Docker Gitea at http://localhost:4000 (stop it with `mise run gitea down`)
-mise run flux up                  # install Flux, make gitea_admin/fn-site, push the public site template with `site-example/kind/` over it as the branch demo-install
+mise run flux site create http://localhost:4000/gitea_admin/fn-site https://github.com/Aridhia-Open-Source/phems-deployment-template --overlay site-example/kind --admin-email admin@fn.local
+                                  # make gitea_admin/fn-site: the template with `site-example/kind/` over it, the chart version, an age key and the first user's encrypted Secret, installed on main; the password is printed once, and it is the current site (`FN_SITE`)
+mise run flux up                  # install Flux, point it at the current site (or `flux up <URL>`), wait for the node
+mise run flux site secret set <name> key=value ...   # an encrypted Secret in the current site, committed to main
 mise run flux status              # Flux objects and the release's helm history
 mise run flux down                # remove Flux and fn-site; the release stays
 ```
 
-- Merge the `demo-install` pull request in Gitea: that is the first install (or the adoption of an existing release).
-- `up` makes the dev age key (`bootstrap/sops/kind-fn.agekey`, kept across runs) and loads it into Flux, fills `secrets/sops/first-user-secret.yaml` (and the superuser one) from `.dev.env` and encrypts it before the first push.
+- `site create` makes the site's age key (`bootstrap/sops/<site name>.agekey`, kept) and encrypts the first user's Secret with a generated password; `--superuser <username>` adds the superuser Secret, otherwise there is none. `up` loads the key into Flux. Nothing comes from `.dev.env`.
 - `site-example/kind/` is what the dev loop adds to the [site template](https://github.com/Aridhia-Open-Source/phems-deployment-template): the kind registry as the chart source, the dev values and `helmrelease.yaml`, the `HelmRelease` `fn`; it uses the release name (`fn-dev`) and namespace (`fn`) of `.dev.env`, so Flux adopts a release `mise run deploy` made.
 - While Flux owns the release, `mise run deploy` and `mise run teardown` refuse; `mise run flux down` hands it back.
 - The dev site values pin the dev images (`latest`), so a version bump changes only the chart.
@@ -25,6 +27,6 @@ Clone `http://localhost:4000/gitea_admin/fn-site.git` (login `gitea_admin`, pass
 - **Upgrade:** `mise run build`, set `version:` in `helmrelease.yaml` to the new `FN_CHART_VERSION` from `.generated.env`, push. `helm history fn-dev -n fn` shows the new revision.
 - **Revert:** `git revert HEAD`, push.
 - **Config:** change a value in `values.yaml`, push.
-- **Secret:** `sops encrypt -i` in your clone (its `.sops.yaml` has your key); `SOPS_AGE_KEY_FILE=<repo>/bootstrap/sops/kind-fn.agekey sops <file>` edits one.
+- **Secret:** `sops encrypt -i` in your clone (its `.sops.yaml` has your key); `SOPS_AGE_KEY_FILE=<repo>/bootstrap/sops/fn-site.agekey sops <file>` edits one.
 
 Flux looks every minute; `flux reconcile kustomization fn-site -n flux-system --with-source` skips the wait.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ###############################################################################
 # Sourced after load_env.sh and gitea_lib.sh (and gitea_connect): changes to the local Flux site repository
-# (gitea_admin/fn-site in Docker Gitea, made by `mise run flux up`) as a site makes them, through a pull
+# (gitea_admin/fn-site in Docker Gitea, made by `mise run flux site create`) as a site makes them, through a pull
 # request merged into main. Used by flux/examples/demo.sh and scripts/e2e_flux.sh.
 ###############################################################################
 
@@ -201,7 +201,7 @@ raise SystemExit(0 if expected <= found else 1)
   exit 1
 }
 
-# site_install AUTO_MERGE: merge the installation PR (demo-install, pushed by `flux up`) and wait for the release
+# site_install AUTO_MERGE: merge the installation PR (no longer made: `flux site create` installs on main) and wait for the release
 # and its deployments. Nothing to merge when main already installs it.
 site_install() {
   local auto="$1" number
