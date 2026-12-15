@@ -155,7 +155,7 @@ jobs:
           # The newest published chart version of branch $1 (its Chart.yaml version, on its channel)
           published_version() {
             local channel base v
-            channel=$(scripts/chart_channel.sh "$1")
+            channel=$("$GITHUB_WORKSPACE/scripts/chart_channel.sh" "$1")
             if [ "$1" = "$GITHUB_REF_NAME" ] && [ -n "$CHART_VERSION" ]; then echo "$CHART_VERSION"; return; fi
             base=$(git show "origin/$1:k8s/federated-node/Chart.yaml" 2>/dev/null | sed -n 's/^version: *//p')
             if [ -n "$channel" ] && [ -n "$base" ]; then
