@@ -145,7 +145,7 @@ fnDagster:
   createDB: true               # run the dagster-db-init job
   sensors:
     defaults:
-      minIntervalSeconds: 5
+      minIntervalSeconds: 10
     retryIntervalSeconds: 10
   # Task pods run as uid/gid 1001 by default (artifacts.securityContext in values.yaml),
   # and write results as any uid without help. fsGroup does nothing except on storage.local.

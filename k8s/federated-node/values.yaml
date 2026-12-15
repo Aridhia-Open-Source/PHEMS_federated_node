@@ -431,7 +431,7 @@ fnDagster:
     #   task_reconcile_sensor: {minIntervalSeconds: 120, enabled: false}
     # `enabled` is the default for a sensor with no setting row;
     # a row (sensor.<name>) overrides it and its enabled switches the sensor (PUT /global/settings/<name>, fncli start-sensor / stop-sensor).
-    # Dev values use a minIntervalSeconds of 5.
+    # Dev values use a minIntervalSeconds of 10.
     defaults:
       enabled: true
       minIntervalSeconds: 30
