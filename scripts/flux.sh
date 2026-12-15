@@ -553,9 +553,16 @@ case "$COMMAND" in
     "$0" down
     echo
     echo "=== Removing the node config (custom resources) =========================="
-    # While the operator still runs, so it removes what each one made; the next site would pick them up
+    # What is left of it (the next site would pick it up). Flux's prune took the operator with the HelmRelease, so
+    # no one removes the finalizer of a resource it had not finished with; teardown drops the database they sync to.
     fn_kinds="$(kubectl api-resources --categories fn -o name | paste -sd, -)"
-    [[ -z "$fn_kinds" ]] || kubectl delete "$fn_kinds" --all -A --ignore-not-found --timeout=120s
+    if [[ -n "$fn_kinds" ]]; then
+      kubectl get "$fn_kinds" -A -o json | jq -r '.items[] | "\(.kind | ascii_downcase).fn.aridhia.com \(.metadata.namespace) \(.metadata.name)"' |
+        while read -r kind namespace name; do
+          kubectl patch "$kind" "$name" -n "$namespace" --type merge -p '{"metadata":{"finalizers":null}}'
+        done
+      kubectl delete "$fn_kinds" --all -A --ignore-not-found --timeout=120s
+    fi
     echo
     echo "=== Removing the Flux-installed releases ================================="
     # whatever is left; the HelmRelease name differs from RELEASE_NAME, which teardown.sh removes
