@@ -262,4 +262,6 @@ CI builds the images and packages the chart on every push, and the branch decide
 | `dagster-main` | `2.0.0-dagster-beta.N` | The Dagster line before it joins `main` |
 | `dagster-develop` | `2.0.0-dagster-alpha.N` | Earliest builds of that line |
 
+Latest for this documentation's branch: `{{ chart_version }}`.
+
 Use `--devel` for anything with a suffix. The full install guide is the repo's [DEPLOYMENT.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/DEPLOYMENT.md).
