@@ -186,7 +186,7 @@ SLIDES = [
     ),
     dict(
         kind="video",
-        title="Video 2: Create the site, bring up the node",
+        title="Video 2: Create the site",
         video="02-site.mp4",
     ),
     dict(
@@ -408,24 +408,30 @@ NOTES = {
         ["Last bullet: the supported engines and the egress rule."],
         ["Engines: postgres, mssql, mysql, mariadb, oracle; others are refused.", "Connection details reach the container as environment variables.", "A database on a public address that is not listed makes the task time out.", "Code: nexus/api/app/helpers/run_resources.py; wiki: Datasets.md."],
         None),
-    "Video: Deploy a node with Flux": (
-        ["Start from the template repository.",
-         "Connect the cluster to git: SOPS key, then Flux.",
-         "Set the chart version, settings and the encrypted first user.",
-         "Open one pull request, merge it, and Flux installs the node.",
-         "The connect commands are the only ones run against the cluster."],
-        ["The version line.", "An ENC[ line in a secret file.", "HelmRelease Ready, then the first sign-in."],
-        ["Prerequisites: a cluster with kubectl access, and flux, sops, age.", "Upgrading later is a change to the one version line."],
-        "Open " + FB + "/05-deploy.mp4 in a player."),
-    "Video: Add a project": (
-        ["A project is added by pull request, not typed into the node.",
-         "Files: git host, two repositories, dataset, project.",
-         "Their secrets are SOPS-encrypted in the same pull request.",
-         "Once merged, the operator creates the records.",
-         "The repository history shows who added it and who approved it."],
-        ["The four config files.", "The merge.", "The Resources tab in nexus-ui."],
-        ["The trigger and results repositories and the GitHub App were prepared in advance.", "The site database already holds data."],
-        "Open " + FB + "/06-project.mp4 in a player."),
+    "Video 1: A cluster and a git host": (
+        ["Setup is four steps; this is the first: the infrastructure.",
+         "A local cluster, the images and chart in a local registry, and a git host.",
+         "Nothing is installed on the cluster yet."],
+        ["The three commands: cluster up, build, gitea up.", "The git host's empty home page."],
+        ["Prerequisites: Docker, kind, mise.", "On a real site the cluster and the git host already exist."],
+        "Open " + FB + "/01-infrastructure.mp4 in a player."),
+    "Video 2: Create the site": (
+        ["The second step: one command makes the site repository from our public template.",
+         "It installs the chart version and the first user, with the password generated and encrypted.",
+         "Flux then reads the site repository and brings the node up.",
+         "The first user signs in to an empty node."],
+        ["The password, printed once.", "An ENC[ line in the first-user Secret in git.", "Flux status Ready, then the sign-in."],
+        ["Prerequisites: flux, sops, age.", "Upgrading later is a change to the one version line."],
+        "Open " + FB + "/02-site.mp4 in a player."),
+    "Video 3: Add a project": (
+        ["The third step: one command adds a project from a git repository.",
+         "It makes the project's trigger and results repositories, with their tokens.",
+         "The site repository gets the project's source and the repositories, tokens encrypted.",
+         "Flux applies it and the operator creates the records.",
+         "The repository history shows who added it."],
+        ["projects/demo/source.yaml and the global folder in the site repository.", "The Resources tab in nexus-ui."],
+        ["The project's own git repository holds its config, dataset and task image build.", "The site database already holds data."],
+        "Open " + FB + "/03-project.mp4 in a player."),
     "Task and results flow": (
         ["A merged pull request in the trigger repository approves the run.",
          "The node launches a task that reads only its dataset.",
@@ -435,7 +441,7 @@ NOTES = {
         ["The two pull requests: the first starts the work, the second releases results."],
         ["Delivery pushes a branch with results.zip, spec.json and run.json.", "A zip over 10 MiB is refused.", "Wiki: Security-And-Governance.md, The results pull request."],
         "State the same steps in words."),
-    "Video: Run a task": (
+    "Video 4: Run a task": (
         ["A researcher opens a pull request in the trigger repository.",
          "The data controller approves it by merging.",
          "Dagster ingests it, runs the task and packages the results.",
@@ -444,7 +450,7 @@ NOTES = {
         ["The merge.", "Ingest, task run and results packaged in Dagster.", "The task succeeded in nexus-ui.", "The results pull request."],
         ["Sensors poll every 30 seconds by default."],
         "Open " + FB + "/04-run.mp4 in a player."),
-    "Video: Tour of the node's UI": (
+    "Video 5: Tour of the node's UI": (
         ["nexus-ui is the administration console.",
          "Projects have overview, resources, triggers, tasks and results.",
          "Global lists cover git providers, repositories, datasets and secrets.",
@@ -452,7 +458,7 @@ NOTES = {
          "Users, roles, grants and the sensor settings are also shown."],
         ["The project tabs.", "The page showing who may do what on the project."],
         ["Everything shown is also available through the API and fncli."],
-        "Open " + FB + "/08-ui-tour.mp4 in a player, or sign in live and open the same pages."),
+        "Open " + FB + "/05-ui-tour.mp4 in a player, or sign in live and open the same pages."),
     "Datasets, results, API, health": (
         ["A dataset is registered once and assigned to each project that may use it.",
          "Its login never appears in a spec or in the API.",
