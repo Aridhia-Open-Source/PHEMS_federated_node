@@ -17,7 +17,7 @@ FORWARDS = [
     ("fn", "nexus-ui", "8088:80"),
     ("fn", "gitea", f"{config.NODE_GITEA_PORT}:4000"),
 ]
-CREDS_SECRETS = ["demo-trigger-repo-creds", "demo-results-repo-creds"]
+CREDS_SECRETS = ["demo-trigger-creds", "demo-results-creds"]
 GLOBAL_FILES = ["gitea.yaml", "demo-repositories.yaml", "demo-dataset.yaml"]
 
 
@@ -105,7 +105,7 @@ def node_data(rec):
     tags = requests.get("http://localhost:5001/v2/demo-fn/tags/list")
     if tags.status_code != 200 or "latest" not in (tags.json().get("tags") or []):
         run("fncli", "project", "build", "demo")
-    node_config = config.ROOT / "site-example" / "node-config"
+    node_config = config.ROOT / "scripts" / "demo" / "node-config"
     # Docker Gitea has localhost:4000, so fncli reaches the node's Gitea on its other port
     run("fncli", "gitea", "setup", *[arg for name in GLOBAL_FILES for arg in ("-f", node_config / name)],
         env={**os.environ, "NODE_GITEA_LOCAL_URL": config.GITEA})
@@ -184,8 +184,8 @@ def synced(rec, kind: str, names: list, namespace: str = "fn-operator") -> bool:
 def global_config_synced(rec) -> bool:
     return (
         synced(rec, "gitproviders", ["gitea-local"])
-        and synced(rec, "nodesecrets", ["demo-trigger-repo-creds", "demo-results-repo-creds"])
-        and synced(rec, "repositories", ["demo-trigger-repo", "demo-results-repo"])
+        and synced(rec, "nodesecrets", ["demo-trigger-creds", "demo-results-creds"])
+        and synced(rec, "repositories", ["demo-trigger", "demo-results"])
         and synced(rec, "nodesecrets", ["demo-db-dataset-creds"], namespace="projects")
         and synced(rec, "datasets", ["demo-db"], namespace="projects")
     )

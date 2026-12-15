@@ -11,10 +11,10 @@ spec:
     - {group: /roles/nodeadmin, relation: execute}   # may run tasks through the API
   repositories:
     triggers:
-      - repository: demo-trigger-repo
+      - repository: demo-trigger
         watchDir: specs/
         baseBranch: main
     results:
-      repository: demo-results-repo
+      repository: demo-results
       targetDir: results/
       baseBranch: main

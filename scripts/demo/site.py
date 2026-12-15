@@ -13,7 +13,7 @@ from scripts.demo import config
 from scripts.demo.prep import GLOBAL_FILES, run
 
 CLONE = config.HOME / "site"
-NODE_CONFIG_TEMPLATE = config.ROOT / "site-example" / "node-config"
+NODE_CONFIG_TEMPLATE = config.ROOT / "scripts" / "demo" / "node-config"
 INSTALL = "install-federated-node"
 GLOBAL = "global-node-config"
 PROJECT = "demo-project"

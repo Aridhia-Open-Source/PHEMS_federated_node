@@ -41,12 +41,12 @@ spec: {{fromSecret: {{name: demo-github-app}}}}
 ---
 {HEADER}
 kind: Repository
-metadata: {{name: demo-trigger-repo, namespace: fn-operator}}
+metadata: {{name: demo-trigger, namespace: fn-operator}}
 spec: {{type: trigger, uri: {TRIGGER}, secret: demo-github-app-creds}}
 ---
 {HEADER}
 kind: Repository
-metadata: {{name: demo-results-repo, namespace: fn-operator}}
+metadata: {{name: demo-results, namespace: fn-operator}}
 spec: {{type: results, uri: {RESULTS}, secret: demo-github-app-creds}}
 """,
     "node-config/demo-dataset.yaml": f"""{HEADER}
@@ -67,11 +67,11 @@ spec:
   access: [{{group: /roles/admins, relation: read}}]
   repositories:
     triggers:
-      - repository: demo-trigger-repo
+      - repository: demo-trigger
         watchDir: specs/
         baseBranch: main
     results:
-      repository: demo-results-repo
+      repository: demo-results
       targetDir: results/
       baseBranch: main
 """,

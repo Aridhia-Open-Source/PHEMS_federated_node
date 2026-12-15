@@ -44,8 +44,8 @@ GITEA_ADMIN = "gitea_admin"
 FN_USER = "dagster"
 PROJECT = "demo-gitea"
 PROJECT_ID = 1
-TRIGGER_REPO = "demo-trigger-repo"
-RESULTS_REPO = "demo-results-repo"
+TRIGGER_REPO = "demo-trigger"
+RESULTS_REPO = "demo-results"
 
 
 def kubectl_secret(namespace: str, name: str, key: str) -> str:
