@@ -28,6 +28,8 @@ from fednode.cli.context import NodeSpec
 from fednode.http import DEFAULT_TIMEOUT, BackendSession, ClientError, HttpClient, transport_errors
 
 IN_CLUSTER_SUFFIX = "fn.svc"
+# Where the host reaches the Docker Gitea that joins the kind network as gitea-bootstrap (scripts/flux.sh has the same default)
+DOCKER_GITEA_LOCAL_URL = "http://localhost:4000"
 
 
 def to_host_url(url: str) -> str:
@@ -35,7 +37,7 @@ def to_host_url(url: str) -> str:
     The URL as this host-side script reaches it. An in-cluster host (gitea.fn.svc) is only
     reachable from the host through the Tilt port-forward on localhost, on the same port, so
     only the hostname changes. External Docker Gitea uses gitea-bootstrap inside the kind
-    network; GITEA_LOCAL_URL provides its host-published URL. When Docker Gitea holds localhost:4000, the in-cluster
+    network; its host-published URL is GITEA_LOCAL_URL, else localhost:4000. When Docker Gitea holds localhost:4000, the in-cluster
     one is forwarded elsewhere: NODE_GITEA_LOCAL_URL gives that URL. Any other URL is returned as it is, and so is
     every URL in a pod, which reaches the services directly.
     """
@@ -48,9 +50,8 @@ def to_host_url(url: str) -> str:
             local = urlparse(node_local_url)
             return urlparse(url)._replace(scheme=local.scheme, netloc=local.netloc).geturl()
         return url.replace(host, "localhost", 1)
-    local_url = os.environ.get("GITEA_LOCAL_URL")
-    if host == "gitea-bootstrap" and local_url:
-        local = urlparse(local_url)
+    if host == "gitea-bootstrap":
+        local = urlparse(os.environ.get("GITEA_LOCAL_URL", DOCKER_GITEA_LOCAL_URL))
         return urlparse(url)._replace(scheme=local.scheme, netloc=local.netloc).geturl()
     return url
 
