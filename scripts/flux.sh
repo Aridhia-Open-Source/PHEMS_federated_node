@@ -352,6 +352,11 @@ YAML
   purge)
     "$0" down
     echo
+    echo "=== Removing the node config (custom resources) =========================="
+    # While the operator still runs, so it removes what each one made; the next site would pick them up
+    fn_kinds="$(kubectl api-resources --categories fn -o name | paste -sd, -)"
+    [[ -z "$fn_kinds" ]] || kubectl delete "$fn_kinds" --all -A --ignore-not-found --timeout=120s
+    echo
     echo "=== Removing the Flux-installed releases ================================="
     # down leaves them in place; the HelmRelease name differs from RELEASE_NAME, which teardown.sh removes
     helm uninstall "$HR_NAME" -n "$NAMESPACE" --ignore-not-found || true
