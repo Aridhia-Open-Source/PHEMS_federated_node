@@ -71,7 +71,7 @@ run = [
 ]
 
 [tasks.doctor]
-description = "Check mise, the four virtualenvs (pip check) and where fncli resolves"
+description = "Check mise, the four virtualenvs (pip check) and that fncli resolves and runs"
 run = "./scripts/doctor.sh"
 
 [tasks.configure]
