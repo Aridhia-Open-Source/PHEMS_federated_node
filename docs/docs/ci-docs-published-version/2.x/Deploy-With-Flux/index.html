@@ -710,6 +710,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Set up a site">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#which-chart-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which chart version
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1806,6 +1823,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Set up a site">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#which-chart-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which chart version
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1886,34 +1920,63 @@
 <h1 id="deploy-with-flux">Deploy with Flux<a class="headerlink" href="#deploy-with-flux" title="Permanent link">&para;</a></h1>
 <p>A site's node is installed, upgraded, reverted and configured from a git repository by Flux, running in the node's own cluster. Why, and what was weighed against it: <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/project/decisions/0031-gitops-deployment-with-flux.md">ADR 0031</a>.</p>
 <ul>
-<li>The <strong>site repository</strong> holds what the site owns: a <code>HelmRepository</code> (where the chart comes from), a <code>HelmRelease</code> that pins the chart version, the site's <code>values.yaml</code>, and its Secrets, SOPS-encrypted. <code>site-example/</code> is the template.</li>
+<li>The <strong>site repository</strong> holds what the site owns: a <code>HelmRepository</code> (where the chart comes from), a <code>HelmRelease</code> that pins the chart version, the site's <code>values.yaml</code>, and its Secrets, SOPS-encrypted. The <a href="https://github.com/Aridhia-Open-Source/phems-deployment-template">template</a> is the starting point.</li>
 <li><strong>Flux</strong> pulls the site repository and upgrades the node to whatever it pins. Nothing reaches into the cluster.</li>
 <li>The site repository lives in the node's own <strong>Gitea</strong>, so Flux needs nothing outside the cluster for it.</li>
-<li>The chart and images come from <code>ghcr.io/aridhia-open-source</code>, published by a <code>v*</code> tag.</li>
+<li>The chart and images come from <code>ghcr.io/aridhia-open-source</code>, published by CI (<a href="#which-chart-version">Which chart version</a>).</li>
 </ul>
 <h2 id="set-up-a-site">Set up a site<a class="headerlink" href="#set-up-a-site" title="Permanent link">&para;</a></h2>
+<p>The site starts from the public template, <a href="https://github.com/Aridhia-Open-Source/phems-deployment-template">phems-deployment-template</a>. Its <code>kustomization.yaml</code> lists only the namespaces and the chart source, so Flux can be connected before anything is installed. The install is a pull request that switches the rest on.</p>
 <ol>
-<li>Deploy the node once with Helm (<a href="../Deploy-Core/">Deploy: Core</a>), with <code>gitea.enabled: true</code> in its values. Flux adopts this release later.</li>
-<li>Install Flux: <code>flux install</code>.</li>
-<li>Choose where the site's Secrets come from, SOPS (the default) or a vault, and set it up: <a href="../Flux-Secrets/">Flux secrets</a>.</li>
-<li>Make the site repository in the node's Gitea from <code>site-example/</code>:</li>
-<li><code>helmrepository.yaml</code>: <code>url: oci://ghcr.io/aridhia-open-source/charts</code>, drop <code>insecure</code>.</li>
-<li>The namespace <code>fn</code> appears in <code>helmrelease.yaml</code>, <code>helmrepository.yaml</code>, the files under <code>secrets/</code> and the <code>configMapGenerator</code> in <code>kustomization.yaml</code>: change all of them to the node's namespace.</li>
-<li><code>helmrelease.yaml</code>: <code>releaseName</code> is the one step 1 used, so Flux adopts that release rather than installing a second node; <code>version</code> is the chart version to run.</li>
-<li><code>values.yaml</code>: drop the <code>image</code> and <code>tag</code> lines, set the site's own values. Secret values never go here.</li>
-<li><code>secrets/</code>: the first user's login, as <a href="../Flux-Secrets/">Flux secrets</a> describes for the path the site chose.</li>
-<li>Point Flux at it, as <code>scripts/flux.sh up</code> does:</li>
+<li>Make the site repository from the template: "Use this template" on GitHub, or import it into the site's own git host (in Gitea, New Migration).</li>
+<li>Install Flux in the node's cluster: <code>flux install</code>.</li>
+<li>Make the cluster's SOPS key: <code>mise run flux sops-key --site &lt;checkout of the site repository&gt;</code>. It makes the age key, loads it into Flux and writes the public key into <code>.sops.yaml</code> as <code>AGE_PUBLIC_KEY</code>. Back up the private half (<a href="../Flux-Secrets/">Flux secrets</a>). A site that keeps its Secrets in a vault follows <a href="../Flux-Secrets/">Flux secrets</a> instead.</li>
+<li>Point Flux at the repository: <code>mise run flux connect --repo &lt;url&gt;</code>. Nothing is installed yet.</li>
+<li>Fill in what the template marks <code>REPLACE_ME</code>:</li>
+<li><code>helmrelease.yaml</code>: <code>version</code>, the chart version to run (<a href="#which-chart-version">Which chart version</a>).</li>
+<li><code>values.yaml</code>:<ul>
+<li><code>db.host</code>: the external Postgres. Dagster's database uses it too.</li>
+<li><code>storage</code>: the template has Azure Files placeholders (<code>secretName</code>, <code>shareName</code>); <code>aws</code> and <code>nfs</code> are the alternatives.</li>
+<li><code>host</code>, <code>nodeId</code>, <code>integrations.domains</code> and <code>firstUserSecret.email</code>.</li>
+</ul>
+</li>
+<li><code>secrets/sops/first-user-secret.yaml</code> and <code>secrets/sops/superuser-secret.yaml</code>: replace the <code>REPLACE_ME</code> values, then encrypt each in place with <code>sops -e -i &lt;file&gt;</code>.</li>
+<li>In <code>kustomization.yaml</code>, uncomment <code>helmrelease.yaml</code> and <code>secrets/sops</code>. Commit on a branch, open a pull request and merge it. The <a href="#pull-request-checks">pull request checks</a> run on it. Flux installs the node.</li>
 </ol>
-<div class="highlight"><pre><span></span><code>flux<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>git<span class="w"> </span>fn-site-auth<span class="w"> </span>-n<span class="w"> </span>flux-system<span class="w"> </span>--url<span class="o">=</span>&lt;site<span class="w"> </span>repo<span class="w"> </span>URL&gt;<span class="w"> </span>--username<span class="o">=</span>&lt;user&gt;<span class="w"> </span>--password<span class="o">=</span>&lt;token&gt;
-flux<span class="w"> </span>create<span class="w"> </span><span class="nb">source</span><span class="w"> </span>git<span class="w"> </span>fn-site<span class="w"> </span>-n<span class="w"> </span>flux-system<span class="w"> </span>--url<span class="o">=</span>&lt;site<span class="w"> </span>repo<span class="w"> </span>URL&gt;<span class="w"> </span>--branch<span class="o">=</span>main<span class="w"> </span>--secret-ref<span class="o">=</span>fn-site-auth
-flux<span class="w"> </span>create<span class="w"> </span>kustomization<span class="w"> </span>fn-site<span class="w"> </span>-n<span class="w"> </span>flux-system<span class="w"> </span>--source<span class="o">=</span>GitRepository/fn-site<span class="w"> </span>--path<span class="o">=</span>./<span class="w"> </span>--prune<span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--decryption-provider<span class="o">=</span>sops<span class="w"> </span>--decryption-secret<span class="o">=</span>sops-age
-</code></pre></div>
-<p>The URL inside the cluster is <code>http://gitea.&lt;namespace&gt;.svc:4000/&lt;owner&gt;/&lt;repo&gt;.git</code>.</p>
+<p>Secret values never go in <code>values.yaml</code>.</p>
+<h3 id="which-chart-version">Which chart version<a class="headerlink" href="#which-chart-version" title="Permanent link">&para;</a></h3>
+<p>CI publishes the chart and the images to <code>ghcr.io/aridhia-open-source</code> on every push, as <code>&lt;Chart.yaml version&gt;-&lt;channel&gt;.&lt;N&gt;</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Branch</th>
+<th>Version</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dagster-snapshot</code></td>
+<td><code>2.0.0-dagster-snapshot.N</code></td>
+<td>builds for showing work early</td>
+</tr>
+<tr>
+<td><code>dagster-develop</code></td>
+<td><code>2.0.0-dagster-alpha.N</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>dagster-main</code></td>
+<td><code>2.0.0-dagster-beta.N</code></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>A release (the Create Release workflow) publishes a plain version. Pin one exact version in <code>helmrelease.yaml</code>. The versions are listed on the <a href="https://github.com/orgs/Aridhia-Open-Source/packages/container/package/charts%2Ffederated-node">chart's package page</a>.</p>
 <h2 id="use-a-site-repository-on-github">Use a site repository on GitHub<a class="headerlink" href="#use-a-site-repository-on-github" title="Permanent link">&para;</a></h2>
 <p>A site repository on GitHub (or any git host) needs no Gitea and no mirror. Flux polls it outbound, so the node needs no inbound route.</p>
 <ol>
-<li>Make the repository from <code>site-example/</code>. Its <code>.github/workflows/validate.yml</code> runs the pull request checks in GitHub (<a href="#pull-request-checks">Pull request checks</a>).</li>
+<li>Make the repository from the template (<a href="#set-up-a-site">Set up a site</a>). Its <code>.github/workflows/validate.yml</code> runs the pull request checks in GitHub (<a href="#pull-request-checks">Pull request checks</a>).</li>
 <li>Make a read-only token for it (a GitHub fine-grained token with <code>Contents: read</code>). Keep it out of the repository.</li>
 <li>Point Flux at it: <code>SITE_REPO_URL=https://github.com/&lt;org&gt;/&lt;site&gt; SITE_REPO_TOKEN=&lt;token&gt; ./scripts/flux.sh up</code>. If the repository has one folder per cluster, add <code>SITE_REPO_PATH=clusters/&lt;name&gt;</code>. To add encrypted first-user and superuser Secrets for the cluster, run <code>SITE_REPO_URL=... SITE_REPO_PATH=clusters/&lt;name&gt; ./scripts/flux.sh site-secrets</code> first: it opens a pull request. This installs Flux, stores the token as a Secret in <code>flux-system</code> and creates the Flux source and Kustomization with a one-minute poll. The same <code>flux create secret git</code> and <code>flux create source git</code> commands do it on a real site.</li>
 </ol>
@@ -1928,7 +1991,7 @@ flux<span class="w"> </span>create<span class="w"> </span>kustomization<span cla
 <li><strong>Recover:</strong> an upgrade that breaks Gitea also stops Flux pulling the fix. By hand: <code>flux suspend helmrelease fn -n &lt;namespace&gt;</code>, <code>helm rollback &lt;release&gt; &lt;last good revision&gt; -n &lt;namespace&gt;</code>, push the fix to the site repository, <code>flux resume helmrelease fn -n &lt;namespace&gt;</code>.</li>
 </ul>
 <h2 id="pull-request-checks">Pull request checks<a class="headerlink" href="#pull-request-checks" title="Permanent link">&para;</a></h2>
-<p><code>site-example/</code> carries one check for the site repository's pull requests, with a pipeline for each CI system: <code>.github/workflows/validate.yml</code> (GitHub Actions), <code>azure-pipelines.yml</code> (Azure DevOps) and <code>.gitea/workflows/validate.yml</code> (Gitea Actions). Keep the one for the site's CI system and delete the others. All three run <code>ci/install-tools.sh</code> (pinned helm, kustomize and yq, fetched with curl) and then <code>ci/validate.sh</code>, which fails the pull request when:</p>
+<p>The template carries one check for the site repository's pull requests, the same three pipelines as <code>site-example/</code> in this repository, one for each CI system: <code>.github/workflows/validate.yml</code> (GitHub Actions), <code>azure-pipelines.yml</code> (Azure DevOps) and <code>.gitea/workflows/validate.yml</code> (Gitea Actions). Keep the one for the site's CI system and delete the others. All three run <code>ci/install-tools.sh</code> (pinned helm, kustomize and yq, fetched with curl) and then <code>ci/validate.sh</code>, which fails the pull request when:</p>
 <ul>
 <li><code>kustomize build</code> fails;</li>
 <li>the chart version the <code>HelmRelease</code> pins does not render with the site's values (<code>helm template</code>, which also checks them against the chart's values schema);</li>
@@ -1942,7 +2005,7 @@ flux<span class="w"> </span>create<span class="w"> </span>kustomization<span cla
 <li>No nexus UI image is published yet: keep <code>nexus.ui.enabled: false</code> (the default).</li>
 </ul>
 <h2 id="try-it-locally">Try it locally<a class="headerlink" href="#try-it-locally" title="Permanent link">&para;</a></h2>
-<p><a href="../Flux-Dev-Loop/">Flux dev loop</a>: the same setup against the dev cluster, with <code>mise run flux</code>.</p>
+<p><a href="../Flux-Dev-Loop/">Flux dev loop</a>: the same setup against the dev cluster, with <code>mise run flux</code>. <code>site-example/</code> is that cluster's site repository, not a template for a real site.</p>
 
 
 
