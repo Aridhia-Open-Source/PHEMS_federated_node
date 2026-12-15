@@ -18,9 +18,9 @@ from scripts.demo.capture import stills
 from scripts.demo.steps import StepFailed, action, run_steps, wait_until
 
 STEPS = [
+    action("gitea-up", prep.gitea_up),  # first: reset signs in to it, and a fresh worktree has no admin password yet
     action("reset", prep.reset),
     action("build", prep.build),
-    action("gitea-up", prep.gitea_up),
     action("site-create", prep.site_create),
     action("flux-up", prep.flux_up),
     wait_until("node-up", prep.node_up, timeout=1800),
