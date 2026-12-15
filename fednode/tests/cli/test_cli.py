@@ -7,7 +7,7 @@ from fednode.cli.cli import cli
 from fednode.cli.cmds import common, state
 
 EXPECTED_COMMANDS = {
-    "hello-world", "project", "gitea",
+    "hello-world", "project", "gitea", "login", "user",
     "open-pr", "trigger", "verify-project", "verify-repo", "verify-git-secret", "delete-gitea-token", "project-healthcheck",
     "project-show", "project-set", "resource-set", "global-set", "secret-set",
     "simulate-setup", "simulate-run", "simulate-check", "simulate-teardown",
@@ -21,7 +21,7 @@ def test_every_expected_command_is_registered():
 
 
 def test_there_are_28_commands():
-    assert len(cli.commands) == 27
+    assert len(cli.commands) == 29
 
 
 def test_every_command_has_help_text():

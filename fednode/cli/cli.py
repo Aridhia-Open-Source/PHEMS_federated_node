@@ -16,7 +16,7 @@ import sys
 import click
 from dotenv import find_dotenv, load_dotenv
 
-from fednode.cli.cmds import actions, gitea, hello_world, node_project, pr, project, secret, sensor, simulate, state, trigger, verify
+from fednode.cli.cmds import actions, common, gitea, hello_world, login, node_project, pr, project, secret, sensor, simulate, state, trigger, user, verify
 
 
 @click.group()
@@ -24,7 +24,11 @@ from fednode.cli.cmds import actions, gitea, hello_world, node_project, pr, proj
     "--env-file", envvar="FNCLI_ENV_FILE", default=None,
     help="An env file, found from the current directory up, that wins over .dev.env and the shell.",
 )
-def cli(env_file):
+@click.option("--username", default=None, help="The nexus-api username (else FN_USERNAME, else `fncli login`).")
+@click.option("--password", default=None, help="The nexus-api password (else FN_PASSWORD, else `fncli login`).")
+def cli(env_file, username, password):
+    common.given_login.clear()
+    common.given_login.update({key: value for key, value in (("username", username), ("password", password)) if value})
     sys.stdout.reconfigure(line_buffering=True)
     load_dotenv(find_dotenv(".dev.env", usecwd=True))
     if env_file:
@@ -40,6 +44,6 @@ def cli(env_file):
     )
 
 
-for module in (hello_world, actions, trigger, node_project, project, secret, pr, sensor, state, simulate, verify, gitea):
+for module in (hello_world, login, actions, trigger, node_project, project, secret, pr, sensor, state, simulate, verify, gitea, user):
     for command in module.COMMANDS:
         cli.add_command(command)

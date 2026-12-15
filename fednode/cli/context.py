@@ -22,6 +22,13 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class Credentials(Strict):
+    """The nexus-api login `fncli login` saved: what fncli signs in as when neither the options nor the env say"""
+
+    username: str = Field(min_length=1)
+    password: str = Field(min_length=1)
+
+
 class NodeSpec(Strict):
     """The node, as this host reaches it"""
 
@@ -30,6 +37,7 @@ class NodeSpec(Strict):
     keycloak_namespace: str = Field(min_length=1)       # where fncli's login is read from
     gitea_admin_user: str = Field(default="gitea_admin", min_length=1)
     env_file: Path | None = None                        # found from the context file's directory up, like .dev.env
+    credentials: Credentials | None = None              # saved by `fncli login`
 
 
 class Defaults(Strict):
