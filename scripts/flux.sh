@@ -13,6 +13,12 @@ set -euo pipefail
 #   site use <URL>               # make <URL> the current site (FN_SITE in .generated.env)
 #   site secret set <name> key=value ... [-n <namespace>]
 #                                # an encrypted Secret in the current site repository, committed to main
+#   project add <name> <source> [--path <dir>] [--ref <branch|tag>] [--trigger-repo <n>] [--results-repo <n>]
+#                                # a project from a git repository <source> (its folder <dir>, default ./projects/<name>), in the current site on
+#                                # the Docker Gitea: its trigger and results repositories (default <name>-trigger / <name>-results) are made
+#                                # there with their tokens (fncli gitea setup), the site gets their Repository resources and encrypted token
+#                                # Secrets (global/) and a Flux GitRepository and Kustomization of the project (projects/<name>/); waits until
+#                                # the node has synced it and its database is Ready
 #   up [URL] [--login]           # Flux in the cluster, reading main of URL (else the current site); waits for the node;
 #                                # --login then signs fncli in as the site's first user (password decrypted from the site repository)
 #   status                       # Flux objects, and the release's helm history
@@ -206,6 +212,29 @@ site_create() {
   [ -z "$superuser" ] || echo "Superuser: $superuser  password: $superuser_password   (shown once)"
 }
 
+# site_checkout URL DIR: a fresh clone of the site repository in DIR
+site_checkout() {
+  rm -rf "$2"
+  mkdir -p "$LOCAL_SITES_DIR"
+  site_git "$1" clone -q "$1.git" "$2"
+}
+
+# site_commit_push URL DIR MESSAGE: everything in DIR committed to main of the site repository
+site_commit_push() {
+  git -C "$2" add .
+  git -C "$2" -c user.name=fn-dev -c user.email=fn-dev@example.org commit -q -m "$3"
+  site_git "$1" -C "$2" push -q origin main
+}
+
+# site_add_secret DIR FILE: the Secret in FILE encrypted into DIR's secrets/sops, listed in its kustomization
+site_add_secret() {
+  local dir="$1" file="$2" target
+  target="secrets/sops/$(basename "$file")"
+  cp "$file" "$dir/$target"
+  sops --config "$dir/.sops.yaml" encrypt -i "$dir/$target"
+  FILE="$(basename "$file")" yq -i '.resources = ((.resources // []) + [strenv(FILE)] | unique)' "$dir/secrets/sops/kustomization.yaml"
+}
+
 # site_secret_set NAME key=value ... [-n NAMESPACE]: an encrypted Secret in the current site repository
 site_secret_set() {
   local name="${1:-}" namespace=fn-operator pairs=() url="${FN_SITE:-}"
@@ -223,19 +252,126 @@ site_secret_set() {
   site="$(site_name "$url")"
   dir="$LOCAL_SITES_DIR/$site-work"
   [ -f "$(age_key_file "$url")" ] || die "No age key $(age_key_file "$url") for $url"
-  rm -rf "$dir"
-  mkdir -p "$LOCAL_SITES_DIR"
-  site_git "$url" clone -q "$url.git" "$dir"
+  site_checkout "$url" "$dir"
   file="secrets/sops/$name-secret.yaml"
   mkdir -p "$dir/secrets/sops"
   NAME="$name" NAMESPACE_="$namespace" yq -n '.apiVersion = "v1" | .kind = "Secret" | .metadata.name = strenv(NAME) | .metadata.namespace = strenv(NAMESPACE_) | .type = "Opaque"' > "$dir/$file"
   set_secret_values "$dir/$file" "${pairs[@]}"
   sops --config "$dir/.sops.yaml" encrypt -i "$dir/$file"
   FILE="$(basename "$file")" yq -i '.resources = ((.resources // []) + [strenv(FILE)] | unique)' "$dir/secrets/sops/kustomization.yaml"
-  git -C "$dir" add .
-  git -C "$dir" -c user.name=fn-dev -c user.email=fn-dev@example.org commit -q -m "feat(secrets): encrypted Secret $name in $namespace"
-  site_git "$url" -C "$dir" push -q origin main
+  site_commit_push "$url" "$dir" "feat(secrets): encrypted Secret $name in $namespace"
   echo "Secret $namespace/$name committed to main of $url"
+}
+
+# list_in_kustomization DIR ENTRY: ENTRY in the resources of DIR's kustomization.yaml
+list_in_kustomization() {
+  ENTRY="$2" yq -i '.resources = ((.resources // []) + [strenv(ENTRY)] | unique)' "$1/kustomization.yaml"
+}
+
+# project_add NAME SOURCE [--path DIR] [--ref REF] [--trigger-repo NAME] [--results-repo NAME]
+project_add() {
+  local name="${1:-}" source="${2:-}" path="" ref=main trigger="" results="" url="${FN_SITE:-}"
+  [ -n "$name" ] && [ -n "$source" ] || die "usage: flux project add <name> <source> [--path <dir>] [--ref <branch|tag>] [--trigger-repo <name>] [--results-repo <name>]"
+  shift 2
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --path) path="${2:?--path needs a value}"; shift 2 ;;
+      --ref) ref="${2:?--ref needs a value}"; shift 2 ;;
+      --trigger-repo) trigger="${2:?--trigger-repo needs a value}"; shift 2 ;;
+      --results-repo) results="${2:?--results-repo needs a value}"; shift 2 ;;
+      *) die "Unknown option: $1" ;;
+    esac
+  done
+  path="${path:-./projects/$name}"
+  [ -n "$url" ] || die "No current site: mise run flux site use <URL>"
+  is_docker_gitea "$url" || die "flux project add makes the project's repositories in the Docker Gitea; $url is not on it"
+  [ -f "$(age_key_file "$url")" ] || die "No age key $(age_key_file "$url") for $url"
+  local trigger_name="${trigger:-$name-trigger}" results_name="${results:-$name-results}"
+  local dir kind work
+  dir="$LOCAL_SITES_DIR/$(site_name "$url")-work"
+  work="$LOCAL_SITES_DIR/$name-secrets"
+  rm -rf "$work"
+  mkdir -p "$work"
+  trap 'rm -rf "$work"' RETURN
+  gitea_connect
+  # fncli reads the Gitea admin password from this Secret
+  kubectl create secret generic gitea-admin -n "$NAMESPACE" --from-literal=password="$GITEA_ADMIN_PASSWORD" --dry-run=client -o yaml | kubectl apply -f -
+  site_checkout "$url" "$dir"
+
+  # global/: the Docker Gitea as a git provider (once per site), and the project's two repositories with their NodeSecrets
+  mkdir -p "$dir/global"
+  if ! grep -rqs 'kind: GitProvider' "$dir/global"; then
+    GITEA_URI="$GITEA_IN_CLUSTER_URL" yq -n '
+      .apiVersion = "fn.aridhia.com/v1alpha1" | .kind = "GitProvider" | .metadata.name = "gitea-local" | .metadata.namespace = "fn-operator" |
+      .spec.type = "gitea" | .spec.uri = strenv(GITEA_URI) | .spec.apiUri = strenv(GITEA_URI) + "/api/v1"' > "$dir/global/gitea.yaml"
+    list_in_kustomization "$dir/global" gitea.yaml
+  fi
+  : > "$dir/global/$name-repositories.yaml"
+  for kind in trigger results; do
+    local repo="$trigger_name"
+    [ "$kind" = trigger ] || repo="$results_name"
+    REPO="$repo" KIND="$kind" GITEA_URI="$GITEA_IN_CLUSTER_URL" OWNER="$GITEA_ADMIN_USER" yq -n '
+      .apiVersion = "fn.aridhia.com/v1alpha1" | .kind = "NodeSecret" | .metadata.name = strenv(REPO) + "-creds" | .metadata.namespace = "fn-operator" |
+      .spec.fromSecret.name = strenv(REPO) + "-creds"' >> "$dir/global/$name-repositories.yaml"
+    echo --- >> "$dir/global/$name-repositories.yaml"
+    REPO="$repo" KIND="$kind" GITEA_URI="$GITEA_IN_CLUSTER_URL" OWNER="$GITEA_ADMIN_USER" yq -n '
+      .apiVersion = "fn.aridhia.com/v1alpha1" | .kind = "Repository" | .metadata.name = strenv(REPO) | .metadata.namespace = "fn-operator" |
+      .spec.type = strenv(KIND) | .spec.uri = strenv(GITEA_URI) + "/" + strenv(OWNER) + "/" + strenv(REPO) | .spec.secret = strenv(REPO) + "-creds"' >> "$dir/global/$name-repositories.yaml"
+    [ "$kind" = results ] || echo --- >> "$dir/global/$name-repositories.yaml"
+  done
+  list_in_kustomization "$dir/global" "$name-repositories.yaml"
+  list_in_kustomization "$dir" global
+
+  # the repositories and their tokens in the Docker Gitea; the Secrets come out as files, which the site encrypts
+  GITEA_LOCAL_URL="$LOCAL_SITE_URL" fncli gitea setup -f "$dir/global/gitea.yaml" -f "$dir/global/$name-repositories.yaml" --secrets-dir "$work"
+  local secret
+  for secret in "$work"/*-secret.yaml; do
+    [ -e "$secret" ] || continue
+    site_add_secret "$dir" "$secret"
+  done
+
+  # projects/<name>/: the Flux source of the project and the Kustomization that applies it
+  mkdir -p "$dir/projects/$name"
+  if git ls-remote --exit-code --tags "$source" "$ref" >/dev/null 2>&1; then
+    kind=tag
+  else
+    kind=branch
+  fi
+  NAME="$name" SOURCE="$source" REF="$ref" KIND="$kind" FLUX_NS="$FLUX_NS" yq -n '
+    .apiVersion = "source.toolkit.fluxcd.io/v1" | .kind = "GitRepository" | .metadata.name = strenv(NAME) | .metadata.namespace = strenv(FLUX_NS) |
+    .spec.interval = "1m" | .spec.url = strenv(SOURCE) | .spec.ref[strenv(KIND)] = strenv(REF)' > "$dir/projects/$name/source.yaml"
+  echo --- >> "$dir/projects/$name/source.yaml"
+  # no targetNamespace: the project's resources name their own (the Project in fn-operator, its database in projects)
+  NAME="$name" PROJECT_PATH="$path" FLUX_NS="$FLUX_NS" yq -n '
+    .apiVersion = "kustomize.toolkit.fluxcd.io/v1" | .kind = "Kustomization" | .metadata.name = strenv(NAME) | .metadata.namespace = strenv(FLUX_NS) |
+    .spec.interval = "1m" | .spec.prune = true | .spec.sourceRef.kind = "GitRepository" | .spec.sourceRef.name = strenv(NAME) | .spec.path = strenv(PROJECT_PATH)' >> "$dir/projects/$name/source.yaml"
+  if [ -n "$trigger" ]; then
+    TRIGGER_REPO="$trigger" yq -i '(select(.kind == "Kustomization") | .spec.postBuild.substitute.TRIGGER_REPO) = strenv(TRIGGER_REPO)' "$dir/projects/$name/source.yaml"
+  fi
+  if [ -n "$results" ]; then
+    RESULTS_REPO="$results" yq -i '(select(.kind == "Kustomization") | .spec.postBuild.substitute.RESULTS_REPO) = strenv(RESULTS_REPO)' "$dir/projects/$name/source.yaml"
+  fi
+  list_in_kustomization "$dir" "projects/$name/source.yaml"
+
+  site_commit_push "$url" "$dir" "feat(projects): project $name from $source ($ref)"
+  echo "Project $name committed to main of $url"
+
+  echo "=== Waiting for Flux and the node (up to 15m) ============================"
+  kubectl wait "kustomization/$SITE_REPO" -n "$FLUX_NS" --for=condition=Ready --timeout=5m
+  flux reconcile kustomization "$SITE_REPO" -n "$FLUX_NS" --with-source >/dev/null
+  until kubectl get "kustomization/$name" -n "$FLUX_NS" >/dev/null 2>&1; do sleep 2; done
+  flux reconcile kustomization "$name" -n "$FLUX_NS" --with-source >/dev/null
+  kubectl wait "kustomization/$name" -n "$FLUX_NS" --for=condition=Ready --timeout=10m
+  # what the project's Kustomization applied: the node's resources are synced, the HelmReleases Ready
+  local entry ns resource group kind_name
+  while read -r entry; do
+    IFS=_ read -r ns resource group kind_name <<<"$entry"
+    case "$group" in
+      fn.aridhia.com) kubectl wait "$kind_name.$group/$resource" -n "$ns" --for=jsonpath='{.status.synced}'=true --timeout=15m ;;
+      helm.toolkit.fluxcd.io) kubectl wait "helmrelease/$resource" -n "$ns" --for=condition=Ready --timeout=15m ;;
+    esac
+  done < <(kubectl get "kustomization/$name" -n "$FLUX_NS" -o jsonpath='{range .status.inventory.entries[*]}{.id}{"\n"}{end}')
+  echo "Project $name is installed and synced."
 }
 
 case "$COMMAND" in
@@ -262,6 +398,15 @@ case "$COMMAND" in
         die "usage: $0 site create|use|secret ..."
         ;;
     esac
+    ;;
+
+  ###############################################################################
+  # PROJECT
+  ###############################################################################
+  project)
+    [ "${2:-}" = add ] || die "usage: $0 project add <name> <source> [--path <dir>] [--ref <branch|tag>] [--trigger-repo <name>] [--results-repo <name>]"
+    shift 2
+    project_add "$@"
     ;;
 
   ###############################################################################
@@ -426,7 +571,7 @@ case "$COMMAND" in
     ;;
 
   *)
-    echo "usage: $0 site|up|status|down|purge|check" >&2
+    echo "usage: $0 site|project|up|status|down|purge|check" >&2
     exit 2
     ;;
 esac

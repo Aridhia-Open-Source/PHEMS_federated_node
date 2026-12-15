@@ -260,8 +260,8 @@ The demo's repositories are `config/repositories.yaml`: two NodeSecrets (each on
 
    | Change | Where | Rule |
    |---|---|---|
-   | NodeSecret names `demo-trigger-repo-creds` and `demo-results-repo-creds` | each NodeSecret's `metadata.name` and `spec.fromSecret.name`, and `spec.secret` of its Repository | Gitea tells OAuth apps apart by name, and fncli names each app after its NodeSecret. So they must differ from each other, from `fn-trigger-repo-creds` and `fn-results-repo-creds` (the e2e project's), and from the stock demo's if you also run it |
-   | Repo names `demo-trigger-repo` and `demo-results-repo` | each Repository's `metadata.name` and `spec.uri`, and `repository:` in the project's `triggers` and `results` | Keep the host `gitea.fn.svc:4000` and the owner `gitea_admin`. `fncli gitea setup` creates the repos |
+   | NodeSecret names `demo-trigger-creds` and `demo-results-creds` | each NodeSecret's `metadata.name` and `spec.fromSecret.name`, and `spec.secret` of its Repository | Gitea tells OAuth apps apart by name, and fncli names each app after its NodeSecret. So they must differ from each other, from `fn-trigger-repo-creds` and `fn-results-repo-creds` (the e2e project's), and from the stock demo's if you also run it |
+   | Repo names `demo-trigger` and `demo-results` | each Repository's `metadata.name` and `spec.uri`, and `repository:` in the project's `triggers` and `results` | Keep the host `gitea.fn.svc:4000` and the owner `gitea_admin`. `fncli gitea setup` creates the repos |
    | Project name `demo-gitea` | the Project's `metadata.name` | Yours, and different from your GitHub project's. Put it in `defaults.project` of your context file too |
    | `watchDir`, `targetDir`, `baseBranch` | the project's `triggers` and `results` | Optional. Keep `main`. The two directories must not overlap |
 

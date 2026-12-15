@@ -66,11 +66,11 @@ spec:
   datasets: [demo-db]                  # the projects chart's
   repositories:
     triggers:
-      - repository: demo-trigger-repo
+      - repository: demo-trigger
         watchDir: specs/
         baseBranch: main
     results:
-      repository: demo-results-repo
+      repository: demo-results
       targetDir: results/
       baseBranch: main
 ```

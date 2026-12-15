@@ -11,6 +11,7 @@ Secrets.
 from pathlib import Path
 
 import click
+import yaml
 
 from fednode.clients.git.uri import normalise_provider_uri, normalise_repo_uri
 from fednode.cli.cmds.common import GiteaConfig, build_gitea_api
@@ -48,7 +49,7 @@ def node_secrets(resources: list[dict], repositories: list[dict]) -> dict[str, d
     return {name: in_files[name] for name in names}
 
 
-def gitea_setup(context: Context, paths: list[Path], rotate: tuple[str, ...]):
+def gitea_setup(context: Context, paths: list[Path], rotate: tuple[str, ...], secrets_dir: Path | None = None):
     check_kube_context(context)
     resources = load_resources(paths)
     providers = gitea_providers(resources)
@@ -74,11 +75,18 @@ def gitea_setup(context: Context, paths: list[Path], rotate: tuple[str, ...]):
                 click.echo(f"  secret {namespace}/{secret_name}: kept (--rotate {label} replaces it)")
                 continue
             tokens = gitea.authorize_oauth_app(label)
-            write_k8s_secret(secret_name, namespace, {
+            values = {
                 "CLIENT_ID": tokens["client_id"],
                 "CLIENT_SECRET": tokens["client_secret"],
                 "REFRESH_TOKEN": tokens["refresh_token"],
-            })
+            }
+            if secrets_dir:
+                secret = {"apiVersion": "v1", "kind": "Secret", "metadata": {"name": secret_name, "namespace": namespace},
+                          "type": "Opaque", "stringData": values}
+                (secrets_dir / f"{secret_name}-secret.yaml").write_text(yaml.safe_dump(secret))
+                click.echo(f"  secret {namespace}/{secret_name}: written to {secrets_dir} from Gitea OAuth app {label}")
+                continue
+            write_k8s_secret(secret_name, namespace, values)
             click.echo(f"  secret {namespace}/{secret_name}: written from Gitea OAuth app {label}")
 
 
@@ -94,17 +102,22 @@ def gitea_group():
 )
 @context_option
 @click.option(
+    "--secrets-dir", type=click.Path(exists=True, file_okay=False, path_type=Path),
+    help="Write each new Secret as <name>-secret.yaml in this directory instead of to the cluster (a site repository "
+    "encrypts them: mise run flux project add). A Secret that exists on the cluster is still kept.",
+)
+@click.option(
     "--rotate", multiple=True, metavar="NODESECRET",
     help="Authorize this NodeSecret's OAuth app again and rewrite its Secret, though it exists (repeatable). The "
     "operator sends the new values to nexus-api on its next sync.",
 )
-def setup_command(paths, context, rotate):
+def setup_command(paths, context, secrets_dir, rotate):
     """
     Make the Gitea repositories of the files' Repository resources, and the Kubernetes Secrets of the NodeSecrets
     they name, from Gitea OAuth apps of the NodeSecrets' names. Run it before `kubectl apply -f` of the same files.
     Safe to rerun: a Secret that exists is kept unless --rotate names it.
     """
-    gitea_setup(context, list(paths), rotate)
+    gitea_setup(context, list(paths), rotate, secrets_dir)
 
 
 COMMANDS = [gitea_group]

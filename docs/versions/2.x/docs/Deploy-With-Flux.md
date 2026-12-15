@@ -50,17 +50,13 @@ A site repository on GitHub (or any git host) needs no Gitea and no mirror. Flux
 
 ## Try the demo project
 
-The demo project is a small database, a trigger and a results repository on the node's own Gitea, with one task. Its files are `site-example/node-config/` in the Federated Node repository.
+The demo project is a small database, a trigger and a results repository on the node's own Gitea, with one task. Its files are `projects/demo/` in the Federated Node repository. On a site made by `mise run flux site create` (Docker Gitea), one command adds it:
 
-1. Set `gitea.enabled: true` in the site's `values.yaml`.
-2. Add the files of `site-example/node-config/` to the site repository's `node-config/` by pull request, and list `node-config` in `kustomization.yaml`. They make:
-    - a git provider for the node's Gitea;
-    - a trigger repository and a results repository, each with a NodeSecret holding its login;
-    - the demo dataset, with an execute grant for `/roles/nodeadmin`;
-    - the demo project.
-3. These must exist first, made from a checkout of the Federated Node repository:
-    - the Gitea repositories and the Secrets with their logins: `fncli gitea setup -f gitea.yaml -f demo-repositories.yaml`;
-    - the demo database: `fncli project deploy --no-node-config`, then `fncli project seed demo`.
+```sh
+mise run flux project add demo https://github.com/Aridhia-Open-Source/PHEMS_federated_node [--ref <branch|tag>]
+```
+
+It makes the Gitea repositories `demo-trigger` and `demo-results` with their tokens, and commits to the site repository: a git provider for the Gitea, the two Repository resources with their NodeSecrets and the tokens encrypted with the site's key (`global/`), and a Flux source and Kustomization of the project's folder (`projects/demo/`). It waits until the demo project is synced and its database is Ready. Then `mise run project run demo projects/demo/examples/specs/demo.json` runs the task. `--path`, `--trigger-repo` and `--results-repo` change the project's folder and repository names.
 
 ## Run it
 

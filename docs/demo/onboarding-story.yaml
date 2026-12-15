@@ -152,7 +152,7 @@ chapters:
             source: nexus-ui
             url: http://localhost:8088/nexus-ui/global/repositories/triggers
             after: global-synced
-            what: Trigger repositories page, demo-trigger-repo
+            what: Trigger repositories page, demo-trigger
             caption: The trigger repository
       - title: Datasets and secrets
         say: The dataset is the hospital's database, registered by the same pull request. Secrets show names only,
@@ -216,14 +216,14 @@ chapters:
         shots:
           - id: trigger-pr-files
             source: gitea
-            url: http://localhost:4001/gitea_admin/demo-trigger-repo/pulls/{pr:trigger}/files
+            url: http://localhost:4001/gitea_admin/demo-trigger/pulls/{pr:trigger}/files
             after: open-trigger-pr
             what: Files changed - the task spec under specs/ (image, dataset)
             caption: The request, a task spec
             highlight: "text=Files changed"
           - id: trigger-merge
             source: gitea
-            url: http://localhost:4001/gitea_admin/demo-trigger-repo/pulls/{pr:trigger}
+            url: http://localhost:4001/gitea_admin/demo-trigger/pulls/{pr:trigger}
             after: open-trigger-pr
             what: the trigger pull request, open, before the merge (the merge button boxed)
             caption: Approved by merging
@@ -261,20 +261,20 @@ chapters:
         shots:
           - id: results-pr-files
             source: gitea
-            url: http://localhost:4001/gitea_admin/demo-results-repo/pulls/{pr:results}/files
+            url: http://localhost:4001/gitea_admin/demo-results/pulls/{pr:results}/files
             after: task-runs
             what: Files changed - results/<branch>/ with run.json, spec.json and the outputs
             caption: Outputs, the spec, and a record of the run
             highlight: "text=Files changed"
           - id: api-results-pr
             source: gitea
-            url: http://localhost:4001/gitea_admin/demo-results-repo/pulls/{pr:api-results}/files
+            url: http://localhost:4001/gitea_admin/demo-results/pulls/{pr:api-results}/files
             after: api-task-runs
             what: "Files changed - results/api/<task id>/ with spec.json and run.json (trigger null)"
             caption: The API task's results, under api/<task id>/
           - id: results-merge
             source: gitea
-            url: http://localhost:4001/gitea_admin/demo-results-repo/pulls/{pr:results}
+            url: http://localhost:4001/gitea_admin/demo-results/pulls/{pr:results}
             after: task-runs
             what: the results pull request, open, before the merge (the merge button boxed)
             caption: Released by merging
