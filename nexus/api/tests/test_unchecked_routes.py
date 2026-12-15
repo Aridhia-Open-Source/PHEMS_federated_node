@@ -20,22 +20,8 @@ UNCHECKED_ROUTES = {
     "GET /", "GET /ready_check", "GET /health_check", "POST /login", "POST /refresh_token",
     # a new user swaps their temporary password, with no token
     "PUT /global/users/reset-password",
-    # Keycloak accounts, not records; admin roles only
-    "GET /global/users", "POST /global/users",
-    # Dagster's sensors, not records; reads allow Dagster and admin roles, writes allow admin roles only
+    # Dagster's sensors, not records; reads allow System and admin roles, writes allow admin roles only
     "GET /dagster/sensors", "GET /dagster/sensors/{name}", "PATCH /dagster/sensors", "PATCH /dagster/sensors/{name}",
-    # every global record's health at once; admin roles only
-    # Dagster's pipeline state writes and token mints (SYSTEM_ONLY)
-    "POST /global/repositories/triggers/{repo_id}/pull_requests",
-    "POST /global/repositories/triggers/{repo_id}/token",
-    "POST /global/repositories/results/{repo_id}/token",
-    "PATCH /projects/{project_id}/repositories/triggers/{repo_id}/pull_requests/{number}",
-    "POST /projects/{project_id}/repositories/triggers/{repo_id}/pull_requests/{number}/task",
-    "POST /projects/{project_id}/results",
-    "PATCH /projects/{project_id}/results/{result_id}",
-    "PATCH /projects/{project_id}/tasks/{task_id}",
-    "POST /projects/{project_id}/tasks/{task_id}/launch",
-    "POST /projects/{project_id}/tasks/{task_id}/runs/{run_id}/resources",
 }
 
 
@@ -55,7 +41,7 @@ def test_the_unchecked_routes_are_the_known_ones():
     assert routes == UNCHECKED_ROUTES
 
 
-def test_dagster_sensor_reads_allow_the_dagster_role():
+def test_dagster_sensor_reads_allow_the_system_role():
     from app.rules.authz import DAGSTER_READ_UNCHECKED
 
     role_gate = next(
@@ -64,7 +50,7 @@ def test_dagster_sensor_reads_allow_the_dagster_role():
     )
     roles = set(inspect.getclosurevars(role_gate).nonlocals["roles"])
 
-    assert roles == set(ADMIN_ROLES) | {NodeRole.DAGSTER}
+    assert roles == set(ADMIN_ROLES) | {NodeRole.SYSTEM}
 
 
 def test_a_write_route_without_access_stops_the_app(mocker):

@@ -12,6 +12,12 @@ def dagster(mocker):
     return mocker.patch("app.routers.dagster_api.DAGSTER")
 
 
+@pytest.fixture
+def operator_headers(token_claims):
+    token_claims["service_token"] = claims_for("id-svc", "svc", "Operator")
+    return {"Authorization": "Bearer service_token", "Content-Type": "application/json"}
+
+
 def test_a_keycloak_error_keeps_its_code_and_message(client, admin_headers, dagster):
     dagster.list_sensors.side_effect = KeycloakError("Failed to fetch the user")
     response = client.get("/dagster/sensors", headers=admin_headers)

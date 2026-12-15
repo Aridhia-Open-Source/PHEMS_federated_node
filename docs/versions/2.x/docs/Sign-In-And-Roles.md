@@ -1,6 +1,6 @@
 # Sign-in and roles
 
-How people and programs sign in to a Federated Node 2.x, and what each of the five roles is for. What a person may do to a project or dataset is a separate question: see [Granting access](./Granting-Access).
+How people and programs sign in to a Federated Node 2.x, and what each of the six roles is for. What a person may do to a project or dataset is a separate question: see [Granting access](./Granting-Access).
 
 The design is in [ADR 0035](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0035-api-authorization-oidc-authentication.md) and [ADR 0036](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0036-keycloak-authentication-roles-and-system-accounts.md).
 
@@ -18,17 +18,18 @@ nexus-api checks each token itself against Keycloak's published keys, so a call 
 nexus-api reads three things from a token: the user id, the one node role, and the groups. Nothing else in it matters. That is also why a hospital can hand sign-in to its own directory (Entra ID, GitHub, LDAP) as a Keycloak identity provider without anything else changing.
 
 
-## The five roles
+## The six roles
 
 An account holds exactly one node role. A token with none, or with more than one, is refused with a `401`. The roles are fixed: a site cannot add one in Keycloak.
 
 | Role | Held by | What it is for |
 |---|---|---|
 | `SuperUser` | the break-glass account | Recovering records: may read, change, delete, grant, claim and re-assign any project or global record, without a grant |
-| `Administrator` | admins, the first user included | Setting up the node: creates global records and projects, and assigns global records to projects |
-| `Service` | the operator | Applying node config from git, and managing the records it creates |
+| `Administrator` | admins | Setting up the node: creates global records and projects, and assigns global records to projects |
+| `Operator` | the operator | Applying node config from git, and managing the records it creates |
+| `NodeAdmin` | the people who run the node day to day, the first user included | Everything an `Administrator` can, plus reading and operating any project and global record without a grant; cannot change or manage them |
 | `Users` | normal users | Whatever their [grants](./Granting-Access) give them, nothing more |
-| `Dagster` | the Dagster account | Writing pipeline state, on the routes the pipeline calls only |
+| `System` | the Dagster account | Writing pipeline state, on the routes the pipeline calls only |
 
 `SuperUser` is for recovery, not daily work. It skips grants, but the application's rules still apply to it: nobody can run a task on a revoked dataset, `SuperUser` included.
 
@@ -41,9 +42,10 @@ Each role is a Keycloak group, and an account gets its role by joining it:
 |---|---|
 | `SuperUser` | `/roles/superuser` |
 | `Administrator` | `/roles/admins` |
-| `Service` | `/roles/service` |
+| `Operator` | `/roles/operator` |
+| `NodeAdmin` | `/roles/nodeadmin` |
 | `Users` | `/roles/users` |
-| `Dagster` | `/roles/dagster` |
+| `System` | `/roles/system` |
 
 So a site decides who is an admin in its own directory: map a directory group to `/roles/admins`.
 
@@ -55,4 +57,4 @@ Other Keycloak groups, for example `/studies/uc1`, are for [grants](./Granting-A
 An admin creates a user with `POST /global/users` ([Using the API](./Using-The-API#users)). The role is `Users`, or `Administrator`, which only the `SuperUser` may give. Researchers who only work in git do not need an account.
 
 
-The operator signs in with its own `Service` account in `/roles/service`; it never uses a person's login. Dagster signs in with its `Dagster` account and writes only the pipeline state routes it calls.
+The operator signs in with its own account in the `Operator` role in `/roles/operator`; it never uses a person's login. Dagster signs in with its account in the `System` role and writes only the pipeline state routes it calls.
