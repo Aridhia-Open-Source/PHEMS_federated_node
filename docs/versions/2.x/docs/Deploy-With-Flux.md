@@ -7,56 +7,59 @@ A site's node is installed, upgraded, reverted and configured from a git reposit
 - The site repository lives on a git host the site chooses (GitHub or any other host Flux can reach, or a Gitea of its own). Flux polls it outbound.
 - The chart and images come from `ghcr.io/aridhia-open-source`, published by CI ([Which chart version](#which-chart-version)).
 
+## Where does the site repository live?
+
+The steps below are the same wherever it lives. Only where the repository is, and how Flux reaches it, differ:
+
+- **On GitHub (or another host Flux can reach):** [Flux with GitHub](./Flux-With-GitHub). The real-site path. Flux polls the repository outbound, and the node needs no inbound route.
+- **In a Gitea in Docker on your own machine:** [Flux with a local Gitea](./Flux-With-Local-Gitea). The same install on a local kind cluster, from nothing to a demo task, with the `mise run flux` tasks. `site-example/kind/` is that cluster's overlay, not a template for a real site.
+
 ## Set up a site
 
 The site starts from the public template, [phems-deployment-template](https://github.com/Aridhia-Open-Source/phems-deployment-template). Its `kustomization.yaml` lists only the namespaces and the chart source, so Flux can be connected before anything is installed. The install is a pull request that switches the rest on.
 
-1. Make the site repository from the template: "Use this template" on GitHub, or import it into the site's own git host (in Gitea, New Migration).
-2. Install Flux in the node's cluster: `flux install`.
-3. Make the cluster's SOPS key: make an age key (`age-keygen -o bootstrap/sops/<site name>.agekey`), load it into Flux as the Secret `flux-system/sops-age`, and put its public key into `.sops.yaml` as `AGE_PUBLIC_KEY`. Back up the private half ([Flux secrets](./Flux-Secrets)). A site that keeps its Secrets in a vault follows [Flux secrets](./Flux-Secrets) instead.
-4. Point Flux at the repository: `SITE_REPO_TOKEN=<read token> mise run flux up <url>`. Nothing is installed yet.
-5. Fill in what the template marks `REPLACE_ME`:
+1. Make the site repository from the template: "Use this template" on GitHub, or import it into the site's own git host (in Gitea, New Migration). On the local Gitea, `mise run flux site create` makes it for you ([Flux with a local Gitea](./Flux-With-Local-Gitea#2-site)).
+2. Make the site's age key, and keep its private half safe ([Flux secrets](./Flux-Secrets)). Put the public key into `.sops.yaml` as `AGE_PUBLIC_KEY`. A site that keeps its Secrets in a vault follows [Flux secrets](./Flux-Secrets) instead.
+3. Fill in what the template marks `REPLACE_ME`:
    - `helmrelease.yaml`: `version`, the chart version to run ([Which chart version](#which-chart-version)).
    - `values.yaml`:
      - `db.host`: the external Postgres. Dagster's database uses it too.
      - `storage`: the template has Azure Files placeholders (`secretName`, `shareName`); `aws` and `nfs` are the alternatives.
      - `host`, `nodeId`, `integrations.domains` and `firstUserSecret.email`.
    - `secrets/sops/first-user-secret.yaml` and `secrets/sops/superuser-secret.yaml`: replace the `REPLACE_ME` values, then encrypt each in place with `sops -e -i <file>`.
-6. In `kustomization.yaml`, uncomment `helmrelease.yaml` and `secrets/sops`. Commit on a branch, open a pull request and merge it. The [pull request checks](#pull-request-checks) run on it. Flux installs the node.
+4. In `kustomization.yaml`, uncomment `helmrelease.yaml` and `secrets/sops`. Commit on a branch, open a pull request and merge it. The [pull request checks](#pull-request-checks) run on it.
+5. Point Flux at the repository and install it. With a checkout of the Federated Node repository, `mise run setup` done and kubectl pointing at the node's cluster, give Flux a read token for the repository:
 
-Secret values never go in `values.yaml`.
+   ```sh
+   SITE_REPO_TOKEN=<read token> mise run flux up <site repository URL>
+   ```
+
+   `flux up` installs Flux, loads the site's age key (`bootstrap/sops/<site name>.agekey`), points Flux at `main` of the repository (polled every minute), and waits for the node. A site without a checkout does the same with the Flux CLI: `flux install`, a Secret `flux-system/sops-age` holding the age key, then `flux create secret git`, `flux create source git` and `flux create kustomization` with `--decryption-provider=sops --decryption-secret=sops-age`.
+
+Secret values never go in `values.yaml`. Add one later with `mise run flux site secret set <name> key=value ...`, which commits an encrypted Secret to the site (on the local Gitea; elsewhere `sops -e -i` a file in `secrets/sops`).
 
 ### Which chart version
 
 Latest for this documentation's branch: `{{ chart_version }}`.
 
-CI publishes the chart and the images to `ghcr.io/aridhia-open-source` on every push, as `<Chart.yaml version>-<channel>.<N>`:
+CI publishes the chart and the images to `ghcr.io/aridhia-open-source` on every push, as `<Chart.yaml version>-<channel>.<N>`; [Chart versions](./Deploy-Core#chart-versions) lists the channel of each branch. A release (the Create Release workflow) publishes a plain version. Pin one exact version in `helmrelease.yaml`. The versions are listed on the [chart's package page](https://github.com/orgs/Aridhia-Open-Source/packages/container/package/charts%2Ffederated-node).
 
-| Branch | Version | Use |
-| --- | --- | --- |
-| `dagster-snapshot` | `2.0.0-dagster-snapshot.N` | builds for showing work early |
-| `dagster-develop` | `2.0.0-dagster-alpha.N` | |
-| `dagster-main` | `2.0.0-dagster-beta.N` | |
+## Reach the node and check it
 
-A release (the Create Release workflow) publishes a plain version. Pin one exact version in `helmrelease.yaml`. The versions are listed on the [chart's package page](https://github.com/orgs/Aridhia-Open-Source/packages/container/package/charts%2Ffederated-node).
+Once the install pull request is merged, Flux installs the node. The first install takes several minutes. Check it from a machine with kubectl pointing at the node's cluster:
 
-## Use a site repository on GitHub
+- `flux get helmreleases -n <namespace>`: the `HelmRelease` `fn` is Ready;
+- `kubectl get pods -n <namespace>`: all Running.
 
-A site repository on GitHub (or any git host) needs no Gitea and no mirror. Flux polls it outbound, so the node needs no inbound route.
+Then check the node itself as [Run locally](./Run-Locally#5-cluster-and-deploy) does: the pods, the jobs, and a login. For a site, reach it at its `host`. On the local cluster, `mise run portfwd` takes the place of the host ([Flux with a local Gitea](./Flux-With-Local-Gitea#2-site)).
 
-1. Make the repository from the template ([Set up a site](#set-up-a-site)). Its `.github/workflows/validate.yml` runs the pull request checks in GitHub ([Pull request checks](#pull-request-checks)).
-2. Make a read-only token for it (a GitHub fine-grained token with `Contents: read`). Keep it out of the repository.
-3. Point Flux at it with the `flux create secret git`, `flux create source git` and `flux create kustomization` commands of step 5 above, using the token and a one-minute `--interval`. If the repository has one folder per cluster, use `--path=clusters/<name>`.
+## Add a project
 
-## Try the demo project
+A project is a self-contained folder in a git repository (`projects/demo/` is the demo: `build/`, `config/`, `database/`, `examples/specs/`). It names its trigger and results repositories; the site owns the git providers, the Repository entries and the settings (the site's `global/` folder). The site applies a project with a Flux source and Kustomization of the project's folder (`projects/<name>/source.yaml`).
 
-The demo project is a small database, a trigger and a results repository on the node's own Gitea, with one task. Its files are `projects/demo/` in the Federated Node repository. On a site made by `mise run flux site create` (Docker Gitea), one command adds it:
+On the local Docker Gitea, `mise run flux project add <name> <source>` does all of it, and waits for the operator ([Flux with a local Gitea](./Flux-With-Local-Gitea#3-project)). On a site on GitHub, the repositories and their tokens are the site's own ([Set up a project](./Set-Up-A-Project)); commit the Repository entries, their NodeSecrets and the project's `source.yaml` to the site repository in a pull request.
 
-```sh
-mise run flux project add demo https://github.com/Aridhia-Open-Source/PHEMS_federated_node [--ref <branch|tag>]
-```
-
-It makes the Gitea repositories `demo-trigger` and `demo-results` with their tokens, and commits to the site repository: a git provider for the Gitea, the two Repository resources with their NodeSecrets and the tokens encrypted with the site's key (`global/`), and a Flux source and Kustomization of the project's folder (`projects/demo/`). It waits until the demo project is synced and its database is Ready. Then `mise run project run demo projects/demo/examples/specs/demo.json` runs the task. `--path`, `--trigger-repo` and `--results-repo` change the project's folder and repository names.
+Run a task through it: `mise run login`, then `mise run project run <project> <spec>`, where the spec is a local path or an `http(s)` address ([Using fncli](./Using-fncli#trigger-a-task)).
 
 ## Run it
 
@@ -83,7 +86,3 @@ It needs no cluster, keys or cloud credentials. On Azure DevOps with an Azure Re
 
 - Gitea needs direct outbound access to the site repository's host when it mirrors one: it does not use the chart's `proxy` or `customCA` yet.
 - No nexus UI image is published yet: keep `nexus.ui.enabled: false` (the default).
-
-## Try it locally
-
-[Flux dev loop](./Flux-Dev-Loop): the same setup against the dev cluster, with `mise run flux`. `site-example/` is that cluster's site repository, not a template for a real site.

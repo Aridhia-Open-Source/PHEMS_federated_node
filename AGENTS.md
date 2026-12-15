@@ -46,7 +46,7 @@ A short guide for coding agents and new developers. Deeper detail is in the docs
 
 ## Dev loop
 
-Run from the repo root. `mise tasks` lists the tasks. First-time setup: `mise run configure` creates `.dev.env` and `dev.values.yaml` from the examples; the first Keycloak user defaults to `admin@fn.local` / `admin` (`--proxy` / `--ca-cert` set up a TLS-intercepting proxy or a private CA, `--no-proxy` / `--no-ca` remove it, see `PROXY_CA_SETUP.md`); the rest is in `DEPLOYMENT.md` ("Run it locally").
+Run from the repo root. `mise tasks` lists the tasks. First-time setup: `mise run configure` creates `.dev.env` and `dev.values.yaml` from the examples; the first Keycloak user defaults to `admin@fn.local` / `admin` (`--proxy` / `--ca-cert` set up a TLS-intercepting proxy or a private CA, `--no-proxy` / `--no-ca` remove it, see the wiki's `Behind-A-Proxy`); the rest is in the wiki's `Run-Locally` (and `Flux-Dev-Loop` for a local Flux install).
 Run `mise run setup` once per checkout (installs the pinned tools and the per-package venvs), and `mise trust` if mise asks. `mise run doctor` re-checks mise, the venvs (`pip check`) and where `fncli` resolves; `setup` ends with it.
 
 1. Cluster (human developers only): `mise run cluster up` / `mise run cluster down` (`scripts/cluster.sh`) create or delete the kind cluster `fn` and the local registry at `localhost:5001`. Agents never run these; they work against a cluster that already exists. Run `mise run helm deps` once first (`charts/` is gitignored).
@@ -78,7 +78,7 @@ Images:
 
 - `mise run build` - build every dev image with `docker buildx bake` (`scripts/build_images.sh`), tagged `latest`, and package the chart as `0.0.0-dev.<UTC timestamp>`; both pushed to `localhost:5001`, the chart version recorded as `FN_CHART_VERSION` in `.generated.env` (`scripts/build.sh`).
 - `mise run image --target nexus-api-fn` - one bake target. To pick it up, restart just that deployment, or use Tilt live reload or `mise run reload-app` (nexus-api and Dagster).
-- `mise run images-release --tag x.y.z` - build the release images locally.
+- The `images-release` task (`--tag x.y.z`) builds the release images locally.
 
 Dependencies (Python):
 
@@ -127,9 +127,9 @@ Tests and lint:
 
 ## Read next
 
-- `DEPLOYMENT.md` - local dev cluster and production deploy; `MANAGEMENT.md` - setting up projects, and `fncli`.
+- The wiki's `Run-Locally` and `Flux-With-Local-Gitea` - the local dev cluster; `Deploy-Core` - production deploy; `Set-Up-A-Project` and `Using-fncli` - setting up projects, and `fncli`.
 - `docs/versions/2.x/docs/` - the 2.x user and operator docs (published to the docs site with MkDocs): `Deploy-Core` plus one deploy page per platform, `Prerequisites`, `Datasets`, `Researcher-Guide`, `Operations`, `Architecture`, `Using-The-API`. The GitHub wiki is the frozen 1.x docs; nothing syncs to it.
 - `docs/README.md` - reviewer's guide: every ADR, the docs by topic, a reading order.
 - `docs/architecture/entities.md`, `flows.md`, `revoke-and-enabled.md`, `sensors/` - schema, states, flows, one doc per sensor.
 - `project/decisions/README.md` - ADR index; `project/TESTING.md` - testing notes.
-- `fednode/cli/README.md`, `k8s/federated-node/README.md`, `.tilt/TILT_QUICKSTART.md`, `SETUP_GIT_APPS.md`.
+- `fednode/cli/README.md`, `k8s/federated-node/README.md`, `SETUP_GIT_APPS.md` (now a pointer to the wiki).

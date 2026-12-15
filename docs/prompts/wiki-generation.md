@@ -9,7 +9,7 @@ published docs or the wiki.
 You are updating the Federated Node 2.x wiki in docs/versions/2.x/docs/ (repo: PHEMS_federated_node). The wiki is the readable, searchable account of how the node works and why. The readers are technical reviewers, data controllers at partner organisations, and developers who will work on the node. Write ONE coherent set of pages for all of them. Do not label sections by audience and do not write "for data controllers" or "for developers". Define every internal term once, in plain words, where it first appears. Plain, specific, concrete prose. No marketing tone, no emoji, no filler. Define once, link after.
 
 SOURCES
-- The ADRs in project/decisions/ and the pages in docs/architecture/ (entities, flows, revoke-and-enabled, sensors/) are the source of truth. Read them and the existing pages (Architecture.md, Node-Config.md, Authentication.md, Datasets.md, Projects.md, Operations.md, Deploy-With-Flux.md) first. Do not audit the code for the index, the architecture reasoning or the diagrams.
+- The ADRs in project/decisions/ and the pages in docs/architecture/ (entities, flows, revoke-and-enabled, sensors/) are the source of truth. Read them and the existing pages (Architecture.md, Node-Config.md, Authentication.md, Datasets.md, Projects.md, Operations.md, Deploy-With-Flux.md, Flux-With-GitHub.md, Flux-With-Local-Gitea.md) first. Do not audit the code for the index, the architecture reasoning or the diagrams.
 - EXCEPTION: every claim in Security-And-Governance.md must be confirmed with one targeted grep or file read (network policy, resource limits, the approval step, revocation, secret handling, roles). If a claim does not hold, leave it out and list it in the final report. State only what is true today.
 
 DELIVERABLES

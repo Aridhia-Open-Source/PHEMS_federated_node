@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build every dev image (scripts/build_images.sh) and package the node chart, then push both to the local
 # registry. The chart gets a dev version (0.0.0-dev.<UTC timestamp>) that is recorded as FN_CHART_VERSION
-# in .generated.env, for Flux's HelmRelease (docs/versions/2.x/docs/Flux-Dev-Loop.md).
+# in .generated.env, for Flux's HelmRelease (docs/versions/2.x/docs/Flux-With-Local-Gitea.md).
 # The release images are built by `mise run images-release`, not here.
 set -euo pipefail
 

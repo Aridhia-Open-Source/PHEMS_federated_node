@@ -1,10 +1,10 @@
 # Using fncli
 
-`fncli` is the command-line tool of the Federated Node repository. It makes the Gitea repositories and credentials a development node needs, asks the node to run a task, and checks what happened. The node's own configuration is Kubernetes resources that you apply with `kubectl`. This page explains the files and the commands.
+`fncli` is the command-line tool of the Federated Node repository. It makes the Gitea repositories and credentials a development node needs, asks the node to run a task, and checks what happened. The node's own configuration is Kubernetes resources, applied by `kubectl` or by Flux from a site repository. Most of what you do has a `mise run` task: `login`, `project run` and `user add`. This page explains the files and the commands.
 
-**It is a development and demo tool.** Its setup commands assume the local development cluster, with Gitea as the git host and Tilt's port-forwards. On a real node, set the git provider, repositories and secrets up with the API ([Set up a project](./Set-Up-A-Project)) or the chart values. Using `kubectl apply` or `delete` of the dev files in `config/` on a node you care about needs a decision of its own.
+**It is a development and demo tool.** Its setup commands assume the local development cluster, with Gitea as the git host and Tilt's port-forwards. On a real node, set the git provider, repositories and secrets up with the API ([Set up a project](./Set-Up-A-Project)) or the chart values. `kubectl apply` or `delete` of the dev files in `config/` on a node you care about deletes its project, dataset, repositories and secrets: do not.
 
-To install it and run the demo from nothing, see [Run locally](./Run-Locally).
+To install it and run the demo from nothing, see [Flux with a local Gitea](./Flux-With-Local-Gitea), or [Run locally](./Run-Locally) for the Tilt loop.
 
 
 ## Install
@@ -29,7 +29,7 @@ Three kinds of file drive the dev setup. **None holds a secret value**, so they 
 |---|---|---|
 | `bootstrap/context.yaml` | Which node fncli works on, and the defaults of its commands | No: gitignored. `bootstrap/examples/context.yaml` is the example |
 | `config/*.yaml`, `config/*/*.yaml` | The node config: git providers, secrets, repositories, datasets and projects, as Kubernetes resources (`kubectl apply -f`) | Yes |
-| `triggers/*.json` | A trigger file: the task spec a pull request adds | Yes |
+| `projects/<name>/examples/specs/*.json` | A task spec: what a pull request adds | Yes |
 | `projects/<name>/values.yaml` | A project's database, and (rendered by the chart) its dataset and its secret | Yes |
 
 The files are split by who writes them and when. The node fncli talks to is chosen apart from the node config, so the same files serve the demo, the end-to-end tests and your own node.
@@ -38,7 +38,7 @@ The files are split by who writes them and when. The node fncli talks to is chos
 
 ```yaml
 node:
-  url: http://localhost:5000          # nexus-api (the Tilt port-forward)
+  url: http://localhost:5000          # nexus-api (the port-forward)
   kube_context: kind-fn               # fncli refuses to run when kubectl points elsewhere
   keycloak_namespace: keycloak        # where fncli's login is read from
   env_file: .dev.env                  # GH_APP_ID and friends; found from here up
@@ -84,7 +84,15 @@ The format, the operator and more examples are in [ADR 0032](https://github.com/
 
 ### Trigger files
 
-A trigger file is the JSON that asks the node to run a task: `{"spec": {"image": "...", "env": {...}}}`. It is the same task spec a researcher adds in a pull request ([Researcher guide](./Researcher-Guide)). A path, or one relative to `triggers/`, works. The repo has `projects/demo/examples/specs/demo.json`, and `demo-failing.json`, whose task fails on purpose.
+A trigger file is the JSON that asks the node to run a task: `{"spec": {"image": "...", "env": {...}}}`. It is the same task spec a researcher adds in a pull request ([Researcher guide](./Researcher-Guide)). A local path works. The repo has `projects/demo/examples/specs/demo.json`, and `demo-failing.json`, whose task fails on purpose.
+
+
+## The login
+
+fncli signs in to nexus-api as, in this order: `--username` / `--password`, `FN_USERNAME` / `FN_PASSWORD` (in `.dev.env` or the shell), or the login `mise run login --username U --password P` saved in the context file (it signs in once to check it first). With none of them it stops: it never asks and never picks a user.
+
+- A first user, or any user you add with `mise run user add EMAIL [--role administrator]` (it prints the username and a temporary password), can read and set up. Revoking (`--revoked`) needs an Administrator.
+- `project run`, `verify-git-secret` and `merge-results-pr` mint repository git tokens, which only the System user may do. It is `dagster`, and its password is in the Secret `dagster-keycloak-creds` in the Keycloak namespace: `kubectl get secret dagster-keycloak-creds -n keycloak -o jsonpath='{.data.DAGSTER_KC_PASSWORD}' | base64 -d`.
 
 
 ## kubectl apply, delete and gitea setup
@@ -94,7 +102,7 @@ The node config is applied in the style of kubectl, because it is kubectl.
 | Command | What it does |
 |---|---|
 | `fncli gitea setup -f FILE [--rotate NODESECRET]` | Creates the Gitea repositories of the file's Repository resources and, for each NodeSecret they name, a Gitea OAuth app named after it. Writes `CLIENT_ID`, `CLIENT_SECRET` and `REFRESH_TOKEN` into the Kubernetes Secret the NodeSecret's `fromSecret` names |
-| `kubectl apply -f config/` | The operator syncs each resource to nexus-api, in dependency order. A project is created disabled and enabled last |
+| `kubectl apply -f config/gitea.yaml -f config/repositories.yaml` | The operator syncs each resource to nexus-api, in dependency order. A project is created disabled and enabled last. Name the files: `kubectl apply -f config/` also applies `config/settings.yaml`, which switches the task launcher off |
 | `kubectl get fn -n fn-operator` | Each resource's Synced and Message |
 | `kubectl diff -f FILE` | What an apply would change |
 | `kubectl delete -f FILE` | Soft-deletes the resources' records |
@@ -121,14 +129,14 @@ fncli trigger --pr --merge --watch projects/demo/examples/specs/demo.json
 The project and the way default to the context's `defaults`. `--api` is reserved for sending the same file to the task API, and says it is not built yet. On GitHub, the pull requests into the trigger repository are the researcher's work, so they use `RESEARCHER_GIT_TOKEN`, or the token of `gh auth login`. On Gitea they use the admin login.
 
 
-## demo
+## Run a project
 
-`fncli project run PROJECT SPEC [--guided]` shows the pull request process on a node where `kubectl apply` has already set up the project. It **creates and deletes nothing**.
+`mise run project run PROJECT SPEC [--guided]` (that is `fncli project run`; SPEC is a local path or an `http(s)` address of a raw file) shows the pull request process on a node where `kubectl apply` has already set up the project. It **creates and deletes nothing**.
 
 1. It reads the project's Project resource. If the operator has not synced it, it stops with exit 1 and shows the operator's message. Nothing is applied for you.
-2. Then it checks the dataset and the git host, walks a pull request into the trigger repository, the task it becomes and the results pull request, then checks the whole project. Before each step it says what the step does, shows the equivalent fncli command, and asks.
+2. Then it checks the dataset and the git host, walks a pull request into the trigger repository, the task it becomes and the results pull request, then checks the whole project. Before each step it says what the step does, shows the equivalent fncli command, and asks (**Enter** runs it, **s** skips it, **q** quits).
 
-The flow is `fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml`, `kubectl apply -f config/`, `kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`, `demo` as often as you like, then `kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -`. [Run locally](./Run-Locally#7-the-gitea-demo) walks it.
+The local Flux path does the setup and cleanup for you: `mise run flux project add`, and a delete from the site repository ([Flux with a local Gitea](./Flux-With-Local-Gitea#3-project)). The Tilt dev loop uses `fncli gitea setup`, `kubectl apply` of the named files in `config/` and of the project (`kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`), then the run as often as you like, then the same with `kubectl delete`. [Run locally](./Run-Locally#7-the-gitea-demo) walks it.
 
 
 ## Sensors and checks
@@ -137,7 +145,7 @@ These act on the project in your context's defaults (or `--project NAME`), and t
 
 | Command | What it does |
 |---|---|
-| `start-sensor` / `stop-sensor` (`--group G` or `--name N`) | Starts or stops Dagster sensors, by editing the node's Setting resources for `sensor.<name>` (refused for one Flux manages: change the site repo's settings instead) and waiting for the `settings_sync` sensor to apply them. Groups: `ingest`, `evaluate`, `launcher`, `status`, `delivery`, `all`. A group stops in reverse order |
+| `start-sensor` / `stop-sensor` (`--group G` or `--name N`) | Starts or stops Dagster sensors (on by default, so only if `sensor-status` shows one stopped), by editing the node's Setting resources for `sensor.<name>` (refused for one Flux manages: change the site repo's settings instead) and waiting for the `settings_sync` sensor to apply them. Groups: `ingest`, `evaluate`, `launcher`, `status`, `delivery`, `all`. A group stops in reverse order |
 | `sensor-status` | Every sensor's status and last three ticks |
 | `project-show` | JSON of the project's resources, pull requests, tasks and results |
 | `project-set --enabled/--revoked true\|false [--backfill]` | Enables, disables, revokes or restores a project |
@@ -146,7 +154,7 @@ These act on the project in your context's defaults (or `--project NAME`), and t
 | `verify-git-secret [--entity trigger\|results]` | Asks nexus-api for a git token for the repository and checks the git host accepts it |
 | `merge-results-pr --number N` | Merges a results pull request, so the sync sensor records it as merged |
 
-`KIND` is `trigger`, `results`, `dataset` or `secret`. The `--revoked` options need a login with `write` on the record, such as a `NodeAdmin` (`FN_USERNAME`). `start-sensor` and `stop-sensor` need kubectl access to the node's cluster, not a login.
+`KIND` is `trigger`, `results`, `dataset` or `secret`. The `--revoked` options need a login with `write` on the record, such as a `NodeAdmin` (`FN_USERNAME`). `start-sensor` and `stop-sensor` need kubectl access to the node's cluster, not a login. On a node Flux manages they refuse: change the Setting in the site repository.
 
 
 ## Projects

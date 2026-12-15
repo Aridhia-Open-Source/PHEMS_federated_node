@@ -37,10 +37,10 @@ Each is in [project/decisions](../project/decisions/README.md). Add a row here w
 | [0027](../project/decisions/0027-bootstrap-files-split-by-stage-of-use.md) | Bootstrap files are split by stage of use, and the node target is separate | Globals, projects and triggers in their own files; the node and defaults in a per-user context file. |
 | [0028](../project/decisions/0028-experiments-own-their-database-seed-image-and-dataset-file.md) | Projects own their database, seed, image and dataset file (the record says experiments) | `fncli project setup` checks the dataset's names against the chart values before it applies. |
 | [0029](../project/decisions/0029-images-are-built-with-docker-buildx-bake.md) | Images are built with docker buildx bake | One bake file at the root and one per project; `mise run build`, `image`, `images-release`. |
-| [0030](../project/decisions/0030-fncli-demo-only-walks-the-pull-request-process.md) | fncli demo only walks the pull request process | Setup and cleanup are `kubectl apply` and `kubectl delete` of the node config; the demo checks the node matches first. |
+| [0030](../project/decisions/0030-fncli-demo-only-walks-the-pull-request-process.md) | the demo command only walks the pull request process | Setup and cleanup are `kubectl apply` and `kubectl delete` of the node config; the demo checks the node matches first. |
 | [0028](../project/decisions/0028-experiments-own-their-database-seed-image-and-dataset-file.md) | Experiments own their database, seed, image and dataset file | `fncli project setup` checks the dataset's names against the chart values before it applies. |
 | [0029](../project/decisions/0029-images-are-built-with-docker-buildx-bake.md) | Images are built with docker buildx bake | One bake file at the root and one per project; `mise run build`, `image`, `images-release`. |
-| [0030](../project/decisions/0030-fncli-demo-only-walks-the-pull-request-process.md) | fncli demo only walks the pull request process | Setup and cleanup are `apply` and `delete`; the demo checks the node matches first. |
+| [0030](../project/decisions/0030-fncli-demo-only-walks-the-pull-request-process.md) | the demo command only walks the pull request process | Setup and cleanup are `apply` and `delete`; the demo checks the node matches first. |
 | [0033](../project/decisions/0033-running-behind-a-tls-intercepting-proxy.md) | Running behind a TLS-intercepting proxy | One script checks the proxy and CA and writes only generated, gitignored env and values files that hand-edited ones override; image builds get the CA as a build secret. |
 | [0032](../project/decisions/0032-declarative-node-config-through-an-operator.md) | Kubernetes Nexus Operator | Providers, secrets, repositories, datasets and projects described in YAML instead of env files; on a node they become custom resources a Python operator syncs to nexus-api, so a revert removes config too. |
 | [0039](../project/decisions/0039-fednode-shared-package.md) | Fednode shared package | One package, `fednode`, holds the transport, the clients, the shared settings and fncli for every service; settings read env names from their path; supersedes 0038. |
@@ -82,7 +82,7 @@ Testing and open items:
 
 Operations:
 
-- [DEPLOYMENT.md](../DEPLOYMENT.md), [k8s/federated-node/README.md](../k8s/federated-node/README.md): install and chart values.
+- [Deploy: Core](versions/2.x/docs/Deploy-Core.md), [k8s/federated-node/README.md](../k8s/federated-node/README.md): install and chart values.
 - [fednode/cli/README.md](../fednode/cli/README.md): the fncli tool.
 
 ## Suggested reading order

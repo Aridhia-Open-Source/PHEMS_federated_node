@@ -45,7 +45,7 @@ The `failing task` scenario needs the run image to honour `DEMO_FORCE_EXIT_CODE`
 
 ## Deployed through Flux
 
-`E2E_DEPLOY=flux` runs a suite against a node deployed the way a site deploys it (ADR 0031): Docker Gitea holds the site repository `gitea_admin/fn-site`, Flux installs the chart from it, and the node config is committed to it, under `node-config/e2e`, through merged pull requests. The trigger and results repositories are on that Docker Gitea too (`gitea-bootstrap:3000` in the cluster, `localhost:4000` on the host).
+`E2E_DEPLOY=flux` runs a suite against a node deployed the way a site deploys it (ADR 0031): Docker Gitea holds the site repository `gitea_admin/fn-site`, Flux installs the chart from it, and the node config is committed to it, under `node-config/e2e`, through merged pull requests. The trigger and results repositories are on that Docker Gitea too (its container name and port 3000 in the cluster, `localhost:4000` on the host).
 
 ```bash
 mise run build                        # Flux pulls the dev images (localhost:5001/*:latest)

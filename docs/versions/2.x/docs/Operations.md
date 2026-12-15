@@ -5,13 +5,12 @@ How to look after a running Federated Node 2.x: switch the sensors and other thi
 
 ## Start the sensors
 
-The node settings decide which Dagster sensors run. Dagster's `settings_sync` sensor is always on: every tick it starts or stops each other sensor to match its node setting `sensor.<name>` (value `{}`): the setting's `enabled` flag, or the chart's `fnDagster.sensors` default (on) for a sensor with no setting. Dagster only reads the settings; it never creates or changes one. A `Setting` resource (`config/settings.yaml`) puts one in git: the operator writes its `spec.value` and `spec.enabled` (each optional, applied when set, so `enabled: false` switches a sensor off; give `value: {}` too, since a sensor with no setting yet needs one created and a new setting needs a value), and its next apply wins over an admin's change. An admin changes a setting with an `operate` grant on its setting group (`sensor`). A change takes effect within one sensor interval. The order does not matter.
-
-A node setting `sensor.<name>` (value `{}`) overrides the default for one sensor. It does not exist until someone writes it, and its `enabled` flag is the switch. Dagster's `settings_sync` sensor is always on: every tick it starts or stops each other sensor to match its setting, or the chart default when there is none. Dagster only reads the settings; it never creates or changes one. A change takes effect within one sensor interval. The order does not matter.
+The sensors are on by default (the chart's defaults), so there is nothing to start on a new node. The node settings decide which Dagster sensors run. A node setting `sensor.<name>` (value `{}`) overrides the default for one sensor. It does not exist until someone writes it, and its `enabled` flag is the switch. Dagster's `settings_sync` sensor is always on: every tick it starts or stops each other sensor to match its setting, or the chart default when there is none. Dagster only reads the settings; it never creates or changes one. A change takes effect within one sensor interval. The order does not matter.
 
 Two ways to write a setting:
 
 - **A `Setting` resource** (`config/settings.yaml`) puts it in git. The operator writes its `spec.value` and `spec.enabled` (each optional, applied when set) when the resource changes or the operator restarts, and its next apply wins over a change made through the API. A new setting needs a `value`, so give `value: {}` with `enabled: false` to switch a sensor off. Deleting the resource deletes the setting, and the sensor follows the chart default again.
+- **The site repository**, on a node Flux manages: put the `Setting` in the site's node config and merge. `fncli start-sensor` refuses there.
 - **The API**, as a NodeAdmin (or an account with an `operate` grant on the `sensor` setting group), below.
 
 **With the API** (NodeAdmin):
