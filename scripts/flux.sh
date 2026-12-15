@@ -222,6 +222,10 @@ site_checkout() {
 # site_commit_push URL DIR MESSAGE: everything in DIR committed to main of the site repository
 site_commit_push() {
   git -C "$2" add .
+  if git -C "$2" diff --cached --quiet; then
+    echo "Nothing to commit: the site repository already has this."
+    return
+  fi
   git -C "$2" -c user.name=fn-dev -c user.email=fn-dev@example.org commit -q -m "$3"
   site_git "$1" -C "$2" push -q origin main
 }

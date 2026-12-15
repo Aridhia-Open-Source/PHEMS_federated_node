@@ -22,9 +22,6 @@ spec:
   upgrade:
     remediation:
       retries: 2
-  # One database directory per project on the node
-  values:
-    storagePath: /data/projects/demo
   valuesFrom:
     - kind: ConfigMap
       name: demo-database
