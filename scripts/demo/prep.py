@@ -48,7 +48,8 @@ def remove_node_config():
     kinds = subprocess.run(
         ["kubectl", "api-resources", "--api-group=fn.aridhia.com", "-o", "name"], check=True, capture_output=True, text=True
     ).stdout.split()
-    run("kubectl", "delete", ",".join(kinds), "-A", "--all", "--timeout=5m")
+    if kinds:
+        run("kubectl", "delete", ",".join(kinds), "-A", "--all", "--timeout=5m")
 
 
 def reset(rec):
