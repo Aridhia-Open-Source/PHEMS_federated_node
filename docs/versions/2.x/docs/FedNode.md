@@ -9,10 +9,10 @@ The Federated Node is the deployable unit that runs analysis against a site's da
 Typical development flow:
 
 ```bash
-fncli gitea setup -f config/gitea.yaml -f config/demo.yaml   # Gitea repositories and OAuth apps
+fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml   # Gitea repositories and OAuth apps
 kubectl apply -f config/                                     # the operator syncs the node config
 fncli demo                                                   # walk one pull request through the pipeline
-kubectl delete -f config/demo.yaml                           # soft-delete the declared resources
+kubectl delete -f config/repositories.yaml                           # soft-delete the declared resources
 ```
 
 Applying again changes only what differs. A delete is a soft delete and keeps resources that another project still uses. Secret values are never stored in these files; they refer to Kubernetes Secrets by name. See [Using fncli](./Using-fncli) and [Set up a project](./Set-Up-A-Project) for the file layout and project workflow.

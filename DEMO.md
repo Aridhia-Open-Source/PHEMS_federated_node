@@ -38,8 +38,9 @@ With `dbs.demo.bootstrap.enabled: true` in the projects release's values (a site
 Everything lives in the cluster's Gitea, so nothing outside is needed.
 
 ```bash
-fncli gitea setup -f config/gitea.yaml -f config/demo.yaml    # the two Gitea repos, and a Kubernetes Secret with each one's OAuth app
-kubectl apply -f config/                 # the provider (gitea.yaml) and demo.yaml: NodeSecrets, repos, the project (uses demo-db)
+fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml    # the two Gitea repos, and a Kubernetes Secret with each one's OAuth app
+kubectl apply -f config/                 # the provider (gitea.yaml), and repositories.yaml: NodeSecrets and repos
+kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -   # the project (uses demo-db)
 kubectl get fn -n fn-operator                     # wait for Synced on every row; the Message says what is missing
 fncli demo --project demo-gitea          # the guided pull request walk (or rely on defaults.project)
 ```
@@ -58,14 +59,14 @@ fncli demo --project demo-github                  # or defaults.project: demo-gi
 ```
 
 - Run `fncli demo --project demo-gitea` again for another pull request; nothing needs resetting.
-- `fncli demo --project demo-gitea triggers/examples/demo-failing.json` makes the task fail on purpose, to see the failure path.
-- Without the guided checks: `fncli trigger --pr triggers/examples/demo.json` opens the pull request directly.
+- `fncli demo --project demo-gitea projects/demo/examples/specs/demo-failing.json` makes the task fail on purpose, to see the failure path.
+- Without the guided checks: `fncli trigger --pr projects/demo/examples/specs/demo.json` opens the pull request directly.
 - A different project or route than the context's defaults: `--project NAME`, `--pr`.
 
 ## Clean up
 
 ```bash
-kubectl delete -f config/demo.yaml     # the project, repos and NodeSecrets (the provider in gitea.yaml stays)
+kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -     # the project, repos and NodeSecrets (the provider in gitea.yaml stays)
 ```
 
 The operator deletes them from the node too, and skips anything another project still uses (see the Message in `kubectl get fn -n fn-operator`). The Gitea repos and OAuth apps stay in Gitea.

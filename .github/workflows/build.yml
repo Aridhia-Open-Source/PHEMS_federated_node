@@ -428,7 +428,7 @@ jobs:
     with:
       TAG: ${{ needs.init.outputs.tag }}
       IMAGE: demo-fn
-      BUILD_PATH: projects/demo/image
+      BUILD_PATH: projects/demo/build
       HASH_SUFFIX: false
       DOCKER_ACR: ${{ vars.DOCKER_CR }}
     secrets:

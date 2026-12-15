@@ -29,7 +29,7 @@ failure from a node one.
 | `deploy` | helm upgrade of the `projects` release: Postgres, database `uc1-omop`, role `uc1_omop_user`, generated password | namespace `projects` |
 | `build` | `docker buildx bake` with `projects/uc1/docker-bake.hcl`: builds `projects/sources/uc1`, pushes `uc1-fn` to the kind registry | host Docker |
 | `seed` | checks the release is up, loads the synthetic OMOP data over `kubectl exec` (recreating its schemas) | namespace `projects` |
-| `setup` | checks the release is up, waits for the dataset `uc1-omop` (at `db-datasets.projects.svc`, made by `deploy`) to sync, then `fncli gitea setup` and `kubectl apply` of `config/projects/uc1.yaml` (Gitea repos `uc1-trigger-repo` and `uc1-results-repo`, their tokens, and project `uc1`), and waits for it to sync; needs `bootstrap/context.yaml` | backend + Gitea |
+| `setup` | checks the release is up, waits for the dataset `uc1-omop` (at `projects-db.projects.svc`, made by `deploy`) to sync, then `fncli gitea setup` and `kubectl apply` of `config/projects/uc1.yaml` (Gitea repos `uc1-trigger-repo` and `uc1-results-repo`, their tokens, and project `uc1`), and waits for it to sync; needs `bootstrap/context.yaml` | backend + Gitea |
 | `run` | starts the sensors, opens and merges a PR with `projects/uc1/trigger.json`, watches the task and the results PR | Gitea + Dagster |
 
 A full run takes about 8 minutes, nearly all of it in the R cohort building. The data is

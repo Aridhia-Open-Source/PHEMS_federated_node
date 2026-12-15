@@ -1,0 +1,35 @@
+# Installs the projects chart for the demo: its own release, so its database (demo-db) lives beside other
+# projects' in the namespace. The chart comes from the Flux GitRepository `demo`, which the site creates.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: demo
+  namespace: projects
+spec:
+  interval: 1m
+  timeout: 10m
+  chart:
+    spec:
+      chart: ./projects/chart
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: demo
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 2
+  upgrade:
+    remediation:
+      retries: 2
+  # One database directory per project on the node
+  values:
+    storagePath: /data/projects/demo
+  valuesFrom:
+    - kind: ConfigMap
+      name: demo-database
+      valuesKey: values.yaml
+    - kind: ConfigMap
+      name: demo-database
+      valuesKey: seed.sql
+      targetPath: dbs.demo.bootstrap.seedSql

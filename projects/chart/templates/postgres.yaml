@@ -2,9 +2,9 @@
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: {{ .Release.Name }}-db-datasets-pv
+  name: {{ include "projects.db" . }}-pv
 spec:
-  storageClassName: {{ .Release.Name }}-db-datasets-storage
+  storageClassName: {{ include "projects.db" . }}-storage
   accessModes:
     - ReadWriteOnce
   capacity:
@@ -23,11 +23,11 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: db-datasets-volclaim
+  name: {{ include "projects.db" . }}-volclaim
   namespace: {{ .Release.Namespace }}
 spec:
-  storageClassName: {{ .Release.Name }}-db-datasets-storage
-  volumeName: {{ .Release.Name }}-db-datasets-pv
+  storageClassName: {{ include "projects.db" . }}-storage
+  volumeName: {{ include "projects.db" . }}-pv
   resources:
     requests:
       storage: 100Mi
@@ -37,21 +37,21 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: db-datasets
+  name: {{ include "projects.db" . }}
   namespace: {{ .Release.Namespace }}
   labels:
-    app: projects-postgres
+    app: {{ include "projects.db" . }}
 spec:
   # Two Postgres on one data directory corrupt it.
   strategy:
     type: Recreate
   selector:
     matchLabels:
-      app: projects-postgres
+      app: {{ include "projects.db" . }}
   template:
     metadata:
       labels:
-        app: projects-postgres
+        app: {{ include "projects.db" . }}
     spec:
       initContainers:
         # Postgres refuses a key that is not 0600 and owned by postgres (uid 70 in the alpine image).
@@ -70,7 +70,7 @@ spec:
               mountPath: /tls
       containers:
         - image: {{ .Values.postgres.image }}
-          name: db-datasets
+          name: db
           args: [-c, ssl=on, -c, ssl_cert_file=/tls/tls.crt, -c, ssl_key_file=/tls/tls.key]
           env:
             - name: POSTGRES_DB
@@ -98,17 +98,17 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: db-datasets-volclaim
+            claimName: {{ include "projects.db" . }}-volclaim
         - name: tls-src
           secret:
-            secretName: db-datasets-tls
+            secretName: {{ include "projects.db" . }}-tls
         - name: tls
           emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: db-datasets
+  name: {{ include "projects.db" . }}
   namespace: {{ .Release.Namespace }}
 spec:
   ports:
@@ -117,4 +117,4 @@ spec:
       targetPort: 5432
       protocol: TCP
   selector:
-    app: projects-postgres
+    app: {{ include "projects.db" . }}

@@ -18,7 +18,7 @@ metadata:
   namespace: projects
 spec:
   type: postgres
-  host: db-datasets.projects.svc
+  host: projects-db.projects.svc
   port: 5432
   readSchema: cdm
   writeSchema: results

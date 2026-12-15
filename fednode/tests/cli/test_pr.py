@@ -32,10 +32,11 @@ def step(monkeypatch, context_file):
 
 @pytest.fixture(autouse=True)
 def triggers(tmp_path, monkeypatch):
-    """A triggers/ folder with the default trigger file, from the current directory"""
-    folder = tmp_path / "triggers" / "examples"
+    """The default trigger file (the demo project's example) and a triggers/ folder, from the current directory"""
+    folder = tmp_path / "projects" / "demo" / "examples" / "specs"
     folder.mkdir(parents=True)
     (folder / "demo.json").write_text(json.dumps(TRIGGER))
+    (tmp_path / "triggers").mkdir()
     monkeypatch.chdir(tmp_path)
     return tmp_path / "triggers"
 
@@ -80,9 +81,12 @@ def test_a_trigger_file_is_found_as_given_or_under_triggers_from_here_up(trigger
 
     assert load_trigger(Path("mine.json")) == {"spec": {"image": "mine"}}
     assert load_trigger(triggers / "mine.json") == {"spec": {"image": "mine"}}
-    assert load_trigger(pr.DEFAULT_TRIGGER_FILE) == TRIGGER
     with pytest.raises(click.BadParameter, match="nope.json not found, as given or under triggers/ from here up"):
         load_trigger(Path("nope.json"))
+
+
+def test_the_default_trigger_file_is_the_demo_projects_example_from_the_repo_root(triggers):
+    assert load_trigger(pr.DEFAULT_TRIGGER_FILE) == TRIGGER
 
 
 def test_invalid_file_is_watched_but_has_a_field_the_spec_forbids(config):

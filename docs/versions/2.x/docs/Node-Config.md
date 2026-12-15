@@ -145,9 +145,9 @@ To remove records, delete their entries and upgrade **before** turning the opera
 Dev uses the same operator and resources, as YAML files in `config/`, applied with kubectl:
 
 ```sh
-kubectl diff   -f config/demo.yaml     # preview
-kubectl apply  -f config/demo.yaml
-kubectl delete -f config/demo.yaml     # soft delete
+kubectl kustomize projects/demo/config | flux envsubst | kubectl diff -f -     # preview
+kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -
+kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -     # soft delete
 ```
 
 [Run locally](./Run-Locally) walks through it.

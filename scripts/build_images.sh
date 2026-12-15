@@ -14,14 +14,14 @@ FILES=(
 TARGETS=(
   default   # the node's own images, see docker-bake.hcl
 )
-for file in projects/*/docker-bake.hcl; do
+for file in projects/*/docker-bake.hcl projects/*/build/docker-bake.hcl; do
   # Skip a project whose build context is not checked out
   context="$(sed -n 's/^ *context *= *"\(.*\)".*/\1/p' "$file")"
   [[ -d "$context" ]] || continue
   FILES+=(-f "$file")
   # Bake groups of different files do not merge, so `default` holds only the node's images:
   # each project's target is named here
-  TARGETS+=("$(basename "$(dirname "$file")")-fn")
+  TARGETS+=("$(echo "$file" | cut -d/ -f2)-fn")
 done
 
 # Named targets replace the full list; every file is still loaded, since a target may be a project's

@@ -8,7 +8,7 @@ of this release, and on upgrade so a new project can be added to a running clust
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: db-datasets-init
+  name: {{ include "projects.db" . }}-init
   namespace: {{ .Release.Namespace }}
   annotations:
     helm.sh/hook: post-install,post-upgrade
@@ -34,12 +34,12 @@ spec:
             - -c
             - |
               set -eu
-              until pg_isready -h db-datasets -p {{ .Values.postgres.port }}; do
+              until pg_isready -h {{ include "projects.db" . }} -p {{ .Values.postgres.port }}; do
                 echo "waiting for postgres..."
                 sleep 2
               done
               {{- range $key, $db := .Values.dbs }}
-              psql -v ON_ERROR_STOP=1 -h db-datasets -p {{ $.Values.postgres.port }} \
+              psql -v ON_ERROR_STOP=1 -h {{ include "projects.db" $ }} -p {{ $.Values.postgres.port }} \
                 -U {{ $.Values.postgres.superuser }} -d postgres \
                 --set=role={{ $db.user | quote }} \
                 --set=dbname={{ $db.name | quote }} \

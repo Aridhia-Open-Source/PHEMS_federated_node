@@ -267,9 +267,9 @@ DEV_URLS.append(('Gitea', 'http://localhost:4000'))
 # The projects chart's database, in its own namespace and release rather than the node's.
 # Waits quietly until `fncli project deploy` (run by `mise run deploy`) has created it.
 local_resource(
-  'db-datasets-port-forward',
-  serve_cmd='while true; do kubectl get svc db-datasets -n projects >/dev/null 2>&1 && ' +
-            'kubectl port-forward svc/db-datasets -n projects 5433:5432; sleep 5; done',
+  'projects-db-port-forward',
+  serve_cmd='while true; do kubectl get svc projects-db -n projects >/dev/null 2>&1 && ' +
+            'kubectl port-forward svc/projects-db -n projects 5433:5432; sleep 5; done',
   labels=['infrastructure'],
 )
 

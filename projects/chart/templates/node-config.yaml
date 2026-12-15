@@ -22,7 +22,7 @@ metadata:
   namespace: {{ $.Release.Namespace }}
 spec:
   type: postgres
-  host: db-datasets.{{ $.Release.Namespace }}.svc
+  host: {{ include "projects.db" $ }}.{{ $.Release.Namespace }}.svc
   port: {{ $.Values.postgres.port }}
   readSchema: {{ $db.readSchema }}
   writeSchema: {{ $db.writeSchema }}

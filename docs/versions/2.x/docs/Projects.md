@@ -2,7 +2,7 @@
 
 A **project** is a real task image run against a real Postgres database with dummy data, on the development node. Its dataset's credentials go through nexus-api's secret, and its results are delivered to Gitea, so it exercises the whole path. This page is for people developing analytics images or the node itself. For a real node, see [Set up a project](./Set-Up-A-Project).
 
-The projects' databases are their own Helm release in the `projects` namespace, apart from the FN chart. The node only sees the dataset that the chart registers (as a Dataset and a NodeSecret resource that the nexus operator syncs to nexus-api), at `db-datasets.projects.svc`. You need the development cluster running ([Run locally](./Run-Locally)).
+The projects' databases are their own Helm release in the `projects` namespace, apart from the FN chart. The node only sees the dataset that the chart registers (as a Dataset and a NodeSecret resource that the nexus operator syncs to nexus-api), at `projects-db.projects.svc`. You need the development cluster running ([Run locally](./Run-Locally)).
 
 
 ## What is in a project
@@ -19,7 +19,7 @@ Everything a project needs lives in one folder, `projects/<name>/`:
 
 The project and its repositories are node resources in `config/projects/<name>.yaml`, which assign the dataset by name.
 
-`demo` is the smallest project: a database `demo-db` with a role `demo_user`, a tiny `cdm.person` table and an empty `results` schema, and a task image `demo-fn` that writes mock results. It has no project of its own: the demo resources (`config/demo.yaml`, or `config/github/demo-github.yaml`) hold the repositories and the project.
+`demo` is the smallest project: a database `demo-db` with a role `demo_user`, a tiny `cdm.person` table and an empty `results` schema, and a task image `demo-fn` that writes mock results. It has no project of its own to `fncli project`: its folder holds the database, the image, the demo project (`projects/demo/config`) and its example specs, and the repositories are the site's (`config/repositories.yaml`; `config/github/demo-github.yaml` has its own).
 
 
 ## Run a project
@@ -51,15 +51,11 @@ It needs `fncli` directly. The results land under `projects/results/NAME/`.
 A developer changes the uc1 task image and wants to see it run on the dev node. `fncli project build uc1` pushes the image to the local registry, and `fncli project run uc1` opens and merges a pull request with `projects/uc1/trigger.json` in uc1's trigger repository. The node turns it into a task for uc1's project and starts the pod against its default dataset, `uc1-omop`. The command follows the task, and when it succeeds the results arrive as a pull request in uc1's results repository in Gitea.
 
 
-## Post-install hooks
+## Post-install hook
 
-A site that installs the `projects` release without `fncli` can have the chart seed a database and register its Gitea repositories. Set `dbs.<name>.bootstrap.enabled: true` (off by default, so `fncli project deploy` is unchanged; `projects/demo/values.yaml` holds the demo's `seedSql` and `gitea.config`). The chart then renders two `post-install,post-upgrade` hook Jobs per database, after `db-datasets-init`:
+A site that installs the `projects` release without `fncli` can have the chart seed a database. Set `dbs.<name>.bootstrap.enabled: true` and `bootstrap.seedSql` (the demo's is `projects/demo/database/seed.sql`, which a Flux HelmRelease hands over with `valuesFrom`). `bootstrap-seed-<name>` (weight 5) waits for Postgres and loads `seedSql` once. A marker table, `public.fn_project_seed`, makes later runs do nothing, so an upgrade never wipes the data. It reruns on every upgrade and retries rather than fails while Postgres is starting. Repositories and their secrets belong to the site, not the chart.
 
-- `bootstrap-seed-<name>` (weight 5) waits for Postgres and loads `seedSql` once. A marker table, `public.fn_project_seed`, makes later runs do nothing, so an upgrade never wipes the data.
-- `bootstrap-gitea-setup-<name>` (weight 10), if `gitea.config` is set: retries until Gitea and its admin user are up, then runs `fncli gitea setup` on the config, which makes the repositories and the OAuth Secrets of its NodeSecrets (an existing Secret is kept).
-
-Both rerun on every upgrade and are safe to repeat; they retry rather than fail while the node is still starting. The image is `bootstrap.image` (the node's Dagster image, which has `fncli`). The Gitea Job reads the `gitea-admin` Secret in `bootstrap.nodeNamespace` and writes the OAuth Secrets in `bootstrap.operatorNamespace`, so the node release must be installed first. The Repository and NodeSecret resources themselves are still applied by the site (`kubectl apply`, or Flux). Set the release timeout (Flux `spec.timeout`) to cover the Jobs. See `projects/README.md` for the details.
-
+Each release names its database after itself (`<release>-db`), so several releases, one per project, can share a namespace.
 
 ## Add a project
 

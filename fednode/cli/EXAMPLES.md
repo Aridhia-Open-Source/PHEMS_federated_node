@@ -27,7 +27,7 @@ fncli logs in first with `POST /login` on nexus-api, then makes its backend call
 
 Every command that talks to the node reads `bootstrap/context.yaml` first (`cp bootstrap/examples/context.yaml bootstrap/context.yaml`). The commands that work on a project (`verify-project`, `project-show`, `open-pr`, `merge-results-pr`, ...) take `--project NAME`, else the context's `defaults.project`, and read its repositories and dataset from the node. The examples below are for the e2e project: `export FNCLI_DEFAULT_PROJECT=fn-dev` once, or add `--project fn-dev` to each.
 
-To watch the pull request part one confirmed step at a time, run `fncli gitea setup -f config/gitea.yaml -f config/demo.yaml` and `kubectl apply -f config/`, then `fncli demo --project demo-gitea` (see Demo in [README.md](README.md)), then `kubectl delete -f config/demo.yaml`. The demo creates and deletes nothing.
+To watch the pull request part one confirmed step at a time, run `fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml` `kubectl apply -f config/` and `kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`, then `fncli demo --project demo-gitea` (see Demo in [README.md](README.md)), then `kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -`. The demo creates and deletes nothing.
 
 A PR in the Gitea trigger repo, through a task, to a merged results PR in the Gitea results repo:
 
@@ -36,7 +36,7 @@ fncli project deploy && fncli gitea setup -f config/gitea.yaml -f config/e2e/fn-
 kubectl apply -f config/gitea.yaml -f config/e2e/dev-dataset.yaml -f config/e2e/fn-dev.yaml && kubectl get fn -n fn-operator   # wait for every row to be synced
 fncli verify-project
 fncli start-sensor --group all
-fncli trigger triggers/examples/demo.json --project fn-dev --pr --merge --watch --timeout 300
+fncli trigger projects/demo/examples/specs/demo.json --project fn-dev --pr --merge --watch --timeout 300
 
 # Every minute or so:
 fncli project-show | jq '{prs: .trigger_resources[0].pull_requests | map({number,state,task_id}), tasks: .tasks | map({id,status}), results: .results | map({number,step,state})}'
@@ -83,13 +83,13 @@ Optional: `--group ingest|evaluate|launcher|status|delivery` starts just one gro
 
 Each command opens a PR and merges it, using the Gitea API only (`trigger` reads the project's trigger repository record from the backend first, `open-pr` reads it from `.dev.env`). The merge is what the ingest sensor later picks up, and the sensor is what calls nexus-api.
 
-- `fncli trigger triggers/examples/demo.json --project fn-dev --pr --merge`
+- `fncli trigger projects/demo/examples/specs/demo.json --project fn-dev --pr --merge`
   - Backend: `GET` of the project and its trigger repository assignment, for the repository, watch directory and base branch.
   - Gitea: creates a branch, commits the trigger file under the watch directory, opens the PR and merges it.
   - Expect a Task and a run.
   - The project and the way (`--pr`) can be left out when the context's `defaults` name them; the first line then says so.
 - `fncli open-pr --kind watched --merge`
-  - The same by the names in `.dev.env`, with the default trigger file `triggers/examples/demo.json` (`--trigger FILE` for another).
+  - The same by the names in `.dev.env`, with the default trigger file `projects/demo/examples/specs/demo.json` (`--trigger FILE` for another).
 - `fncli open-pr --kind unwatched --merge`
   - Gitea: the same, with a file outside the watched paths.
   - Expect no trigger for it: the PR is not listed for the project resource (`--watch` times out, as it waits for the PR to show up).

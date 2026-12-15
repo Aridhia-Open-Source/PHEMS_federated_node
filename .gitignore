@@ -50,11 +50,10 @@ mise.local.toml
 site/
 .venv-docs/
 docs/versions/*/.mkdocs.local.yml
-# fncli context files (bootstrap, which node fncli talks to) and trigger files (triggers): your own stay local, the examples are committed
+# fncli context files (bootstrap, which node fncli talks to) and trigger files (triggers): your own stay local
 /bootstrap/*
 !/bootstrap/examples/
 /triggers/*
-!/triggers/examples/
 
 # the proxy CA for the dev container image, written by scripts/configure.sh --devcontainer
 .devcontainer/proxy-ca.crt
