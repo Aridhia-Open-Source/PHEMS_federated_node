@@ -14,11 +14,12 @@ This page installs the node on your own machine the way a site installs it: Flux
 
 Do steps 1 to 4 of [Run locally](./Run-Locally): install the tools, clone, run `mise run configure` and `mise run setup`, and make the context file. Keep `CLUSTER_NAME=fn`, `NAMESPACE=fn` and `RELEASE_NAME=fn-dev` in `.dev.env`: `mise run flux up` refuses other names. The first user in `.dev.env` becomes the node's first admin, through an encrypted Secret in the site repository.
 
-Add one line to `.dev.env`. The cluster reaches the Docker Gitea as `gitea-bootstrap:3000`, and this tells fncli, on your machine, to use `localhost:4000` instead:
+Three more settings in `.dev.env`:
 
-```sh
-echo 'GITEA_LOCAL_URL=http://localhost:4000' >> .dev.env
-```
+| Variable | Set it to |
+|---|---|
+| `KEYCLOAK_SUPERUSER_USERNAME`, `KEYCLOAK_SUPERUSER_PASSWORD` | A break-glass login ([Auth setup](./Auth-Setup#the-break-glass-superuser)). Both must be set: SOPS leaves an empty value in plain text, and the install pull request's check refuses it |
+| `GITEA_LOCAL_URL` | `http://localhost:4000`. The cluster reaches the Docker Gitea as `gitea-bootstrap:3000`; this tells fncli, on your machine, to use `localhost:4000` instead |
 
 Do not run Tilt here: it puts the dev images over the release Flux manages. A release that `mise run deploy` made already is fine: Flux adopts it (same release name and namespace).
 
@@ -165,6 +166,7 @@ While Flux owns the release, `mise run deploy` and `mise run teardown` refuse. `
 | Pods in `ImagePullBackOff` | `mise run images`; the pods pull again |
 | `mise run flux up`: `site-example/kind/helmrelease.yaml is for release fn-dev in namespace fn, .dev.env has ...` | Put `NAMESPACE=fn` and `RELEASE_NAME=fn-dev` back in `.dev.env` |
 | The pull request check stays queued | `docker logs fn-demo-act-runner --tail=80` |
+| The check fails: `NOT ENCRYPTED: secrets/sops/superuser-secret.yaml has plain data or stringData values` | The superuser settings were empty in `.dev.env` (step 1). Set both, then `mise run flux down` and `mise run flux up`: `up` writes the Secrets only when it makes the repository |
 | The HelmRelease is not Ready | `flux get helmreleases -n fn` and `kubectl describe helmrelease fn -n fn` say why |
 | `mise run deploy` or `teardown`: `Flux manages the release in fn` | `mise run flux down` first |
 | `Connection refused` on localhost 5000, 3000 or 8080 | `mise run portfwd` must be running |
