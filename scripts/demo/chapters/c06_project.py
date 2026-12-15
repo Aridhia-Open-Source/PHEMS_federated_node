@@ -57,7 +57,7 @@ spec: {{fromSecret: {{name: demo-db-login}}}}
 {HEADER}
 kind: Dataset
 metadata: {{name: demo-db, namespace: fn-operator}}
-spec: {{type: postgres, host: db-datasets.projects.svc, port: 5432, readSchema: cdm, writeSchema: results, secret: demo-db-creds}}
+spec: {{type: postgres, host: demo-db.projects.svc, port: 5432, readSchema: cdm, writeSchema: results, secret: demo-db-creds}}
 """,
     "node-config/demo-project.yaml": f"""{HEADER}
 kind: Project

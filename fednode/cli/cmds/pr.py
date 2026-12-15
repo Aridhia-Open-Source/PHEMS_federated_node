@@ -54,8 +54,8 @@ DELIVERY_SECONDS = 180
 RUN_DONE = ["SUCCESS", "FAILURE", "CANCELED"]
 
 
-# The trigger file the step commands add when given none, found under triggers/ from here up
-DEFAULT_TRIGGER_FILE = Path("examples/demo.json")
+# The trigger file the step commands add when given none, relative to the repo root (the demo project's example)
+DEFAULT_TRIGGER_FILE = Path("projects/demo/examples/specs/demo.json")
 
 
 def load_trigger(path: Path) -> dict:

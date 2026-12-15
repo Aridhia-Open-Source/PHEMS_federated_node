@@ -48,7 +48,7 @@ def test_wait_synced_ignores_other_kinds_in_the_files(kubectl_get):
     secret = {"apiVersion": "v1", "kind": "Secret", "metadata": {"name": "creds"}}
     kubectl_get.append([secret, resource(1, 1)])
 
-    node_config.wait_synced("-f", "config/demo.yaml")
+    node_config.wait_synced("-f", "config/repositories.yaml")
 
 
 def test_wait_synced_times_out_naming_what_is_not_synced(kubectl_get, monkeypatch):

@@ -1,5 +1,5 @@
 """
-`fncli demo` walks the pull request process of a project that kubectl has applied (config/demo.yaml, or
+`fncli demo` walks the pull request process of a project that kubectl has applied (projects/demo/config, or
 config/github/demo-github.yaml), one confirmed step at a time, then proves it works. It creates and deletes nothing
 itself: it reads the project's Project resource (ADR 0032) and stops unless the nexus operator has synced it, with the
 operator's message. The steps (checks, pull request, task, results) are the step commands, run in this process with
@@ -353,12 +353,12 @@ def demo_command(ctx, trigger_file, context, project, yes_to_all, from_step):
     Walk the pull request process of a project, one step at a time: checks that the node can reach the dataset's
     database and the git host, then a pull request into the trigger repository that is merged, becomes a task and
     delivers its results in a results pull request, which is merged, then checks of the whole project. It creates and
-    deletes nothing: set the node up first with kubectl apply of the project's node config (config/demo.yaml, after
-    `fncli gitea setup -f config/gitea.yaml -f config/demo.yaml`), and remove it afterwards with kubectl delete. It stops unless the
+    deletes nothing: set the node up first with kubectl apply of the project's node config (projects/demo/config, after
+    `fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml`), and remove it afterwards with kubectl delete. It stops unless the
     project's Project resource is synced (`kubectl get fn -n OPERATOR_NAMESPACE`, default fn-operator).
 
     TRIGGER is the trigger file the pull request adds: a path, or one relative to triggers/, default
-    examples/demo.json (examples/demo-failing.json makes a task that fails).
+    projects/demo/examples/specs/demo.json (projects/demo/examples/specs/demo-failing.json makes a task that fails).
 
     Before each step it says what the step does, shows the command and asks: Enter runs it, s skips it, q quits.
     A failing step stops it: rerun with --from N. The names it uses are the Project resource's: its first trigger

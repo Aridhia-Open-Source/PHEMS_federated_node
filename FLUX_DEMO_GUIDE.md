@@ -195,7 +195,7 @@ healthy:
 
 ```bash
 fncli start-sensor --group all
-fncli trigger --pr --merge --watch triggers/examples/demo.json
+fncli trigger --pr --merge --watch projects/demo/examples/specs/demo.json
 ```
 
 Show the run in the Dagster UI, the task in the Nexus UI, and the results PR

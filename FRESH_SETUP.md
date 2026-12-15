@@ -257,9 +257,9 @@ After a new `mise run deploy` or `mise run teardown`, start them again.
 
 ## 8. The Gitea demo
 
-The demo is `config/demo.yaml`: two NodeSecrets (each one's Kubernetes Secret holds a Gitea OAuth app's credentials), the two repositories and the project `demo-gitea`, which assigns the dataset from step 7. The git provider is `config/gitea.yaml`, which `kubectl apply -f config/` applies with it. The format and the operator are in [ADR 0032](project/decisions/0032-declarative-node-config-through-an-operator.md).
+The demo's repositories are `config/repositories.yaml`: two NodeSecrets (each one's Kubernetes Secret holds a Gitea OAuth app's credentials) and the repositories `demo-trigger` and `demo-results`. The project `demo-gitea` is `projects/demo/config/project.yaml`: it names them, and assigns the dataset from step 7. The git provider is `config/gitea.yaml`, which `kubectl apply -f config/` applies with them. The format and the operator are in [ADR 0032](project/decisions/0032-declarative-node-config-through-an-operator.md).
 
-1. Optional: use your own names. Copy `config/demo.yaml` to a file of your own in `config/` and edit the copy. Names may use only lowercase letters, digits, `-` and `.`.
+1. Optional: use your own names. Copy `config/repositories.yaml` to a file of your own in `config/` and edit the copy (and set `TRIGGER_REPO` and `RESULTS_REPO` to your repositories' names when you apply the project). Names may use only lowercase letters, digits, `-` and `.`.
 
    | Change | Where | Rule |
    |---|---|---|
@@ -273,23 +273,24 @@ The demo is `config/demo.yaml`: two NodeSecrets (each one's Kubernetes Secret ho
 2. Make the Gitea repos and the Secrets the NodeSecrets read. This creates the Gitea repositories of the file's Repository resources and, for each NodeSecret they name, a Gitea OAuth app named after it, and writes `CLIENT_ID`, `CLIENT_SECRET` and `REFRESH_TOKEN` into that NodeSecret's Kubernetes Secret. It keeps a Secret that exists, unless you pass `--rotate NODESECRET`. Run it before the apply below.
 
    ```bash
-   fncli gitea setup -f config/gitea.yaml -f config/demo.yaml
+   fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml
    ```
 
 3. Apply the node resources, then check that the operator synced them.
 
    ```bash
    kubectl apply -f config/
+   kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -
    kubectl get fn -n fn-operator
    ```
 
    Every row should show `Synced` true. A row that does not has its reason in `Message`: a missing Secret, a dataset that is not on the node, a repository the project names that is not applied yet. Fix it and apply again.
 
-4. Run the guided demo. The trigger file is the JSON the pull request adds: `triggers/examples/demo.json` by default, `triggers/examples/demo-failing.json` for a task that fails. A path, or one relative to `triggers/`, works.
+4. Run the guided demo. The trigger file is the JSON the pull request adds: `projects/demo/examples/specs/demo.json` by default, `projects/demo/examples/specs/demo-failing.json` for a task that fails. A path, or one relative to `triggers/`, works.
 
    ```bash
    fncli demo --project demo-gitea
-   fncli demo --project demo-gitea triggers/examples/demo-failing.json
+   fncli demo --project demo-gitea projects/demo/examples/specs/demo-failing.json
    ```
 
    Without `--project` it uses `defaults.project` of your context file. The demo creates and deletes nothing. It reads the project's Project resource and stops, showing the operator's message, unless the project is synced: apply first. Before each step it says what the step does and shows the equivalent command. Enter runs it, `s` skips it, `q` quits. After each step it prints `Open:` addresses for the browser and the objects that were made. The pull request step waits up to 5 minutes for the task to run. Useful options:
@@ -297,7 +298,7 @@ The demo is `config/demo.yaml`: two NodeSecrets (each one's Kubernetes Secret ho
    - `-y` runs every step without asking.
    - `--from N` starts at step N, for example after a failed step.
 
-   You can run the demo again as often as you like. The pull request step is `fncli trigger`, which you can also run alone: `fncli trigger triggers/examples/demo.json --merge --watch` triggers `defaults.project` of your context file by pull request, and says which defaults it used on its first line.
+   You can run the demo again as often as you like. The pull request step is `fncli trigger`, which you can also run alone: `fncli trigger projects/demo/examples/specs/demo.json --merge --watch` triggers `defaults.project` of your context file by pull request, and says which defaults it used on its first line.
 
    For the Gitea web pages that the `Open:` lines point to, log in as `gitea_admin`.
 
@@ -306,7 +307,7 @@ The demo is `config/demo.yaml`: two NodeSecrets (each one's Kubernetes Secret ho
 5. Clean up.
 
    ```bash
-   kubectl delete -f config/demo.yaml      # the project, repositories and NodeSecrets (config/gitea.yaml stays)
+   kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -      # the project, repositories and NodeSecrets (config/gitea.yaml stays)
    ```
 
    - The operator deletes them from the node too. It skips what another project still uses, and says so in `kubectl get fn -n fn-operator`.
@@ -428,6 +429,6 @@ Only what the repo's scripts and docs already call out.
 - `mise run teardown` wipes the node's data and releases the cluster's owner. It keeps the `projects` release, so the demo database survives it.
 - After `mise run teardown` and `mise run deploy`, or the full reset above, run `tilt up --stream` again, then `fncli start-sensor --group all`, then the demo. Your `.dev.env`, `dev.values.yaml`, `bootstrap/context.yaml`, your files under `config/` and the App's key file are untouched. The node resources and Secrets in namespace `fn` go with the namespace: run `fncli gitea setup` and `kubectl apply` of step 8 or 9 again.
 - After the full reset or a new cluster, run `fncli project deploy` again if `kubectl get pods -n projects` shows nothing.
-- `fncli project down` deletes every project's node project, then uninstalls the release, which removes the datasets' resources. `demo-db` stays `Terminating` while a demo project still uses it: run `kubectl delete -f config/demo.yaml` first.
+- `fncli project down` deletes every project's node project, then uninstalls the release, which removes the datasets' resources. `demo-db` stays `Terminating` while a demo project still uses it: run `kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -` first.
 
 - To start the demo database from empty: `kubectl delete ns projects`, then delete `~/.fn/data/projects`. Postgres owns it, so that needs root or the kind node.

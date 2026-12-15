@@ -146,11 +146,12 @@ The Dagster sensors run from the chart's defaults, so there is nothing to start.
 
 ## 7. The Gitea demo
 
-Everything lives in the cluster's Gitea, so nothing outside is needed. The demo is two files in `config/`: `gitea.yaml` (the git provider) and `demo.yaml` (the OAuth app secrets, the two repositories and the project, which assigns the dataset).
+Everything lives in the cluster's Gitea, so nothing outside is needed. The demo is two files in `config/`, `gitea.yaml` (the git provider) and `repositories.yaml` (the OAuth app secrets and the two repositories), and the project in `projects/demo/config`, which assigns the dataset.
 
 ```sh
-fncli gitea setup -f config/gitea.yaml -f config/demo.yaml    # the Gitea repositories, and a Kubernetes Secret with each one's OAuth app
-kubectl apply -f config/gitea.yaml -f config/demo.yaml   # the provider, NodeSecrets, repositories and the project (uses demo-db)
+fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml    # the Gitea repositories, and a Kubernetes Secret with each one's OAuth app
+kubectl apply -f config/                 # the provider, NodeSecrets and repositories
+kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -   # the project (uses demo-db)
 kubectl get fn -n fn-operator                     # each resource's Synced and Message: wait for them all to sync
 fncli demo --project demo-gitea          # the guided pull request walk
 ```
@@ -162,12 +163,12 @@ fncli demo --project demo-gitea          # the guided pull request walk
 - `-y` runs every step without asking.
 - `--from N` starts at step N, for example after a failed step.
 
-Run the demo again as often as you like. `fncli demo --project demo-gitea triggers/examples/demo-failing.json` makes the task fail on purpose, to see the failure path. Without the guided checks, `fncli trigger --pr --merge --watch triggers/examples/demo.json` opens, merges and follows a pull request directly.
+Run the demo again as often as you like. `fncli demo --project demo-gitea projects/demo/examples/specs/demo-failing.json` makes the task fail on purpose, to see the failure path. Without the guided checks, `fncli trigger --pr --merge --watch projects/demo/examples/specs/demo.json` opens, merges and follows a pull request directly.
 
 Clean up:
 
 ```sh
-kubectl delete -f config/demo.yaml       # the project, repositories and NodeSecrets (config/gitea.yaml stays)
+kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -       # the project, repositories and NodeSecrets (config/gitea.yaml stays)
 ```
 
 The operator soft-deletes the records, and keeps anything another project still uses. The Gitea repos, OAuth apps and Secrets stay, and the next run reuses them. The dataset `demo-db` is the projects chart's, so the delete does not touch it.
@@ -239,7 +240,7 @@ Nothing is deleted in your GitHub repository, and the dataset stays.
 | `No projects deployment: run fncli project deploy first` | `fncli project deploy` |
 | `Writing to a GitHub repo needs RESEARCHER_GIT_TOKEN, or gh auth login` | Step 8, item 5 |
 | A merged pull request does nothing | `fncli sensor-status`. A sensor turned off by its node setting: `fncli start-sensor --group all`. Do not apply `config/settings.yaml` here: it switches the task launcher off |
-| `fncli demo`: `Project ... is not synced to the node yet` | `kubectl get fn -n fn-operator`, fix what the `Message` names, `kubectl apply -f config/gitea.yaml -f config/demo.yaml` again, then the demo |
+| `fncli demo`: `Project ... is not synced to the node yet` | `kubectl get fn -n fn-operator`, fix what the `Message` names, `kubectl apply -f config/gitea.yaml -f config/repositories.yaml` again (and the project: `kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`), then the demo |
 | A demo step failed | Fix the cause and rerun with `--from N` |
 | `Connection refused` on localhost 5000, 4000 or 3000 | Tilt must be running (`tilt up --stream`) |
 | Helm will not render, or the chart's subcharts are missing | `mise run helm deps` |
@@ -263,4 +264,4 @@ Nothing is deleted in your GitHub repository, and the dataset stays.
 
 `mise run teardown` wipes the node's data and releases the cluster's owner. It keeps the `projects` release, so the demo database survives. After `mise run teardown` and `mise run deploy`, or the full reset above, run `tilt up --stream` again, then `fncli start-sensor --group all`, then the demo. Your `.dev.env`, `dev.values.yaml`, `bootstrap/context.yaml`, your files under `config/` and the App's key file are untouched. The node resources and Secrets in namespace `fn` go with the namespace: run the `fncli gitea setup` and `kubectl apply` of the demo again. After the full reset, run `fncli project deploy` again if `kubectl get pods -n projects` shows nothing.
 
-`fncli project down` deletes every project's node project and uninstalls the release, which removes the datasets' resources. `demo-db` stays `Terminating` while a demo project still uses it: delete that project first (`kubectl delete -f config/demo.yaml`).
+`fncli project down` deletes every project's node project and uninstalls the release, which removes the datasets' resources. `demo-db` stays `Terminating` while a demo project still uses it: delete that project first (`kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -`).

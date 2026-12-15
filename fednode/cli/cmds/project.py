@@ -84,6 +84,18 @@ def config_dir() -> Path:
     return projects_dir().parent / "config"
 
 
+def database_dir(name: str) -> Path:
+    """Where the project's database files are (values.yaml, seed.sh): its database/ folder if it has one, else the project's own"""
+    path = project_dir(name) / "database"
+    return path if path.is_dir() else project_dir(name)
+
+
+def bake_file(name: str) -> Path:
+    """The project's docker-bake.hcl: in its build/ folder if it has one, else the project's own"""
+    path = project_dir(name) / "build" / "docker-bake.hcl"
+    return path if path.is_file() else project_dir(name) / "docker-bake.hcl"
+
+
 def config_file(name: str) -> Path | None:
     """The project's node config, its project and repositories, if it has one"""
     path = config_dir() / "projects" / f"{name}.yaml"
@@ -111,7 +123,7 @@ class Database:
 
 def load_database(name: str) -> Database:
     """The database of project NAME: its `dbs.NAME` entry in values.yaml"""
-    entry = yaml.safe_load((project_dir(name) / "values.yaml").read_text())["dbs"][name]
+    entry = yaml.safe_load((database_dir(name) / "values.yaml").read_text())["dbs"][name]
     return Database(entry["name"], entry["user"], entry["secret"]["name"], entry["readSchema"], entry["writeSchema"])
 
 
@@ -150,7 +162,7 @@ def install_release(config: ReleaseConfig, node_config: bool = True):
     # As in deploy.sh: world-writable until Postgres initialises it and takes ownership.
     if host_dir.stat().st_uid == os.geteuid():
         host_dir.chmod(0o777)
-    values = [arg for name in project_names() for arg in ("-f", str(project_dir(name) / "values.yaml"))]
+    values = [arg for name in project_names() for arg in ("-f", str(database_dir(name) / "values.yaml"))]
     run([
         "helm", "upgrade", "--install", RELEASE, str(projects_dir() / "chart"),
         "--namespace", NAMESPACE, "--create-namespace", *values, "--set", f"nodeConfig={str(node_config).lower()}",
@@ -166,10 +178,10 @@ def release_installed() -> bool:
 
 def seed_database(name: str, database: Database):
     """Load the project's seed SQL, which recreates its schemas. As the project's role over the pod's local socket, so no port-forward is needed."""
-    sql = run([str(project_dir(name) / "seed.sh")], stdout=subprocess.PIPE, text=True).stdout
+    sql = run([str(database_dir(name) / "seed.sh")], stdout=subprocess.PIPE, text=True).stdout
     run(
         [
-            "kubectl", "exec", "-i", "-n", NAMESPACE, "deploy/db-datasets", "--",
+            "kubectl", "exec", "-i", "-n", NAMESPACE, "deploy/projects-db", "--",
             "psql", "-v", "ON_ERROR_STOP=1", "-q", "-U", database.username, "-d", database.name,
         ],
         input=sql,
@@ -244,7 +256,7 @@ def build_command(name):
     command = [
         "docker", "buildx", "bake",
         "-f", str(repo / "docker-bake.hcl"),
-        "-f", str(project_dir(name) / "docker-bake.hcl"),
+        "-f", str(bake_file(name)),
         f"{name}-fn", "--push",
     ]
     run(command, cwd=repo)
@@ -288,7 +300,7 @@ def run_local(name: str, config: ProjectRunConfig, image: str):
     out_dir.mkdir(parents=True, exist_ok=True)
 
     port_forward = subprocess.Popen(
-        ["kubectl", "port-forward", "-n", NAMESPACE, "svc/db-datasets", f"{config.local_port}:{DATABASE_PORT}"],
+        ["kubectl", "port-forward", "-n", NAMESPACE, "svc/projects-db", f"{config.local_port}:{DATABASE_PORT}"],
         stdout=subprocess.DEVNULL,
     )
     try:
@@ -321,8 +333,10 @@ def run_local(name: str, config: ProjectRunConfig, image: str):
 
 
 def project_names() -> list[str]:
-    """Every project: the folders under projects/ with a values.yaml, but the chart's."""
-    return sorted(path.parent.name for path in projects_dir().glob("*/values.yaml") if path.parent.name != "chart")
+    """Every project: the folders under projects/ with a values.yaml (or database/values.yaml), but the chart's."""
+    folders = {path.parent.name for path in projects_dir().glob("*/values.yaml")}
+    folders |= {path.parent.parent.name for path in projects_dir().glob("*/database/values.yaml")}
+    return sorted(folders - {"chart"})
 
 
 def teardown_project(context: Context, name: str):

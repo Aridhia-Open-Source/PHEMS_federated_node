@@ -1,0 +1,17 @@
+# The demo database in the projects chart: a tiny no-op dataset, no image. The name is also
+# the dataset's name in the node, whose secret label is <name>-dataset-creds - a DNS name, so
+# '-' rather than '_'.
+dbs:
+  demo:
+    name: demo-db
+    user: demo_user
+    secret:
+      name: db-datasets-demo
+      key: password
+    readSchema: cdm             # the dataset's schemas: what tasks read, and write to
+    writeSchema: results
+
+    # The chart seeds the database from seed.sql (next to this file): the Flux path hands it over through the
+    # HelmRelease's valuesFrom (dbs.demo.bootstrap.seedSql), and `fncli project seed demo` runs seed.sh, which prints it.
+    bootstrap:
+      enabled: true

@@ -56,7 +56,7 @@ defaults:
 The node's providers, secrets, repositories, datasets and projects are Kubernetes custom resources (group `fn.aridhia.com/v1alpha1`: GitProvider, NodeSecret, Repository, Dataset, Project) in `config/`. You apply them with `kubectl`, and the nexus operator syncs them to nexus-api. A project names what it is assigned, **by name**:
 
 ```yaml
-# config/demo.yaml (the project)
+# projects/demo/config/project.yaml (the project)
 apiVersion: fn.aridhia.com/v1alpha1
 kind: Project
 metadata:
@@ -84,7 +84,7 @@ The format, the operator and more examples are in [ADR 0032](https://github.com/
 
 ### Trigger files
 
-A trigger file is the JSON that asks the node to run a task: `{"spec": {"image": "...", "env": {...}}}`. It is the same task spec a researcher adds in a pull request ([Researcher guide](./Researcher-Guide)). A path, or one relative to `triggers/`, works. The repo has `triggers/examples/demo.json`, and `demo-failing.json`, whose task fails on purpose.
+A trigger file is the JSON that asks the node to run a task: `{"spec": {"image": "...", "env": {...}}}`. It is the same task spec a researcher adds in a pull request ([Researcher guide](./Researcher-Guide)). A path, or one relative to `triggers/`, works. The repo has `projects/demo/examples/specs/demo.json`, and `demo-failing.json`, whose task fails on purpose.
 
 
 ## kubectl apply, delete and gitea setup
@@ -113,7 +113,7 @@ How they behave:
 ## Trigger a task
 
 ```sh
-fncli trigger --pr --merge --watch examples/demo.json
+fncli trigger --pr --merge --watch projects/demo/examples/specs/demo.json
 ```
 
 `fncli trigger FILE` asks the node to run a task with a trigger file. With `--pr` it adds the file on a new branch, under the watch directory of the project's trigger repository, and opens a pull request (taken from the project's record in the node, not from any env). With `--merge` it merges the pull request, which is what the sensors pick up, and with `--watch` it follows the pull request, its task and its run, and exits 1 on a rejection or a failed run.
@@ -128,7 +128,7 @@ The project and the way default to the context's `defaults`. `--api` is reserved
 1. It reads the project's Project resource. If the operator has not synced it, it stops with exit 1 and shows the operator's message. Nothing is applied for you.
 2. Then it checks the dataset and the git host, walks a pull request into the trigger repository, the task it becomes and the results pull request, then checks the whole project. Before each step it says what the step does, shows the equivalent fncli command, and asks.
 
-The flow is `fncli gitea setup -f config/gitea.yaml -f config/demo.yaml`, `kubectl apply -f config/`, `demo` as often as you like, then `kubectl delete -f config/demo.yaml`. [Run locally](./Run-Locally#7-the-gitea-demo) walks it.
+The flow is `fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml`, `kubectl apply -f config/`, `kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`, `demo` as often as you like, then `kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -`. [Run locally](./Run-Locally#7-the-gitea-demo) walks it.
 
 
 ## Sensors and checks

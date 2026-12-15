@@ -27,7 +27,7 @@ def restore_env():
 def context_file(tmp_path, monkeypatch):
     path = tmp_path / "context.yaml"
     path.write_text(yaml.safe_dump({"node": NODE, "defaults": {"project": "demo-gitea", "trigger_type": "pr"}}))
-    folder = tmp_path / "triggers" / "examples"
+    folder = tmp_path / "projects" / "demo" / "examples" / "specs"
     folder.mkdir(parents=True)
     (folder / "demo.json").write_text(json.dumps(TRIGGER))
     monkeypatch.setenv("FNCLI_CONTEXT", str(path))
@@ -51,16 +51,16 @@ def invoke(*args):
 
 
 def test_with_no_flags_it_uses_the_default_project_and_way_and_says_so_on_the_first_line(ran, context_file, tmp_path):
-    result = invoke("examples/demo.json")
+    result = invoke("projects/demo/examples/specs/demo.json")
 
     assert result.exit_code == 0, result.output
     assert result.output.splitlines()[0] == f"Using the defaults of {context_file}: project demo-gitea, via pr"
     args, options = ran["trigger_pr"]
-    assert args[2:] == ("demo-gitea", tmp_path / "triggers" / "examples" / "demo.json", False, False, 300)
+    assert args[2:] == ("demo-gitea", Path("projects/demo/examples/specs/demo.json"), False, False, 300)
 
 
 def test_flags_beat_the_defaults_and_nothing_is_said(ran):
-    result = invoke("examples/demo.json", "--project", "other", "--pr", "--merge", "--watch", "--timeout", "9")
+    result = invoke("projects/demo/examples/specs/demo.json", "--project", "other", "--pr", "--merge", "--watch", "--timeout", "9")
 
     assert result.exit_code == 0, result.output
     assert "Using the defaults" not in result.output
@@ -68,17 +68,17 @@ def test_flags_beat_the_defaults_and_nothing_is_said(ran):
 
 
 def test_only_what_came_from_a_default_is_named(ran, context_file):
-    result = invoke("examples/demo.json", "--pr")
+    result = invoke("projects/demo/examples/specs/demo.json", "--pr")
     assert result.output.splitlines()[0] == f"Using the defaults of {context_file}: project demo-gitea"
 
-    result = invoke("examples/demo.json", "--project", "other")
+    result = invoke("projects/demo/examples/specs/demo.json", "--project", "other")
     assert result.output.splitlines()[0] == f"Using the defaults of {context_file}: via pr"
 
 
 def test_the_env_wins_over_the_context_defaults(ran, monkeypatch):
     monkeypatch.setenv("FNCLI_DEFAULT_PROJECT", "from-env")
 
-    result = invoke("examples/demo.json")
+    result = invoke("projects/demo/examples/specs/demo.json")
 
     assert result.output.splitlines()[0].endswith(": project from-env, via pr")
     assert ran["trigger_pr"][0][2] == "from-env"
@@ -88,7 +88,7 @@ def test_the_node_is_opened_and_its_context_and_client_go_to_the_pull_request_no
     for name in ("NEXUS_API_URL", "GITEA_ADMIN_USER"):
         monkeypatch.delenv(name, raising=False)
 
-    invoke("examples/demo.json")
+    invoke("projects/demo/examples/specs/demo.json")
 
     context, api = ran["trigger_pr"][0][:2]
     assert ran["opened"] == context_file
@@ -98,7 +98,7 @@ def test_the_node_is_opened_and_its_context_and_client_go_to_the_pull_request_no
 
 
 def test_api_is_reserved_and_says_it_is_not_built(ran):
-    result = invoke("examples/demo.json", "--api")
+    result = invoke("projects/demo/examples/specs/demo.json", "--api")
 
     assert result.exit_code == 1
     assert "--api is not built yet" in result.output
@@ -108,19 +108,19 @@ def test_api_is_reserved_and_says_it_is_not_built(ran):
 def test_a_default_way_of_api_is_the_same_error(ran, monkeypatch):
     monkeypatch.setenv("FNCLI_DEFAULT_TRIGGER_TYPE", "api")
 
-    result = invoke("examples/demo.json")
+    result = invoke("projects/demo/examples/specs/demo.json")
 
     assert result.exit_code == 1 and "--api is not built yet" in result.output
 
 
 def test_pr_and_api_together_are_a_usage_error(ran):
-    assert invoke("examples/demo.json", "--pr", "--api").exit_code == 2
+    assert invoke("projects/demo/examples/specs/demo.json", "--pr", "--api").exit_code == 2
 
 
 def test_no_project_and_no_default_is_a_usage_error(ran, context_file):
     context_file.write_text(yaml.safe_dump({"node": NODE}))
 
-    result = invoke("examples/demo.json")
+    result = invoke("projects/demo/examples/specs/demo.json")
 
     assert result.exit_code == 2
     assert "Give --project and --pr or --api, or set them in the defaults of the context file" in result.output

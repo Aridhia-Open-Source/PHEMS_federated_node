@@ -218,10 +218,10 @@ def test_the_attackers_trigger_file_carries_the_limits_its_pod_must_get():
 
 
 def test_the_example_trigger_files_are_spec_files():
-    for path in (REPO_ROOT / "triggers" / "examples").glob("*.json"):
+    for path in (PROJECTS / "demo" / "examples" / "specs").glob("*.json"):
         trigger = json.loads(path.read_text())
         assert list(trigger) == ["spec"] and trigger["spec"]["image"] == "localhost:5001/demo-fn:latest", path
-    failing = json.loads((REPO_ROOT / "triggers" / "examples" / "demo-failing.json").read_text())
+    failing = json.loads((PROJECTS / "demo" / "examples" / "specs" / "demo-failing.json").read_text())
     assert failing["spec"]["env"] == {"DEMO_FORCE_EXIT_CODE": "1"}
 
 
@@ -240,10 +240,11 @@ def test_every_committed_project_gives_its_database_and_schemas(name, monkeypatc
 
 def test_every_committed_project_is_assigned_a_dataset_that_an_project_makes():
     made = {
-        yaml.safe_load(path.read_text())["dbs"][path.parent.name]["name"]
-        for path in PROJECTS.glob("*/values.yaml") if path.parent.name != "chart"
+        yaml.safe_load(path.read_text())["dbs"][name]["name"]
+        for name in ("demo", "uc1", "attacker")
+        for path in (PROJECTS / name / "values.yaml", PROJECTS / name / "database" / "values.yaml") if path.is_file()
     }
-    files = [CONFIG / "demo.yaml", CONFIG / "github" / "demo-github.yaml", *(CONFIG / "projects").glob("*.yaml")]
+    files = [PROJECTS / "demo" / "config" / "project.yaml", CONFIG / "github" / "demo-github.yaml", *(CONFIG / "projects").glob("*.yaml")]
     assigned = {name for project in of_kind(load_resources(files), "Project") for name in project["spec"]["datasets"]}
 
     assert assigned and assigned <= made, assigned - made
@@ -284,7 +285,7 @@ def test_seed_checks_the_release_then_loads_the_seed_sql_as_the_charts_role(repo
     assert commands.lines == [
         "helm status projects --namespace projects",
         f"{projects}/x/seed.sh",
-        "kubectl exec -i -n projects deploy/db-datasets -- psql -v ON_ERROR_STOP=1 -q -U x_user -d x-db",
+        "kubectl exec -i -n projects deploy/projects-db -- psql -v ON_ERROR_STOP=1 -q -U x_user -d x-db",
     ]
     assert commands.calls[2][1]["input"] == "SEED SQL"
     assert steps == []
@@ -492,7 +493,7 @@ def test_run_local_runs_the_image_of_the_trigger_file_against_the_port_forward_a
     invoke("run", "x", "--local")
 
     results = repo / "projects" / "results" / "x"
-    assert popen.call_args.args[0] == ["kubectl", "port-forward", "-n", "projects", "svc/db-datasets", "5434:5432"]
+    assert popen.call_args.args[0] == ["kubectl", "port-forward", "-n", "projects", "svc/projects-db", "5434:5432"]
     assert commands.lines == [
         "pg_isready -h localhost -p 5434",
         "docker run --rm --network host -e X_DEV=1 "
