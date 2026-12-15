@@ -19,15 +19,15 @@ Each platform has its own prerequisites, storage, database, ingress and DNS, and
 Everything below applies on every platform.
 
 
-## 1. Add the Helm repository
+## 1. Pick the chart version
+
+The chart is published as an OCI artifact, `oci://ghcr.io/aridhia-open-source/charts/federated-node`, so Helm needs no `helm repo add`. Its versions are on the [chart's package page](https://github.com/orgs/Aridhia-Open-Source/packages/container/package/charts%2Ffederated-node), and [Chart versions](#chart-versions) says which to use. Pin one exact version with `--version` in step 5:
 
 ```sh
-helm repo add federated-node https://aridhia-open-source.github.io/PHEMS_federated_node
-helm repo update
-helm search repo federated-node --devel --versions
+helm show chart oci://ghcr.io/aridhia-open-source/charts/federated-node --version <VERSION>
 ```
 
-The 2.x line is published as pre-releases, so it only shows with `--devel`. Pick the newest `2.0.0-...` entry and pin it with `--version` in step 5.
+Do not use the older Helm repository on GitHub Pages for 2.x: it only gets tagged releases, and its `2.0.0-...` entries are old builds.
 
 Leave `default_image_tag` unset. Every image tag then follows the chart's `appVersion`, so the chart and the images always move together.
 
@@ -164,6 +164,21 @@ Set `storage.nfs.provisioner` (for example `nfs.csi.k8s.io`) even without that d
 
 Either create the `tls` secret yourself (step 3), or let cert-manager renew it. The chart's own issuer exists for Azure DNS and Route 53 only: `cert-manager.enabled: true` plus `certs.azure.*` ([Azure](./Deploy-Azure#4-tls)) or `certs.aws` ([AWS](./Deploy-AWS#4-tls)). For any other CA or DNS provider (GCP, on-premises), run cert-manager yourself and point `tls.secretName` at the secret it produces, and leave `cert-manager.enabled` off.
 
+### Custom CA
+
+For outbound TLS to a git host, identity provider or registry signed by a private CA, or behind a TLS-intercepting proxy, put the CA in a Secret and name it:
+
+```bash
+kubectl create secret generic corp-ca -n federated-node --from-file=ca.crt=corp-ca.pem
+```
+
+```yaml
+customCA:
+  secretName: corp-ca     # or customCA.pem: | the PEM, to have the chart render the Secret
+```
+
+The CA is added to the system CAs of nexus-api, the Dagster code server, every Dagster run pod and Keycloak, and certificates are always verified: there is no way to skip verification. The pods restart when the CA changes on `helm upgrade`. A Secret changed outside Helm needs `kubectl rollout restart` on the nexus-api and code server deployments and the Keycloak StatefulSet, or a reloader controller. The chart cannot give the nodes' containerd the CA: if the container registry is behind a private CA, install it on each node. For a dev kind cluster, see [Behind a proxy](./Behind-A-Proxy). Details, and what is not covered, are in the [chart README](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/k8s/federated-node/README.md#custom-ca).
+
 ### Databases
 
 By default the chart manages the databases: three init jobs connect as `db.superuser` and create `fn_nexus` (nexus-api), `keycloak_db` and `dagster`, each with its own role and a generated password. Re-running them is harmless. The names come from `nexus.api.db.name`, `keycloak.db.name` and `dagster.postgresql.postgresqlDatabase`.
@@ -195,15 +210,15 @@ A rule needs both `to` and `ports`, or the chart refuses to render. The policy o
 Check the file renders first. This needs no cluster:
 
 ```sh
-helm template federatednode federated-node/federated-node \
-  --devel --version <VERSION> -f values.yaml --namespace federated-node > /dev/null
+helm template federatednode oci://ghcr.io/aridhia-open-source/charts/federated-node \
+  --version <VERSION> -f values.yaml --namespace federated-node > /dev/null
 ```
 
 Then install. The release name is `federatednode` throughout the docs, and some resource names derive from it (for example the `federatednode-dagster-artifacts` StorageClass), so keep it.
 
 ```sh
-helm upgrade --install federatednode federated-node/federated-node \
-  --devel --version <VERSION> \
+helm upgrade --install federatednode oci://ghcr.io/aridhia-open-source/charts/federated-node \
+  --version <VERSION> \
   -f values.yaml \
   --namespace federated-node \
   --timeout 15m
@@ -242,9 +257,8 @@ With the same switch the node's own services refuse traffic from the tasks names
 **Upgrade** with the same command as the install and a new `--version`. Passwords are reused, and nexus-api applies database migrations itself (an init container runs them before it starts).
 
 ```sh
-helm repo update
-helm upgrade --install federatednode federated-node/federated-node \
-  --devel --version <NEW_VERSION> -f values.yaml -n federated-node --timeout 15m
+helm upgrade --install federatednode oci://ghcr.io/aridhia-open-source/charts/federated-node \
+  --version <NEW_VERSION> -f values.yaml -n federated-node --timeout 15m
 ```
 
 **Uninstall** with `helm uninstall federatednode -n federated-node`. Helm does not remove what the hooks created: the generated password secrets (label `federatednode.com/generated-password=true`), the init jobs, the dataset credential secrets nexus-api wrote, and the data behind the Postgres volume if the chart ran the database.
@@ -263,5 +277,7 @@ CI builds the images and packages the chart on every push, and the branch decide
 | `develop` | `2.0.0-beta.N` | Integration |
 | `dagster-main` | `2.0.0-dagster-beta.N` | The Dagster line before it joins `main` |
 | `dagster-develop` | `2.0.0-dagster-alpha.N` | Earliest builds of that line |
+| `dagster-snapshot` | `2.0.0-dagster-snapshot.N` | Builds for showing work early |
+| a pull request | `2.0.0-pr.<number>.g<sha>` | Review only |
 
-Use `--devel` for anything with a suffix. The full install guide is the repo's [DEPLOYMENT.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/DEPLOYMENT.md).
+`N` counts merges since the chart version last changed. A release is cut by running the **Create Release** workflow, which bumps `Chart.yaml`. Pin one exact version. The `1.x` chart versions are the previous, non-Dagster line: do not mix a 1.x values file with a 2.x chart.

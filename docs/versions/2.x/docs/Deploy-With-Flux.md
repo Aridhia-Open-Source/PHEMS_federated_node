@@ -13,8 +13,20 @@ The site starts from the public template, [phems-deployment-template](https://gi
 
 1. Make the site repository from the template: "Use this template" on GitHub, or import it into the site's own git host (in Gitea, New Migration).
 2. Install Flux in the node's cluster: `flux install`.
-3. Make the cluster's SOPS key: `mise run flux sops-key --site <checkout of the site repository>`. It makes the age key, loads it into Flux and writes the public key into `.sops.yaml` as `AGE_PUBLIC_KEY`. Back up the private half ([Flux secrets](./Flux-Secrets)). A site that keeps its Secrets in a vault follows [Flux secrets](./Flux-Secrets) instead.
-4. Point Flux at the repository: `mise run flux connect --repo <url>`. Nothing is installed yet.
+3. Make the cluster's SOPS key: `mise run flux sops-key --site <checkout of the site repository>`, from a checkout of the Federated Node repository with `mise run setup` and `mise run configure` done (the task reads `.dev.env`), and kubectl pointing at the node's cluster. It makes the age key, loads it into Flux and writes the public key into `.sops.yaml` as `AGE_PUBLIC_KEY`. Back up the private half ([Flux secrets](./Flux-Secrets)). A site that keeps its Secrets in a vault follows [Flux secrets](./Flux-Secrets) instead.
+4. Point Flux at the repository, with a read-only token for it. Nothing is installed yet.
+
+   ```sh
+   flux create secret git fn-site-auth -n flux-system \
+     --url=<site repository URL> --username=flux --password=<read-only token>
+   flux create source git fn-site -n flux-system \
+     --url=<site repository URL> --branch=main --secret-ref=fn-site-auth --interval=1m
+   flux create kustomization fn-site -n flux-system \
+     --source=GitRepository/fn-site --path=./ --prune=true \
+     --decryption-provider=sops --decryption-secret=sops-age --interval=1m
+   ```
+
+   `mise run flux connect --repo <url>` does this for the local dev cluster only: it reads `.dev.env`, claims the dev cluster and makes its namespaces.
 5. Fill in what the template marks `REPLACE_ME`:
    - `helmrelease.yaml`: `version`, the chart version to run ([Which chart version](#which-chart-version)).
    - `values.yaml`:
@@ -30,15 +42,7 @@ Secret values never go in `values.yaml`.
 
 Latest for this documentation's branch: `{{ chart_version }}`.
 
-CI publishes the chart and the images to `ghcr.io/aridhia-open-source` on every push, as `<Chart.yaml version>-<channel>.<N>`:
-
-| Branch | Version | Use |
-| --- | --- | --- |
-| `dagster-snapshot` | `2.0.0-dagster-snapshot.N` | builds for showing work early |
-| `dagster-develop` | `2.0.0-dagster-alpha.N` | |
-| `dagster-main` | `2.0.0-dagster-beta.N` | |
-
-A release (the Create Release workflow) publishes a plain version. Pin one exact version in `helmrelease.yaml`. The versions are listed on the [chart's package page](https://github.com/orgs/Aridhia-Open-Source/packages/container/package/charts%2Ffederated-node).
+CI publishes the chart and the images to `ghcr.io/aridhia-open-source` on every push, as `<Chart.yaml version>-<channel>.<N>`; [Chart versions](./Deploy-Core#chart-versions) lists the channel of each branch. A release (the Create Release workflow) publishes a plain version. Pin one exact version in `helmrelease.yaml`. The versions are listed on the [chart's package page](https://github.com/orgs/Aridhia-Open-Source/packages/container/package/charts%2Ffederated-node).
 
 ## Use a site repository on GitHub
 
@@ -46,11 +50,11 @@ A site repository on GitHub (or any git host) needs no Gitea and no mirror. Flux
 
 1. Make the repository from the template ([Set up a site](#set-up-a-site)). Its `.github/workflows/validate.yml` runs the pull request checks in GitHub ([Pull request checks](#pull-request-checks)).
 2. Make a read-only token for it (a GitHub fine-grained token with `Contents: read`). Keep it out of the repository.
-3. Point Flux at it with the `flux create secret git`, `flux create source git` and `flux create kustomization` commands of step 5 above, using the token and a one-minute `--interval`. If the repository has one folder per cluster, use `--path=clusters/<name>`.
+3. Point Flux at it with the three `flux create` commands of step 4 above, using that token. If the repository has one folder per cluster, use `--path=clusters/<name>`.
 
 ## Try the demo project
 
-The demo project is a small database, a trigger and a results repository on the node's own Gitea, with one task. Its files are `site-example/node-config/` in the Federated Node repository.
+The demo project is a small database, a trigger and a results repository on the node's own Gitea, with one task. Its files are `site-example/node-config/` in the Federated Node repository. This is for a site's cluster that runs the chart's Gitea; to try it on your own machine, use the [Flux dev loop](./Flux-Dev-Loop) instead.
 
 1. Set `gitea.enabled: true` in the site's `values.yaml`.
 2. Add the files of `site-example/node-config/` to the site repository's `node-config/` by pull request, and list `node-config` in `kustomization.yaml`. They make:
@@ -58,8 +62,8 @@ The demo project is a small database, a trigger and a results repository on the 
     - a trigger repository and a results repository, each with a NodeSecret holding its login;
     - the demo dataset, with an execute grant for `/roles/nodeadmin`;
     - the demo project.
-3. These must exist first, made from a checkout of the Federated Node repository:
-    - the Gitea repositories and the Secrets with their logins: `fncli gitea setup -f gitea.yaml -f demo-repositories.yaml`;
+3. These must exist first, made from a checkout of the Federated Node repository with `fncli` set up for the node ([Using fncli](./Using-fncli#the-context-file): a context file for the node's cluster, and its nexus-api and Gitea port-forwarded to localhost 5000 and 4000):
+    - the Gitea repositories and the Secrets with their logins: `fncli gitea setup -f site-example/node-config/gitea.yaml -f site-example/node-config/demo-repositories.yaml`;
     - the demo database: `fncli project deploy --no-node-config`, then `fncli project seed demo`.
 
 ## Run it
@@ -90,4 +94,4 @@ It needs no cluster, keys or cloud credentials. On Azure DevOps with an Azure Re
 
 ## Try it locally
 
-[Flux dev loop](./Flux-Dev-Loop): the same setup against the dev cluster, with `mise run flux`. `site-example/` is that cluster's site repository, not a template for a real site.
+[Flux dev loop](./Flux-Dev-Loop): the same setup on a local kind cluster, from nothing to a demo task, with a Gitea in Docker as the site's git host and the `mise run flux` tasks. `site-example/kind/` is that cluster's overlay, not a template for a real site.
