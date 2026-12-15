@@ -263,8 +263,9 @@ site_secret_set() {
   echo "Secret $namespace/$name committed to main of $url"
 }
 
-# list_in_kustomization DIR ENTRY: ENTRY in the resources of DIR's kustomization.yaml
+# list_in_kustomization DIR ENTRY: ENTRY in the resources of DIR's kustomization.yaml (made if there is none)
 list_in_kustomization() {
+  [ -f "$1/kustomization.yaml" ] || printf 'apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n' > "$1/kustomization.yaml"
   ENTRY="$2" yq -i '.resources = ((.resources // []) + [strenv(ENTRY)] | unique)' "$1/kustomization.yaml"
 }
 
@@ -341,16 +342,15 @@ project_add() {
     .apiVersion = "source.toolkit.fluxcd.io/v1" | .kind = "GitRepository" | .metadata.name = strenv(NAME) | .metadata.namespace = strenv(FLUX_NS) |
     .spec.interval = "1m" | .spec.url = strenv(SOURCE) | .spec.ref[strenv(KIND)] = strenv(REF)' > "$dir/projects/$name/source.yaml"
   echo --- >> "$dir/projects/$name/source.yaml"
+  # postBuild switches variable substitution on (the project's ${TRIGGER_REPO:=...} defaults), the variables only when overridden
   # no targetNamespace: the project's resources name their own (the Project in fn-operator, its database in projects)
-  NAME="$name" PROJECT_PATH="$path" FLUX_NS="$FLUX_NS" yq -n '
+  # No targetNamespace: the project's resources name their own (the Project in fn-operator, its database in projects).
+  # The substitute always names both repositories: Flux substitutes nothing while the map is empty, and the project's
+  # ${TRIGGER_REPO:=...} defaults would stay as text.
+  NAME="$name" PROJECT_PATH="$path" FLUX_NS="$FLUX_NS" TRIGGER_REPO="$trigger_name" RESULTS_REPO="$results_name" yq -n '
     .apiVersion = "kustomize.toolkit.fluxcd.io/v1" | .kind = "Kustomization" | .metadata.name = strenv(NAME) | .metadata.namespace = strenv(FLUX_NS) |
-    .spec.interval = "1m" | .spec.prune = true | .spec.sourceRef.kind = "GitRepository" | .spec.sourceRef.name = strenv(NAME) | .spec.path = strenv(PROJECT_PATH)' >> "$dir/projects/$name/source.yaml"
-  if [ -n "$trigger" ]; then
-    TRIGGER_REPO="$trigger" yq -i '(select(.kind == "Kustomization") | .spec.postBuild.substitute.TRIGGER_REPO) = strenv(TRIGGER_REPO)' "$dir/projects/$name/source.yaml"
-  fi
-  if [ -n "$results" ]; then
-    RESULTS_REPO="$results" yq -i '(select(.kind == "Kustomization") | .spec.postBuild.substitute.RESULTS_REPO) = strenv(RESULTS_REPO)' "$dir/projects/$name/source.yaml"
-  fi
+    .spec.interval = "1m" | .spec.prune = true | .spec.sourceRef.kind = "GitRepository" | .spec.sourceRef.name = strenv(NAME) | .spec.path = strenv(PROJECT_PATH) |
+    .spec.postBuild.substitute.TRIGGER_REPO = strenv(TRIGGER_REPO) | .spec.postBuild.substitute.RESULTS_REPO = strenv(RESULTS_REPO)' >> "$dir/projects/$name/source.yaml"
   list_in_kustomization "$dir" "projects/$name/source.yaml"
 
   site_commit_push "$url" "$dir" "feat(projects): project $name from $source ($ref)"

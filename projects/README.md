@@ -14,7 +14,7 @@ from the federated-node chart. The node only sees the dataset that the chart reg
 |---|---|---|
 | `chart/` | yes | the datasets Postgres, plus a database, role and generated password per project |
 | `NAME/values.yaml` (demo: `database/`) | yes | the project's `dbs.NAME` entry for the chart: it makes the database, the role and the `db-datasets-NAME` secret (`username` and `password`), and the node's Dataset and NodeSecret for it (`name`, `readSchema`, `writeSchema`): no project, no repos |
-| `NAME/seed.sh`, `seed/` (demo: `database/seed.sh` and `seed.sql`) | yes | prints the SQL that seeds the database (or what it needs); must be safe to rerun |
+| `NAME/seed.sh`, `seed/` (demo: `database/seed.sh`, reading `seedSql` of values.yaml) | yes | prints the SQL that seeds the database (or what it needs); must be safe to rerun |
 | `NAME/docker-bake.hcl` (demo: `build/`) | yes | the `NAME-fn` bake target: builds the task image from `image/` (demo, attacker) or the cloned source (uc1), tagged `localhost:5001/NAME-fn`. `mise run deploy` and `mise run build` build it (uc1 only when its source is there); `fncli project build NAME` builds just this one and pushes it |
 | `NAME/image/` (demo: `build/`) | yes | the task image's source, when it lives here (demo, attacker) |
 | `NAME/trigger.json` | yes | the trigger file `run` sends: the image the bake file builds, and what else the task is asked for (the attacker's CPU and memory limits). The same format as `projects/demo/examples/specs/` (uc1, attacker) |
@@ -67,8 +67,8 @@ for Postgres, then loads `seedSql` as the project's role, in one transaction wit
 (`fncli project seed` still recreates it). The Job retries (`backoffLimit`, `activeDeadlineSeconds` of 20 minutes), and
 Helm waits for hooks, so the release timeout (Flux `spec.timeout`) must be at least as long.
 
-Repositories and their secrets are the site's, not the chart's. The seed comes from one file, `seed.sql`: `seed.sh`
-prints it, and a Flux HelmRelease hands it to the chart as `dbs.NAME.bootstrap.seedSql` (`valuesFrom`).
+Repositories and their secrets are the site's, not the chart's. The seed comes from one place, `seedSql` in values.yaml: `seed.sh`
+prints it, and a Flux HelmRelease reads values.yaml with `valuesFrom`.
 
 Each release names its database from the release name (`RELEASE-db`: Deployment, Service, claim, init Job, TLS Secret;
 the Dataset's host is `RELEASE-db.NAMESPACE.svc`), so several releases, one per project, can share a namespace. A Flux
@@ -84,7 +84,7 @@ NodeSecrets, settings), so it can be shared as a git repo and deployed by Flux w
 |---|---|
 | `build/` | the task image's source and its `docker-bake.hcl` |
 | `config/` | `project.yaml`: the Project, naming its repositories `${TRIGGER_REPO:=demo-trigger}` and `${RESULTS_REPO:=demo-results}` (Flux `postBuild.substitute`) and its dataset `demo-db` |
-| `database/` | the `HelmRelease` of `projects/chart` (from the Flux GitRepository `demo` in `flux-system`), `values.yaml`, `seed.sql`, `seed.sh` |
+| `database/` | the `HelmRelease` of `projects/chart` (from the Flux GitRepository `demo` in `flux-system`), `values.yaml` (with the seed SQL), `seed.sh` |
 | `examples/specs/` | trigger files for the demo |
 
 The dev site's globals are in `config/` (`gitea.yaml`, `repositories.yaml`). Without Flux, apply the project with
