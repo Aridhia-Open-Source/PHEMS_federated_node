@@ -1,6 +1,6 @@
-"""Headless run of the onboarding path, and its happy-path test: reset, install by pull request, node config by pull
-request, a project by pull request, a task by pull request and one through the API to their results pull requests,
-then the project switched off by pull request. Every step checks the real state and stops the run if it is wrong.
+"""Headless run of the onboarding path, and its happy-path test: reset, then the four steps (infrastructure, site,
+project, run) the way a person does them with mise run, ending with the results pull request merged. Every step checks
+the real state and stops the run if it is wrong.
 
 Usage (from the repo root):
     .local/demo/venv/bin/python -m scripts.demo.onboard [--from STEP] [--only STEP] [--shots]
@@ -8,37 +8,25 @@ Usage (from the repo root):
 import argparse
 from dataclasses import dataclass
 
-from scripts.demo import prep, services, site, story
+from scripts.demo import prep, services, story
 from scripts.demo.capture import stills
 from scripts.demo.steps import StepFailed, action, run_chapter, wait_until
 
 STEPS = [
     action("reset", prep.reset),
-    action("clone", site.clone),
-    action("template", site.copy_template),
-    action("install-pr", site.open_install_pr),
-    action("install-merge", site.merge_install_pr),
+    action("build", prep.build),
+    action("gitea-up", prep.gitea_up),
+    action("site-create", prep.site_create),
+    action("flux-up", prep.flux_up),
     wait_until("node-up", prep.node_up, timeout=1800),
     action("port-forwards", prep.port_forwards),
     wait_until("ui-up", prep.ui_up, timeout=120),
     wait_until("sign-in-works", prep.first_admin_login_works, timeout=300),
-    action("node-data", prep.node_data),
-    action("global-pr", site.open_global_pr),
-    action("global-merge", site.merge_global_pr),
-    wait_until("global-synced", prep.global_config_synced, timeout=300),
-    action("project-pr", site.open_project_pr),
-    action("project-merge", site.merge_project_pr),
-    wait_until("project-visible", prep.project_visible, timeout=300),
-    action("merge-old-results-prs", services.merge_open_results_prs),
-    action("open-trigger-pr", services.open_trigger_pr),
-    action("merge-trigger-pr", services.merge_trigger_pr),
-    wait_until("task-runs", services.results_pr_opened, timeout=420),
-    action("merge-results-pr", services.merge_results_pr),  # the node keeps one results pull request open at a time
-    action("api-task-submitted", services.submit_api_task),
-    wait_until("api-task-runs", services.api_task_delivered, timeout=420),
-    action("disable-project-pr", site.open_disable_pr),
-    action("disable-project-merge", site.merge_disable_pr),
-    wait_until("project-disabled", services.project_disabled, timeout=300),
+    action("project-add", prep.project_add),
+    wait_until("project-visible", prep.project_visible, timeout=600),
+    action("project-run", prep.project_run),
+    wait_until("results-pr-opened", services.results_pr_opened, timeout=420),
+    action("merge-results-pr", services.merge_results_pr),
 ]
 
 

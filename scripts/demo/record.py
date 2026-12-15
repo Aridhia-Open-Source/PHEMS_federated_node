@@ -2,9 +2,9 @@
 
 Usage (from the repo root, via `mise run demo-record`):
     python -m scripts.demo.record --list
-    python -m scripts.demo.record --all             # reset, then chapters 1 to 5 in one run, each stitched when done
-    python -m scripts.demo.record run-a-task        # record one chapter, then stitch it
-    python -m scripts.demo.record run-a-task --stitch-only
+    python -m scripts.demo.record --all             # the four steps (infrastructure, site, project, run) then the UI tour, each stitched when done
+    python -m scripts.demo.record run               # record one chapter, then stitch it
+    python -m scripts.demo.record run --stitch-only
 """
 import argparse
 import importlib
@@ -26,7 +26,7 @@ def load_chapters() -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("chapter", nargs="*", help="chapter names to record")
-    parser.add_argument("--all", action="store_true", help="every chapter in order; the first one resets the cluster")
+    parser.add_argument("--all", action="store_true", help="every chapter in order; the first one resets the site and the node")
     parser.add_argument("--list", action="store_true", help="list the chapters")
     parser.add_argument("--from", dest="first", default="", help="start the (first) chapter at this step id, keeping the earlier clips")
     parser.add_argument("--stitch-only", action="store_true", help="re-stitch the clips of the last recording")

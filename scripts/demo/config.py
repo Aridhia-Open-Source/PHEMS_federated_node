@@ -1,8 +1,5 @@
 """Paths, service addresses and where the demo gets its credentials (always from the cluster, never typed on camera)."""
-import base64
-import json
 import os
-import subprocess
 from pathlib import Path
 
 import requests
@@ -25,15 +22,22 @@ FPS = 30
 HOLD_SECONDS = 1.5
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
-# The port-forwards of the node's services (prep.port_forwards). Localhost:4000 is Docker Gitea, the site's git host
-# (it stands in for GitHub); the node's own Gitea, with the trigger and results repositories, is on 4001.
-NODE_GITEA_PORT = 4001
-GITEA = f"http://localhost:{NODE_GITEA_PORT}"
-SITE_GITEA = "http://localhost:4000"
+# Localhost:4000 is the Docker Gitea (mise run gitea up): the site repository, and every project's trigger and results
+# repositories, are in it. The port-forwards of the node's services are made by prep.port_forwards.
+GITEA = "http://localhost:4000"
+SITE_GITEA = GITEA
 SITE_REPO = "fn-site"
-# The public site template the site repository is imported from, and the published chart version the install runs
+SITE_URL = f"{SITE_GITEA}/gitea_admin/{SITE_REPO}"
+# The public site template, its overlay for the kind cluster, and the project the demo adds (a git repository and the
+# branch of it that has projects/demo)
 TEMPLATE_URL = "https://github.com/Aridhia-Open-Source/phems-deployment-template"
-SITE_API = f"{SITE_GITEA}/api/v1/repos/gitea_admin/{SITE_REPO}"
+SITE_OVERLAY = "site-example/kind"
+ADMIN_EMAIL = "admin@fn.local"
+FIRST_USER_PASSWORD_FILE = STATE / "first-user-password"
+AGE_KEY_FILE = ROOT / "bootstrap" / "sops" / f"{SITE_REPO}.agekey"  # made by flux site create
+PROJECT_SOURCE = os.environ.get("FN_DEMO_PROJECT_SOURCE", "https://github.com/Aridhia-Open-Source/PHEMS_federated_node")
+PROJECT_REF = os.environ.get("FN_DEMO_PROJECT_REF", "main")
+PROJECT_SPEC = "projects/demo/examples/specs/demo.json"
 NEXUS_UI = "http://localhost:8088/nexus-ui"
 NEXUS_API = "http://localhost:5000"
 DAGSTER = "http://localhost:3000"
@@ -41,26 +45,9 @@ DOCS_PORT = 8001
 DOCS = f"http://localhost:{DOCS_PORT}/PHEMS_federated_node/docs/main"  # the 2.x docs, served by prep.docs_serve
 
 GITEA_ADMIN = "gitea_admin"
-FN_USER = "dagster"
 PROJECT = "demo"
-PROJECT_ID = 1
 TRIGGER_REPO = "demo-trigger"
 RESULTS_REPO = "demo-results"
-
-
-def kubectl_secret(namespace: str, name: str, key: str) -> str:
-    out = subprocess.run(
-        ["kubectl", "get", "secret", name, "-n", namespace, "-o", "json"], check=True, capture_output=True, text=True
-    ).stdout
-    return base64.b64decode(json.loads(out)["data"][key]).decode()
-
-
-def gitea_password() -> str:
-    return kubectl_secret("fn", "gitea-admin", "password")
-
-
-def fn_password() -> str:
-    return kubectl_secret("keycloak", "dagster-keycloak-creds", "DAGSTER_KC_PASSWORD")
 
 
 def site_password() -> str:
@@ -72,19 +59,13 @@ def site_auth() -> tuple:
     return (GITEA_ADMIN, site_password())
 
 
-def dev_env(name: str) -> str:
-    """A value of .dev.env, read the way the repo's scripts read it."""
-    return subprocess.run(
-        ["bash", "-c", f'source scripts/load_env.sh && printf %s "${{{name}}}"'], cwd=ROOT, check=True, capture_output=True, text=True
-    ).stdout
-
-
 def first_user_email() -> str:
-    return dev_env("KEYCLOAK_FIRST_USER_EMAIL")
+    return ADMIN_EMAIL
 
 
 def first_user_password() -> str:
-    return dev_env("KEYCLOAK_FIRST_USER_PASSWORD")
+    """The password flux site create generated for the first user (it prints it once; prep.keep_first_user_password keeps it)."""
+    return FIRST_USER_PASSWORD_FILE.read_text().strip()
 
 
 def project_id(name: str = PROJECT) -> int:
@@ -92,11 +73,3 @@ def project_id(name: str = PROJECT) -> int:
     token = requests.post(f"{NEXUS_API}/login", data={"username": first_user_email(), "password": first_user_password()}).json()["token"]
     projects = requests.get(f"{NEXUS_API}/projects", headers={"Authorization": f"Bearer {token}"}).json()
     return next(p["id"] for p in projects["items"] if p["name"] == name)
-
-
-def chart_version() -> str:
-    """The published chart version to install (a dagster-snapshot or release build on ghcr.io), from FN_DEMO_CHART_VERSION."""
-    version = os.environ.get("FN_DEMO_CHART_VERSION")
-    if not version:
-        raise SystemExit("set FN_DEMO_CHART_VERSION to the published chart version to install, e.g. 2.0.0-dagster-snapshot.N")
-    return version

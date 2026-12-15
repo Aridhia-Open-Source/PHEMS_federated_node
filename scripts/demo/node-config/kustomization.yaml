@@ -1,9 +1,0 @@
-# The demo project's node config. A site adds this folder as its node-config/ (or its files to it) and lists
-# node-config in its kustomization.yaml.
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-resources:
-  - gitea.yaml
-  - demo-repositories.yaml
-  - demo-dataset.yaml
-  - demo-project.yaml
