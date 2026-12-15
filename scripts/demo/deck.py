@@ -1,9 +1,10 @@
 """The demo deck: one screenshot per slide, with a title and a caption, from the onboarding story
-(docs/demo/onboarding-story.yaml), in the look of docs/demo/deck.pptx.
+(docs/demo/onboarding-story.yaml), in the look of docs/demo/template.pptx.
   python -m scripts.demo.deck [--out OUT.pptx]       (default .local/demo/deck.pptx)
   python -m scripts.demo.deck --into DECK.pptx --after "<slide title>" [--replace "<title>" ...] [--out OUT.pptx]
 Pictures are .local/demo/shots/<id>.png (mise run demo-shots); a missing one is a grey box with the shot id."""
 import argparse
+import datetime
 from pathlib import Path
 
 from PIL import Image, ImageFont
@@ -33,7 +34,8 @@ PARA_GAP_PT = 10
 BOX_INSET = 0.1  # inches, each side
 
 SHOTS = HOME / "shots"
-BASE = ROOT / "docs" / "demo" / "deck.pptx"
+BASE = ROOT / "docs" / "demo" / "template.pptx"
+GENERATED_ENV = ROOT / ".generated.env"
 FULL_W = W - 2 * MARGIN
 TOP = 1.5
 CAPTION_H = 0.95
@@ -137,12 +139,22 @@ def add_shot(slide, shot, x, y, w, h, caption_pt):
     textbox(slide, (x, y + pic_h + 0.05, w, CAPTION_H), [shot["caption"]], caption_pt, False, MUTED, f"caption {shot['id']}")
 
 
+def chart_version():
+    for line in GENERATED_ENV.read_text().splitlines():
+        if line.startswith("FN_CHART_VERSION="):
+            return line.split("=", 1)[1].strip().strip("'\"")
+    raise SystemExit(f"no FN_CHART_VERSION in {GENERATED_ENV}, run mise run build")
+
+
 def add_story(prs):
     """Append the story's slides; returns how many."""
     count = 0
-    for chapter in story.load():
+    for n, chapter in enumerate(story.load()):
         slide = new_slide(prs, chapter["title"], 48, (MARGIN, 2.2, FULL_W, 1.2), None)
         textbox(slide, (MARGIN, 3.6, FULL_W, 1.0), [chapter["who"]], 28, False, MUTED, f"who '{chapter['title']}'")
+        if n == 0:
+            stamp = f"Chart {chart_version()}, recorded {datetime.date.today().isoformat()}"
+            textbox(slide, (MARGIN, 4.7, FULL_W, 0.6), [stamp], 20, False, MUTED, "recorded stamp")
         count += 1
         for item in chapter["slides"]:
             # One slide per shot, each with the story slide's title; its spoken line goes on the first one
