@@ -1,7 +1,7 @@
 """Build the customer onboarding demo deck (.local/demo/deck.pptx) and a PNG preview per slide.
 
 Usage: .local/demo/venv/bin/python scripts/demo/deck.py [VIDEO_DIR]
-VIDEO_DIR defaults to .local/demo/keep/github and holds 05-deploy.mp4 .. 08-ui-tour.mp4. A missing video becomes a placeholder box.
+VIDEO_DIR defaults to .local/demo/keep/github and holds 01-infrastructure.mp4 .. 05-ui-tour.mp4. A missing video becomes a placeholder box.
 
 Edit the SLIDES list below (title, bullets, image or video, notes). The build fails if any text overflows its box.
 """
@@ -181,13 +181,18 @@ SLIDES = [
     ),
     dict(
         kind="video",
-        title="Video: Deploy a node with Flux",
-        video="05-deploy.mp4",
+        title="Video 1: A cluster and a git host",
+        video="01-infrastructure.mp4",
     ),
     dict(
         kind="video",
-        title="Video: Add a project",
-        video="06-project.mp4",
+        title="Video 2: Create the site, bring up the node",
+        video="02-site.mp4",
+    ),
+    dict(
+        kind="video",
+        title="Video 3: Add a project",
+        video="03-project.mp4",
     ),
     dict(
         kind="image",
@@ -201,13 +206,13 @@ SLIDES = [
     ),
     dict(
         kind="video",
-        title="Video: Run a task",
-        video="07-run-a-task.mp4",
+        title="Video 4: Run a task",
+        video="04-run.mp4",
     ),
     dict(
         kind="video",
-        title="Video: Tour of the node's UI",
-        video="08-ui-tour.mp4",
+        title="Video 5: Tour of the node's UI",
+        video="05-ui-tour.mp4",
     ),
     dict(
         kind="text",
@@ -438,7 +443,7 @@ NOTES = {
          "Sequence: request, approval, run, review, release."],
         ["The merge.", "Ingest, task run and results packaged in Dagster.", "The task succeeded in nexus-ui.", "The results pull request."],
         ["Sensors poll every 30 seconds by default."],
-        "Open " + FB + "/07-run-a-task.mp4 in a player."),
+        "Open " + FB + "/04-run.mp4 in a player."),
     "Video: Tour of the node's UI": (
         ["nexus-ui is the administration console.",
          "Projects have overview, resources, triggers, tasks and results.",

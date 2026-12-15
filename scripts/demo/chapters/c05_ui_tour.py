@@ -1,10 +1,10 @@
-"""Chapter 8: a tour of the node's UI, signed in (storyboard section 8). The UI has the projects, each project's tabs, and
+"""Chapter 5: a tour of the node's UI, signed in. The UI has the projects, each project's tabs, and
 the node-wide secrets, git providers, repositories and datasets; it has no users or settings pages. Read top to bottom."""
 from scripts.demo import config
 from scripts.demo.capture.browser import Caption, Goto, Hold, Settle
 from scripts.demo.steps import browser
 
-NUMBER = 8
+NUMBER = 5
 NAME = "ui-tour"
 TITLE = "A tour of the node's UI"
 

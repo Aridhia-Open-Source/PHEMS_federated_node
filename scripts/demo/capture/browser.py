@@ -14,7 +14,6 @@ from scripts.demo import config
 SITE_ZOOM = [
     ("https://github.com", 1.3),
     (config.SITE_GITEA, 1.3),
-    (config.GITEA, 1.3),
     (config.DAGSTER, 1.3),
     (config.NEXUS_UI, 1.4),
     (config.DOCS, 1.25),
@@ -187,8 +186,8 @@ class WaitFor:
 def sign_in_nexus_ui(page):
     """The UI keeps its token per tab, so every clip that opens it signs in first (before the clip's start is trimmed)."""
     page.goto(f"{config.NEXUS_UI}/")
-    page.fill("#username", config.FN_USER)
-    page.fill("#password", config.fn_password())
+    page.fill("#username", config.first_user_email())
+    page.fill("#password", config.first_user_password())
     page.keyboard.press("Enter")
     page.wait_for_url(f"{config.NEXUS_UI}/projects")
 
@@ -197,8 +196,8 @@ class SignIn:
     """Signs in to nexus-ui on the sign-in page; the password field shows dots."""
 
     def apply(self, page):
-        page.fill("#username", config.FN_USER)
-        page.fill("#password", config.fn_password())
+        page.fill("#username", config.first_user_email())
+        page.fill("#password", config.first_user_password())
         page.wait_for_timeout(1200)
         page.keyboard.press("Enter")
         page.wait_for_url(f"{config.NEXUS_UI}/projects")
@@ -233,7 +232,7 @@ def login(gitea: bool = True):
         if gitea:
             page.goto(f"{config.GITEA}/user/login")
             page.fill("#user_name", config.GITEA_ADMIN)
-            page.fill("#password", config.gitea_password())
+            page.fill("#password", config.site_password())
             page.click("form button.primary, form .ui.primary.button")
             page.wait_for_url(lambda url: "/user/login" not in url)
         sign_in_nexus_ui(page)
