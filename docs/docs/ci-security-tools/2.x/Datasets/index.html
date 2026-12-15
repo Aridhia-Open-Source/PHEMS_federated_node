@@ -51,6 +51,8 @@
       
     
     
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -338,6 +340,26 @@
 
       </a>
     </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../code-docs/" class="md-tabs__link">
+          
+  
+  
+  Code docs
+
+        </a>
+      </li>
+    
   
 
       
@@ -1612,14 +1634,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../Experiments/" class="md-nav__link">
+      <a href="../Projects/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Experiments
+    Projects
   
 
     
@@ -1691,6 +1713,177 @@
   
 
       </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code docs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Code docs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/engine-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Engine task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -2097,7 +2290,7 @@
 <h2 id="check-it-works">Check it works<a class="headerlink" href="#check-it-works" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-sS<span class="w"> </span><span class="s2">"</span><span class="nv">$FN</span><span class="s2">/global/datasets/</span><span class="nv">$DATASET_ID</span><span class="s2">/healthcheck"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">AUTH</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
 </code></pre></div>
-<p>This logs in to the database with the stored credentials and runs a trivial query, so you find out now and not when the first task fails. A failure shows in the body, with a status of 200 and no secret values. The healthcheck covers PostgreSQL and SQL Server datasets. <code>GET /global/healthcheck</code> checks every dataset at once.</p>
+<p>This logs in to the database with the stored credentials and runs a trivial query, so you find out now and not when the first task fails. A failure shows in the body, with a status of 200 and no secret values. The healthcheck covers PostgreSQL and SQL Server datasets.</p>
 <p>Three more things must be right before a task can reach the database:</p>
 <ul>
 <li>The cluster's network policy must allow task pods to reach it. Databases on private addresses (<code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>) are allowed by default. For any other address, <strong>add the database to <code>taskNetworkPolicy.datasetEgress</code></strong> in the chart values (<a href="../Deploy-Core/#let-tasks-reach-their-dataset">Deploy: Core</a>). Without that, tasks time out on connecting.</li>

@@ -51,6 +51,8 @@
       
     
     
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -338,6 +340,26 @@
 
       </a>
     </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../code-docs/" class="md-tabs__link">
+          
+  
+  
+  Code docs
+
+        </a>
+      </li>
+    
   
 
       
@@ -1550,14 +1572,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../Experiments/" class="md-nav__link">
+      <a href="../Projects/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Experiments
+    Projects
   
 
     
@@ -1629,6 +1651,177 @@
   
 
       </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code docs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Code docs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/nexus-api-state-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nexus-api state rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/engine-task-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Engine task launcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-docs/fednode-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fednode tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1810,6 +2003,7 @@
 <li><code>fncli</code>, a command-line tool, on your PATH. <code>kubectl apply</code> of the files in <code>config/</code> sets a node up, and <code>fncli demo</code> walks one pull request through it, one confirmed step at a time: it opens and merges a pull request, waits for the task to run, and merges the results pull request. <code>kubectl delete</code> cleans up. <a href="../Using-fncli/">Using fncli</a> explains the files.</li>
 </ul>
 <h2 id="1-install-the-tools">1. Install the tools<a class="headerlink" href="#1-install-the-tools" title="Permanent link">&para;</a></h2>
+<p>Install four yourself:</p>
 <table>
 <thead>
 <tr>
@@ -1819,43 +2013,26 @@
 </thead>
 <tbody>
 <tr>
-<td><code>git</code>, <code>curl</code>, <code>jq</code></td>
-<td>clone, installers, scripts</td>
+<td><code>git</code>, <code>curl</code></td>
+<td>clone, installers</td>
 </tr>
 <tr>
 <td>Docker</td>
-<td>builds the images, runs kind and the local registries. <code>docker ps</code> must work without <code>sudo</code></td>
-</tr>
-<tr>
-<td><code>kubectl</code>, <code>helm</code> (v3), <code>kind</code></td>
-<td>the cluster and the chart</td>
-</tr>
-<tr>
-<td><code>tilt</code></td>
-<td>the port-forwards fncli needs, and live reload</td>
+<td>builds the images, runs kind and the local registries. <code>docker ps</code> must work without <code>sudo</code> (<a href="https://docs.docker.com/engine/install/">install</a>)</td>
 </tr>
 <tr>
 <td><a href="https://mise.jdx.dev/">mise</a></td>
-<td><code>mise run setup</code> installs Python 3.12 and <code>fncli</code> (step 4); it also runs the repo's <code>mise run</code> tasks</td>
-</tr>
-<tr>
-<td><code>gh</code> (optional)</td>
-<td>gives fncli a GitHub token for the GitHub demo, if you do not set <code>RESEARCHER_GIT_TOKEN</code></td>
+<td>installs everything else, pinned in the repo's <code>mise.toml</code>, and runs the repo's <code>mise run</code> tasks</td>
 </tr>
 </tbody>
 </table>
 <p>On Debian, Ubuntu or WSL:</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt<span class="w"> </span>update
-sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>git<span class="w"> </span>curl<span class="w"> </span>jq
-</code></pre></div>
-<p>Then mise, from its <a href="https://mise.jdx.dev/getting-started.html">installer</a>. Activate it in your shell, and open a new terminal:</p>
-<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>https://mise.run<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>git<span class="w"> </span>curl
+curl<span class="w"> </span>https://mise.run<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
 <span class="nb">echo</span><span class="w"> </span><span class="s1">'eval "$(~/.local/bin/mise activate bash)"'</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>~/.bashrc<span class="w">     </span><span class="c1"># zsh: ~/.zshrc and `mise activate zsh`</span>
 </code></pre></div>
-<p>Install the rest from their own guides: <a href="https://docs.docker.com/engine/install/">Docker</a>, <a href="https://kubernetes.io/docs/tasks/tools/">kubectl</a>, <a href="https://helm.sh/docs/intro/install/">helm</a>, <a href="https://kind.sigs.k8s.io/docs/user/quick-start/#installing-from-release-binaries">kind</a> and <a href="https://docs.tilt.dev/install.html">Tilt</a>. The repo pins only Helm v3 and Python 3.12; use current releases of the others.</p>
-<p>Check that everything is on the PATH:</p>
-<div class="highlight"><pre><span></span><code><span class="k">for</span><span class="w"> </span>t<span class="w"> </span><span class="k">in</span><span class="w"> </span>git<span class="w"> </span>curl<span class="w"> </span>jq<span class="w"> </span>docker<span class="w"> </span>kubectl<span class="w"> </span>helm<span class="w"> </span>kind<span class="w"> </span>tilt<span class="w"> </span>mise<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span><span class="nv">$t</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"missing: </span><span class="nv">$t</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
-</code></pre></div>
+<p>Open a new terminal. Everything else (Python 3.12, kubectl, helm, kind, tilt, flux, sops, age, yq, jq, gh and <code>fncli</code>) comes from <code>mise run setup</code> in step 4, at the versions the repo pins.</p>
 <h2 id="2-clone">2. Clone<a class="headerlink" href="#2-clone" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/Aridhia-Open-Source/PHEMS_federated_node.git
 <span class="nb">cd</span><span class="w"> </span>PHEMS_federated_node
@@ -1890,7 +2067,7 @@ cp<span class="w"> </span>k8s/federated-node/dev.example.values.yml<span class="
 <p>Leave <code>CLUSTER_NAME=fn</code>, <code>NAMESPACE=fn</code> and <code>RELEASE_NAME=fn-dev</code> as they are, and leave the other lines alone. The cluster name and namespace are written into the Tiltfile, the example files and the port-forward scripts. Your own names go in your own copies of the files in <code>config/</code> (later steps), not here.</p>
 <p>In <code>k8s/federated-node/dev.values.yaml</code>, set <code>nodeId</code> to a name for your node (any text; it is required, and names the node in the results it delivers). Leave <code>db.host</code> as <code>db.fn.svc</code>, which has to match <code>NAMESPACE</code>, and every image <code>tag</code> as <code>latest</code>. The Gitea block is already switched on, and the chart generates its admin password.</p>
 <h2 id="4-install-fncli">4. Install fncli<a class="headerlink" href="#4-install-fncli" title="Permanent link">&para;</a></h2>
-<p>Do this before the deploy in step 5: <code>mise run deploy</code> runs <code>fncli experiment deploy</code>.</p>
+<p>Do this before the deploy in step 5: <code>mise run deploy</code> runs <code>fncli project deploy</code>.</p>
 <div class="highlight"><pre><span></span><code>mise<span class="w"> </span>trust<span class="w">               </span><span class="c1"># if mise asks</span>
 mise<span class="w"> </span>run<span class="w"> </span>setup
 fncli<span class="w"> </span>hello-world<span class="w">        </span><span class="c1"># Hello, world!</span>
@@ -1955,11 +2132,11 @@ curl<span class="w"> </span>-sS<span class="w"> </span>-X<span class="w"> </span
 </code></pre></div>
 <p>The login prints a token when nexus-api and Keycloak work. Do not paste it anywhere.</p>
 <h2 id="6-the-demo-database-and-the-sensors">6. The demo database and the sensors<a class="headerlink" href="#6-the-demo-database-and-the-sensors" title="Permanent link">&para;</a></h2>
-<p>Both demos use one dataset, <code>demo-db</code>: a tiny Postgres with a <code>cdm.person</code> table of three rows and an empty <code>results</code> schema, in its own <code>experiments</code> release.</p>
-<div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>experiment<span class="w"> </span>deploy<span class="w">                 </span><span class="c1"># the release: the database, its role and secret</span>
-fncli<span class="w"> </span>experiment<span class="w"> </span>seed<span class="w"> </span>demo<span class="w">          </span><span class="c1"># the schemas and rows</span>
-fncli<span class="w"> </span>experiment<span class="w"> </span>setup<span class="w"> </span>demo<span class="w">         </span><span class="c1"># waits for demo-db (and its secret) to sync to the node</span>
-kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>experiments<span class="w">     </span><span class="c1"># the database Running</span>
+<p>Both demos use one dataset, <code>demo-db</code>: a tiny Postgres with a <code>cdm.person</code> table of three rows and an empty <code>results</code> schema, in its own <code>projects</code> release.</p>
+<div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>project<span class="w"> </span>deploy<span class="w">                 </span><span class="c1"># the release: the database, its role and secret</span>
+fncli<span class="w"> </span>project<span class="w"> </span>seed<span class="w"> </span>demo<span class="w">          </span><span class="c1"># the schemas and rows</span>
+fncli<span class="w"> </span>project<span class="w"> </span>setup<span class="w"> </span>demo<span class="w">         </span><span class="c1"># waits for demo-db (and its secret) to sync to the node</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>projects<span class="w">     </span><span class="c1"># the database Running</span>
 </code></pre></div>
 <p>Every Dagster sensor starts stopped, and nothing runs a merged pull request until you start them:</p>
 <div class="highlight"><pre><span></span><code>fncli<span class="w"> </span>start-sensor<span class="w"> </span>--group<span class="w"> </span>all
@@ -1983,7 +2160,7 @@ fncli<span class="w"> </span>demo<span class="w"> </span>--project<span class="w
 <p>Clean up:</p>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> </span>config/demo.yaml<span class="w">       </span><span class="c1"># the project, repositories and NodeSecrets (config/gitea.yaml stays)</span>
 </code></pre></div>
-<p>The operator soft-deletes the records, and keeps anything another project still uses. The Gitea repos, OAuth apps and Secrets stay, and the next run reuses them. The dataset <code>demo-db</code> is the experiments chart's, so the delete does not touch it.</p>
+<p>The operator soft-deletes the records, and keeps anything another project still uses. The Gitea repos, OAuth apps and Secrets stay, and the next run reuses them. The dataset <code>demo-db</code> is the projects chart's, so the delete does not touch it.</p>
 <h2 id="8-the-github-demo-with-your-own-repository">8. The GitHub demo with your own repository<a class="headerlink" href="#8-the-github-demo-with-your-own-repository" title="Permanent link">&para;</a></h2>
 <p>fncli never creates or deletes GitHub repositories, tokens or Apps. You make them, and your files point at them.</p>
 <ol>
@@ -2080,11 +2257,11 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> 
 </tr>
 <tr>
 <td>A resource in <code>kubectl get fn -n fn-operator</code> is not synced</td>
-<td>Read its <code>Message</code>: a Kubernetes Secret that is missing (<code>fncli gitea setup</code>, or <code>kubectl create secret</code> for GitHub), a dataset that is not on the node (the <code>fncli experiment</code> steps), or a repository not applied yet</td>
+<td>Read its <code>Message</code>: a Kubernetes Secret that is missing (<code>fncli gitea setup</code>, or <code>kubectl create secret</code> for GitHub), a dataset that is not on the node (the <code>fncli project</code> steps), or a repository not applied yet</td>
 </tr>
 <tr>
-<td><code>No experiments deployment: run fncli experiment deploy first</code></td>
-<td><code>fncli experiment deploy</code></td>
+<td><code>No projects deployment: run fncli project deploy first</code></td>
+<td><code>fncli project deploy</code></td>
 </tr>
 <tr>
 <td><code>Writing to a GitHub repo needs RESEARCHER_GIT_TOKEN, or gh auth login</code></td>
@@ -2167,8 +2344,8 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>-f<span class="w"> 
 </tr>
 </tbody>
 </table>
-<p><code>mise run teardown</code> wipes the node's data and releases the cluster's owner. It keeps the <code>experiments</code> release, so the demo database survives. After <code>mise run teardown</code> and <code>mise run deploy</code>, or the full reset above, run <code>tilt up --stream</code> again, then <code>fncli start-sensor --group all</code>, then the demo. Your <code>.dev.env</code>, <code>dev.values.yaml</code>, <code>bootstrap/context.yaml</code>, your files under <code>config/</code> and the App's key file are untouched. The node resources and Secrets in namespace <code>fn</code> go with the namespace: run the <code>fncli gitea setup</code> and <code>kubectl apply</code> of the demo again. After the full reset, run <code>fncli experiment deploy</code> again if <code>kubectl get pods -n experiments</code> shows nothing.</p>
-<p><code>fncli experiment down</code> deletes every experiment's node project and uninstalls the release, which removes the datasets' resources. <code>demo-db</code> stays <code>Terminating</code> while a demo project still uses it: delete that project first (<code>kubectl delete -f config/demo.yaml</code>).</p>
+<p><code>mise run teardown</code> wipes the node's data and releases the cluster's owner. It keeps the <code>projects</code> release, so the demo database survives. After <code>mise run teardown</code> and <code>mise run deploy</code>, or the full reset above, run <code>tilt up --stream</code> again, then <code>fncli start-sensor --group all</code>, then the demo. Your <code>.dev.env</code>, <code>dev.values.yaml</code>, <code>bootstrap/context.yaml</code>, your files under <code>config/</code> and the App's key file are untouched. The node resources and Secrets in namespace <code>fn</code> go with the namespace: run the <code>fncli gitea setup</code> and <code>kubectl apply</code> of the demo again. After the full reset, run <code>fncli project deploy</code> again if <code>kubectl get pods -n projects</code> shows nothing.</p>
+<p><code>fncli project down</code> deletes every project's node project and uninstalls the release, which removes the datasets' resources. <code>demo-db</code> stays <code>Terminating</code> while a demo project still uses it: delete that project first (<code>kubectl delete -f config/demo.yaml</code>).</p>
 
 
 
