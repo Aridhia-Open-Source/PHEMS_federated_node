@@ -29,10 +29,10 @@ nodeConfig:
       datasets: [omop-cdm]
       repositories:
         triggers:
-          - repository: https://github.com/example-org/analysis-requests
+          - repository: trigger-github-com-example-org-analysis-requests
             watchDir: specs/
             baseBranch: main
         results:
-          repository: https://github.com/example-org/analysis-results
+          repository: results
           targetDir: results/
           baseBranch: main

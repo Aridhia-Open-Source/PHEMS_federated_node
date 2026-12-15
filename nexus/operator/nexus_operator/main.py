@@ -14,8 +14,10 @@ from pathlib import Path
 
 import kopf
 import requests
+from kubernetes import client
+from kubernetes.client.exceptions import ApiException
 
-from fednode.clients.kubernetes.client import KubernetesClient, KubernetesError
+from fednode.clients.kubernetes.client import KubernetesClient, KubernetesError, load_kubernetes_config
 from fednode.clients.nexus.client import BackendAPI
 from fednode.http import BackendSession
 from nexus_operator import sync
@@ -53,6 +55,18 @@ def read_secret(namespace: str, name: str) -> tuple[dict[str, str], str]:
     return sync.decode_secret(name, secret.data), secret.metadata.resource_version
 
 
+def read_repository_uri(namespace: str, name: str) -> str:
+    """The uri of a Repository resource in the Project's own namespace, or wait for the resource"""
+    load_kubernetes_config(in_cluster=env.in_cluster)
+    try:
+        resource = client.CustomObjectsApi().get_namespaced_custom_object(GROUP, VERSION, namespace, "repositories", name)
+    except ApiException as error:
+        if error.status == 404:
+            raise kopf.TemporaryError(f"waiting for Repository {name}") from None
+        raise kopf.TemporaryError(f"reading Repository {name}: {error.status}") from None
+    return resource["spec"]["uri"]
+
+
 # plural -> (sync(api, name, spec), delete(api, name, spec)); a NodeSecret's sync also reads its source Secrets
 KINDS = {
     "gitproviders": (sync.sync_provider, sync.delete_provider),
@@ -71,7 +85,9 @@ def sync_one(plural, name, spec, namespace, status, meta) -> sync.Synced:
             api, name, spec, namespace, read_secret, status.get("sourceVersions") or {}, spec_changed,
         )
     if plural == "projects":
-        return sync.sync_project(api, name, spec, status.get("enabled"))
+        return sync.sync_project(
+            api, name, spec, status.get("enabled"), repository_uri=partial(read_repository_uri, namespace)
+        )
     return KINDS[plural][0](api, name, spec)
 
 

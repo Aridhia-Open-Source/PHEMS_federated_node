@@ -60,10 +60,10 @@ spec:
   datasets: [demo-db]                              # the projects chart's, in namespace projects
   repositories:
     triggers:
-      - repository: https://gitea.proxysim.test/gitea_admin/proxysim-trigger
+      - repository: proxysim-trigger
         watchDir: specs/
         baseBranch: main
     results:
-      repository: https://gitea.proxysim.test/gitea_admin/proxysim-results
+      repository: proxysim-results
       targetDir: results/
       baseBranch: main

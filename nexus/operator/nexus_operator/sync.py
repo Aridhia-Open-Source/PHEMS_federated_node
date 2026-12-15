@@ -286,24 +286,29 @@ def delete_dataset(api: BackendAPI, name: str, spec: Mapping):
 
 # Project
 
-def resolve_project(api: BackendAPI, spec: Mapping) -> tuple[dict, dict, object]:
-    """The datasets, trigger repositories and results repository the project names, or wait for those missing"""
+def resolve_project(api: BackendAPI, spec: Mapping, repository_uri: Callable[[str], str]) -> tuple[dict, dict, object]:
+    """
+    The datasets, trigger repositories (by Repository resource name) and results repository the project names, or wait
+    for those missing. `repository_uri` reads a Repository resource's uri, or waits for the resource.
+    """
     datasets = {name: api.find_dataset(name) for name in spec.get("datasets", [])}
     triggers = {
-        trigger["repository"]: api.find_trigger_repository(trigger["repository"])
+        trigger["repository"]: api.find_trigger_repository(repository_uri(trigger["repository"]))
         for trigger in spec["repositories"].get("triggers", [])
     }
-    results_uri = spec["repositories"]["results"]["repository"]
-    results = api.find_results_repository(results_uri)
+    results_name = spec["repositories"]["results"]["repository"]
+    results = api.find_results_repository(repository_uri(results_name))
     waiting_for(
         [f"dataset {name}" for name, dataset in datasets.items() if dataset is None]
-        + [f"trigger repository {uri}" for uri, repo in triggers.items() if repo is None]
-        + ([] if results else [f"results repository {results_uri}"])
+        + [f"trigger repository {name}" for name, repo in triggers.items() if repo is None]
+        + ([] if results else [f"results repository {results_name}"])
     )
     return datasets, triggers, results
 
 
-def sync_project(api: BackendAPI, name: str, spec: Mapping, last_enabled: bool | None = None) -> Synced:
+def sync_project(
+    api: BackendAPI, name: str, spec: Mapping, last_enabled: bool | None = None, *, repository_uri: Callable[[str], str]
+) -> Synced:
     """
     Created disabled and enabled last. Datasets are assigned in the order given (the first becomes the default);
     an assignment that exists is PATCHed with the fields that differ, and a dataset or trigger repository the spec
@@ -315,7 +320,7 @@ def sync_project(api: BackendAPI, name: str, spec: Mapping, last_enabled: bool |
     the record's only on a first sync: a swap that failed halfway leaves the record disabled, and its retry must
     not take that for a project that was off.
     """
-    datasets, triggers, results = resolve_project(api, spec)
+    datasets, triggers, results = resolve_project(api, spec, repository_uri)
     project = api.find_project(name)
     changed = project is None
     if project is None:

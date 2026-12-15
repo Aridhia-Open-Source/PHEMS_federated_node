@@ -126,11 +126,20 @@ def test_dataset_created(api):
     api.create_dataset.assert_called_once_with("omop", "db", 5432, "postgres", "creds", read_schema=None, write_schema=None)
 
 
+REPOSITORY_URIS = {"in": "https://github.com/org/in", "out": "https://github.com/org/out"}
+
+
+def repository_uri(name):
+    if name not in REPOSITORY_URIS:
+        raise kopf.TemporaryError(f"waiting for Repository {name}")
+    return REPOSITORY_URIS[name]
+
+
 PROJECT = {
     "datasets": ["omop"],
     "repositories": {
-        "triggers": [{"repository": "https://github.com/org/in", "watchDir": "specs/", "baseBranch": "main"}],
-        "results": {"repository": "https://github.com/org/out", "targetDir": "results", "baseBranch": "main"},
+        "triggers": [{"repository": "in", "watchDir": "specs/", "baseBranch": "main"}],
+        "results": {"repository": "out", "targetDir": "results", "baseBranch": "main"},
     },
 }
 
@@ -139,8 +148,24 @@ def test_project_waits_for_what_it_names(api):
     api.find_dataset.return_value = None
     api.find_trigger_repository.return_value = record(id=2)
     api.find_results_repository.return_value = None
-    with pytest.raises(kopf.TemporaryError, match="dataset omop, results repository https://github.com/org/out"):
-        sync.sync_project(api, "cohort", PROJECT)
+    with pytest.raises(kopf.TemporaryError, match="dataset omop, results repository out"):
+        sync.sync_project(api, "cohort", PROJECT, repository_uri=repository_uri)
+    api.get_or_create_project.assert_not_called()
+
+
+def test_project_uses_the_uri_of_the_repository_it_names(api):
+    api.find_dataset.return_value = None
+    with pytest.raises(kopf.TemporaryError):
+        sync.resolve_project(api, PROJECT, repository_uri)
+    api.find_trigger_repository.assert_called_once_with("https://github.com/org/in")
+    api.find_results_repository.assert_called_once_with("https://github.com/org/out")
+
+
+def test_project_fails_naming_a_repository_that_does_not_exist(api):
+    spec = {**PROJECT, "repositories": {**PROJECT["repositories"], "triggers": [
+        {"repository": "nope", "watchDir": "specs/", "baseBranch": "main"}]}}
+    with pytest.raises(kopf.TemporaryError, match="waiting for Repository nope"):
+        sync.sync_project(api, "cohort", spec, repository_uri=repository_uri)
     api.get_or_create_project.assert_not_called()
 
 
@@ -155,7 +180,7 @@ def test_new_project_created_disabled_then_enabled_last(api):
     api.get_project_trigger_repositories.return_value = []
     api.get_project_results_repositories.return_value = []
 
-    result = sync.sync_project(api, "cohort", PROJECT)
+    result = sync.sync_project(api, "cohort", PROJECT, repository_uri=repository_uri)
 
     api.get_or_assign_dataset.assert_called_once_with(9, dataset)
     api.put_project_trigger_repository.assert_called_once_with(9, 2, watch_dir="specs/", base_branch="main", enabled=True)
@@ -177,7 +202,7 @@ def test_live_project_only_patched_where_it_differs(api):
         record(results_repository=record(id=3), target_dir="results/", base_branch="main", enabled=True),
     ]
 
-    result = sync.sync_project(api, "cohort", PROJECT)
+    result = sync.sync_project(api, "cohort", PROJECT, repository_uri=repository_uri)
 
     api.patch_project_trigger_repository.assert_called_once_with(9, 2, {"base_branch": "main"})
     api.put_project_results_repository.assert_not_called()
@@ -199,7 +224,7 @@ def test_live_project_disabled_to_change_its_results_repository(api):
         record(results_repository=record(id=3), target_dir="results", base_branch="main", enabled=True),
     ]
 
-    sync.sync_project(api, "cohort", PROJECT)
+    sync.sync_project(api, "cohort", PROJECT, repository_uri=repository_uri)
 
     order = [c for c in api.mock_calls if c[0] in (
         "patch_project", "delete_project_results_repository", "put_project_results_repository",
@@ -225,7 +250,7 @@ def test_project_enabled_with_backfill_only_when_it_was_disabled(api):
         record(results_repository=record(id=5), target_dir="results", base_branch="main", enabled=True),
     ]
 
-    sync.sync_project(api, "cohort", {**PROJECT, "backfill": True})
+    sync.sync_project(api, "cohort", {**PROJECT, "backfill": True}, repository_uri=repository_uri)
     api.patch_project.assert_called_once_with(9, {"enabled": True, "backfill": True})
 
     # Live, and disabled only to swap its results repository: the re-enable never backfills
@@ -234,7 +259,7 @@ def test_project_enabled_with_backfill_only_when_it_was_disabled(api):
     api.get_project_results_repositories.return_value = [
         record(results_repository=record(id=3), target_dir="results", base_branch="main", enabled=True),
     ]
-    sync.sync_project(api, "cohort", {**PROJECT, "backfill": True})
+    sync.sync_project(api, "cohort", {**PROJECT, "backfill": True}, repository_uri=repository_uri)
     assert api.patch_project.call_args_list == [call(9, {"enabled": False}), call(9, {"enabled": True})]
 
 
@@ -254,7 +279,7 @@ def test_a_retry_after_a_swap_that_failed_halfway_never_backfills(api):
     spec = {**PROJECT, "backfill": True}
 
     with pytest.raises(RuntimeError):
-        sync.sync_project(api, "cohort", spec, last_enabled=True)
+        sync.sync_project(api, "cohort", spec, last_enabled=True, repository_uri=repository_uri)
 
     # The record is left disabled with no results repository; the retry still knows it was live
     api.find_project.return_value = record(id=9, enabled=False)
@@ -262,7 +287,7 @@ def test_a_retry_after_a_swap_that_failed_halfway_never_backfills(api):
     api.put_project_results_repository.side_effect = None
     api.patch_project.reset_mock()
 
-    result = sync.sync_project(api, "cohort", spec, last_enabled=True)
+    result = sync.sync_project(api, "cohort", spec, last_enabled=True, repository_uri=repository_uri)
 
     assert api.patch_project.call_args_list == [call(9, {"enabled": True})]
     assert result.status == {"enabled": True}
@@ -281,7 +306,7 @@ def test_project_made_by_hand_that_matches_is_left_alone(api):
         record(results_repository=record(id=3), target_dir="results", base_branch="main", enabled=True),
     ]
 
-    result = sync.sync_project(api, "cohort", PROJECT)
+    result = sync.sync_project(api, "cohort", PROJECT, repository_uri=repository_uri)
 
     api.patch_project.assert_not_called()
     assert not result.changed
@@ -301,7 +326,7 @@ def test_live_project_unassigns_what_the_spec_dropped(api):
         record(results_repository=record(id=3), target_dir="results", base_branch="main", enabled=True),
     ]
 
-    result = sync.sync_project(api, "cohort", PROJECT)
+    result = sync.sync_project(api, "cohort", PROJECT, repository_uri=repository_uri)
 
     api.delete_project_dataset.assert_called_once_with(9, 6)
     api.delete_project_trigger_repository.assert_called_once_with(9, 8)

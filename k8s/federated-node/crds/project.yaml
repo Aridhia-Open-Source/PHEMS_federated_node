@@ -1,5 +1,5 @@
 # A project and what it is assigned. metadata.name is its nexus-api name. Datasets by name (the first is the
-# default), repositories by uri. One results repository. The operator refuses a '..' in a directory and a watchDir
+# default), repositories by the name of their Repository resource (same namespace). One results repository. The operator refuses a '..' in a directory and a watchDir
 # that overlaps the targetDir.
 # Static YAML: Helm installs crds/ before the templates (ADR 0032) but never upgrades them, so on upgrade the
 # chart's pre-upgrade hook (templates/crds-upgrade-hook.yaml), Flux (crds: CreateReplace) or scripts/deploy.sh apply them.
@@ -70,7 +70,8 @@ spec:
                         properties:
                           repository:
                             type: string
-                            pattern: '^(https?://)?[^/@\s]+(/[^/\s]+){2,}/?$'
+                            description: Name of a Repository resource in this namespace, not a uri
+                            pattern: '^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$'
                           watchDir:
                             type: string
                             description: Must name a directory, not the whole repository
@@ -87,7 +88,8 @@ spec:
                       properties:
                         repository:
                           type: string
-                          pattern: '^(https?://)?[^/@\s]+(/[^/\s]+){2,}/?$'
+                          description: Name of a Repository resource in this namespace, not a uri
+                          pattern: '^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$'
                         targetDir:
                           type: string
                           minLength: 1
