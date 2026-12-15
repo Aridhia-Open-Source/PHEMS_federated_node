@@ -27,7 +27,7 @@ fncli logs in first with `POST /login` on nexus-api, then makes its backend call
 
 Every command that talks to the node reads `bootstrap/context.yaml` first (`cp bootstrap/examples/context.yaml bootstrap/context.yaml`). The commands that work on a project (`verify-project`, `project-show`, `open-pr`, `merge-results-pr`, ...) take `--project NAME`, else the context's `defaults.project`, and read its repositories and dataset from the node. The examples below are for the e2e project: `export FNCLI_DEFAULT_PROJECT=fn-dev` once, or add `--project fn-dev` to each.
 
-To watch the pull request part one confirmed step at a time, run `fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml` `kubectl apply -f config/` and `kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`, then `fncli project run demo-gitea projects/demo/examples/specs/demo.json --guided` (see Demo in [README.md](README.md)), then `kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -`. The demo creates and deletes nothing.
+To watch the pull request part one confirmed step at a time, run `fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml` `kubectl apply -f config/` and `kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`, then `fncli project run demo projects/demo/examples/specs/demo.json --guided` (see Demo in [README.md](README.md)), then `kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -`. The demo creates and deletes nothing.
 
 A PR in the Gitea trigger repo, through a task, to a merged results PR in the Gitea results repo:
 

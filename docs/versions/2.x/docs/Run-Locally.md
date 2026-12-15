@@ -85,7 +85,7 @@ Make your **context file**. It says which node fncli works on, and which project
 cp bootstrap/examples/context.yaml bootstrap/context.yaml
 ```
 
-The example already matches this guide: nexus-api at `http://localhost:5000`, the kubectl context `kind-fn`, the Keycloak namespace, and `.dev.env` as the env file. Set `defaults.project` to the demo you run: `demo-gitea` or `demo-github`.
+The example already matches this guide: nexus-api at `http://localhost:5000`, the kubectl context `kind-fn`, the Keycloak namespace, and `.dev.env` as the env file. Set `defaults.project` to the demo you run: `demo` or `demo-github`.
 
 
 ## 5. Cluster and deploy
@@ -153,7 +153,7 @@ fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml    # the Gite
 kubectl apply -f config/                 # the provider, NodeSecrets and repositories
 kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -   # the project (uses demo-db)
 kubectl get fn -n fn-operator                     # each resource's Synced and Message: wait for them all to sync
-fncli project run demo-gitea projects/demo/examples/specs/demo.json          # the guided pull request walk
+fncli project run demo projects/demo/examples/specs/demo.json          # the guided pull request walk
 ```
 
 `fncli gitea setup` keeps a Secret that exists, so it is safe to rerun. The nexus operator syncs the applied resources to nexus-api, and says in `Message` what a resource is waiting for.
@@ -163,7 +163,7 @@ fncli project run demo-gitea projects/demo/examples/specs/demo.json          # t
 - `-y` runs every step without asking.
 - `--from N` starts at step N, for example after a failed step.
 
-Run the demo again as often as you like. `fncli project run demo-gitea projects/demo/examples/specs/demo-failing.json` makes the task fail on purpose, to see the failure path. Without the guided checks, `fncli trigger --pr --merge --watch projects/demo/examples/specs/demo.json` opens, merges and follows a pull request directly.
+Run the demo again as often as you like. `fncli project run demo projects/demo/examples/specs/demo-failing.json` makes the task fail on purpose, to see the failure path. Without the guided checks, `fncli trigger --pr --merge --watch projects/demo/examples/specs/demo.json` opens, merges and follows a pull request directly.
 
 Clean up:
 

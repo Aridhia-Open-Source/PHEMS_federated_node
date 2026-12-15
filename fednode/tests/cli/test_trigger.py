@@ -26,7 +26,7 @@ def restore_env():
 @pytest.fixture
 def context_file(tmp_path, monkeypatch):
     path = tmp_path / "context.yaml"
-    path.write_text(yaml.safe_dump({"node": NODE, "defaults": {"project": "demo-gitea", "trigger_type": "pr"}}))
+    path.write_text(yaml.safe_dump({"node": NODE, "defaults": {"project": "demo", "trigger_type": "pr"}}))
     folder = tmp_path / "projects" / "demo" / "examples" / "specs"
     folder.mkdir(parents=True)
     (folder / "demo.json").write_text(json.dumps(TRIGGER))
@@ -54,9 +54,9 @@ def test_with_no_flags_it_uses_the_default_project_and_way_and_says_so_on_the_fi
     result = invoke("projects/demo/examples/specs/demo.json")
 
     assert result.exit_code == 0, result.output
-    assert result.output.splitlines()[0] == f"Using the defaults of {context_file}: project demo-gitea, via pr"
+    assert result.output.splitlines()[0] == f"Using the defaults of {context_file}: project demo, via pr"
     args, options = ran["trigger_pr"]
-    assert args[2:] == ("demo-gitea", Path("projects/demo/examples/specs/demo.json"), False, False, 300)
+    assert args[2:] == ("demo", Path("projects/demo/examples/specs/demo.json"), False, False, 300)
 
 
 def test_flags_beat_the_defaults_and_nothing_is_said(ran):
@@ -69,7 +69,7 @@ def test_flags_beat_the_defaults_and_nothing_is_said(ran):
 
 def test_only_what_came_from_a_default_is_named(ran, context_file):
     result = invoke("projects/demo/examples/specs/demo.json", "--pr")
-    assert result.output.splitlines()[0] == f"Using the defaults of {context_file}: project demo-gitea"
+    assert result.output.splitlines()[0] == f"Using the defaults of {context_file}: project demo"
 
     result = invoke("projects/demo/examples/specs/demo.json", "--project", "other")
     assert result.output.splitlines()[0] == f"Using the defaults of {context_file}: via pr"
@@ -149,9 +149,9 @@ def test_the_pull_request_is_the_trigger_file_into_the_projects_record_from_the_
     path = tmp_path / "t.json"
     path.write_text(json.dumps(TRIGGER))
 
-    trigger.trigger_pr("the context", "the api", "demo-gitea", path, merge=True, watch=True, timeout=30)
+    trigger.trigger_pr("the context", "the api", "demo", path, merge=True, watch=True, timeout=30)
 
-    assert loaded == [("trigger", "the context", "demo-gitea", "the api")]
+    assert loaded == [("trigger", "the context", "demo", "the api")]
     researcher.create_branch.assert_called_once()
     assert researcher.create_branch.call_args.args[0] == "gitea_admin/trigger-x"
     assert researcher.create_branch.call_args.args[2] == "release"
@@ -173,7 +173,7 @@ def test_without_merge_the_pull_request_is_only_opened(monkeypatch, tmp_path):
     path = tmp_path / "t.json"
     path.write_text(json.dumps(TRIGGER))
 
-    trigger.trigger_pr("the context", "the api", "demo-gitea", path, merge=False, watch=False, timeout=30)
+    trigger.trigger_pr("the context", "the api", "demo", path, merge=False, watch=False, timeout=30)
 
     researcher.create_pull_request.assert_called_once()
     researcher.merge_pull_request.assert_not_called()
