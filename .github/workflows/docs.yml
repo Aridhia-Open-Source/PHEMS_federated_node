@@ -200,6 +200,7 @@ jobs:
               mkdocs build -q -f "$cfg" -d "$out/$v" || return 1
             done
             # The mike version dropdown file (newest first) and the redirect to the newest
+            # shellcheck disable=SC2086  # $versions is a space-separated list
             printf '%s\n' $versions | sort -rV | jq -R '{version: ., title: ., aliases: []}' | jq -s . > "$out/versions.json" || return 1
             redirect_page "$(tail -1 <<< "$versions")" > "$out/index.html"
             echo "$built_sha $tools" > "$out/.built"
@@ -278,7 +279,7 @@ jobs:
             echo
             echo "| Branch | Result | Preview |"
             echo "|---|---|---|"
-            while IFS=$'\t' read -r b sha result state url; do
+            while IFS=$'\t' read -r b sha result _state url; do
               if [ "$url" = - ]; then link=-; else link="[$url]($url)"; fi
               echo "| \`$b\` | $result | $link |"
             done < "$work/results.tsv"
@@ -348,7 +349,7 @@ jobs:
           set +e
           results="$RUNNER_TEMP/docs/results.tsv"
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          while IFS=$'\t' read -r b sha result state url <&3; do
+          while IFS=$'\t' read -r b sha _result state url <&3; do
             [ "$state" != none ] || continue
             grep -qxF -- "$b" "$RUNNER_TEMP/docs/pr-branches.txt" || continue
             id=$(gh api "repos/$GITHUB_REPOSITORY/deployments?sha=$sha&environment=docs-preview&per_page=1" --jq '.[0].id // empty')
