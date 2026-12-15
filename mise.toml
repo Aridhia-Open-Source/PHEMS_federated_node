@@ -28,7 +28,11 @@ gh = "2.107.0"
 pinact = "5.0.2"
 zizmor = "1.33.1"
 actionlint = "1.7.12"
+shellcheck = "0.12.0"
 gitleaks = "8.30.1"
+uv = "0.13.14"
+# Installed with uv; dependency graph locked in mise.lock
+"pipx:pre-commit" = "4.7.0"
 trivy = "0.76.2"
 
 [env]
@@ -42,6 +46,8 @@ description = "Install the pinned tools, the fncli virtualenv and the nexus/api,
 run = [
   "command -v pyenv >/dev/null && mise sync python --pyenv || true",
   "mise install",
+  # git hook: the checks in .pre-commit-config.yaml run before every commit
+  "pre-commit install",
   # fncli, editable, into the root .venv (mise creates it)
   "mise exec -- python -m pip install -e './fednode[cli]'",
   "mise -C nexus/api install",

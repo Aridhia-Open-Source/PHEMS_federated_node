@@ -160,8 +160,11 @@ jobs:
         id: vars
         env:
           REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          echo "IS_TAG=${{ env.IS_TAG }}" >> ${GITHUB_OUTPUT}
+          echo "IS_TAG=${IS_TAG}" >> "${GITHUB_OUTPUT}"
 
           echo "Setting version according to the Chart.yaml"
           cd k8s/federated-node
@@ -176,15 +179,15 @@ jobs:
           base=$(git log -1 --first-parent --format=%H -G'^version:' -- Chart.yaml)
           n=$(( $(git rev-list --count --first-parent "${base}..HEAD") + 1 ))
           # "g" (as in git describe) stops an all-digit sha being an invalid semver part.
-          sha="${{ github.event.pull_request.head.sha || github.sha }}"
+          sha="${HEAD_SHA}"
           sha="g${sha::6}"
 
-          if [[ "${{ env.IS_TAG }}" == "true" ]]; then
+          if [[ "${IS_TAG}" == "true" ]]; then
             # Releases reuse the images main built for the tagged commit (see the promote job)
             suffix=""
-            echo "RC_TAG=${appVersion}-rc.${n}" >> ${GITHUB_OUTPUT}
-          elif [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            suffix="-pr.${{ github.event.pull_request.number }}.${sha}"
+            echo "RC_TAG=${appVersion}-rc.${n}" >> "${GITHUB_OUTPUT}"
+          elif [[ "${EVENT_NAME}" == "pull_request" ]]; then
+            suffix="-pr.${PR_NUMBER}.${sha}"
           else
             case "${REF_NAME}" in
               main) suffix="-rc.${n}" ;;
@@ -198,11 +201,11 @@ jobs:
               *) suffix="-branch.${sha}" ;;
             esac
           fi
-          echo "CHART_VERSION=${version}${suffix}" >> ${GITHUB_OUTPUT}
-          echo "TAG=${appVersion}${suffix}" >> ${GITHUB_OUTPUT}
+          echo "CHART_VERSION=${version}${suffix}" >> "${GITHUB_OUTPUT}"
+          echo "TAG=${appVersion}${suffix}" >> "${GITHUB_OUTPUT}"
       - name: set lower case owner name
         run: |
-          echo "OWNER_LC=${OWNER,,}" >> ${GITHUB_ENV}
+          echo "OWNER_LC=${OWNER,,}" >> "${GITHUB_ENV}"
         env:
           OWNER: '${{ github.repository_owner }}'
   linters:
@@ -264,6 +267,37 @@ jobs:
             artifacts/pylint-nexus-operator.txt
             artifacts/hadolint.xml
           if-no-files-found: ignore
+  # The same hooks developers run before a commit (.pre-commit-config.yaml), on every file (ADR 0044).
+  # The tools are the ones pinned in mise.toml and mise.lock. Always runs: it is cheap.
+  pre-commit:
+    name: Pre-commit hooks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the hook tools
+        uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2.4.4
+        with:
+          # no tool cache: this workflow also runs on release pushes (zizmor cache-poisoning)
+          cache: false
+          install_args: pinact zizmor actionlint shellcheck gitleaks uv pipx:pre-commit
+      # pinact would rewrite pins in the hook; in CI it only checks (needs the token for the GitHub API).
+      # gitleaks: security-extra.yml already scans the full history.
+      - name: Run the hooks
+        run: pre-commit run --all-files --show-diff-on-failure
+        env:
+          SKIP: pinact,gitleaks
+          # read by zizmor's online audits
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check the pins
+        run: pinact run --check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   # Each test job runs only when its area changed (always on push, tag and manual runs). `linters` is
   # skipped when none of its areas changed, so the `!failure() && !cancelled()` form lets these jobs
   # still run after a skipped linters job.
@@ -326,7 +360,8 @@ jobs:
       - name: Validate site-example
         working-directory: site-example
         run: |
-          export PATH="$(ci/install-tools.sh):$PATH"
+          tools_path="$(ci/install-tools.sh)"
+          export PATH="${tools_path}:$PATH"
           CHART_PATH=../k8s/federated-node SKIP_SOPS=1 ci/validate.sh
 
       - name: Run Python Tests
@@ -410,7 +445,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: Aridhia-Open-Source/pipelines/.github/workflows/build-docker.yml@main
+    uses: Aridhia-Open-Source/pipelines/.github/workflows/build-docker.yml@main # zizmor: ignore[unpinned-uses]
     with:
       TAG: ${{ needs.init.outputs.tag }}
       IMAGE: federated_node_nexus_ui
@@ -590,11 +625,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Set summary
+        env:
+          TAG: ${{ needs.init.outputs.tag }}
+          CHART_VERSION: ${{ needs.init.outputs.chart_version }}
         run: |
-          echo "# Docker Images Tags:" >> $GITHUB_STEP_SUMMARY
-          echo "- ${{ needs.init.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
-          echo "# Helm Chart:" >> $GITHUB_STEP_SUMMARY
-          echo "- oci://ghcr.io/aridhia-open-source/charts/federated-node --version ${{ needs.init.outputs.chart_version }}" >> $GITHUB_STEP_SUMMARY
+          {
+            echo "# Docker Images Tags:"
+            echo "- ${TAG}"
+            echo "# Helm Chart:"
+            echo "- oci://ghcr.io/aridhia-open-source/charts/federated-node --version ${CHART_VERSION}"
+          } >> "$GITHUB_STEP_SUMMARY"
   ci-ok:
     # The one required check. Skipped jobs are fine (a docs-only PR skips nearly everything); a failed or cancelled job is not.
     if: always()
@@ -603,6 +643,7 @@ jobs:
       - changes
       - init
       - linters
+      - pre-commit
       - chart-tests
       - api-tests
       - dagster-tests

@@ -1,0 +1,37 @@
+# Pre-commit hooks (ADR 0044). The tool hooks are `language: system` and run the binaries that
+# mise installs, so their versions come from mise.toml / mise.lock. Install with `mise run setup`.
+# CI runs the same hooks (the pre-commit job in .github/workflows/build.yml).
+exclude: ^(nexus/api/openapi\.json|nexus/ui/src/api/schema\.d\.ts|charts/|.*node_modules/|\.mise/locks/)
+repos:
+  - repo: local
+    hooks:
+      - id: pinact
+        name: pinact (pin Actions to commit SHAs)
+        entry: pinact run
+        language: system
+        files: ^\.github/(workflows|actions)/
+        types: [yaml]
+      - id: gitleaks
+        name: gitleaks (staged changes)
+        entry: gitleaks git --pre-commit --staged --redact --config .gitleaks.toml
+        language: system
+        pass_filenames: false
+      - id: actionlint
+        name: actionlint
+        entry: actionlint
+        language: system
+        files: ^\.github/workflows/
+        types: [yaml]
+      - id: zizmor
+        name: zizmor (config in .github/zizmor.yml)
+        entry: zizmor --no-progress
+        language: system
+        files: ^\.github/(workflows|actions)/
+        types: [yaml]
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # v6.0.0
+    hooks:
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+        exclude: ^(k8s/[^/]+/templates/|experiments/chart/templates/|projects/chart/templates/|pulumi/bootstrap/files/|docs/versions/[^/]+/mkdocs\.yml)
+      - id: check-added-large-files
