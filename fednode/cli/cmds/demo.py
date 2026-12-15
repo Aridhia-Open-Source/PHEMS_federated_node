@@ -25,7 +25,6 @@ from fednode.cli.cmds.target import context_option, open_target
 from fednode.cli.cmds.pr import merge_results_pr_command, resolve_trigger
 from fednode.cli.cmds.node_project import project_healthcheck_command
 from fednode.cli.cmds.repository import load_repo_config
-from fednode.cli.cmds.secret import verify_git_secret_command
 from fednode.cli.cmds.state import get, snapshot
 from fednode.cli.cmds.trigger import trigger_pr
 from fednode.cli.cmds.verify import Links, verify_project_command, verify_repo_command
@@ -238,19 +237,6 @@ STEPS = [
         show=show_dataset,
     ),
     Step(
-        "Check the git host accepts the trigger token",
-        "Read-only. Asks the backend for a token for the trigger repo and calls the git host with it, as the "
-        "sensor will.",
-        "fncli verify-git-secret --entity trigger --project {project}",
-        command_step(verify_git_secret_command, entity="trigger"),
-    ),
-    Step(
-        "Check the git host accepts the results token",
-        "Read-only, same for the results repo.",
-        "fncli verify-git-secret --entity results --project {project}",
-        command_step(verify_git_secret_command, entity="results"),
-    ),
-    Step(
         "Project healthcheck",
         "Read-only. The backend reaches each repository with its stored token. Exits 1 unless "
         "the status is ok.",
@@ -259,7 +245,7 @@ STEPS = [
     ),
     Step(
         "Open and merge a pull request in the trigger repo",
-        "A branch, the trigger file {trigger} as a spec file under {watch_dir}, a PR, and the merge. Then watches the "
+        "As the researcher, with the git host's own credentials: a branch, the trigger file {trigger} as a spec file under {watch_dir}, a PR, and the merge. Then watches the "
         "pull request become a task, the task run, and its results PR open (up to 5 minutes).",
         "fncli trigger --project {project} --pr {trigger} --merge --watch --timeout 300",
         trigger_by_pr,
@@ -268,7 +254,7 @@ STEPS = [
     ),
     Step(
         "Merge the results pull request",
-        "Merges the PR the task's results were delivered in. The sync sensor records it "
+        "As the researcher, merges the PR the task's results were delivered in. The sync sensor records it "
         "as MERGED within about a minute.",
         "fncli merge-results-pr --project {project} --number \"$(fncli project-show --project {project} | jq '.results[-1].number')\"",
         merge_results_pr,
@@ -362,6 +348,7 @@ def project_run_command(ctx, project, trigger_file, context, guided, from_step):
     (links to open in the browser, and the backend objects as JSON). After a step that changes the project it waits
     for the change to show, polling every second.
 
+    The git host is reached with its own admin credentials, so the nexus-api login can be an administrator.
     Needs the dev cluster with Tilt running and the Dagster sensors already running.
     """
     api = open_target(context)

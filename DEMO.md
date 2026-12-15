@@ -78,5 +78,5 @@ The operator deletes them from the node too, and skips anything another project 
 | `No such command 'gitea'` (or `trigger`) | fncli is an old pipx copy or from another checkout: `pipx uninstall phems`, then `mise run setup` here |
 | `is for kubectl context X, but the current one is Y` | `kubectl config use-context kind-fn` |
 | `demo` says the Project is not synced yet | `kubectl get fn -n fn-operator` shows which resource is stuck and its Message; fix it and `kubectl apply -f config/` again |
-| `Dataset demo-db is not on the node` | step 2 was skipped |
+| `Dataset demo-db is not on the node` | `fncli project setup demo` was skipped |
 | the dataset login check fails | `fncli project seed demo`, then check `kubectl get pods -n projects` |

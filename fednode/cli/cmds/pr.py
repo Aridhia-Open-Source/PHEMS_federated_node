@@ -20,7 +20,6 @@ from fednode.cli.cmds.common import (
     DagsterConfig,
     TriggerRepoConfig,
     build_backend_api,
-    build_git_api,
     build_researcher_git_api,
     fetch_spec,
 )
@@ -288,9 +287,12 @@ def merge_gitea_pr_command(number, watch, timeout, context, project):
 @context_option
 @step_project_option
 def merge_results_pr_command(number, context, project):
-    """Merge a results PR in the project's results repo, which the sync sensor then records as MERGED."""
+    """
+    Merge a results PR in the project's results repo, which the sync sensor then records as MERGED. The merge is the
+    researcher's, with the git host's own credentials like opening the trigger PR, not the node's minted token.
+    """
     config = step_repo_config("results", context, project)
-    build_git_api(config).merge_pull_request(config.repo_path, number)
+    build_researcher_git_api(config).merge_pull_request(config.repo_path, number)
     logger.info(f"Merged results PR #{number}")
 
 

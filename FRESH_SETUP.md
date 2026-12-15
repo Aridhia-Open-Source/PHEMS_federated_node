@@ -378,7 +378,7 @@ fncli never creates or deletes GitHub repos, tokens or Apps. You make them, then
     kubectl delete -f config/github/<your-name>-github.yaml
     ```
 
-    `GH_APP_ID` and `GH_INSTALLATION_ID` must be set in your shell, for example `set -a; source .dev.env; set +a`. The `kubectl delete` of the Secret itself is separate: `kubectl delete secret phems-sandbox-github-app -n fn-operator`. The file has no Gitea section, so there are no Gitea repos to make. The demo asks the backend for a token for each repo and calls GitHub with it (the two `verify-git-secret` steps), then opens a pull request into your repo, merges it, and later merges the results pull request, which you can watch in your repo. Everything is also visible in the `Open:` addresses.
+    `GH_APP_ID` and `GH_INSTALLATION_ID` must be set in your shell, for example `set -a; source .dev.env; set +a`. The `kubectl delete` of the Secret itself is separate: `kubectl delete secret phems-sandbox-github-app -n fn-operator`. The file has no Gitea section, so there are no Gitea repos to make. The demo then opens a pull request into your repo, merges it, and later merges the results pull request, which you can watch in your repo. Everything is also visible in the `Open:` addresses.
 
     The delete notes at the end of step 8 apply here too: nothing is deleted in your GitHub repo, and the dataset stays.
 
