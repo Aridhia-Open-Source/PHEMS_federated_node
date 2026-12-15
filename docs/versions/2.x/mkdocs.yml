@@ -81,6 +81,8 @@ nav:
       - Prerequisites: Prerequisites.md
       - "Deploy: Core": Deploy-Core.md
       - Deploy with Flux: Deploy-With-Flux.md
+      - Flux with GitHub: Flux-With-GitHub.md
+      - Flux with a local Gitea: Flux-With-Local-Gitea.md
       - Flux secrets: Flux-Secrets.md
       - Deploy on Azure (UNTESTED): Deploy-Azure.md
       - Deploy on AWS (UNTESTED): Deploy-AWS.md
@@ -88,7 +90,6 @@ nav:
       - Deploy on-premises (UNTESTED): Deploy-On-Premises.md
       - Post-deploy testing: Post-Deploy-Testing.md
       - Run locally: Run-Locally.md
-      - Flux dev loop: Flux-Dev-Loop.md
       - Behind a proxy: Behind-A-Proxy.md
       - Auth setup: Auth-Setup.md
   - Using the node:

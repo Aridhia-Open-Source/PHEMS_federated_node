@@ -1,6 +1,6 @@
-# Flux dev loop
+# Flux with a local Gitea
 
-This page installs the node on your own machine the way a site installs it: Flux installs it on a local [kind](https://kind.sigs.k8s.io/) cluster from a site repository, and a pull request is the install. The site repository lives in a Gitea that runs in Docker beside the cluster. Use it to try installs, upgrades, reverts and config changes through pull requests ([ADR 0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0031-gitops-deployment-with-flux.md)). For a real site, see [Deploy with Flux](./Deploy-With-Flux). For everyday development with live reload, see [Run locally](./Run-Locally).
+This page installs the node on your own machine the way a site installs it: Flux installs it on a local [kind](https://kind.sigs.k8s.io/) cluster from a site repository, and a pull request is the install. The site repository lives in a Gitea that runs in Docker beside the cluster. Use it to try installs, upgrades, reverts and config changes through pull requests ([ADR 0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0031-gitops-deployment-with-flux.md)). The steps every site shares (what Flux does, the chart version, secrets, the pull request checks, known gaps) are on [Deploy with Flux](./Deploy-With-Flux); this page is only what is specific to the local cluster and the Docker Gitea, and `mise run flux up` replaces steps 2 to 4 of its [Set up a site](./Deploy-With-Flux#set-up-a-site). For a site repository on GitHub, see [Flux with GitHub](./Flux-With-GitHub). For everyday development with live reload, see [Run locally](./Run-Locally).
 
 
 ## What you end up with

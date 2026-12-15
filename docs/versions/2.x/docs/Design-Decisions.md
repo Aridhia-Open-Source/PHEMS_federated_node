@@ -150,4 +150,4 @@ These records cover the tools used to build, run and check the node in developme
 - [Federated Node tooling](./FedNode): the shared settings and the database layout.
 - [Run locally](./Run-Locally): the development cluster, Tilt and the demos.
 - [Continuous integration](./CI): when CI runs and which checks it makes.
-- [Flux dev loop](./Flux-Dev-Loop): trying Flux delivery on the development cluster.
+- [Flux with a local Gitea](./Flux-With-Local-Gitea): trying Flux delivery on the development cluster.

@@ -7,14 +7,21 @@ A site's node is installed, upgraded, reverted and configured from a git reposit
 - The site repository lives on a git host the site chooses (GitHub or any other host Flux can reach, or a Gitea of its own). Flux polls it outbound.
 - The chart and images come from `ghcr.io/aridhia-open-source`, published by CI ([Which chart version](#which-chart-version)).
 
+## Where does the site repository live?
+
+The steps below are the same wherever it lives. Only where the repository is, and how Flux reaches it, differ:
+
+- **On GitHub (or another host Flux can reach):** [Flux with GitHub](./Flux-With-GitHub). The real-site path. Flux polls the repository outbound, and the node needs no inbound route.
+- **In a Gitea in Docker on your own machine:** [Flux with a local Gitea](./Flux-With-Local-Gitea). The same install on a local kind cluster, from nothing to a demo task, with the `mise run flux` tasks. `site-example/kind/` is that cluster's overlay, not a template for a real site.
+
 ## Set up a site
 
 The site starts from the public template, [phems-deployment-template](https://github.com/Aridhia-Open-Source/phems-deployment-template). Its `kustomization.yaml` lists only the namespaces and the chart source, so Flux can be connected before anything is installed. The install is a pull request that switches the rest on.
 
-1. Make the site repository from the template: "Use this template" on GitHub, or import it into the site's own git host (in Gitea, New Migration).
+1. Make the site repository from the template: "Use this template" on GitHub, or import it into the site's own git host (in Gitea, New Migration). On the local Gitea, `mise run flux up` makes it for you ([Flux with a local Gitea](./Flux-With-Local-Gitea#3-install-flux-and-make-the-site-repository)).
 2. Install Flux in the node's cluster: `flux install`.
 3. Make the cluster's SOPS key: `mise run flux sops-key --site <checkout of the site repository>`, from a checkout of the Federated Node repository with `mise run setup` and `mise run configure` done (the task reads `.dev.env`), and kubectl pointing at the node's cluster. It makes the age key, loads it into Flux and writes the public key into `.sops.yaml` as `AGE_PUBLIC_KEY`. Back up the private half ([Flux secrets](./Flux-Secrets)). A site that keeps its Secrets in a vault follows [Flux secrets](./Flux-Secrets) instead.
-4. Point Flux at the repository, with a read-only token for it. Nothing is installed yet.
+4. Point Flux at the repository, with a read-only token for it. Nothing is installed yet. ([Flux with GitHub](./Flux-With-GitHub) says how to make the token and which path to use.)
 
    ```sh
    flux create secret git fn-site-auth -n flux-system \
@@ -26,7 +33,7 @@ The site starts from the public template, [phems-deployment-template](https://gi
      --decryption-provider=sops --decryption-secret=sops-age --interval=1m
    ```
 
-   `mise run flux connect --repo <url>` does this for the local dev cluster only: it reads `.dev.env`, claims the dev cluster and makes its namespaces.
+   `mise run flux connect --repo <url>` does this for the local dev cluster only: it reads `.dev.env`, claims the dev cluster and makes its namespaces. On the local Gitea, `mise run flux up` does it ([Flux with a local Gitea](./Flux-With-Local-Gitea#3-install-flux-and-make-the-site-repository)).
 5. Fill in what the template marks `REPLACE_ME`:
    - `helmrelease.yaml`: `version`, the chart version to run ([Which chart version](#which-chart-version)).
    - `values.yaml`:
@@ -44,17 +51,18 @@ Latest for this documentation's branch: `{{ chart_version }}`.
 
 CI publishes the chart and the images to `ghcr.io/aridhia-open-source` on every push, as `<Chart.yaml version>-<channel>.<N>`; [Chart versions](./Deploy-Core#chart-versions) lists the channel of each branch. A release (the Create Release workflow) publishes a plain version. Pin one exact version in `helmrelease.yaml`. The versions are listed on the [chart's package page](https://github.com/orgs/Aridhia-Open-Source/packages/container/package/charts%2Ffederated-node).
 
-## Use a site repository on GitHub
+## Reach the node and check it
 
-A site repository on GitHub (or any git host) needs no Gitea and no mirror. Flux polls it outbound, so the node needs no inbound route.
+Once the install pull request is merged, Flux installs the node. The first install takes several minutes. Check it from a machine with kubectl pointing at the node's cluster:
 
-1. Make the repository from the template ([Set up a site](#set-up-a-site)). Its `.github/workflows/validate.yml` runs the pull request checks in GitHub ([Pull request checks](#pull-request-checks)).
-2. Make a read-only token for it (a GitHub fine-grained token with `Contents: read`). Keep it out of the repository.
-3. Point Flux at it with the three `flux create` commands of step 4 above, using that token. If the repository has one folder per cluster, use `--path=clusters/<name>`.
+- `flux get helmreleases -n <namespace>`: the `HelmRelease` `fn` is Ready;
+- `kubectl get pods -n <namespace>`: all Running.
+
+Then check the node itself as [Run locally](./Run-Locally#5-cluster-and-deploy) does: the pods, the jobs, and a login. For a site, reach it at its `host`. On the local cluster, `mise run portfwd` takes the place of the host ([Flux with a local Gitea](./Flux-With-Local-Gitea#5-reach-the-node-and-check-it)).
 
 ## Try the demo project
 
-The demo project is a small database, a trigger and a results repository on the node's own Gitea, with one task. Its files are `site-example/node-config/` in the Federated Node repository. This is for a site's cluster that runs the chart's Gitea; to try it on your own machine, use the [Flux dev loop](./Flux-Dev-Loop) instead.
+The demo project is a small database, a trigger and a results repository on the node's own Gitea, with one task. Its files are `site-example/node-config/` in the Federated Node repository. This is for a site's cluster that runs the chart's Gitea; to try it on your own machine, use [Flux with a local Gitea](./Flux-With-Local-Gitea#6-the-demo-project) instead.
 
 1. Set `gitea.enabled: true` in the site's `values.yaml`.
 2. Add the files of `site-example/node-config/` to the site repository's `node-config/` by pull request, and list `node-config` in `kustomization.yaml`. They make:
@@ -91,7 +99,3 @@ It needs no cluster, keys or cloud credentials. On Azure DevOps with an Azure Re
 
 - Gitea needs direct outbound access to the site repository's host when it mirrors one: it does not use the chart's `proxy` or `customCA` yet.
 - No nexus UI image is published yet: keep `nexus.ui.enabled: false` (the default).
-
-## Try it locally
-
-[Flux dev loop](./Flux-Dev-Loop): the same setup on a local kind cluster, from nothing to a demo task, with a Gitea in Docker as the site's git host and the `mise run flux` tasks. `site-example/kind/` is that cluster's overlay, not a template for a real site.

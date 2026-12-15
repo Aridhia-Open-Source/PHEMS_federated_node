@@ -2,7 +2,7 @@
 
 This guide takes a Linux or WSL2 machine with nothing installed, and a fresh clone of the repository, to a working Federated Node 2.x on a local cluster, and walks a pull request through it to a results pull request. You do it once against a Gitea that runs inside the cluster, and once against a GitHub repository and GitHub App of your own.
 
-This is for trying and developing the FN. For a real cluster, use [Prerequisites](./Prerequisites) and [Deploy: Core](./Deploy-Core). To install through Flux instead, the way a site does, follow this page to step 4, then [Flux dev loop](./Flux-Dev-Loop). Behind a proxy that re-signs HTTPS, start with [Behind a proxy](./Behind-A-Proxy).
+This is for trying and developing the FN. For a real cluster, use [Prerequisites](./Prerequisites) and [Deploy: Core](./Deploy-Core). To install through Flux instead, the way a site does, follow this page to step 4, then [Flux with a local Gitea](./Flux-With-Local-Gitea). Behind a proxy that re-signs HTTPS, start with [Behind a proxy](./Behind-A-Proxy).
 
 
 ## What you end up with

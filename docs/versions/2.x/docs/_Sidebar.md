@@ -15,10 +15,11 @@
 - [Deploy on GCP (UNTESTED)](./Deploy-GCP)
 - [Deploy on-premises (UNTESTED)](./Deploy-On-Premises)
 - [Deploy with Flux](./Deploy-With-Flux)
+  - [Flux with GitHub](./Flux-With-GitHub)
+  - [Flux with a local Gitea](./Flux-With-Local-Gitea)
   - [Flux secrets](./Flux-Secrets)
 - [Post-deploy testing](./Post-Deploy-Testing)
 - [Run locally](./Run-Locally)
-  - [Flux dev loop](./Flux-Dev-Loop)
   - [Behind a proxy](./Behind-A-Proxy)
 - [Auth setup](./Auth-Setup)
 
