@@ -141,9 +141,10 @@ mise run demo-record --list       # the chapters
 mise run demo-record --all        # record every chapter, then stitch each one
 mise run demo-record run          # or one chapter, by name (add --stitch-only to stitch it again)
 mise run demo-deck                # build the deck from the chapter videos
+mise run demo-story-deck          # build the screenshot deck: one screenshot per slide
 ```
 
-The tools install into `.local/demo/` (gitignored); nothing else is installed on the machine. Screenshots are in `.local/demo/shots/`, the stitched chapter videos in `.local/demo/chapters/`, and the deck is `.local/demo/deck.pptx`.
+The tools install into `.local/demo/` (gitignored); nothing else is installed on the machine. Screenshots are in `.local/demo/shots/`, the stitched chapter videos in `.local/demo/chapters/`, the video deck is `.local/demo/deck.pptx`, and the screenshot deck is `.local/demo/story-deck.pptx`.
 
 
 ## Change the node
