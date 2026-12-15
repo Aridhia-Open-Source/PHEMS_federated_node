@@ -1,7 +1,8 @@
 """
 Commands to turn the Dagster sensors on and off, and to see what they are doing. Turning one on or off sets the "enabled"
-flag of the node setting sensor.<name> through nexus-api, keeping its value; Dagster's settings_sync sensor applies it
-on its next tick, which the command waits for. Needs the Dagster webserver port-forwarded.
+flag of the node's Setting resource for sensor.<name> (made when there is none), keeping its value; the nexus operator
+syncs it to nexus-api and Dagster's settings_sync sensor applies it on its next tick, which the command waits for. Needs
+the Dagster webserver port-forwarded. A Setting that Flux manages is changed in the site repository instead.
 """
 
 import logging
@@ -9,11 +10,14 @@ import time
 
 import click
 
-from fednode.cli.cmds.common import DagsterConfig
-from fednode.cli.cmds.target import context_option, open_target
+from fednode.cli.cmds.common import DagsterConfig, OperatorNamespaceConfig
+from fednode.cli.cmds.target import check_kube_context, context_option
+from fednode.cli.k8s import GROUP, VERSION, create_node_config, list_node_config, merge_node_config
 from fednode.clients.dagster.client import DagsterClient, sensor_setting
 
 logger = logging.getLogger("sensor")
+
+FLUX_LABEL = "kustomize.toolkit.fluxcd.io/name"
 
 # The run-status sensors move a task on as its run does, from the moment they start.
 RUN_STATUS_SENSORS = [
@@ -78,12 +82,26 @@ WAIT_SECONDS = 120
 POLL_SECONDS = 2
 
 
-def switch_sensors(backend_api, sensors: list[str], enabled: bool):
-    """Set the "enabled" flag of each sensor's setting, then wait until Dagster shows them all in the status asked for."""
-    values = {row["name"]: row["value"] for row in backend_api.list_settings()}
+def switch_sensors(namespace: str, sensors: list[str], enabled: bool):
+    """Set the "enabled" flag of each sensor's Setting resource, then wait until Dagster shows them all in the status asked for."""
+    resources = {
+        item["spec"]["name"]: item for item in list_node_config("settings") if item["metadata"]["namespace"] == namespace
+    }
+    for sensor in sensors:
+        resource = resources.get(sensor_setting(sensor))
+        if resource and FLUX_LABEL in resource["metadata"].get("labels", {}):
+            raise click.ClickException("Settings are managed by Flux: change the site repo's settings instead")
     for sensor in sensors:
         name = sensor_setting(sensor)
-        backend_api.put_setting(name, values.get(name, {}), enabled=enabled)
+        if name in resources:
+            merge_node_config("settings", namespace, resources[name]["metadata"]["name"], {"spec": {"enabled": enabled}})
+        else:
+            create_node_config("settings", namespace, {
+                "apiVersion": f"{GROUP}/{VERSION}",
+                "kind": "Setting",
+                "metadata": {"name": sensor.replace("_", "-"), "namespace": namespace},
+                "spec": {"name": name, "value": {}, "enabled": enabled},
+            })
     status = "RUNNING" if enabled else "STOPPED"
     dagster_api = DagsterClient(DagsterConfig().dagster_url)
     deadline = time.monotonic() + WAIT_SECONDS
@@ -106,7 +124,8 @@ def switch_sensors(backend_api, sensors: list[str], enabled: bool):
 @context_option
 def start_sensor_command(group, name, context):
     """Start a group of Dagster sensors, or one by name (no-op if running)."""
-    switch_sensors(open_target(context), selected_sensors(group, name), True)
+    check_kube_context(context)
+    switch_sensors(OperatorNamespaceConfig().namespace, selected_sensors(group, name), True)
 
 
 @click.command("stop-sensor")
@@ -114,7 +133,8 @@ def start_sensor_command(group, name, context):
 @context_option
 def stop_sensor_command(group, name, context):
     """Stop a group of Dagster sensors, or one by name (no-op if stopped)."""
-    switch_sensors(open_target(context), list(reversed(selected_sensors(group, name))), False)
+    check_kube_context(context)
+    switch_sensors(OperatorNamespaceConfig().namespace, list(reversed(selected_sensors(group, name))), False)
 
 
 @click.command("sensor-status")

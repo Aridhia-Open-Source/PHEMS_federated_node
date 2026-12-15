@@ -51,13 +51,13 @@ class TestEnvConfig:
 
 
 class TestSensorsSettings:
-    def test_stopped_by_default(self):
-        assert SensorsSettings().initial_status == dg.DefaultSensorStatus.STOPPED
-
-    def test_running_from_the_environment(self, monkeypatch):
-        monkeypatch.setenv("SENSORS_INITIAL_STATUS", "RUNNING")
-
+    def test_running_by_default(self):
         assert SensorsSettings().initial_status == dg.DefaultSensorStatus.RUNNING
+
+    def test_stopped_from_the_environment(self, monkeypatch):
+        monkeypatch.setenv("SENSORS_INITIAL_STATUS", "STOPPED")
+
+        assert SensorsSettings().initial_status == dg.DefaultSensorStatus.STOPPED
 
     def test_any_other_status_fails_loudly(self, monkeypatch):
         monkeypatch.setenv("SENSORS_INITIAL_STATUS", "PAUSED")

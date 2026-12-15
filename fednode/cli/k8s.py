@@ -80,6 +80,18 @@ def get_node_config(plural: str, namespace: str, name: str) -> dict | None:
         raise
 
 
+def create_node_config(plural: str, namespace: str, body: dict) -> dict:
+    """Create one fn.aridhia.com resource; returns it as created"""
+    load_kube_config()
+    return client.CustomObjectsApi().create_namespaced_custom_object(GROUP, VERSION, namespace, plural, body)
+
+
+def merge_node_config(plural: str, namespace: str, name: str, body: dict) -> dict:
+    """A merge patch of one fn.aridhia.com resource; returns the resource as patched"""
+    load_kube_config()
+    return client.CustomObjectsApi().patch_namespaced_custom_object(GROUP, VERSION, namespace, plural, name, body)
+
+
 def patch_node_config(plural: str, namespace: str, name: str, operations: list[dict]) -> dict:
     """A JSON patch of one fn.aridhia.com resource; returns the resource as patched. kubectl, because the Python client
     sends a list body as a merge patch, which the API server refuses."""

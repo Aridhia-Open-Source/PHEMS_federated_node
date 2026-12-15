@@ -448,7 +448,7 @@ Then:
 4. Run the chart's own tests: `helm test federatednode -n federated-node --logs`.
 5. Work through [project/QA/deploy-and-health.md](project/QA/deploy-and-health.md) for the full list.
 
-All Dagster sensors start **stopped**. Nothing is polled and no task runs until you start them, after the first project is set up ([MANAGEMENT.md](MANAGEMENT.md#start-the-sensors)).
+All Dagster sensors start **running**; a node setting can stop one ([MANAGEMENT.md](MANAGEMENT.md#start-the-sensors)).
 
 > **Never publish the Dagster UI.** It has no login of its own. Anyone who can reach it can start, cancel and read runs. The chart creates no route for it on purpose: reach it with a port-forward, and treat that access as cluster access.
 

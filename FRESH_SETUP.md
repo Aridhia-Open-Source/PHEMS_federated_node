@@ -246,14 +246,11 @@ fncli project setup demo
 - `deploy` also renders the dataset `demo-db` and its secret as node resources (namespace `projects`), which the operator syncs to the node. `setup demo` waits for them to sync (it needs your context file from step 5). The demo project only assigns the dataset, so run this before it.
 - Check: `kubectl get pods -n projects` shows the database `Running`.
 
-Start the Dagster sensors. Every sensor starts stopped, and `fncli project run` does not start them. Without them a merged pull request is never picked up.
+Every Dagster sensor starts running, so a merged pull request is picked up. Check with `fncli sensor-status`.
 
 ```bash
-fncli start-sensor --group all
 fncli sensor-status
 ```
-
-After a new `mise run deploy` or `mise run teardown`, start them again.
 
 ## 8. The Gitea demo
 
@@ -400,7 +397,7 @@ Only what the repo's scripts and docs already call out.
 | `fncli: command not found` | Activate mise in your shell (step 2), then a new terminal. Or run `mise run setup` if you have not |
 | `fncli project`: `No such command`, or `No module named 'fncli'` | Run `mise run setup` in this checkout (step 5). An old pipx copy: `pipx uninstall phems` |
 | `Writing to a GitHub repo needs RESEARCHER_GIT_TOKEN, or gh auth login` | Step 9, item 7 |
-| A merged pull request does nothing | `fncli sensor-status`. Sensors are stopped by default: `fncli start-sensor --group all` |
+| A merged pull request does nothing | `fncli sensor-status`. A sensor turned off by its Setting resource: `fncli start-sensor --group all` |
 | `fncli project run`: `Project ... is not synced to the node yet` | `kubectl get fn -n fn-operator` and read the `Message`. Fix what it names, `kubectl apply -f config/` again, then the demo |
 | A demo step failed | Fix the cause and rerun with `fncli project run <your projects/demo/examples/specs/demo.json project> --from N` |
 | `Connection refused` on localhost 5000, 4000 or 3000 | Tilt must be running (`tilt up --stream`). Check `tilt logs \| grep "Port forward"`, or forward by hand: `kubectl port-forward service/nexus-api 5000:5000 -n fn` |

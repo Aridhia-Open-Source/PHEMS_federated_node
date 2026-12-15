@@ -18,7 +18,7 @@ Keep a task's status the same as its Dagster run, and start the delivery of the 
 ## 2. When it runs
 
 - Run-status sensors, evaluated at most once per its minimum interval, from the chart (`fnDagster.sensors`, 30 s by default). Each fires once per run that reaches its status; a run can be seen at several statuses by different sensors.
-- Start `STOPPED` (`DAGSTER_SENSORS_INITIAL_STATUS`).
+- Start `RUNNING` (`DAGSTER_SENSORS_INITIAL_STATUS`).
 - They watch only `k8s_pipes_job` (`monitored_jobs`) and act only on runs tagged `trigger=task`. A run started by hand, without that tag, is ignored.
 
 ## 3. What it reads

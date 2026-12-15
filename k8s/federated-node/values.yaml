@@ -422,10 +422,10 @@ fnDagster:
     maxZipBytes: 10485760
   createDB: false
   sensors:
-    # Status every Dagster sensor starts in: STOPPED or RUNNING. Only applies to a sensor
+    # Status every Dagster sensor starts in: RUNNING or STOPPED. Only applies to a sensor
     # Dagster has not seen before, until the settings_sync sensor sets each one from its node
     # setting sensor.<name>.
-    initialStatus: STOPPED
+    initialStatus: RUNNING
     # Fixed when the code location loads; nothing is read from nexus-api for them.
     # Each sensor takes `defaults` unless `sensors` names it, e.g.
     #   task_reconcile_sensor: {minIntervalSeconds: 120, enabled: false}

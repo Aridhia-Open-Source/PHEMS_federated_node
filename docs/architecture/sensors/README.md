@@ -58,7 +58,7 @@ Read once, when the code location loads (`engine/config.py`).
 
 | Setting | Default | Effect |
 |---|---|---|
-| `DAGSTER_SENSORS_INITIAL_STATUS` | `STOPPED` | Status of a sensor Dagster has not seen before, until the first `settings_sync` tick sets it from its node setting. |
+| `DAGSTER_SENSORS_INITIAL_STATUS` | `RUNNING` | Status of a sensor Dagster has not seen before, until the first `settings_sync` tick sets it from its node setting. |
 | `SENSORS_CONFIG` | `{"defaults": {"enabled": true, "minIntervalSeconds": 30}, "sensors": {}}` | The chart's `fnDagster.sensors`: each sensor's minimum seconds between ticks and whether it is enabled when it has no setting. A sensor named under `sensors` overrides the defaults. See [settings-sync](settings-sync.md). |
 | `DAGSTER_SENSORS_RETRY_INTERVAL_SECONDS` | 60 | Length of the run key slot: a failed run is retried at most once per interval. See [base](base.md). |
 | `DAGSTER_DELIVERY_MAX_ATTEMPTS` | 5 | Failed delivery attempts after which the retry sensor gives up. |

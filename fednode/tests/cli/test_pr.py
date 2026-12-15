@@ -387,7 +387,7 @@ def test_create_branch_is_the_researchers_off_the_base_branch_of_the_projects_re
 
 def test_commit_file_is_the_researchers_and_the_content_is_the_trigger_file(researcher, triggers):
     result = CliRunner().invoke(
-        pr.commit_gitea_file_command, ["--branch", "b1", "--trigger", str(triggers / "examples" / "demo.json")]
+        pr.commit_gitea_file_command, ["--branch", "b1", "--trigger", "projects/demo/examples/specs/demo.json"]
     )
 
     assert result.exit_code == 0, result.output
