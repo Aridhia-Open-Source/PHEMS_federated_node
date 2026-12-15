@@ -1,0 +1,317 @@
+# The onboarding story: install a node, set it up, run a task, look around. One shot per slide picture.
+#
+# Read by:
+#   scripts/demo/story_deck.py   - builds the slides (--new OUT.pptx, or --into DECK.pptx --after "<title>")
+#   scripts/demo/capture/        - takes each shot into .local/demo/shots/<id>.png
+#   scripts/demo/onboard.py      - runs the path; each shot's `after` names the step whose check must pass first
+#
+# Shot fields:
+#   id       file name of the picture (.local/demo/shots/<id>.png)
+#   source   github (the template only) | gitea (the site's or the node's Gitea) | nexus-ui | nexus-api (its /docs page)
+#            | dagster | terminal (Flux's first setup only: everything else is a pull request or a page)
+#   url      page to open (browser shots); {project_id}, {pr}, {task_id} are filled in at capture time
+#   run      commands (terminal shots)
+#   after    the onboard.py step that must have passed (its check is the assertion) before the shot
+#   what     what the picture shows
+#   caption  the line under the picture on the slide
+#   scroll_to  a Playwright selector scrolled to the top of the view before the shot
+#   highlight  what the viewer clicks (a Playwright selector): boxed on the picture, before the click happens
+# Slide fields: title, say (the speaker's line, goes in the notes), shots (one or two).
+#
+# Git host: Gitea for everything. The site repository (fn-site) is on the site's Gitea (localhost:4000, stands in for
+# GitHub); the trigger and results repositories are on the node's Gitea (localhost:4001).
+
+chapters:
+  - title: Install the node
+    who: the site admin
+    slides:
+      - title: Start from the site template
+        say: A site keeps its whole node in one git repository. It starts as a copy of our public template on GitHub,
+          pushed to the site's own git host.
+        shots:
+          - id: github-template
+            source: github
+            url: https://github.com/Aridhia-Open-Source/phems-deployment-template
+            after: reset
+            what: the phems-deployment-template repository on GitHub, a template, its files on main
+            caption: The public site template
+          - id: template-migrate
+            source: gitea
+            url: http://localhost:4000/repo/migrate?service_type=2
+            after: reset
+            what: Gitea's New Migration from GitHub, the template's URL filled in, Migrate Repository boxed
+            caption: Copied into the site's own git host
+            highlight: "button:has-text('Migrate Repository')"
+          - id: site-repo
+            source: gitea
+            url: http://localhost:4000/gitea_admin/fn-site
+            after: clone
+            what: the fn-site repository on the site's Gitea, the template's files on main
+            caption: The site repository
+      - title: Point Flux at the site repo
+        say: Flux runs in the cluster and applies whatever is merged into main.
+        shots:
+          - id: flux-connect
+            source: terminal
+            run: [flux get sources git -n flux-system]
+            after: reset
+            what: the GitRepository source on fn-site (made by mise run flux up), Ready
+            caption: Flux watches the site repository
+      - title: Install by pull request
+        say: The install itself is a pull request. The chart version, the values, and the first admin's password,
+          encrypted with SOPS so only the cluster can read it.
+        shots:
+          - id: install-pr-files
+            source: gitea
+            url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:install-federated-node}/files
+            after: install-pr
+            what: Files changed - HelmRelease (chart version), values, .sops.yaml, kustomization
+            caption: The chart version and the values, reviewed like code
+            scroll_to: "[data-new-filename='helmrelease.yaml']"
+          - id: install-pr-secret
+            source: gitea
+            url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:install-federated-node}/files
+            after: install-pr
+            what: same view scrolled to the first-user Secret, values shown as ENC[...]
+            scroll_to: "[data-new-filename='secrets/sops/first-user-secret.yaml']"
+            caption: Secrets are in git, but only encrypted
+      - title: Merge, and the node comes up
+        say: Merging is the deploy. A few minutes later Flux reports the release ready.
+        shots:
+          - id: install-merge
+            source: gitea
+            url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:install-federated-node}
+            after: install-pr
+            what: the install pull request, open, before the merge (the merge button boxed)
+            caption: Merge it into main
+            highlight: "button:has-text('Create merge commit')"
+          - id: flux-ready
+            source: terminal
+            run: [mise run flux status]
+            after: node-up
+            what: flux status, the HelmRelease Ready
+            caption: Flux has installed the node
+      - title: Sign in
+        say: The first admin signs in with the password from the install. There is nothing on the node yet.
+        shots:
+          - id: ui-sign-in
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui
+            signed_in: false
+            after: sign-in-works
+            what: the nexus-ui login form (Keycloak checks the password behind it), Log in boxed
+            caption: Sign in as the first admin
+            highlight: "button:has-text('Log in')"
+          - id: ui-empty-projects
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/projects
+            after: sign-in-works
+            what: the Projects page, empty
+            caption: A new node, no projects yet
+
+  - title: Connect the node to its git host
+    who: the node admin
+    slides:
+      - title: The git host's access
+        say: The node reaches the trigger and results repositories with a Gitea application of its own. Its secret
+          stays in the cluster; git only names it.
+        shots:
+          - id: gitea-oauth-app
+            source: gitea
+            url: http://localhost:4001/user/settings/applications
+            after: node-data
+            what: the node's Gitea OAuth applications for the two repositories (client ids, no secrets)
+            caption: The node's own access to Gitea, made once
+      - title: Node config by pull request
+        say: The git provider, the two repositories and the secrets they use are node config, shared by every
+          project. They go in by pull request too.
+        shots:
+          - id: global-pr-files
+            source: gitea
+            url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:global-node-config}/files
+            after: global-pr
+            what: Files changed - gitea.yaml (GitProvider), demo-repositories.yaml (Repository x2, NodeSecret x2), demo-dataset.yaml (Dataset with its access, NodeSecret)
+            caption: A git provider, two repositories, a dataset, and the secrets they name
+          - id: global-merge
+            source: gitea
+            url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:global-node-config}
+            after: global-pr
+            what: the global pull request, open, before the merge (the merge button boxed)
+            caption: Merge it into main
+            highlight: "button:has-text('Create merge commit')"
+      - title: The node has them
+        say: Seconds later the node lists them. Any project can now use them.
+        shots:
+          - id: ui-providers
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/global/providers
+            after: global-synced
+            what: Git providers page, gitea-local
+            caption: The git provider
+          - id: ui-repositories
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/global/repositories/triggers
+            after: global-synced
+            what: Trigger repositories page, demo-trigger-repo
+            caption: The trigger repository
+      - title: Datasets and secrets
+        say: The dataset is the hospital's database, registered by the same pull request. Secrets show names only,
+          never values.
+        shots:
+          - id: ui-datasets
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/global/datasets
+            after: global-synced
+            what: Datasets page, demo-db
+            caption: The dataset
+          - id: ui-secrets
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/global/secrets
+            after: global-synced
+            what: Secrets page, names only
+            caption: Secrets, names only
+
+  - title: Add a project
+    who: the node admin
+    slides:
+      - title: A project is one file
+        say: A project names its dataset, the folder it watches in the trigger repository, where its results go, and
+          which groups may see it.
+        shots:
+          - id: project-pr-files
+            source: gitea
+            url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:demo-project}/files
+            after: project-pr
+            what: Files changed - demo-project.yaml (datasets, triggers watchDir specs/, results targetDir, access)
+            caption: Dataset, repositories, and who has access
+          - id: project-merge
+            source: gitea
+            url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:demo-project}
+            after: project-pr
+            what: the project pull request, open, before the merge (the merge button boxed)
+            caption: Merge it into main
+            highlight: "button:has-text('Create merge commit')"
+      - title: The project on the node
+        say: The node builds the project from the file. Its resources are the global ones it was given.
+        shots:
+          - id: ui-project
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/projects/{project_id}
+            after: project-visible
+            what: the project's page, as the operator wrote it
+            caption: The project, from the file
+          - id: ui-project-resources
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/projects/{project_id}/resources
+            after: project-visible
+            what: Resources tab, dataset and the two repositories
+            caption: Its dataset and repositories
+
+  - title: Run a task
+    who: a researcher, the data controller, or a program
+    slides:
+      - title: Ask by pull request
+        say: A researcher adds a task spec to the watched folder and opens a pull request. Nothing runs yet. The data
+          controller reviews it; merging is the approval.
+        shots:
+          - id: trigger-pr-files
+            source: gitea
+            url: http://localhost:4001/gitea_admin/demo-trigger-repo/pulls/{pr:trigger}/files
+            after: open-trigger-pr
+            what: Files changed - the task spec under specs/ (image, dataset)
+            caption: The request, a task spec
+            highlight: "text=Files changed"
+          - id: trigger-merge
+            source: gitea
+            url: http://localhost:4001/gitea_admin/demo-trigger-repo/pulls/{pr:trigger}
+            after: open-trigger-pr
+            what: the trigger pull request, open, before the merge (the merge button boxed)
+            caption: Approved by merging
+            highlight: "button:has-text('Create merge commit')"
+      - title: Or ask through the API
+        say: A program can send the same spec straight to the API, if the project and the dataset grant it execute.
+          Here the first admin, granted in the project and dataset files, sends it from the API's own page.
+        shots:
+          - id: api-task-post
+            source: nexus-api
+            url: http://localhost:5000/docs#/tasks/post_tasks_projects__project_id__tasks_post
+            after: merge-results-pr
+            what: the API docs page, POST /projects/{project_id}/tasks tried out with the same spec plus a name, Execute boxed
+            caption: The same spec, sent to the API
+            highlight: "button:has-text('Execute')"
+      - title: The node runs both
+        say: Dagster picks up the merge and the API request alike, runs each task next to the data, and delivers the
+          results.
+        shots:
+          - id: dagster-runs
+            source: dagster
+            url: http://localhost:3000/runs
+            after: api-task-runs
+            what: Dagster runs - ingest, the two tasks, their deliveries, all succeeded
+            caption: Ingest, run, deliver
+          - id: ui-tasks-success
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/projects/{project_id}/tasks
+            after: api-task-runs
+            what: Tasks tab, both tasks SUCCESS (one from the pull request, one from the API)
+            caption: Both tasks succeeded
+      - title: Results come back by PR
+        say: Each task's results land in the results repository as a pull request, with the spec and a record of the
+          run. The API task's go under api and its task id. Merging releases them.
+        shots:
+          - id: results-pr-files
+            source: gitea
+            url: http://localhost:4001/gitea_admin/demo-results-repo/pulls/{pr:results}/files
+            after: task-runs
+            what: Files changed - results/<branch>/ with run.json, spec.json and the outputs
+            caption: Outputs, the spec, and a record of the run
+            highlight: "text=Files changed"
+          - id: api-results-pr
+            source: gitea
+            url: http://localhost:4001/gitea_admin/demo-results-repo/pulls/{pr:api-results}/files
+            after: api-task-runs
+            what: "Files changed - results/api/<task id>/ with spec.json and run.json (trigger null)"
+            caption: The API task's results, under api/<task id>/
+          - id: results-merge
+            source: gitea
+            url: http://localhost:4001/gitea_admin/demo-results-repo/pulls/{pr:results}
+            after: task-runs
+            what: the results pull request, open, before the merge (the merge button boxed)
+            caption: Released by merging
+            highlight: "button:has-text('Create merge commit')"
+
+  - title: After the first task
+    who: the node admin
+    slides:
+      - title: Look around
+        say: Everything the node knows is in the UI. Nothing in it is edited by hand; git is the record.
+        shots:
+          - id: ui-health
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/projects/{project_id}/health
+            after: api-task-runs
+            what: the project's Health tab
+            caption: Is the project healthy?
+          - id: ui-results
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/projects/{project_id}/results
+            after: api-task-runs
+            what: the project's Results tab
+            caption: Every result, with its pull request
+      - title: Switch a project off
+        say: Turning a project off is one line in its file, by pull request. The node stops watching it; its history
+          stays.
+        shots:
+          - id: project-off-pr
+            source: gitea
+            url: http://localhost:4000/gitea_admin/fn-site/pulls/{pr:disable-project}/files
+            after: disable-project-pr
+            what: Files changed - demo-project.yaml, enabled false
+            caption: One line switches a project off
+            highlight: "text=Files changed"
+          - id: ui-project-off
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/projects/{project_id}
+            after: project-disabled
+            what: the project's page, disabled
+            caption: Off, with its history kept
