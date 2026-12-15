@@ -7,7 +7,7 @@ set -euo pipefail
 #
 # Usage:
 #   ./scripts/openbao.sh up      # install both, set up Kubernetes auth, write the first user's login from
-#                                # .dev.env, and apply site-example/secrets/vault with the OpenBao store
+#                                # .dev.env, and apply the template's secrets/vault with the OpenBao store
 #   ./scripts/openbao.sh status  # the vault's entries and the ExternalSecrets
 #   ./scripts/openbao.sh down    # remove the vault files and uninstall both; keycloak-first-user stays
 #
@@ -22,7 +22,8 @@ ESO_VERSION=2.15.0
 OPENBAO_VERSION=0.30.7
 ESO_NS=external-secrets
 BAO_NS=openbao
-VAULT_DIR=site-example/secrets/vault
+SITE_TEMPLATE_DIR=.local/site-template
+VAULT_DIR=$SITE_TEMPLATE_DIR/secrets/vault
 KEYCLOAK_NAMESPACE="${KEYCLOAK_NAMESPACE:-keycloak}"
 # The ServiceAccount in serviceaccount.yaml, and the OpenBao role in store-openbao.yaml
 ESO_SA=fn-external-secrets
@@ -33,6 +34,7 @@ bao() {
 
 # The vault files with the OpenBao store in place of Azure's, in the dev namespaces
 vault_files() {
+  ./scripts/site_template.sh "$SITE_TEMPLATE_DIR"
   sed -e "s/namespace: fn$/namespace: $NAMESPACE/" -e "s/namespace: keycloak$/namespace: $KEYCLOAK_NAMESPACE/" \
     "$VAULT_DIR/serviceaccount.yaml" <(echo ---) \
     "$VAULT_DIR/store-openbao.yaml" <(echo ---) \

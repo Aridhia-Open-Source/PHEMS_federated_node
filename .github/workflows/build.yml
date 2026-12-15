@@ -10,6 +10,7 @@ on:
       - develop
       - dagster-main
       - dagster-develop
+      - dagster-snapshot
       # throwaway target for testing this workflow like a trunk branch; reset by reset-actions-sandbox.yml
       - actions-sandbox
     paths-ignore:
@@ -34,7 +35,7 @@ on:
 # a new run cancels the older one on the same PR or branch; tags and pushes to the watched branches (release work) are never cancelled
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name != 'merge_group' && github.ref_type == 'branch' && !contains(fromJSON('["refs/heads/main","refs/heads/develop","refs/heads/dagster-main","refs/heads/dagster-develop","refs/heads/actions-sandbox"]'), github.ref)) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name != 'merge_group' && github.ref_type == 'branch' && !contains(fromJSON('["refs/heads/main","refs/heads/develop","refs/heads/dagster-main","refs/heads/dagster-develop","refs/heads/dagster-snapshot","refs/heads/actions-sandbox"]'), github.ref)) }}
 env:
   TAG: ''
   OWNER_LC: ''
@@ -69,7 +70,7 @@ jobs:
           branch="$BASE"
           for _ in $(seq 100); do
             case "$branch" in
-              main|develop|dagster-main|dagster-develop|actions-sandbox)
+              main|develop|dagster-main|dagster-develop|dagster-snapshot|actions-sandbox)
                 echo "Base chain ends at $branch"; echo "run=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
             esac
             next=$(gh pr list --repo "$REPO" --head "$branch" --state open --json baseRefName -q '.[0].baseRefName')
@@ -181,15 +182,8 @@ jobs:
           elif [[ "${{ github.event_name }}" == "pull_request" ]]; then
             suffix="-pr.${{ github.event.pull_request.number }}.${sha}"
           else
-            case "${{ github.ref_name }}" in
-              main) suffix="-rc.${n}" ;;
-              develop) suffix="-beta.${n}" ;;
-              # The dagster prefix stays until the dagster line merges into develop and main
-              dagster-main) suffix="-dagster-beta.${n}" ;;
-              dagster-develop) suffix="-dagster-alpha.${n}" ;;
-              actions-sandbox) suffix="-sandbox.${n}" ;;
-              *) suffix="-branch.${sha}" ;;
-            esac
+            channel=$("$GITHUB_WORKSPACE/scripts/chart_channel.sh" "${{ github.ref_name }}")
+            if [ -n "${channel}" ]; then suffix="-${channel}.${n}"; else suffix="-branch.${sha}"; fi
           fi
           echo "CHART_VERSION=${version}${suffix}" >> ${GITHUB_OUTPUT}
           echo "TAG=${appVersion}${suffix}" >> ${GITHUB_OUTPUT}
@@ -304,13 +298,15 @@ jobs:
       - name: Create artifacts directory
         run: mkdir -p artifacts
 
-      # The site pipelines' check (site-example/ci) against this chart. Its secret is a
-      # placeholder until a site encrypts it, so the SOPS step is skipped here.
-      - name: Validate site-example
-        working-directory: site-example
+      # The public site template with site-example/kind laid over it (as `flux up` builds the dev site repository),
+      # checked by the template's own ci/validate.sh against this chart. Its secret is a placeholder until a
+      # site encrypts it, so the SOPS step is skipped here.
+      - name: Validate the site template with the kind overlay
         run: |
+          scripts/site_template.sh "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
           export PATH="$(ci/install-tools.sh):$PATH"
-          CHART_PATH=../k8s/federated-node SKIP_SOPS=1 ci/validate.sh
+          CHART_PATH="$GITHUB_WORKSPACE/k8s/federated-node" SKIP_SOPS=1 ci/validate.sh
 
       - name: Run Python Tests
         working-directory: nexus/api
@@ -660,6 +656,21 @@ jobs:
         env:
           OWNER: ${{ github.repository_owner }}
           CHART_VERSION: ${{ needs.init.outputs.chart_version }}
+  # Branch pushes: publish the docs with the chart version just released
+  docs:
+    needs:
+      - init
+      - release
+    if: needs.release.result == 'success' && github.event_name == 'push' && github.ref_type == 'branch'
+    permissions:
+      actions: read
+      contents: write
+      deployments: write
+      packages: read
+      pull-requests: read
+    uses: ./.github/workflows/docs.yml
+    with:
+      chart_version: ${{ needs.init.outputs.chart_version }}
   release-gh-pages:
     needs:
       - init

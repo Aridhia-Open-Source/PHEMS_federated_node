@@ -16,8 +16,12 @@ flux2 = "2.9.6"
 # SOPS-encrypted secrets in the site repository (`mise run flux sops-key`, GitOps-Delivery.md)
 sops = "3.13.3"
 age = "1.3.2"
-# YAML edits in scripts/flux.sh and site-example/ci/validate.sh
+# YAML edits in scripts/flux.sh and the site template's ci/validate.sh
 yq = "4.54.3"
+# scripts and the docs' examples
+jq = "1.8.2"
+# fncli's GitHub token for the GitHub demo, when RESEARCHER_GIT_TOKEN is not set
+gh = "2.107.0"
 # scripts/devcontainer_check.sh: builds and starts the dev container without VS Code
 "npm:@devcontainers/cli" = "0.90.0"
 
@@ -115,7 +119,7 @@ usage = '''
 arg "<action>" help="lint, template, tests or deps" {
   choices "lint" "template" "tests" "deps"
 }
-flag "--values <file>" default="k8s/federated-node/dev.example.values.yml" help="lint, template: values file, e.g. site-example/values.yaml"
+flag "--values <file>" default="k8s/federated-node/dev.example.values.yml" help="lint, template: values file, e.g. site-example/kind/values.yaml"
 '''
 run = '''
 deps() { (cd k8s/federated-node && { helm dependency build || helm dependency update; }); }

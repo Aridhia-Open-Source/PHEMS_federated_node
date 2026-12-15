@@ -7,6 +7,10 @@ name: Docs
 # version dropdown (mike) lists only the versions that branch has, and /docs/<branch>/
 # opens the newest.
 # Pull requests build every version with --strict.
+# The pages show the branch's latest published chart version ({{ chart_version }} in the
+# markdown). A push that changes only docs/ publishes at once, with the newest version
+# on ghcr. A push that changes anything else publishes after build.yml has released the
+# chart, which calls this workflow with that version.
 # One publish job does all the publishing: every run rebuilds the previews of the trunk
 # branches, every open pull request, every branch that ran this workflow in the last hour
 # and the branch that triggered it (unchanged commits are reused from gh-pages), and writes
@@ -38,6 +42,12 @@ on:
       - "webserver/app/static/openapi.json"
       - "nexus/api/openapi.json"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      chart_version:
+        description: The chart version build.yml just published for the branch
+        type: string
+        required: true
 
 permissions:
   contents: write
@@ -56,6 +66,7 @@ jobs:
       - run: pip install -r docs-requirements.txt
       - name: Build every version
         run: |
+          grep -rl '{{ chart_version }}' docs/versions | xargs -r sed -i "s|{{ chart_version }}|the branch's latest build|g"
           for config in docs/versions/*/mkdocs.yml; do
             version=$(basename "$(dirname "$config")")
             mkdocs build --strict -f "$config" -d "$GITHUB_WORKSPACE/site/$version"
@@ -72,6 +83,7 @@ jobs:
       actions: read
       contents: write
       deployments: write
+      packages: read
       pull-requests: read
     # No concurrency group: GitHub cancels the runs it replaces, and a cancelled publish on a
     # pull request's last commit turns the whole pull request red. Instead each run looks for
@@ -82,12 +94,26 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       NO_MKDOCS_2_WARNING: "1"
+      CHART_VERSION: ${{ inputs.chart_version }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Stop if a newer run will publish everything
         id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
         run: |
+          # A push with code changes publishes after the release (build.yml calls this workflow)
+          if [ "$EVENT" = push ] && [ -z "$CHART_VERSION" ]; then
+            files=$(git fetch -q --depth=1 origin "$BEFORE" && git diff --name-only "$BEFORE" "$GITHUB_SHA") || files=unknown
+            if [ -n "$(grep -v '^docs/' <<< "$files")" ]; then
+              echo "superseded=true" >> "$GITHUB_OUTPUT"
+              echo "Not only docs/ changed, the docs are published after the chart release."
+              echo "Not only docs/ changed, the docs are published after the chart release." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
           newer=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/docs.yml/runs?per_page=100" \
             | jq --argjson id "$GITHUB_RUN_ID" '[.workflow_runs[] | select(.id > $id and .status != "completed" and (.event == "push" or .event == "workflow_dispatch") and (.display_title | startswith("Docs previews")))] | length') || exit 1
           if [ "${newer:-0}" -gt 0 ]; then
@@ -119,7 +145,24 @@ jobs:
 
           # What a branch's output depends on besides its own commit: the installed tools and
           # the layout below. Bump layout-N when this job changes what a preview contains.
-          tools=$({ pip freeze; echo layout-1; } | sha256sum | cut -c1-12)
+          tools=$({ pip freeze; echo layout-2; } | sha256sum | cut -c1-12)
+
+          # Every published chart version, to find each branch's newest (one call for all branches)
+          gh api "/orgs/$GITHUB_REPOSITORY_OWNER/packages/container/charts%2Ffederated-node/versions" --paginate \
+            -q '.[].metadata.container.tags[]' > "$work/tags.txt" \
+            || { echo "::error::Cannot list the published chart versions"; exit 1; }
+
+          # The newest published chart version of branch $1 (its Chart.yaml version, on its channel)
+          published_version() {
+            local channel base v
+            channel=$("$GITHUB_WORKSPACE/scripts/chart_channel.sh" "$1")
+            if [ "$1" = "$GITHUB_REF_NAME" ] && [ -n "$CHART_VERSION" ]; then echo "$CHART_VERSION"; return; fi
+            base=$(git show "origin/$1:k8s/federated-node/Chart.yaml" 2>/dev/null | sed -n 's/^version: *//p')
+            if [ -n "$channel" ] && [ -n "$base" ]; then
+              v=$(grep -E "^${base//./\\.}-${channel}\.[0-9]+$" "$work/tags.txt" | sort -V | tail -1)
+            fi
+            echo "${v:-no published build for this branch yet}"
+          }
 
           # The 2.x line sits under beta/ until beta ships; other branches: / becomes -
           slug_of() {
@@ -189,6 +232,7 @@ jobs:
             versions=$(for cfg in "$src"/docs/versions/*/mkdocs.yml; do
               [ -f "$cfg" ] && basename "$(dirname "$cfg")"
             done | sort -V)
+            grep -rl '{{ chart_version }}' "$src/docs/versions" | xargs -r sed -i "s|{{ chart_version }}|$version|g"
             [ -n "$versions" ] || return 2
             for v in $versions; do
               cfg="$src/docs/versions/$v/mkdocs.yml"
@@ -199,7 +243,7 @@ jobs:
             # The mike version dropdown file (newest first) and the redirect to the newest
             printf '%s\n' $versions | sort -rV | jq -R '{version: ., title: ., aliases: []}' | jq -s . > "$out/versions.json" || return 1
             redirect_page "$(tail -1 <<< "$versions")" > "$out/index.html"
-            echo "$built_sha $tools" > "$out/.built"
+            echo "$built_sha $tools $version" > "$out/.built"
             rm -rf "site/docs/$slug"
             mkdir -p "$(dirname "site/docs/$slug")"
             mv "$out" "site/docs/$slug"
@@ -234,8 +278,10 @@ jobs:
             fi
             owner[$slug]=$b
             url="$repo_url/$slug/"
+            git fetch -q --depth=1 origin "+refs/heads/$b:refs/remotes/origin/$b" || { record "$b" "$sha" "skipped (cannot fetch)" none -; continue; }
+            version=$(published_version "$b")
             # Unchanged since the last publish: reuse what is on gh-pages
-            if [ "$(git show "origin/gh-pages:docs/docs/$slug/.built" 2>/dev/null)" = "$sha $tools" ] && restore_previous "$slug"; then
+            if [ "$(git show "origin/gh-pages:docs/docs/$slug/.built" 2>/dev/null)" = "$sha $tools $version" ] && restore_previous "$slug"; then
               record "$b" "$sha" "skipped (unchanged)" success "$url"
               continue
             fi

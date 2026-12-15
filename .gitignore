@@ -61,3 +61,6 @@ docs/versions/*/.mkdocs.local.yml
 # written by scripts/configure.sh --proxy / --ca-cert: env vars for the tooling, and the chart's proxy and customCA values
 .generated.env
 k8s/federated-node/generated.values.yaml
+
+# mise lock state for pipx/uv tools (machine-local)
+.mise/locks/

@@ -100,7 +100,7 @@ def merge_pr(branch: str):
     reconcile()
 
 
-# site-example's values without its dev image pins (the images are then the published chart's, at its appVersion),
+# site-example/kind's values without its dev image pins (the images are then the published chart's, at its appVersion),
 # the sections that leaves empty, and with the node's own Gitea on
 SITE_VALUES = (
     'del(.. | select(tag == "!!map" and has("image") and (.image | tag) == "!!str" and (.image | test("^localhost:5001/")))'
@@ -112,10 +112,10 @@ SITE_VALUES = (
 
 
 def site_values() -> str:
-    """This site's values: site-example's (the kind cluster: in-cluster Postgres and Gitea, local storage), less its
+    """This site's values: site-example/kind's (the kind cluster: in-cluster Postgres and Gitea, local storage), less its
     dev image pins."""
     return subprocess.run(
-        ["yq", SITE_VALUES, config.ROOT / "site-example" / "values.yaml"], check=True, capture_output=True, text=True
+        ["yq", SITE_VALUES, config.ROOT / "site-example" / "kind" / "values.yaml"], check=True, capture_output=True, text=True
     ).stdout
 
 

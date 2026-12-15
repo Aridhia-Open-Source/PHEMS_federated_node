@@ -18,3 +18,14 @@ tests:
       - equal:
           path: spec.strategy.type
           value: Recreate
+
+  - it: starts only once its database role can log in (its db-init job runs post-install)
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: wait-for-db-role
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: PGUSER
+            value: gitea

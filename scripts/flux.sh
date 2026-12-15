@@ -29,7 +29,7 @@ source scripts/load_env.sh
 [ ! -f .flux.env ] || source .flux.env
 source scripts/gitea_lib.sh
 
-SITE_DIR=site-example
+KIND_DIR=site-example/kind
 SITE_REPO=fn-site
 LOCAL_SITE_DIR=.local/fn-site
 LOCAL_SITE_URL="${GITEA_LOCAL_URL:-http://localhost:4000}"
@@ -106,10 +106,10 @@ case "$COMMAND" in
   # UP
   ###############################################################################
   up)
-    # site-example names the release and namespace; they must be the ones deploy.sh used
-    if ! grep -q "releaseName: $RELEASE_NAME\$" "$SITE_DIR/helmrelease.yaml" \
-      || ! grep -q "namespace: $NAMESPACE\$" "$SITE_DIR/helmrelease.yaml"; then
-      echo "$SITE_DIR/helmrelease.yaml is for release fn-dev in namespace fn, .dev.env has $RELEASE_NAME in $NAMESPACE" >&2
+    # site-example/kind names the release and namespace; they must be the ones deploy.sh used
+    if ! grep -q "releaseName: $RELEASE_NAME\$" "$KIND_DIR/helmrelease.yaml" \
+      || ! grep -q "namespace: $NAMESPACE\$" "$KIND_DIR/helmrelease.yaml"; then
+      echo "$KIND_DIR/helmrelease.yaml is for release fn-dev in namespace fn, .dev.env has $RELEASE_NAME in $NAMESPACE" >&2
       exit 1
     fi
 
@@ -117,7 +117,7 @@ case "$COMMAND" in
 
     prepare_kind_storage
     kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
-    # projects: the operator's Role there (site-example operator.watchNamespaces) needs the namespace to exist
+    # projects: the operator's Role there (site-example/kind/values.yaml operator.watchNamespaces) needs the namespace to exist
     for namespace in keycloak fn-operator tasks projects; do
       kubectl create namespace "$namespace" --dry-run=client -o yaml | kubectl apply -f -
     done
@@ -134,12 +134,13 @@ case "$COMMAND" in
       gitea_connect
       if [ "$(gitea_ensure_repo "$SITE_REPO")" = created ]; then
         # Seed only the validation workflow on main. The application is installed by the first PR.
+        TEMPLATE_DIR=.local/site-template
+        ./scripts/site_template.sh "$TEMPLATE_DIR"
         rm -rf "$LOCAL_SITE_DIR"
-        mkdir -p "$(dirname "$LOCAL_SITE_DIR")"
         mkdir -p "$LOCAL_SITE_DIR/.gitea" "$LOCAL_SITE_DIR/ci"
-        cp -r "$SITE_DIR/.gitea/." "$LOCAL_SITE_DIR/.gitea/"
-        cp -r "$SITE_DIR/ci/." "$LOCAL_SITE_DIR/ci/"
-        [ ! -e "$SITE_DIR/README.md" ] || cp "$SITE_DIR/README.md" "$LOCAL_SITE_DIR/README.md"
+        cp -r "$TEMPLATE_DIR/.gitea/." "$LOCAL_SITE_DIR/.gitea/"
+        cp -r "$TEMPLATE_DIR/ci/." "$LOCAL_SITE_DIR/ci/"
+        cp "$TEMPLATE_DIR/README.md" "$LOCAL_SITE_DIR/README.md"
         cat > "$LOCAL_SITE_DIR/kustomization.yaml" <<'YAML'
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -153,7 +154,7 @@ YAML
 
         # Prepare the complete application as a candidate branch; merging this PR is the first install.
         git -C "$LOCAL_SITE_DIR" checkout -q -b demo-install
-        cp -r "$SITE_DIR"/. "$LOCAL_SITE_DIR"/
+        cp -r "$TEMPLATE_DIR"/. "$LOCAL_SITE_DIR"/
         sed -i "s/AGE_PUBLIC_KEY/$(age_public_key)/" "$LOCAL_SITE_DIR"/.sops.yaml
         EMAIL="$KEYCLOAK_FIRST_USER_EMAIL" PASSWORD="$KEYCLOAK_FIRST_USER_PASSWORD" \
           yq -i '.stringData.EMAIL = strenv(EMAIL) | .stringData.PASSWORD = strenv(PASSWORD)' "$LOCAL_SITE_DIR"/secrets/sops/first-user-secret.yaml
@@ -253,6 +254,8 @@ YAML
     : "${SITE_REPO_URL:?set SITE_REPO_URL to the site repository}"
     folder="${SITE_REPO_PATH%/}"
     ensure_age_key
+    SITE_DIR=.local/site-template
+    ./scripts/site_template.sh "$SITE_DIR"
     slug="${SITE_REPO_URL#https://github.com/}"
     slug="${slug%.git}"
     branch="local-secrets-$(date +%Y%m%d%H%M%S)"

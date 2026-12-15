@@ -1,0 +1,18 @@
+suite: keycloak database wait
+templates:
+  - templates/keycloak-statefulset.yaml
+  - templates/keycloak-configmap.yaml
+values:
+  - values/values-local.yaml
+tests:
+  - it: starts only once its database role can log in to an in-cluster database (its db-init job runs post-install)
+    template: keycloak-statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: wait-for-db-role
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: PGUSER
+            value: keycloak_admin
