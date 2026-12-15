@@ -351,7 +351,7 @@ def test_merge_results_pr_merges_in_the_results_repo(monkeypatch, step):
         def merge_pull_request(self, repo_path, number):
             merged.append((repo_path, number))
 
-    monkeypatch.setattr(pr, "build_git_api", lambda config: FakeGitea())
+    monkeypatch.setattr(pr, "build_researcher_git_api", lambda config: FakeGitea())
     step["results"] = results_config(repo="results-demo-repo")
     result = CliRunner().invoke(pr.merge_results_pr_command, ["--number", "3"])
     assert result.exit_code == 0
@@ -369,10 +369,9 @@ def test_a_failing_file_is_a_valid_spec_whose_task_exits_non_zero(config):
 
 @pytest.fixture
 def researcher(monkeypatch, step):
-    """The researcher's client, which the trigger repo's writes must use: never the node's (a token the backend mints)."""
+    """The researcher's client, which the repos' writes and merges use: never the node's (a token the backend mints)."""
     researcher = MagicMock()
     monkeypatch.setattr(pr, "build_researcher_git_api", lambda config: researcher)
-    monkeypatch.setattr(pr, "build_git_api", lambda config: pytest.fail("the trigger repo's writes are the researcher's"))
     return researcher
 
 
