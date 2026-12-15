@@ -13,8 +13,8 @@ The site starts from the public template, [phems-deployment-template](https://gi
 
 1. Make the site repository from the template: "Use this template" on GitHub, or import it into the site's own git host (in Gitea, New Migration).
 2. Install Flux in the node's cluster: `flux install`.
-3. Make the cluster's SOPS key: `mise run flux sops-key --site <checkout of the site repository>`. It makes the age key, loads it into Flux and writes the public key into `.sops.yaml` as `AGE_PUBLIC_KEY`. Back up the private half ([Flux secrets](./Flux-Secrets)). A site that keeps its Secrets in a vault follows [Flux secrets](./Flux-Secrets) instead.
-4. Point Flux at the repository: `mise run flux connect --repo <url>`. Nothing is installed yet.
+3. Make the cluster's SOPS key: make an age key (`age-keygen -o bootstrap/sops/<site name>.agekey`), load it into Flux as the Secret `flux-system/sops-age`, and put its public key into `.sops.yaml` as `AGE_PUBLIC_KEY`. Back up the private half ([Flux secrets](./Flux-Secrets)). A site that keeps its Secrets in a vault follows [Flux secrets](./Flux-Secrets) instead.
+4. Point Flux at the repository: `SITE_REPO_TOKEN=<read token> mise run flux up <url>`. Nothing is installed yet.
 5. Fill in what the template marks `REPLACE_ME`:
    - `helmrelease.yaml`: `version`, the chart version to run ([Which chart version](#which-chart-version)).
    - `values.yaml`:

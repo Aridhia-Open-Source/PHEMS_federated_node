@@ -262,7 +262,13 @@ has_docker_service() {
   [ -d /run/systemd/system ] && systemctl cat docker.service >/dev/null 2>&1
 }
 
-# The content of .generated.env: everything the tooling on this machine needs.
+# The keys other scripts keep in .generated.env (FN_CHART_VERSION from mise run build, FN_SITE from mise run
+# flux site use): every line that is not a comment and not an `export` of ours.
+kept_env_lines() {
+  [ ! -f "$GENERATED_ENV" ] || grep -v -E '^(#|export |$)' "$GENERATED_ENV" || true
+}
+
+# The content of .generated.env: everything the tooling on this machine needs, and the keys it does not own.
 env_content() {
   local v
   echo "$GENERATED_HEADER"
@@ -271,6 +277,7 @@ env_content() {
     for v in HTTPS_PROXY https_proxy HTTP_PROXY http_proxy; do echo "export $v=$PROXY"; done
     for v in NO_PROXY no_proxy; do echo "export $v=$NO_PROXY_ALL"; done
   fi
+  kept_env_lines
 }
 
 # The content of generated.values.yaml: what mise run deploy gives the chart.
@@ -314,7 +321,9 @@ write_generated() {
   echo "4. $GENERATED_ENV and $GENERATED_VALUES"
   if [ -z "$GEN_CA" ] && [ -z "$PROXY" ]; then
     for f in "$GENERATED_ENV" "$GENERATED_VALUES"; do
-      if [ -f "$f" ]; then
+      if [ "$f" = "$GENERATED_ENV" ] && [ -n "$(kept_env_lines)" ]; then
+        write_owned "$f" "$(env_content)"
+      elif [ -f "$f" ]; then
         run rm -f "$f"
         ok "$f removed"
       else

@@ -15,7 +15,7 @@ spec:
     spec:
       chart: federated-node
       # Bump this to upgrade the node; git revert to go back
-      version: "0.0.1-dev"  # dev: flux.sh up sets FN_CHART_VERSION (from mise run build)
+      version: "0.0.1-dev"  # dev: flux site create sets FN_CHART_VERSION (from mise run build)
       sourceRef:
         kind: HelmRepository
         name: fn-charts

@@ -53,8 +53,8 @@ The administrator is `gitea_admin`. The password is in:
 .local/gitea/admin-password
 ```
 
-The repository is created by `mise run flux up`, after Flux has been
-installed. This keeps the bootstrap independent from the application release.
+The repository is created by `mise run flux site create` (see the Flux dev loop
+wiki page), before Flux is installed.
 
 ## 3. Publish the chart and bootstrap Flux
 
@@ -66,9 +66,8 @@ watch the Gitea repository:
 mise run flux up
 ```
 
-`flux up` creates the namespaces, Flux controllers, cluster SOPS key, and
-`gitea_admin/fn-site`. It commits only the validation workflow to `main`, then
-pushes the complete application as the `demo-install` candidate branch.
+`flux up` creates the namespaces and Flux controllers, loads the site's SOPS key
+and points Flux at `main` of the current site, then waits for the node.
 
 Verify that Flux is watching an intentionally empty application repository:
 
