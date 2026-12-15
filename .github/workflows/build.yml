@@ -182,7 +182,7 @@ jobs:
           elif [[ "${{ github.event_name }}" == "pull_request" ]]; then
             suffix="-pr.${{ github.event.pull_request.number }}.${sha}"
           else
-            channel=$(scripts/chart_channel.sh "${{ github.ref_name }}")
+            channel=$("$GITHUB_WORKSPACE/scripts/chart_channel.sh" "${{ github.ref_name }}")
             if [ -n "${channel}" ]; then suffix="-${channel}.${n}"; else suffix="-branch.${sha}"; fi
           fi
           echo "CHART_VERSION=${version}${suffix}" >> ${GITHUB_OUTPUT}
