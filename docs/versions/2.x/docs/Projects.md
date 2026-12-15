@@ -74,7 +74,7 @@ Images are built with `docker buildx bake`. The repo's root `docker-bake.hcl` ho
 |---|---|
 | `mise run build` | Build and push the node's images and every project's target to the local registry |
 | `mise run image --target <target>` | One target; then restart only that deployment |
-| `mise run images-release --tag <tag>` | The release group, loaded into your local Docker, not pushed |
+| The `images-release` task (`--tag <tag>`) | The release group, loaded into your local Docker, not pushed |
 | `fncli project build NAME` | Build and push just one project's image |
 
 Dev images are tagged `latest`. `mise run deploy` builds the default group for you.

@@ -30,8 +30,10 @@ superuserSecret:
   passKey: password
 ```
 
+It goes in the Keycloak namespace, where it is read, like the first user's:
+
 ```sh
-kubectl create secret generic fn-superuser -n federated-node \
+kubectl create secret generic fn-superuser -n keycloak \
   --from-literal=username=break-glass \
   --from-literal=password='<a long random password>'
 ```

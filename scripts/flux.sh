@@ -28,7 +28,7 @@ set -euo pipefail
 #
 # A site on another host (GitHub, GitLab, ...) is made by hand from the template; `up` reads it with SITE_REPO_TOKEN
 # (a read token; SITE_REPO_USER, SITE_REPO_PATH in .flux.env) and needs its age key in bootstrap/sops/<site name>.agekey.
-# The loop (bump, revert, config edit) is in docs/versions/2.x/docs/Flux-Dev-Loop.md.
+# The loop (bump, revert, config edit) is in docs/versions/2.x/docs/Flux-With-Local-Gitea.md.
 ###############################################################################
 
 COMMAND="${1:-}"
@@ -489,7 +489,7 @@ case "$COMMAND" in
     echo
     echo "=== Flux Ready ==========================================================="
     echo "Flux is watching main of $SITE_URL; the node $HR_NAME is installed. Commit to main to change it."
-    echo "The loop: docs/versions/2.x/docs/Flux-Dev-Loop.md"
+    echo "The loop: docs/versions/2.x/docs/Flux-With-Local-Gitea.md"
     if [ "$LOGIN" = 1 ]; then
       LOGIN_DIR="$(mktemp -d)"
       site_git "$SITE_URL" clone -q --depth 1 "$SITE_URL.git" "$LOGIN_DIR"

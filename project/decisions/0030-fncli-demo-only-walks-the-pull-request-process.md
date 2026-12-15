@@ -1,14 +1,14 @@
-# 0030. fncli demo only walks the pull request process
+# 0030. the demo command only walks the pull request process
 
 Status: Accepted, 2026-11-09.
 
 ## Context
 
-`fncli demo` set a project up, walked a pull request through it and tore it down again, one confirmed step at a time. The set-up and tear-down steps were a second copy of what the setup commands did, and `apply` and `delete` ([0025](0025-fncli-bootstrap-files-diff-apply-delete.md)) now do that from a file. Two paths to the same state drift apart. A demo that fails half way also left its set-up behind, with no way to run only the part that failed, and the demo could not be repeated without a teardown first.
+The old demo command set a project up, walked a pull request through it and tore it down again, one confirmed step at a time. The set-up and tear-down steps were a second copy of what the setup commands did, and `apply` and `delete` ([0025](0025-fncli-bootstrap-files-diff-apply-delete.md)) now do that from a file. Two paths to the same state drift apart. A demo that fails half way also left its set-up behind, with no way to run only the part that failed, and the demo could not be repeated without a teardown first.
 
 ## Decision
 
-`fncli demo -f FILE [--project P]` demonstrates the pull request process on a node that `apply` has already set up, and creates and deletes nothing.
+`fncli project run [--project P]` demonstrates the pull request process on a node that `apply` has already set up, and creates and deletes nothing.
 
 - **It first proves the node matches the file.** It builds the plan `diff` shows. If any row would change, it stops with exit 1 and lists the rows; the person runs `apply`. Nothing is applied for them.
 - **Then it checks and walks, one confirmed step at a time:** the dataset healthcheck, the git token and project checks, a pull request into the trigger repository, the task it becomes, and the results pull request.

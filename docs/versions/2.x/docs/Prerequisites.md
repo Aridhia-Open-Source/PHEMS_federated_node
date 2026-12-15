@@ -10,6 +10,8 @@ Before deploying the Federated Node 2.x, make sure the following are in place.
 | `kubectl` | Interact with your Kubernetes cluster | [docs.kubernetes.io](https://kubernetes.io/docs/tasks/tools/) |
 | `helm` (v3+) | Deploy the FN chart | [helm.sh/docs/intro/install](https://helm.sh/docs/intro/install/) |
 | `jq` | Parse API responses in shell examples | [stedolan.github.io/jq](https://stedolan.github.io/jq/download/) |
+| `flux`, `sops`, `age` | Only to [deploy with Flux](./Deploy-With-Flux) | [fluxcd.io](https://fluxcd.io/flux/installation/), [getsops.io](https://getsops.io), [age](https://github.com/FiloSottile/age) |
+| [mise](https://mise.jdx.dev/) and a clone of the [repository](https://github.com/Aridhia-Open-Source/PHEMS_federated_node) | Only for the repo's helpers: the CRD script below, and `mise run flux up` for a site on GitHub. `mise run setup` installs the tools above at the versions the repo pins | [mise.jdx.dev](https://mise.jdx.dev/) |
 
 An example `values.yaml` is in [Deploy: Core](./Deploy-Core), and the platform guides add the storage, ingress and certificate settings for each platform.
 

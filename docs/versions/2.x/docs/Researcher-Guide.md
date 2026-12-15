@@ -110,4 +110,4 @@ The outcome is not commented back on your trigger pull request, so look in the r
 
 ## Trying it
 
-On a development node, [`fncli trigger`](./Using-fncli#trigger-a-task) opens and merges the pull request for you. The spec file you give it is exactly the one described here.
+On a development node, `mise run project run <project> <spec>` opens and merges the pull request for you and follows the task to the results pull request; the spec is a local path or an `http(s)` address of a raw file, and `--guided` stops before each step ([Using fncli](./Using-fncli#run-a-project)). [`fncli trigger`](./Using-fncli#trigger-a-task) opens and merges the pull request alone. The spec file you give either is exactly the one described here.

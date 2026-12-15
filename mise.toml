@@ -135,7 +135,7 @@ esac
 
 # mise run flux site create <URL> <template> --admin-email <email> [--overlay <dir>] [--superuser <name>] [--login]
 # mise run flux site use <URL> | site secret set <name> key=value ... | up [URL] | status | down | purge
-# Flux delivering the dev node from a site repository in Docker Gitea (scripts/flux.sh, Flux-Dev-Loop.md)
+# Flux delivering the dev node from a site repository in Docker Gitea (scripts/flux.sh, Flux-With-Local-Gitea.md)
 [tasks.flux]
 description = "Flux in the dev cluster: site create|use|secret set (the site repository), up [URL], status, down or purge; arguments go to scripts/flux.sh"
 quiet = true

@@ -6,13 +6,13 @@ The Federated Node is the deployable unit that runs analysis against a site's da
 
 [`fncli`](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/dagster-develop/fednode/cli) is the development and demo CLI. It checks the target node (the context file), makes the Gitea repositories and credentials a development node needs, asks the node to run a task and checks what happened. It calls nexus-api and does not write the database directly. The node's own configuration is Kubernetes custom resources that you apply with `kubectl`, and the nexus operator syncs them to nexus-api.
 
-Typical development flow:
+Typical development flow on the Tilt dev cluster. On the local Flux path, `mise run flux project add` replaces the first two lines ([Flux with a local Gitea](./Flux-With-Local-Gitea)):
 
 ```bash
 fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml   # Gitea repositories and OAuth apps
-kubectl apply -f config/                                     # the operator syncs the node config
-fncli project run demo projects/demo/examples/specs/demo.json                                                   # walk one pull request through the pipeline
-kubectl delete -f config/repositories.yaml                           # soft-delete the declared resources
+kubectl apply -f config/gitea.yaml -f config/repositories.yaml   # the operator syncs the node config
+mise run project run demo projects/demo/examples/specs/demo.json  # walk one pull request through the pipeline
+kubectl delete -f config/repositories.yaml                       # soft-delete the declared resources
 ```
 
 Applying again changes only what differs. A delete is a soft delete and keeps resources that another project still uses. Secret values are never stored in these files; they refer to Kubernetes Secrets by name. See [Using fncli](./Using-fncli) and [Set up a project](./Set-Up-A-Project) for the file layout and project workflow.

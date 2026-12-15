@@ -69,6 +69,8 @@ GitHub OAuth Apps (user tokens) are not supported. To withdraw the node's access
 
 Gitea is the development host. The chart can run one for you (`gitea.enabled`), and `fncli gitea setup` creates and authorizes the OAuth2 application for you: see [Using fncli](./Using-fncli). The chart pins Gitea's `INVALIDATE_REFRESH_TOKENS=false`, which makes concurrent refreshes safe. A Gitea repository that goes unused for 30 days loses its refresh token and needs authorizing again.
 
+On the local Flux path, `mise run flux project add` makes the repositories and their tokens for you ([Flux with a local Gitea](./Flux-With-Local-Gitea#3-project)). By hand, the Gitea admin makes an OAuth2 application (Settings, Applications) for the node, authorizes it once, and the Kubernetes Secret named by the node's NodeSecret holds its `CLIENT_ID`, `CLIENT_SECRET` and `REFRESH_TOKEN`. `fncli gitea setup -f FILE` does this for each NodeSecret in the file, keeps a Secret that exists unless you pass `--rotate NODESECRET`, and should run before `kubectl apply` of the same file. A static `TOKEN` key also works for either provider as a fallback.
+
 
 ## 1. Secrets
 
@@ -216,4 +218,4 @@ A merged pull request is stored once, whatever the number of projects watching t
 
 ## More detail
 
-The repo's [MANAGEMENT.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/MANAGEMENT.md) has the same walk with more notes, and [SETUP_GIT_APPS.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/SETUP_GIT_APPS.md) covers the git credentials.
+[Using fncli](./Using-fncli) makes the same records from files on a development cluster, and [Node config](./Node-Config) keeps them in git. On a development node, `fncli verify-git-secret --entity trigger --project <name>` (and `--entity results`) checks that nexus-api can mint a token for the repository and that the git host accepts it.

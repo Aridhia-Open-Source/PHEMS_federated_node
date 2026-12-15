@@ -1,15 +1,15 @@
 # Run Locally
 
-This guide takes a Linux or WSL2 machine with nothing installed, and a fresh clone of the repository, to a working Federated Node 2.x on a local cluster, and walks a pull request through it to a results pull request. You do it once against a Gitea that runs inside the cluster, and once against a GitHub repository and GitHub App of your own.
+This guide is for developing the Federated Node: a local cluster that Tilt keeps in step with your code. It takes a Linux or WSL2 machine with nothing installed to a working node, and walks a pull request through it to a results pull request, once against a Gitea inside the cluster and once against a GitHub repository and GitHub App of your own.
 
-This is for trying and developing the FN. For a real cluster, use [Prerequisites](./Prerequisites) and [Deploy: Core](./Deploy-Core). The repo's [FRESH_SETUP.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/FRESH_SETUP.md) and [DEMO.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/DEMO.md) are the sources for this page, and the repo wins where they differ.
+**To just try the node**, the way a site installs it (Flux, from a site repository in a Docker Gitea), use [Flux with a local Gitea](./Flux-With-Local-Gitea): four steps from nothing to a demo run. For a real cluster, use [Prerequisites](./Prerequisites) and [Deploy: Core](./Deploy-Core). Behind a proxy that re-signs HTTPS, start with [Behind a proxy](./Behind-A-Proxy).
 
 
 ## What you end up with
 
 - A local [kind](https://kind.sigs.k8s.io/) cluster with the FN installed, and a Gitea running inside it.
 - A small demo database, registered with the node as a dataset (a Kubernetes resource that the nexus operator syncs).
-- `fncli`, a command-line tool, on your PATH. `kubectl apply` of the files in `config/` sets a node up, and `fncli project run` walks one pull request through it, one confirmed step at a time: it opens and merges a pull request, waits for the task to run, and merges the results pull request. `kubectl delete` cleans up. [Using fncli](./Using-fncli) explains the files.
+- `fncli`, a command-line tool, on your PATH. `kubectl apply` of the files in `config/` sets a node up, and `mise run project run` walks one pull request through it, one confirmed step at a time: it opens and merges a pull request, waits for the task to run, and merges the results pull request. `kubectl delete` cleans up. [Using fncli](./Using-fncli) explains the files.
 
 
 ## 1. Install the tools
@@ -48,11 +48,11 @@ One dev cluster has one owner at a time. To work in a second copy of the repo, t
 
 ## 3. Local config
 
-Two files, both gitignored. Do this before the cluster step.
+Two files, both gitignored. Do this before the cluster step. `mise run configure` copies them from the examples, and never overwrites one that exists:
 
 ```sh
-cp .dev.env.example .dev.env
-cp k8s/federated-node/dev.example.values.yml k8s/federated-node/dev.values.yaml
+mise trust               # if mise asks
+mise run configure       # .dev.env and k8s/federated-node/dev.values.yaml
 ```
 
 In `.dev.env`, set:
@@ -72,7 +72,6 @@ In `k8s/federated-node/dev.values.yaml`, set `nodeId` to a name for your node (a
 Do this before the deploy in step 5: `mise run deploy` runs `fncli project deploy`.
 
 ```sh
-mise trust               # if mise asks
 mise run setup
 fncli hello-world        # Hello, world!
 ```
@@ -120,7 +119,7 @@ Check that it is healthy:
 ```sh
 kubectl config current-context        # kind-fn
 kubectl get pods -n fn                # all Running, a gitea pod among them
-kubectl get jobs -A                   # the *-db-init and keycloak-realm-init jobs Completed
+kubectl get jobs -A                   # the *-db-init jobs Completed (keycloak-realm-init is a Deployment: its pod stays Running)
 source .dev.env
 curl -sS -X POST localhost:5000/login \
   -F "username=$KEYCLOAK_FIRST_USER_EMAIL" \
@@ -153,17 +152,17 @@ fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml    # the Gite
 kubectl apply -f config/                 # the provider, NodeSecrets and repositories
 kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -   # the project (uses demo-db)
 kubectl get fn -n fn-operator                     # each resource's Synced and Message: wait for them all to sync
-fncli project run demo projects/demo/examples/specs/demo.json          # the guided pull request walk
+mise run project run demo projects/demo/examples/specs/demo.json --guided   # the guided pull request walk
 ```
 
-`fncli gitea setup` keeps a Secret that exists, so it is safe to rerun. The nexus operator syncs the applied resources to nexus-api, and says in `Message` what a resource is waiting for.
+Sign in first for the run: `mise run login --username dagster --password <the System user's password>` ([Using fncli](./Using-fncli#the-login) says where it is). `fncli gitea setup` keeps a Secret that exists, so it is safe to rerun. The nexus operator syncs the applied resources to nexus-api, and says in `Message` what a resource is waiting for.
 
-`fncli project run` creates and deletes nothing. It first reads the project's Project resource, and stops, showing the operator's message, if it is not synced, so apply first. Before each step it says what the step does and shows the equivalent command. **Enter** runs it, **s** skips it, **q** quits. After each step it prints `Open:` addresses for your browser, and the objects it made. The pull request step waits up to 5 minutes for the task to run. Log in to the Gitea pages as `gitea_admin`. Useful options:
+`mise run project run` creates and deletes nothing. It first reads the project's Project resource, and stops, showing the operator's message, if it is not synced, so apply first. Before each step it says what the step does and shows the equivalent command. **Enter** runs it, **s** skips it, **q** quits. After each step it prints `Open:` addresses for your browser, and the objects it made. The pull request step waits up to 5 minutes for the task to run. Log in to the Gitea pages as `gitea_admin`. Useful options:
 
 - `-y` runs every step without asking.
 - `--from N` starts at step N, for example after a failed step.
 
-Run the demo again as often as you like. `fncli project run demo projects/demo/examples/specs/demo-failing.json` makes the task fail on purpose, to see the failure path. Without the guided checks, `fncli trigger --pr --merge --watch projects/demo/examples/specs/demo.json` opens, merges and follows a pull request directly.
+Run the demo again as often as you like. `mise run project run demo projects/demo/examples/specs/demo-failing.json` makes the task fail on purpose, to see the failure path. Without the guided checks, `fncli trigger --pr --merge --watch projects/demo/examples/specs/demo.json` opens, merges and follows a pull request directly.
 
 Clean up:
 
@@ -218,13 +217,53 @@ fncli never creates or deletes GitHub repositories, tokens or Apps. You make the
      --from-file=PRIVATE_KEY=$HOME/.config/phems/<your-app>.private-key.pem
    kubectl apply -f config/github/<your-name>-github.yaml
    kubectl get fn -n fn-operator                     # wait for every resource to sync
-   fncli project run <your-project> projects/demo/examples/specs/demo.json
+   mise run project run <your-project> projects/demo/examples/specs/demo.json --guided
    kubectl delete -f config/github/<your-name>-github.yaml
    ```
 
    `GH_APP_ID` and `GH_INSTALLATION_ID` must be set in your shell (`set -a; source .dev.env; set +a`). The demo asks nexus-api for a token for each repository and calls GitHub with it, then opens a pull request into your repository, merges it, and later merges the results pull request, which you can watch in your repository.
 
 Nothing is deleted in your GitHub repository, and the dataset stays.
+
+
+## Day to day with Tilt
+
+Tilt watches the code and updates the running pods. You do not redeploy for code changes.
+
+| You change | What happens |
+|---|---|
+| `nexus/api/app/`, `engine/` | Files are synced and the process restarts. For Dagster, `dagster-reload` then reloads the code location once the new code server is serving |
+| `fednode/cli/`, `engine/tests/`, docs under `engine/` | Nothing: the code server and run pods don't use them |
+| `requirements.txt`, `setup.py`, `alembic.ini`, migrations | The image is rebuilt |
+| The chart (`k8s/federated-node`) | Run `mise run deploy` (helm upgrade, then restarts the app deployments) |
+
+| Task | Command |
+|---|---|
+| Stop or open Tilt | `tilt down`, `tilt open` |
+| Rebuild one service | `tilt trigger nexus-api` |
+| Read the generated database passwords | `mise run show-db-passwords` |
+| Serve every docs version with the dropdown and live reload | `mise run docs` (`--port 8001`) |
+| Serve one docs version with live reload | `mise run docs --version 2.x` |
+| Lint and render the chart without a cluster | `mise run helm lint && mise run helm template` |
+| Chart unit tests | `mise run helm tests` |
+| Dagster tests, pylint | `mise run tests-dagster`, `mise run pylint` (nexus-api), `mise run pylint engine` (Dagster), `mise run pylint operator` |
+
+`mise tasks` lists every task, with what it does.
+
+
+## Dev container
+
+An optional alternative to installing the tools on your machine. Open the repo in VS Code and choose **Reopen in Container**; on first create it runs `mise run setup`.
+
+- It uses your machine's Docker (socket) and kind cluster, and shares its network. It reads your `~/.kube/config` live (read-only), so a recreated cluster works without a restart, and keeps its own small overlay that makes `fn` the default namespace for `kind-fn`; your own kubeconfig is never changed, so `kubectl`, `kind` and Tilt work against the same cluster.
+- Port-forwards from Tilt land on your machine's `localhost` (nexus-api on `localhost:5000` as usual). Run Tilt in one place at a time, or the ports clash.
+- It mounts the checkout's parent folder at the same path as on your machine (and `~/.fn`, the local PV data, likewise). Your Docker resolves volume paths on your machine, so the scripts' `docker run -v "$(pwd)":...` and `FN_DATA_DIR` work unchanged, and the cluster owner recorded inside matches the one recorded outside.
+- Git works in it for the main repo and for worktrees in the same parent folder (the layout `mise run worktree` creates). A worktree elsewhere has no git inside the container, because its `.git` points at a main repo the container cannot see.
+- After changing `.devcontainer/devcontainer.json` or `.devcontainer/Dockerfile`, rebuild the container (**Dev Containers: Rebuild Container**).
+- Its venvs live in the container (`/home/vscode/venvs/`), not in the checkout, so they don't clash with yours.
+- Installed tools are kept in the `fn-mise-data` volume, so rebuilds and other worktrees' containers reuse them.
+- The cluster ownership rules apply inside it as well: it's the same cluster.
+- Behind a TLS-inspecting proxy it trusts the CA that `CUSTOM_CA_FILE` in `.dev.env` or `.generated.env` names (see [Behind a proxy](./Behind-A-Proxy)): before the image is built, `scripts/configure.sh --devcontainer` (the `initializeCommand`) checks the proxy and the CA and copies it to `.devcontainer/proxy-ca.crt`, and the image build adds it to the container's system trust. Rebuild the container after setting the CA up. With no CA nothing changes.
 
 
 ## Troubleshooting
@@ -240,7 +279,7 @@ Nothing is deleted in your GitHub repository, and the dataset stays.
 | `No projects deployment: run fncli project deploy first` | `fncli project deploy` |
 | `Writing to a GitHub repo needs RESEARCHER_GIT_TOKEN, or gh auth login` | Step 8, item 5 |
 | A merged pull request does nothing | `fncli sensor-status`. A sensor turned off by its node setting: `fncli start-sensor --group all`. Do not apply `config/settings.yaml` here: it switches the task launcher off |
-| `fncli project run`: `Project ... is not synced to the node yet` | `kubectl get fn -n fn-operator`, fix what the `Message` names, `kubectl apply -f config/gitea.yaml -f config/repositories.yaml` again (and the project: `kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`), then the demo |
+| `mise run project run`: `Project ... is not synced to the node yet` | `kubectl get fn -n fn-operator`, fix what the `Message` names, `kubectl apply -f config/gitea.yaml -f config/repositories.yaml` again (and the project: `kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`), then the demo |
 | A demo step failed | Fix the cause and rerun with `--from N` |
 | `Connection refused` on localhost 5000, 4000 or 3000 | Tilt must be running (`tilt up --stream`) |
 | Helm will not render, or the chart's subcharts are missing | `mise run helm deps` |
@@ -259,9 +298,9 @@ Nothing is deleted in your GitHub repository, and the dataset stays.
 | Remove a demo project from the node | `kubectl delete -f` its file in `config/` |
 | Remove the release and all its data, keep the cluster | `mise run teardown`, then `mise run deploy` again |
 | Delete the cluster, keep the registries and their images | `mise run cluster down`, then `mise run cluster up` |
-| Delete the cluster and the registries | `./scripts/cluster.sh down --remove-registries` |
+| Delete the cluster and the registries | `mise run cluster down --remove-registries` |
 | Teardown, new cluster and deploy in one go | `mise run teardown && mise run cluster down && mise run cluster up && mise run deploy` |
 
-`mise run teardown` wipes the node's data and releases the cluster's owner. It keeps the `projects` release, so the demo database survives. After `mise run teardown` and `mise run deploy`, or the full reset above, run `tilt up --stream` again, then `fncli start-sensor --group all`, then the demo. Your `.dev.env`, `dev.values.yaml`, `bootstrap/context.yaml`, your files under `config/` and the App's key file are untouched. The node resources and Secrets in namespace `fn` go with the namespace: run the `fncli gitea setup` and `kubectl apply` of the demo again. After the full reset, run `fncli project deploy` again if `kubectl get pods -n projects` shows nothing.
+`mise run teardown` wipes the node's data and releases the cluster's owner. It keeps the `projects` release, so the demo database survives. After `mise run teardown` and `mise run deploy`, or the full reset above, run `tilt up --stream` again, then the demo. The sensors start from the chart's defaults; run `fncli start-sensor --group all` only if `fncli sensor-status` shows them stopped. Your `.dev.env`, `dev.values.yaml`, `bootstrap/context.yaml`, your files under `config/` and the App's key file are untouched. The node resources and Secrets in namespace `fn` go with the namespace: run the `fncli gitea setup` and `kubectl apply` of the demo again. After the full reset, run `fncli project deploy` again if `kubectl get pods -n projects` shows nothing.
 
 `fncli project down` deletes every project's node project and uninstalls the release, which removes the datasets' resources. `demo-db` stays `Terminating` while a demo project still uses it: delete that project first (`kubectl kustomize projects/demo/config | flux envsubst | kubectl delete -f -`).

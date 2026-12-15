@@ -11,11 +11,11 @@ The Secrets live in the site repository, not the chart, because Flux reads `keyc
 
 ## SOPS
 
-1. Against the site's `kubectl` context: `mise run flux site create` makes the site's age key, and `mise run flux up` loads it into Flux as Secret `flux-system/sops-age`. The private half is kept in `bootstrap/sops/<site name>.agekey` (gitignored, one file per cluster): back it up, it is the only way to decrypt the site's Secrets.
-2. In the site repository's `.sops.yaml`, replace `AGE_PUBLIC_KEY` with the public key it printed.
-3. The Flux Kustomization needs `--decryption-provider=sops --decryption-secret=sops-age` ([Deploy with Flux](./Deploy-With-Flux), `mise run flux up` sets it).
+1. The site's age key: on the local Gitea, `mise run flux site create` makes it and `mise run flux up` loads it into Flux as Secret `flux-system/sops-age`. For a site on GitHub, make it with `age-keygen -o bootstrap/sops/<site name>.agekey` in your checkout of the Federated Node repository, and `mise run flux up <URL>` loads it. The private half stays in `bootstrap/sops/<site name>.agekey` (gitignored, one file per site): back it up, it is the only way to decrypt the site's Secrets.
+2. In the site repository's `.sops.yaml`, replace `AGE_PUBLIC_KEY` with the key's public half (`age-keygen -y <key file>`). `flux site create` does this for you.
+3. The Flux Kustomization needs `--decryption-provider=sops --decryption-secret=sops-age` ([Deploy with Flux](./Deploy-With-Flux); `mise run flux up` sets it).
 4. Fill in `secrets/sops/first-user-secret.yaml` and encrypt it in place: `sops encrypt -i secrets/sops/first-user-secret.yaml`. Only `data` and `stringData` are encrypted, so the rest stays readable in review. `secrets/sops/superuser-secret.yaml` (the break-glass superuser's login; an empty `USERNAME` creates none) is filled in and encrypted the same way.
-5. Another Secret: a file in `secrets/sops` whose name matches `*secret*.yaml` (the rule in `.sops.yaml`), encrypted the same way and listed in `secrets/sops/kustomization.yaml`. Edit one later with `sops <file>` (needs the private key, e.g. `SOPS_AGE_KEY_FILE=bootstrap/sops/<kubectl context>.agekey`).
+5. Another Secret: `mise run flux site secret set <name> key=value ... [-n <namespace>]` encrypts it into the current site and commits it to `main`. By hand, a file in `secrets/sops` whose name matches `*secret*.yaml` (the rule in `.sops.yaml`), encrypted the same way and listed in `secrets/sops/kustomization.yaml`. Edit one later with `sops <file>` (needs the private key, e.g. `SOPS_AGE_KEY_FILE=bootstrap/sops/<site name>.agekey`).
 
 `secrets/sops/first-user-secret.yaml` makes `keycloak-first-user` in two namespaces: `keycloak` for the Keycloak realm controller, the release namespace for the `HelmRelease`'s email. The chart copies no Secret, so each goes where it is read; `namespaces.yaml` makes the namespaces first (`global.createNamespaces: false`). `secrets/vault` fills the same two.
 
