@@ -158,7 +158,7 @@ The run pod (not the daemon) delivers results because it mounts the artifacts vo
 
 ## Sensor and job inventory
 
-The 12 sensors have `default_status=STOPPED` (`fnDagster.sensors.initialStatus`) and one minimum interval, 30 s by default (`fnDagster.sensors.minIntervalSeconds`, env `DAGSTER_SENSORS_MIN_INTERVAL_SECONDS`; the dev values use 5). See [0014](../../project/decisions/0014-dagster-pipeline-ops-sensors-and-retries.md).
+The 12 sensors have `default_status=RUNNING` (`fnDagster.sensors.initialStatus`) and one minimum interval, 30 s by default (`fnDagster.sensors.minIntervalSeconds`, env `DAGSTER_SENSORS_MIN_INTERVAL_SECONDS`; the dev values use 5). See [0014](../../project/decisions/0014-dagster-pipeline-ops-sensors-and-retries.md).
 
 | Name | Kind | Watches / reads | Launches or writes | Defined in |
 |---|---|---|---|---|

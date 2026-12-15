@@ -142,7 +142,7 @@ class SensorsConfig(BaseModel):
 class SensorsSettings(shared.EnvSettings):
     model_config = SettingsConfigDict(env_prefix="SENSORS_")
 
-    initial_status: dg.DefaultSensorStatus = dg.DefaultSensorStatus.STOPPED
+    initial_status: dg.DefaultSensorStatus = dg.DefaultSensorStatus.RUNNING
     retry_interval_seconds: int = 60
     # JSON of the chart's sensors block (SENSORS_CONFIG)
     config: SensorsConfig = Field(default_factory=SensorsConfig)

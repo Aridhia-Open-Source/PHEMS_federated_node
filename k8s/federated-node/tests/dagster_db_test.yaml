@@ -187,23 +187,23 @@ tests:
       - failedTemplate:
           errorPattern: "nodeId"
 
-  - it: passes the initial sensor status to the code server, STOPPED by default
+  - it: passes the initial sensor status to the code server, RUNNING by default
     template: dagster-env-config.yaml
     asserts:
       - equal:
           path: data.SENSORS_INITIAL_STATUS
-          value: STOPPED
+          value: RUNNING
 
   - it: passes a configured initial sensor status to the code server
     template: dagster-env-config.yaml
     set:
       fnDagster:
         sensors:
-          initialStatus: RUNNING
+          initialStatus: STOPPED
     asserts:
       - equal:
           path: data.SENSORS_INITIAL_STATUS
-          value: RUNNING
+          value: STOPPED
 
   - it: passes the sensors block to the code server, every sensor on at 30 seconds by default
     template: dagster-env-config.yaml

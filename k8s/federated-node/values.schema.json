@@ -900,7 +900,7 @@
                                 "STOPPED",
                                 "RUNNING"
                             ],
-                            "default": "STOPPED",
+                            "default": "RUNNING",
                             "description": "Status every Dagster sensor starts in. Only applies to a sensor Dagster has not seen before"
                         },
                         "defaults": {

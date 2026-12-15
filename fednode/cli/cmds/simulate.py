@@ -32,6 +32,7 @@ from fednode.cli import simulation
 from fednode.cli.backend import FncliBackendAPI
 from fednode.cli.cmds.common import (
     GiteaConfig,
+    OperatorNamespaceConfig,
     ProjectConfig,
     ResultsRepoConfig,
     TriggerRepoConfig,
@@ -303,7 +304,7 @@ def simulate_setup_command(context):
 def simulate_run_command(trigger_file, seed, prs_per_repo, timeout, context):
     """Start the sensors, merge (with the spec file SPEC: a local path or an http(s) URL) the planned pull requests in all trigger repositories at once, wait, and check."""
     target = open_simulation(context)
-    switch_sensors(target.backend_api, ALL_SENSORS, True)
+    switch_sensors(OperatorNamespaceConfig().namespace, ALL_SENSORS, True)
     plan = simulation.make_plan(LAYOUT, seed, prs_per_repo)
     logger.info(f"Plan (seed {seed}): {plan}")
     with ThreadPoolExecutor(max_workers=len(plan)) as pool:

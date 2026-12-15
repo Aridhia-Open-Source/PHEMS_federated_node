@@ -320,7 +320,7 @@ These act on the project named by `--project NAME`, or the context's `defaults.p
 | Command | What it does |
 |---|---|
 | `sensor-status` | Every sensor's status and last three ticks (success, skip reason or error) |
-| `start-sensor` / `stop-sensor` (`--group G` or `--name N`) | Writes the node settings that start or stop sensors and waits for Dagster to apply them (one sensor interval); a group stops in reverse order |
+| `start-sensor` / `stop-sensor` (`--group G` or `--name N`) | Edits the node's Setting resources (made when missing; the operator syncs them; refused for one Flux manages) that start or stop sensors and waits for Dagster to apply them (one sensor interval); a group stops in reverse order |
 | `project-show` | JSON of the project's resources, pull requests, tasks and results |
 | `project-set --enabled/--revoked true\|false [--backfill]` | Enables, disables, revokes or restores a project (`--revoked` is admin only) |
 | `resource-set KIND --enabled/--revoked ...` | The flags on a project resource (a project's use of a global resource). `KIND` is `trigger`, `results`, `dataset` or `secret` |

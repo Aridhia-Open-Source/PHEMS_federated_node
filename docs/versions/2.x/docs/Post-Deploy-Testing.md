@@ -77,7 +77,7 @@ The Dagster UI has no login and no route, so reach it with a port-forward. It li
 kubectl port-forward -n federated-node svc/dagster-webserver 3000:80
 ```
 
-Open http://localhost:3000 and check that the code location loads with no error. Under **Automation** you should see the sensors. They start stopped and the `settings_sync` sensor switches them on within a minute or so, from the chart's defaults. With no project yet, they find nothing to do.
+Open http://localhost:3000 and check that the code location loads with no error. Under **Automation** you should see the sensors. They start running, and the `settings_sync` sensor stops any that a node setting or the chart's defaults turn off within a minute or so. With no project yet, they find nothing to do.
 
 
 ## 6. Register a test dataset

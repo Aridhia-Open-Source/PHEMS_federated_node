@@ -23,7 +23,7 @@ curl -sS -X PUT "$FN/global/settings/sensor.task_launcher_sensor" "${AUTH[@]}" -
 curl -sS "$FN/global/settings" "${AUTH[@]}" | jq        # every setting
 ```
 
-**With fncli:** `fncli stop-sensor --group launcher`, `fncli start-sensor --group all`; each writes the settings and waits until Dagster shows the change.
+**With fncli:** `fncli stop-sensor --group launcher`, `fncli start-sensor --group all`; each edits the node's Setting resources and waits until Dagster shows the change.
 
 **The Dagster UI** shows each sensor's status and ticks. It has no login, so reach it by port-forward and never publish it:
 

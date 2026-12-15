@@ -25,28 +25,41 @@ def test_all_covers_the_twelve_sensors_once_each():
     assert set(ALL_SENSORS) >= {*RUN_STATUS_SENSORS, "task_launcher_sensor", "task_reconcile_sensor"}
 
 
-class Node:
-    """nexus-api's settings and Dagster's sensors; a sensor takes its setting after `lag` status reads."""
+NAMESPACE = "fn-operator"
 
-    def __init__(self, lag=1):
+
+class Node:
+    """The node's Setting resources and Dagster's sensors; a sensor takes its setting after `lag` status reads."""
+
+    def __init__(self, lag=1, labels=None):
         self.calls = []
         self.status = {}
         self.reads = {}
         self.lag = lag
-        self.enabled = {}
-        self.settings = {"sensor.task_reconcile_sensor": {}}
-        self.backend_api = MagicMock()
-        self.backend_api.list_settings.side_effect = lambda: [
-            {"name": name, "value": value, "enabled": self.enabled.get(name, True)} for name, value in self.settings.items()
-        ]
-        self.backend_api.put_setting.side_effect = self.put_setting
+        self.resources = {
+            "sensor.task_reconcile_sensor": {
+                "metadata": {"name": "reconcile", "namespace": NAMESPACE, "labels": labels or {}},
+                "spec": {"name": "sensor.task_reconcile_sensor", "value": {}},
+            }
+        }
         self.dagster_api = MagicMock()
         self.dagster_api.get_sensor_state.side_effect = self.get_sensor_state
 
-    def put_setting(self, name, value, enabled):
+    def list_resources(self, plural):
+        assert plural == "settings"
+        return list(self.resources.values())
+
+    def create(self, plural, namespace, body):
+        self.resources[body["spec"]["name"]] = body
+        self.switch(body["spec"]["name"], body["spec"]["enabled"])
+
+    def merge(self, plural, namespace, name, body):
+        resource = next(item for item in self.resources.values() if item["metadata"]["name"] == name)
+        resource["spec"].update(body["spec"])
+        self.switch(resource["spec"]["name"], body["spec"]["enabled"])
+
+    def switch(self, name, enabled):
         sensor = name.removeprefix("sensor.")
-        self.settings[name] = value
-        self.enabled[name] = enabled
         self.calls.append(("start" if enabled else "stop", sensor))
         self.status[sensor] = "RUNNING" if enabled else "STOPPED"
         self.reads[sensor] = 0
@@ -59,7 +72,10 @@ class Node:
 def run_command(command, group=None, name=None, node=None):
     node = node or Node()
     with (
-        patch("fednode.cli.cmds.sensor.open_target", return_value=node.backend_api),
+        patch("fednode.cli.cmds.sensor.check_kube_context"),
+        patch("fednode.cli.cmds.sensor.list_node_config", node.list_resources),
+        patch("fednode.cli.cmds.sensor.create_node_config", node.create),
+        patch("fednode.cli.cmds.sensor.merge_node_config", node.merge),
         patch("fednode.cli.cmds.sensor.DagsterClient", return_value=node.dagster_api),
         patch("fednode.cli.cmds.sensor.DagsterConfig"),
         patch("fednode.cli.cmds.sensor.time.sleep"),
@@ -108,11 +124,20 @@ def test_a_sensor_that_never_switches_fails_the_command(monkeypatch):
         run_command(stop_sensor_command, name="task_reconcile_sensor", node=Node(lag=99))
 
 
-def test_switching_a_sensor_keeps_the_rest_of_its_setting():
+def test_switching_a_sensor_changes_only_enabled_of_its_resource_and_makes_one_when_there_is_none():
     node = Node()
     run_command(stop_sensor_command, name="task_reconcile_sensor", node=node)
-    assert node.settings["sensor.task_reconcile_sensor"] == {}
-    assert node.enabled["sensor.task_reconcile_sensor"] is False
+    assert node.resources["sensor.task_reconcile_sensor"]["spec"] == {
+        "name": "sensor.task_reconcile_sensor", "value": {}, "enabled": False
+    }
     run_command(start_sensor_command, name="task_launcher_sensor", node=node)
-    assert node.settings["sensor.task_launcher_sensor"] == {}
-    assert node.enabled["sensor.task_launcher_sensor"] is True
+    created = node.resources["sensor.task_launcher_sensor"]
+    assert created["metadata"] == {"name": "task-launcher-sensor", "namespace": NAMESPACE}
+    assert created["spec"] == {"name": "sensor.task_launcher_sensor", "value": {}, "enabled": True}
+
+
+def test_a_setting_that_flux_manages_is_refused_before_anything_changes():
+    node = Node(labels={"kustomize.toolkit.fluxcd.io/name": "site"})
+    with pytest.raises(click.ClickException, match="Settings are managed by Flux: change the site repo's settings instead"):
+        run_command(stop_sensor_command, group="all", node=node)
+    assert node.calls == []
