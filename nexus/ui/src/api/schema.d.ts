@@ -466,7 +466,7 @@ export interface paths {
         /**
          * Patch Dataset
          * @description PATCH /global/datasets/id endpoint. Edits an existing dataset with a given id. The tasks created before
-         *     are pinned to the old setup and fail instead of running against the new one. Admin only. Returns 200. A disabled secret_label is a 400, unless it is the
+         *     are pinned to the old setup and fail instead of running against the new one. Admin only. Returns 200. Switching `enabled` alone needs operate; any other field needs write. A disabled secret_label is a 400, unless it is the
          *     one already in use. Enabling the dataset is a 409 while its secret (the new one, if secret_label is also sent) is disabled or deleted. `revoked` (a boolean) withdraws the dataset from every project at once, or restores it:
          *     the tasks that use it fail and nothing of theirs is delivered while it is revoked. It does not change `enabled`.
          */
@@ -943,7 +943,7 @@ export interface paths {
          *     before are pinned to the old setup and fail instead of running against the new one. A disabled secret cannot be
          *     named (400), unless it is the one already in use. Enabling the repository is a 409 while its secret (the new one,
          *     if secret_label is also sent) is disabled or deleted. `revoked` (a boolean) withdraws the repository from every
-         *     project at once, or restores it, and does not change `enabled`: see Task.revoked_resources.
+         *     project at once, or restores it, and does not change `enabled`: see Task.revoked_resources. Switching `enabled` alone needs operate; any other field needs write.
          */
         patch: operations["patch_repository_global_repositories_triggers__repo_id__patch"];
         trace?: never;
@@ -1256,7 +1256,7 @@ export interface paths {
          *     row keeps the secret's own namespace, which is what makes it unreadable there meanwhile. A disabled
          *     secret cannot be rotated (409), unless the same request turns it on. Rotation comes before the move
          *     when both are asked for.
-         *     Body: {"values": {"KEY": "value", ...}, "enabled": true}, any of them.
+         *     Body: {"values": {"KEY": "value", ...}, "enabled": true}, any of them. Both need operate.
          */
         patch: operations["patch_secret_global_secrets__label__patch"];
         trace?: never;
@@ -1335,7 +1335,7 @@ export interface paths {
          * @description PATCH /global/providers/<id> — update a provider. The tasks created before
          *     are pinned to the old setup and fail instead of running against the new one. `revoked` (a boolean) withdraws
          *     the provider, and so every repository on it, from every project at once, or restores it, and does not
-         *     change `enabled`: see Task.revoked_resources.
+         *     change `enabled`: see Task.revoked_resources. Switching `enabled` alone needs operate; any other field needs write.
          */
         patch: operations["patch_provider_global_providers__provider_id__patch"];
         trace?: never;
@@ -1413,7 +1413,7 @@ export interface paths {
          *     before are pinned to the old setup and fail instead of running against the new one. A disabled secret cannot be
          *     named (400), unless it is the one already in use. Enabling the repository is a 409 while its secret (the new one,
          *     if secret_label is also sent) is disabled or deleted. `revoked` (a boolean) withdraws the repository from every
-         *     project at once, or restores it, and does not change `enabled`: see Task.revoked_resources.
+         *     project at once, or restores it, and does not change `enabled`: see Task.revoked_resources. Switching `enabled` alone needs operate; any other field needs write.
          */
         patch: operations["patch_repository_global_repositories_results__repo_id__patch"];
         trace?: never;
@@ -1599,30 +1599,9 @@ export interface paths {
         post?: never;
         /**
          * Delete Grant
-         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         * @description Removes a grant.
          */
         delete: operations["delete_grant_projects__project_id__grants__grant_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/owner": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Put Owner
-         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
-         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
-         */
-        put: operations["put_owner_projects__project_id__owner_put"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1665,30 +1644,9 @@ export interface paths {
         post?: never;
         /**
          * Delete Grant
-         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         * @description Removes a grant.
          */
         delete: operations["delete_grant_global_datasets__dataset_id__grants__grant_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/global/datasets/{dataset_id}/owner": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Put Owner
-         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
-         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
-         */
-        put: operations["put_owner_global_datasets__dataset_id__owner_put"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1731,30 +1689,9 @@ export interface paths {
         post?: never;
         /**
          * Delete Grant
-         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         * @description Removes a grant.
          */
         delete: operations["delete_grant_global_providers__provider_id__grants__grant_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/global/providers/{provider_id}/owner": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Put Owner
-         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
-         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
-         */
-        put: operations["put_owner_global_providers__provider_id__owner_put"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1797,30 +1734,9 @@ export interface paths {
         post?: never;
         /**
          * Delete Grant
-         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         * @description Removes a grant.
          */
         delete: operations["delete_grant_global_secrets__label__grants__grant_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/global/secrets/{label}/owner": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Put Owner
-         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
-         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
-         */
-        put: operations["put_owner_global_secrets__label__owner_put"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1863,30 +1779,9 @@ export interface paths {
         post?: never;
         /**
          * Delete Grant
-         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         * @description Removes a grant.
          */
         delete: operations["delete_grant_global_repositories_triggers__repo_id__grants__grant_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/global/repositories/triggers/{repo_id}/owner": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Put Owner
-         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
-         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
-         */
-        put: operations["put_owner_global_repositories_triggers__repo_id__owner_put"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1929,30 +1824,9 @@ export interface paths {
         post?: never;
         /**
          * Delete Grant
-         * @description Removes a grant. The grant that gives the owned_by user manage stays while they own the record (409).
+         * @description Removes a grant.
          */
         delete: operations["delete_grant_global_repositories_results__repo_id__grants__grant_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/global/repositories/results/{repo_id}/owner": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Put Owner
-         * @description SuperUser only (409 for anyone else): claims the record (no body), or re-assigns it to a user that has
-         *     called nexus-api ({"user_id": "..."}, 404 if unknown). Returns the record's grants.
-         */
-        put: operations["put_owner_global_repositories_results__repo_id__owner_put"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2011,7 +1885,6 @@ export interface components {
             /** Url */
             url: string;
             created_by: components["schemas"]["UserRefDTO"] | null;
-            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
          * DatasetHealthDTO
@@ -2112,7 +1985,6 @@ export interface components {
             /** Updated At */
             updated_at: string;
             created_by: components["schemas"]["UserRefDTO"] | null;
-            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
          * GitProviderHealthDTO
@@ -2312,14 +2184,6 @@ export interface components {
             /** Keycloak */
             keycloak: boolean;
         };
-        /**
-         * OwnerRequest
-         * @description The new owner: a nexus-api user id. Leave it out to claim the record for the caller.
-         */
-        OwnerRequest: {
-            /** User Id */
-            user_id?: string | null;
-        };
         /** Page[DatasetDTO] */
         Page_DatasetDTO_: {
             /** Items */
@@ -2424,7 +2288,6 @@ export interface components {
             /** Updated At */
             updated_at: string;
             created_by: components["schemas"]["UserRefDTO"] | null;
-            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
          * ProjectDatasetDTO
@@ -2979,7 +2842,6 @@ export interface components {
             /** Revoked */
             revoked: boolean;
             created_by: components["schemas"]["UserRefDTO"] | null;
-            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /** ResultsRepositoryHealthDTO */
         ResultsRepositoryHealthDTO: {
@@ -3017,7 +2879,6 @@ export interface components {
             /** Updated At */
             updated_at: string;
             created_by: components["schemas"]["UserRefDTO"] | null;
-            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
          * SecretHealthDTO
@@ -3309,7 +3170,6 @@ export interface components {
             /** Pr Cursor */
             pr_cursor: string;
             created_by: components["schemas"]["UserRefDTO"] | null;
-            owned_by: components["schemas"]["UserRefDTO"] | null;
         };
         /**
          * TriggerRepositoryRefDTO
@@ -6681,41 +6541,6 @@ export interface operations {
             };
         };
     };
-    put_owner_projects__project_id__owner_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["OwnerRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrantDTO"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_grants_global_datasets__dataset_id__grants_get: {
         parameters: {
             query?: never;
@@ -6800,41 +6625,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_owner_global_datasets__dataset_id__owner_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dataset_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["OwnerRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrantDTO"][];
-                };
             };
             /** @description Validation Error */
             422: {
@@ -6943,41 +6733,6 @@ export interface operations {
             };
         };
     };
-    put_owner_global_providers__provider_id__owner_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                provider_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["OwnerRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrantDTO"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_grants_global_secrets__label__grants_get: {
         parameters: {
             query?: never;
@@ -7062,41 +6817,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_owner_global_secrets__label__owner_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                label: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["OwnerRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrantDTO"][];
-                };
             };
             /** @description Validation Error */
             422: {
@@ -7205,41 +6925,6 @@ export interface operations {
             };
         };
     };
-    put_owner_global_repositories_triggers__repo_id__owner_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                repo_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["OwnerRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrantDTO"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_grants_global_repositories_results__repo_id__grants_get: {
         parameters: {
             query?: never;
@@ -7324,41 +7009,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_owner_global_repositories_results__repo_id__owner_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                repo_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["OwnerRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrantDTO"][];
-                };
             };
             /** @description Validation Error */
             422: {
