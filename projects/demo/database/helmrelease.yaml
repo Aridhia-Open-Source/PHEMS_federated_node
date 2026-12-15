@@ -29,7 +29,3 @@ spec:
     - kind: ConfigMap
       name: demo-database
       valuesKey: values.yaml
-    - kind: ConfigMap
-      name: demo-database
-      valuesKey: seed.sql
-      targetPath: dbs.demo.bootstrap.seedSql

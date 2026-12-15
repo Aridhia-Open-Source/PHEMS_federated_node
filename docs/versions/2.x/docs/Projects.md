@@ -53,7 +53,7 @@ A developer changes the uc1 task image and wants to see it run on the dev node. 
 
 ## Post-install hook
 
-A site that installs the `projects` release without `fncli` can have the chart seed a database. Set `dbs.<name>.bootstrap.enabled: true` and `bootstrap.seedSql` (the demo's is `projects/demo/database/seed.sql`, which a Flux HelmRelease hands over with `valuesFrom`). `bootstrap-seed-<name>` (weight 5) waits for Postgres and loads `seedSql` once. A marker table, `public.fn_project_seed`, makes later runs do nothing, so an upgrade never wipes the data. It reruns on every upgrade and retries rather than fails while Postgres is starting. Repositories and their secrets belong to the site, not the chart.
+A site that installs the `projects` release without `fncli` can have the chart seed a database. Set `dbs.<name>.bootstrap.enabled: true` and `bootstrap.seedSql` (the demo's is in `projects/demo/database/values.yaml`, which a Flux HelmRelease reads with `valuesFrom`). `bootstrap-seed-<name>` (weight 5) waits for Postgres and loads `seedSql` once. A marker table, `public.fn_project_seed`, makes later runs do nothing, so an upgrade never wipes the data. It reruns on every upgrade and retries rather than fails while Postgres is starting. Repositories and their secrets belong to the site, not the chart.
 
 Each release names its database after itself (`<release>-db`), so several releases, one per project, can share a namespace.
 

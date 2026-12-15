@@ -31,6 +31,6 @@ bootstrap:
 #     writeSchema: results
 #     bootstrap:                optional, off unless enabled
 #       enabled: true
-#       seedSql: |              loaded once (a marker table, public.fn_project_seed, says it was); the project's seed.sql
+#       seedSql: |              loaded once (a marker table, public.fn_project_seed, says it was); the project's seed
 #         CREATE SCHEMA ...
 dbs: {}

@@ -6,7 +6,6 @@ configMapGenerator:
   - name: demo-database
     namespace: projects
     files:
-      - seed.sql
       - values.yaml
 # The HelmRelease's valuesFrom names the ConfigMap, so it has no hash suffix; helm-controller reconciles when it changes
 generatorOptions:
