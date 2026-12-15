@@ -133,6 +133,8 @@ To let a second person in: `mise run user add colleague@example.org [--role admi
 
 ## Record the demo for a presentation
 
+[Download the latest deck](assets/demo-deck.pptx) (PowerPoint).
+
 The four steps above can be run as a demo with one screenshot per step, and built into a slide deck. Do it on a cluster you can reset: the run resets the site and the node first.
 
 ```sh
