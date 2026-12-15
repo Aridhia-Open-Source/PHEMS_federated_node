@@ -5,16 +5,23 @@ the node's cluster, because fncli reads the cluster's secrets from whatever cont
 """
 
 import logging
-from contextlib import contextmanager
+import socket
+import subprocess
+import time
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
+from urllib.parse import urlparse
 
 import click
 from dotenv import load_dotenv
 
 from fednode.cli.backend import FncliBackendAPI
-from fednode.cli.cmds.common import BackendConfig, build_backend_api, find_under
+from fednode.cli.cmds.common import BackendConfig, DagsterConfig, NamespaceConfig, build_backend_api, find_under
 from fednode.cli.context import Context, load_context
 from fednode.cli.k8s import current_context, in_cluster
+
+
+PORT_FORWARD_SECONDS = 30
 
 
 @contextmanager
@@ -66,6 +73,45 @@ def check_kube_context(context: Context):
         if not node.env_file.is_file():
             raise click.ClickException(f"node.env_file {node.env_file} not found from {context.path} up")
         load_dotenv(node.env_file, override=True)
+
+
+def listening(port: int) -> bool:
+    with socket.socket() as probe:
+        probe.settimeout(1)
+        return probe.connect_ex(("localhost", port)) == 0
+
+
+@contextmanager
+def port_forward(namespace: str, service: str, local_port: int, service_port: int):
+    """A kubectl port-forward of the service to localhost, for the block. Nothing is started when the port is already served."""
+    if listening(local_port):
+        yield
+        return
+    process = subprocess.Popen(
+        ["kubectl", "port-forward", "-n", namespace, f"svc/{service}", f"{local_port}:{service_port}"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    try:
+        deadline = time.monotonic() + PORT_FORWARD_SECONDS
+        while not listening(local_port):
+            if process.poll() is not None or time.monotonic() >= deadline:
+                raise click.ClickException(f"kubectl port-forward of svc/{service} in {namespace} to localhost:{local_port} did not start")
+            time.sleep(0.2)
+        yield
+    finally:
+        process.terminate()
+        process.wait()
+
+
+@contextmanager
+def node_port_forwards(context: Context):
+    """The port-forwards a run on the host needs: the context's nexus-api URL and the Dagster webserver (DAGSTER_URL)"""
+    check_kube_context(context)
+    namespace = NamespaceConfig().namespace
+    with ExitStack() as forwards:
+        forwards.enter_context(port_forward(namespace, "nexus-api", urlparse(context.node.url).port, 5000))
+        forwards.enter_context(port_forward(namespace, "dagster-webserver", urlparse(DagsterConfig().dagster_url).port, 80))
+        yield
 
 
 def open_target(context: Context, err: bool = False) -> FncliBackendAPI:

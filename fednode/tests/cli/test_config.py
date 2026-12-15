@@ -45,6 +45,14 @@ def test_gitea_config_reaches_external_docker_gitea_through_its_published_url(mo
     ).gitea_host_api_uri == "http://localhost:4000/api/v1"
 
 
+def test_gitea_config_reaches_external_docker_gitea_through_localhost_without_a_published_url(monkeypatch):
+    monkeypatch.delenv("GITEA_LOCAL_URL", raising=False)
+
+    assert GiteaConfig(
+        node=NODE, gitea_url="http://gitea-bootstrap:3000"
+    ).gitea_host_api_uri == "http://localhost:4000/api/v1"
+
+
 def test_gitea_config_takes_the_admin_user_from_the_node():
     node = NODE.model_copy(update={"gitea_admin_user": "boss"})
 

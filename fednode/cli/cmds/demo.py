@@ -21,7 +21,7 @@ from fednode.http import BackendSession
 from fednode.cli.backend import FncliBackendAPI
 from fednode.clients.git.uri import repo_path_of
 from fednode.cli.cmds.common import DagsterConfig, OperatorNamespaceConfig, RepoConfig, to_host_url
-from fednode.cli.cmds.target import context_option, open_target
+from fednode.cli.cmds.target import context_option, node_port_forwards, open_target
 from fednode.cli.cmds.pr import merge_results_pr_command, resolve_trigger
 from fednode.cli.cmds.node_project import project_healthcheck_command
 from fednode.cli.cmds.repository import load_repo_config
@@ -348,47 +348,49 @@ def project_run_command(ctx, project, trigger_file, context, guided, from_step):
     (links to open in the browser, and the backend objects as JSON). After a step that changes the project it waits
     for the change to show, polling every second.
 
-    The git host is reached with its own admin credentials, so the nexus-api login can be an administrator.
-    Needs the dev cluster with Tilt running and the Dagster sensors already running.
+    Opens the port-forwards it needs (nexus-api, Dagster) for the run unless something already serves those ports (Tilt
+    does). The git host is reached with its own admin credentials, so the nexus-api login can be an administrator.
+    Needs the Dagster sensors already running.
     """
-    api = open_target(context)
-    namespace = OperatorNamespaceConfig().namespace
-    resource = get_node_config("projects", namespace, project)
-    if resource is None:
-        raise click.ClickException(
-            f"No Project resource {project} in namespace {namespace}: kubectl apply its node config first (config/)"
+    with node_port_forwards(context):
+        api = open_target(context)
+        namespace = OperatorNamespaceConfig().namespace
+        resource = get_node_config("projects", namespace, project)
+        if resource is None:
+            raise click.ClickException(
+                f"No Project resource {project} in namespace {namespace}: kubectl apply its node config first (config/)"
+            )
+        require_synced(resource, namespace)
+        spec = resource["spec"]
+        if not spec["repositories"].get("triggers") or not spec.get("datasets"):
+            raise click.ClickException(f"Project {project} needs a trigger repository and a dataset to demo")
+        absent = [name for name in spec["datasets"] if api.find_dataset(name) is None]
+        if absent:
+            raise click.ClickException(
+                f"Dataset {', '.join(absent)} is not on the node. Make it first: fncli project deploy, fncli project "
+                "seed demo, fncli project setup demo"
+            )
+        demo = Demo(context, trigger_file, api, project, spec, namespace)
+        names = step_names(demo)
+        click.echo(
+            "Demo project: {project}. Trigger repo: {trigger_repo}. Results repo: {results_repo}. "
+            "Dataset: {dataset}.".format_map(names)
         )
-    require_synced(resource, namespace)
-    spec = resource["spec"]
-    if not spec["repositories"].get("triggers") or not spec.get("datasets"):
-        raise click.ClickException(f"Project {project} needs a trigger repository and a dataset to demo")
-    absent = [name for name in spec["datasets"] if api.find_dataset(name) is None]
-    if absent:
-        raise click.ClickException(
-            f"Dataset {', '.join(absent)} is not on the node. Make it first: fncli project deploy, fncli project "
-            "seed demo, fncli project setup demo"
-        )
-    demo = Demo(context, trigger_file, api, project, spec, namespace)
-    names = step_names(demo)
-    click.echo(
-        "Demo project: {project}. Trigger repo: {trigger_repo}. Results repo: {results_repo}. "
-        "Dataset: {dataset}.".format_map(names)
-    )
-    for number, step in enumerate(STEPS, start=1):
-        if number < from_step:
-            continue
-        click.echo(f"\n{SEPARATOR}")
-        click.secho(f"Step {number}: {step.title}", bold=True)
-        click.echo(step.text.format_map(names))
-        click.secho(f"$ {step.line.format_map(names)}", fg="cyan")
-        if guided:
-            answer = click.prompt("[Enter] run, [s]kip, [q]uit", default="", show_default=False)
-            if answer.strip().lower() == "s":
+        for number, step in enumerate(STEPS, start=1):
+            if number < from_step:
                 continue
-            if answer.strip().lower() == "q":
-                return
-        run_step(ctx, demo, step)
-    click.echo("\nDone.")
+            click.echo(f"\n{SEPARATOR}")
+            click.secho(f"Step {number}: {step.title}", bold=True)
+            click.echo(step.text.format_map(names))
+            click.secho(f"$ {step.line.format_map(names)}", fg="cyan")
+            if guided:
+                answer = click.prompt("[Enter] run, [s]kip, [q]uit", default="", show_default=False)
+                if answer.strip().lower() == "s":
+                    continue
+                if answer.strip().lower() == "q":
+                    return
+            run_step(ctx, demo, step)
+        click.echo("\nDone.")
 
 
 COMMANDS = []
