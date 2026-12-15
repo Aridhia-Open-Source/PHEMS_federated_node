@@ -5,8 +5,8 @@ Flux delivering the dev node from a test site repository in a Gitea that runs in
 Needs the dev cluster (`mise run cluster up`) and `mise run setup` for the pinned `flux` and `sops` CLIs. `up` claims the cluster for your worktree; the node itself is installed by Flux, so run `mise run deploy` only if you want Flux to adopt an existing release. Don't run `tilt up` while Flux owns the release: it redeploys the dev images over it.
 
 ```bash
-mise run gitea-bootstrap          # the Docker Gitea at http://localhost:4000 (stop it with `mise run gitea-down`)
-mise run flux publish 0.0.1-dev   # this chart, as version 0.0.1-dev, into the kind registry
+mise run build                    # every image and this chart (as a 0.0.0-dev.<time> version, in FN_CHART_VERSION in .generated.env) into the kind registry
+mise run gitea up                 # the Docker Gitea at http://localhost:4000 (stop it with `mise run gitea down`)
 mise run flux up                  # install Flux, make gitea_admin/fn-site, push the public site template with `site-example/kind/` over it as the branch demo-install
 mise run flux status              # Flux objects and the release's helm history
 mise run flux down                # remove Flux and fn-site; the release stays
@@ -22,7 +22,7 @@ mise run flux down                # remove Flux and fn-site; the release stays
 
 Clone `http://localhost:4000/gitea_admin/fn-site.git` (login `gitea_admin`, password in `.local/gitea/admin-password`), then:
 
-- **Upgrade:** `mise run flux publish 0.0.2-dev`, set `version: "0.0.2-dev"` in `helmrelease.yaml`, push. `helm history fn-dev -n fn` shows the new revision.
+- **Upgrade:** `mise run build`, set `version:` in `helmrelease.yaml` to the new `FN_CHART_VERSION` from `.generated.env`, push. `helm history fn-dev -n fn` shows the new revision.
 - **Revert:** `git revert HEAD`, push.
 - **Config:** change a value in `values.yaml`, push.
 - **Secret:** `sops encrypt -i` in your clone (its `.sops.yaml` has your key); `SOPS_AGE_KEY_FILE=<repo>/bootstrap/sops/kind-fn.agekey sops <file>` edits one.

@@ -220,7 +220,7 @@ site_install() {
   kubectl wait deployment --all -n keycloak --for=condition=Available --timeout=15m
 }
 
-# site_upgrade VERSION AUTO_MERGE: a PR that pins the HelmRelease to chart VERSION (published with `flux publish`),
+# site_upgrade VERSION AUTO_MERGE: a PR that pins the HelmRelease to chart VERSION (built with `mise run build`),
 # merged and reconciled, then a wait for the upgraded release and its deployments
 site_upgrade() {
   local version="$1" auto="$2" branch="chart-$1" number

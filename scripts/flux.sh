@@ -3,11 +3,10 @@ set -euo pipefail
 
 ###############################################################################
 # Flux in the dev cluster, delivering the node from an independent Gitea site repository (ADR 0031).
-# Start Docker Gitea with `mise run gitea-bootstrap`; the application itself is installed only after
+# Start Docker Gitea with `mise run gitea up`; the application itself is installed only after
 # the prepared `demo-install` branch is merged into main.
 #
 # Usage:
-#   ./scripts/flux.sh publish 0.0.1-dev  # package this chart as that version, push it to the kind registry
 #   ./scripts/flux.sh up       # install Flux, create fn-site, and push the application as demo-install
 #   ./scripts/flux.sh site-install # existing site repository: take the cluster, remove the old Flux and release, then up
 #   ./scripts/flux.sh site-secrets # existing site repository (SITE_REPO_URL, SITE_REPO_PATH): open a PR with its encrypted Secrets
@@ -90,19 +89,6 @@ prepare_kind_storage() {
 
 case "$COMMAND" in
   ###############################################################################
-  # PUBLISH
-  ###############################################################################
-  publish)
-    # The dev stand-in for the chart a v* tag publishes to ghcr.io (.github/workflows/build.yml)
-    VERSION="${2:?usage: $0 publish VERSION}"
-    DIST="$(mktemp -d)"
-    trap 'rm -rf "$DIST"' EXIT
-    (cd k8s/federated-node && { helm dependency build || helm dependency update; })
-    helm package k8s/federated-node --version "$VERSION" --app-version "$VERSION" -d "$DIST"
-    helm push "$DIST/federated-node-$VERSION.tgz" oci://localhost:5001/charts --plain-http
-    ;;
-
-  ###############################################################################
   # UP
   ###############################################################################
   up)
@@ -156,6 +142,7 @@ YAML
         git -C "$LOCAL_SITE_DIR" checkout -q -b demo-install
         cp -r "$TEMPLATE_DIR"/. "$LOCAL_SITE_DIR"/
         sed -i "s/AGE_PUBLIC_KEY/$(age_public_key)/" "$LOCAL_SITE_DIR"/.sops.yaml
+        sed -i "s/^\( *version: \)\"0.0.1-dev\"/\1\"${FN_CHART_VERSION:?run mise run build first}\"/" "$LOCAL_SITE_DIR"/helmrelease.yaml
         EMAIL="$KEYCLOAK_FIRST_USER_EMAIL" PASSWORD="$KEYCLOAK_FIRST_USER_PASSWORD" \
           yq -i '.stringData.EMAIL = strenv(EMAIL) | .stringData.PASSWORD = strenv(PASSWORD)' "$LOCAL_SITE_DIR"/secrets/sops/first-user-secret.yaml
         sops --config "$LOCAL_SITE_DIR/.sops.yaml" encrypt -i "$LOCAL_SITE_DIR/secrets/sops/first-user-secret.yaml"
@@ -375,7 +362,7 @@ YAML
     ;;
 
   *)
-    echo "usage: $0 publish VERSION|up|site-install|site-secrets|sops-key|status|down|purge|check" >&2
+    echo "usage: $0 up|site-install|site-secrets|sops-key|status|down|purge|check" >&2
     exit 2
     ;;
 esac

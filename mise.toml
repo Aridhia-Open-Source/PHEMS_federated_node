@@ -139,29 +139,31 @@ case "$usage_action" in
 esac
 '''
 
-# mise run gitea-bootstrap | flux publish VERSION | up | connect | site-secrets | site-install | sops-key | status | down | purge
+# mise run gitea up | flux up | connect | site-secrets | site-install | sops-key | status | down | purge
 # Flux delivering the dev node from a test site repository in Gitea (scripts/flux.sh, Flux-Dev-Loop.md)
 [tasks.flux]
-description = "Flux in the dev cluster: publish VERSION, up, site-secrets, site-install (an existing site repository, see .flux.env), sops-key, status, down or purge"
+description = "Flux in the dev cluster: up, site-secrets, site-install (an existing site repository, see .flux.env), sops-key, status, down or purge"
 quiet = true
 usage = '''
-arg "<action>" help="publish, up, connect, site-install, site-secrets, sops-key, status, down or purge" {
-  choices "publish" "up" "connect" "site-install" "site-secrets" "sops-key" "status" "down" "purge"
+arg "<action>" help="up, connect, site-install, site-secrets, sops-key, status, down or purge" {
+  choices "up" "connect" "site-install" "site-secrets" "sops-key" "status" "down" "purge"
 }
-arg "[version]" help="publish: chart version, e.g. 0.0.1-dev"
 flag "--repo <url>" help="connect: the site repository on GitHub"
 flag "--path <dir>" help="connect: the folder Flux applies (default ./)"
 flag "--site <dir>" help="sops-key: the site checkout whose .sops.yaml gets the public key"
 '''
-run = 'FLUX_REPO="${usage_repo:-}" FLUX_PATH="${usage_path:-}" FLUX_SITE="${usage_site:-}" ./scripts/flux.sh "$usage_action" ${usage_version:+"$usage_version"}'
+run = 'FLUX_REPO="${usage_repo:-}" FLUX_PATH="${usage_path:-}" FLUX_SITE="${usage_site:-}" ./scripts/flux.sh "$usage_action"'
 
-[tasks.gitea-bootstrap]
-description = "Start the independent Docker Gitea server and local Actions runner"
-run = "./scripts/gitea_bootstrap.sh"
-
-[tasks.gitea-down]
-description = "Stop the independent Docker Gitea server and local Actions runner"
-run = "./scripts/gitea_bootstrap.sh down"
+# mise run gitea up | down
+[tasks.gitea]
+description = "Start (up) or stop (down) the independent Docker Gitea server and local Actions runner"
+quiet = true
+usage = '''
+arg "<action>" help="up or down" {
+  choices "up" "down"
+}
+'''
+run = './scripts/gitea_bootstrap.sh "$usage_action"'
 
 [tasks.show-db-passwords]
 description = "Print the generated database passwords"
@@ -182,9 +184,9 @@ arg "[flags]..." var=#true help="Extra pip-compile flags, e.g. --upgrade"
 run = './scripts/pip_compile.sh "$usage_dir" ${usage_out:-} ${usage_flags:-}'
 
 # Images are docker buildx bake targets, see docker-bake.hcl. Dev images are tagged latest and pushed to localhost:5001.
-[tasks.images]
-description = "Build and push every image to localhost:5001"
-run = "scripts/build_images.sh"
+[tasks.build]
+description = "Build and push every image and the node chart to localhost:5001; the chart version goes to FN_CHART_VERSION in .generated.env"
+run = "scripts/build.sh"
 
 [tasks.image]
 description = "Build and push one image, e.g. --target nexus-api-fn"

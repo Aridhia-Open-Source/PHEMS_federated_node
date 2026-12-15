@@ -7,7 +7,7 @@ bootstrap/context.yaml says. Its node config is applied with kubectl and synced 
 With E2E_DEPLOY=flux the node is deployed the way a site deploys it (ADR 0031): `scripts/e2e_flux.sh deploy` starts
 Docker Gitea, installs Flux and merges the installation PR of the site repository (unless the HelmRelease is already
 Ready) and deploys the projects database; the node config is committed to the site repository (node-config/e2e) instead of applied with kubectl, with the
-repository URIs on Docker Gitea (gitea-bootstrap). Build the images first (`mise run images`):
+repository URIs on Docker Gitea (gitea-bootstrap). Build the images first (`mise run build`):
 
     E2E_DEPLOY=flux pytest fednode --e2e success -v
 
