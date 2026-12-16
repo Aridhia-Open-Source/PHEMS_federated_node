@@ -22,6 +22,7 @@ STEPS = [
     action("reset", prep.reset),
     action("build", prep.build),
     action("site-create", prep.site_create),
+    wait_until("first-user-password", prep.keep_first_user_password, timeout=120),
     action("flux-up", prep.flux_up),
     wait_until("node-up", prep.node_up, timeout=1800),
     action("port-forwards", prep.port_forwards),

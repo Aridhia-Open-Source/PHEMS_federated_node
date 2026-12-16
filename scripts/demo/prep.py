@@ -74,7 +74,7 @@ def gitea_up(rec):
     run("mise", "run", "gitea", "up")
 
 
-def keep_first_user_password(rec):
+def keep_first_user_password(rec) -> bool:
     """The first user's password, which flux site create generates and prints once, read back from the site repository
     (the Secret is encrypted for the site's age key, as flux up --login reads it) into the state folder (the repo's
     .local, gitignored) for the sign-ins of the recording."""
@@ -82,6 +82,8 @@ def keep_first_user_password(rec):
         f"{config.GITEA}/api/v1/repos/{config.GITEA_ADMIN}/{config.SITE_REPO}/raw/secrets/sops/first-user-secret.yaml",
         auth=config.site_auth(),
     )
+    if encrypted.status_code == 404:  # Gitea serves the new repository's files a moment after the push
+        return False
     encrypted.raise_for_status()
     decrypted = subprocess.run(
         ["sops", "decrypt", "--input-type", "yaml", "--output-type", "yaml", "/dev/stdin"], cwd=config.ROOT, check=True,
@@ -90,12 +92,12 @@ def keep_first_user_password(rec):
     secret = next(d for d in yaml.safe_load_all(decrypted) if d["metadata"]["namespace"] == "keycloak")
     config.STATE.mkdir(parents=True, exist_ok=True)
     config.FIRST_USER_PASSWORD_FILE.write_text(secret["stringData"]["PASSWORD"])
+    return True
 
 
 def site_create(rec):
     run("mise", "run", "flux", "site", "create", config.SITE_URL, config.TEMPLATE_URL, "--overlay", config.SITE_OVERLAY,
         "--admin-email", config.ADMIN_EMAIL)
-    keep_first_user_password(rec)
 
 
 def flux_up(rec):
