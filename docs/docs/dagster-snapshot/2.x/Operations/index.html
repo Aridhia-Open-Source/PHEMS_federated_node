@@ -2036,7 +2036,7 @@
 <p>Two ways to write a setting:</p>
 <ul>
 <li><strong>A <code>Setting</code> resource</strong> (<code>config/settings.yaml</code>) puts it in git. The operator writes its <code>spec.value</code> and <code>spec.enabled</code> (each optional, applied when set) when the resource changes or the operator restarts, and its next apply wins over a change made through the API. A new setting needs a <code>value</code>, so give <code>value: {}</code> with <code>enabled: false</code> to switch a sensor off. Deleting the resource deletes the setting, and the sensor follows the chart default again.</li>
-<li><strong>The site repository</strong>, on a node Flux manages: put the <code>Setting</code> in the site's node config and merge. <code>fncli start-sensor</code> refuses there.</li>
+<li><strong>The deployment repository</strong>, on a node Flux manages: put the <code>Setting</code> in the deployment's node config and merge. <code>fncli start-sensor</code> refuses there.</li>
 <li><strong>The API</strong>, as a NodeAdmin (or an account with an <code>operate</code> grant on the <code>sensor</code> setting group), below.</li>
 </ul>
 <p><strong>With the API</strong> (NodeAdmin):</p>

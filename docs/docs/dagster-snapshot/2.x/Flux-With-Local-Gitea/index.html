@@ -847,10 +847,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-site" class="md-nav__link">
+  <a href="#2-deployment" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Site
+        2. Deployment
       
     </span>
   </a>
@@ -1987,10 +1987,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-site" class="md-nav__link">
+  <a href="#2-deployment" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Site
+        2. Deployment
       
     </span>
   </a>
@@ -2084,13 +2084,13 @@
 
 
 <h1 id="flux-with-a-local-gitea">Flux with a local Gitea<a class="headerlink" href="#flux-with-a-local-gitea" title="Permanent link">&para;</a></h1>
-<p>This page takes a machine with nothing installed to a node and a demo task run, the way a site installs it: Flux installs the node on a local <a href="https://kind.sigs.k8s.io/">kind</a> cluster from a site repository, and the site repository lives in a Gitea that runs in Docker beside the cluster. The steps every site shares (what Flux does, the chart version, secrets, the pull request checks) are on <a href="../Deploy-With-Flux/">Deploy with Flux</a>. For a site repository on GitHub, see <a href="../Flux-With-GitHub/">Flux with GitHub</a>. For editing the code with live reload, see <a href="../Run-Locally/">Run locally</a>.</p>
-<p>The whole path is four steps: infrastructure, site, project, run. Each is one or two <code>mise run</code> tasks.</p>
+<p>This page takes a machine with nothing installed to a node and a demo task run, the way a site installs it: Flux installs the node on a local <a href="https://kind.sigs.k8s.io/">kind</a> cluster from a deployment repository, and the deployment repository lives in a Gitea that runs in Docker beside the cluster. The steps every site shares (what Flux does, the chart version, secrets, the pull request checks) are on <a href="../Deploy-With-Flux/">Deploy with Flux</a>. For a deployment repository on GitHub, see <a href="../Flux-With-GitHub/">Flux with GitHub</a>. For editing the code with live reload, see <a href="../Run-Locally/">Run locally</a>.</p>
+<p>The whole path is four steps: infrastructure, deployment, project, run. Each is one or two <code>mise run</code> tasks.</p>
 <h2 id="what-you-end-up-with">What you end up with<a class="headerlink" href="#what-you-end-up-with" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A kind cluster <code>fn</code> and a registry at <code>localhost:5001</code>, holding the images and the chart you built.</li>
-<li>A Gitea in Docker at http://localhost:4000 with an Actions runner, outside the cluster. It holds the site repository <code>gitea_admin/fn-site</code>, and the demo's trigger and results repositories.</li>
-<li>Flux in the cluster, installing the node from the site repository's <code>main</code> branch. You never run <code>mise run deploy</code>.</li>
+<li>A Gitea in Docker at http://localhost:4000 with an Actions runner, outside the cluster. It holds the deployment repository <code>gitea_admin/fn-deployment</code>, and the demo's trigger and results repositories.</li>
+<li>Flux in the cluster, installing the node from the deployment repository's <code>main</code> branch. You never run <code>mise run deploy</code>.</li>
 <li>The demo project, and a task run through it.</li>
 </ul>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
@@ -2117,25 +2117,25 @@ mise<span class="w"> </span>run<span class="w"> </span>gitea<span class="w"> </s
 <li><code>mise run build</code> pushes the images as <code>latest</code> and the chart as a <code>0.0.0-dev.&lt;time&gt;</code> version, which it writes to <code>FN_CHART_VERSION</code> in <code>.generated.env</code>. Flux installs these. The first build is slow: Docker has no cache yet.</li>
 <li><code>mise run gitea up</code> starts Gitea and its runner in Docker, outside the cluster. Its data is in <code>.local/gitea/</code>, and the admin is <code>gitea_admin</code> with the password in <code>.local/gitea/admin-password</code>. There is one Docker Gitea per machine (fixed names, port 4000), shared by every checkout. <code>mise run gitea down</code> stops it and keeps the data. A few <code>Connection reset by peer</code> lines while it starts are normal.</li>
 </ul>
-<h2 id="2-site">2. Site<a class="headerlink" href="#2-site" title="Permanent link">&para;</a></h2>
-<p>Make the site repository from the <a href="https://github.com/Aridhia-Open-Source/phems-deployment-template">site template</a>, then install Flux and point it at it:</p>
-<div class="highlight"><pre><span></span><code>mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </span>site<span class="w"> </span>create<span class="w"> </span>http://localhost:4000/gitea_admin/fn-site<span class="w"> </span><span class="se">\</span>
+<h2 id="2-deployment">2. Deployment<a class="headerlink" href="#2-deployment" title="Permanent link">&para;</a></h2>
+<p>Make the deployment repository from the <a href="https://github.com/Aridhia-Open-Source/phems-deployment-template">deployment template</a>, then install Flux and point it at it:</p>
+<div class="highlight"><pre><span></span><code>mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </span>deployment<span class="w"> </span>create<span class="w"> </span>http://localhost:4000/gitea_admin/fn-deployment<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>https://github.com/Aridhia-Open-Source/phems-deployment-template<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--overlay<span class="w"> </span>site-example/kind<span class="w"> </span>--admin-email<span class="w"> </span>you@example.org
+<span class="w">  </span>--overlay<span class="w"> </span>deployment-example/kind<span class="w"> </span>--admin-email<span class="w"> </span>you@example.org
 mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </span>up<span class="w"> </span>--login
 </code></pre></div>
-<p><code>flux site create</code>:</p>
+<p><code>flux deployment create</code>:</p>
 <ul>
-<li>makes <code>gitea_admin/fn-site</code> from the template, with <code>site-example/kind/</code> laid over it: the kind registry as the chart source, the dev values, and the <code>HelmRelease</code> <code>fn</code> for release <code>fn-dev</code>, pinned to the chart you built;</li>
-<li>makes the site's age key (<code>bootstrap/sops/fn-site.agekey</code>, kept across runs) and encrypts the first user's Secret with it;</li>
+<li>makes <code>gitea_admin/fn-deployment</code> from the template, with <code>deployment-example/kind/</code> laid over it: the kind registry as the chart source, the dev values, and the <code>HelmRelease</code> <code>fn</code> for release <code>fn-dev</code>, pinned to the chart you built;</li>
+<li>makes the deployment's age key (<code>bootstrap/sops/fn-deployment.agekey</code>, kept across runs) and encrypts the first user's Secret with it;</li>
 <li><strong>generates the first user's password and prints it once</strong>: copy it now. The user is the <code>--admin-email</code>;</li>
-<li>commits all of it to <code>main</code>, and makes the site the current one (<code>FN_SITE</code> in <code>.generated.env</code>).</li>
+<li>commits all of it to <code>main</code>, and makes the deployment the current one (<code>FN_DEPLOYMENT</code> in <code>.generated.env</code>).</li>
 </ul>
 <p>Add <code>--superuser &lt;username&gt;</code> for a break-glass login (<a href="../Auth-Setup/#the-break-glass-superuser">Auth setup</a>); its password is printed once too. Without it there is no superuser.</p>
-<p><code>flux up</code> installs Flux, loads the age key, points Flux at the current site (<code>flux up &lt;URL&gt;</code> names another), and waits for the node, which takes several minutes on the first install. <code>--login</code> then signs fncli in as the first user. Flux looks at the local site every 5 seconds.</p>
+<p><code>flux up</code> installs Flux, loads the age key, points Flux at the current deployment (<code>flux up &lt;URL&gt;</code> names another), and waits for the node, which takes several minutes on the first install. <code>--login</code> then signs fncli in as the first user. Flux looks at the local site every 5 seconds.</p>
 <div class="highlight"><pre><span></span><code>mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </span>status<span class="w">     </span><span class="c1"># Flux objects and the release's helm history</span>
 </code></pre></div>
-<p><code>mise run flux site use &lt;URL&gt;</code> makes another site the current one. <code>mise run flux site secret set &lt;name&gt; key=value ... [-n &lt;namespace&gt;]</code> adds an encrypted Secret to the current site and commits it to <code>main</code> (<a href="../Flux-Secrets/">Flux secrets</a>).</p>
+<p><code>mise run flux deployment use &lt;URL&gt;</code> makes another deployment the current one. <code>mise run flux deployment secret set &lt;name&gt; key=value ... [-n &lt;namespace&gt;]</code> adds an encrypted Secret to the current deployment and commits it to <code>main</code> (<a href="../Flux-Secrets/">Flux secrets</a>).</p>
 <p>Start the port-forwards in a second terminal and leave them running. They take Tilt's place here:</p>
 <div class="highlight"><pre><span></span><code>mise<span class="w"> </span>run<span class="w"> </span>portfwd
 </code></pre></div>
@@ -2176,7 +2176,7 @@ mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </sp
 <p><code>flux project add &lt;name&gt; &lt;source&gt;</code>:</p>
 <ul>
 <li>makes the project's trigger and results repositories in the Docker Gitea (<code>&lt;name&gt;-trigger</code> and <code>&lt;name&gt;-results</code>), each with a token;</li>
-<li>writes their Repository entries into the site's <code>global/</code> folder, with the tokens encrypted, and a git provider for the Docker Gitea the first time;</li>
+<li>writes their Repository entries into the deployment's <code>global/</code> folder, with the tokens encrypted, and a git provider for the Docker Gitea the first time;</li>
 <li>adds <code>projects/&lt;name&gt;/source.yaml</code>: a Flux source and Kustomization for the project's folder;</li>
 <li>waits until the operator has synced the project and its database is Ready.</li>
 </ul>
@@ -2193,7 +2193,7 @@ mise<span class="w"> </span>run<span class="w"> </span>project<span class="w"> <
 <p>To let a second person in: <code>mise run user add colleague@example.org [--role administrator]</code> prints their username and a temporary password.</p>
 <h2 id="record-the-demo-for-a-presentation">Record the demo for a presentation<a class="headerlink" href="#record-the-demo-for-a-presentation" title="Permanent link">&para;</a></h2>
 <p><a href="../assets/demo-deck.pptx">Download the latest deck</a> (PowerPoint).</p>
-<p>The four steps above can be run as a demo with one screenshot per step, and built into a slide deck. Do it on a cluster you can reset: the run resets the site and the node first.</p>
+<p>The four steps above can be run as a demo with one screenshot per step, and built into a slide deck. Do it on a cluster you can reset: the run resets the deployment and the node first.</p>
 <div class="highlight"><pre><span></span><code>mise<span class="w"> </span>run<span class="w"> </span>demo-setup<span class="w">               </span><span class="c1"># once: the tools (Playwright and Chromium, python-pptx) into .local/demo</span>
 mise<span class="w"> </span>run<span class="w"> </span>demo-deck<span class="w">                </span><span class="c1"># run the demo, take the screenshots, build the deck</span>
 mise<span class="w"> </span>run<span class="w"> </span>demo-deck<span class="w"> </span>--from-shots<span class="w">   </span><span class="c1"># build the deck from the screenshots you already have</span>
@@ -2201,14 +2201,14 @@ mise<span class="w"> </span>run<span class="w"> </span>demo-deck<span class="w">
 <p><code>mise run demo-shots</code> takes the screenshots alone (<code>--list</code> shows its steps, <code>--from &lt;step&gt;</code> starts partway).</p>
 <p>The tools install into <code>.local/demo/</code> (gitignored); nothing else is installed on the machine. Screenshots land in <code>.local/demo/shots/</code> and the deck is <code>.local/demo/deck.pptx</code>.</p>
 <h2 id="change-the-node">Change the node<a class="headerlink" href="#change-the-node" title="Permanent link">&para;</a></h2>
-<p>The site repository is the node's config. Work in a clone of http://localhost:4000/gitea_admin/fn-site.git (sign in as <code>gitea_admin</code>), or commit a branch and merge its pull request as a site would. The Actions runner checks each pull request (<a href="../Deploy-With-Flux/#pull-request-checks">Pull request checks</a>).</p>
+<p>The deployment repository is the node's config. Work in a clone of http://localhost:4000/gitea_admin/fn-deployment.git (sign in as <code>gitea_admin</code>), or commit a branch and merge its pull request as a site would. The Actions runner checks each pull request (<a href="../Deploy-With-Flux/#pull-request-checks">Pull request checks</a>).</p>
 <ul>
-<li><strong>Upgrade:</strong> <code>mise run build</code>, set <code>version:</code> in <code>helmrelease.yaml</code> to the new <code>FN_CHART_VERSION</code> from <code>.generated.env</code>, push. <code>helm history fn-dev -n fn</code> shows the new revision. The site's values pin the images to <code>latest</code>, so a version bump changes only the chart.</li>
+<li><strong>Upgrade:</strong> <code>mise run build</code>, set <code>version:</code> in <code>helmrelease.yaml</code> to the new <code>FN_CHART_VERSION</code> from <code>.generated.env</code>, push. <code>helm history fn-dev -n fn</code> shows the new revision. The deployment's values pin the images to <code>latest</code>, so a version bump changes only the chart.</li>
 <li><strong>Revert:</strong> <code>git revert HEAD</code>, push.</li>
-<li><strong>Config:</strong> change a value in <code>values.yaml</code>, push. Sensors are on by default; a Setting in the site repository changes them (<a href="../Operations/#start-the-sensors">Operations</a>).</li>
-<li><strong>Secret:</strong> <code>mise run flux site secret set &lt;name&gt; key=value ...</code>.</li>
+<li><strong>Config:</strong> change a value in <code>values.yaml</code>, push. Sensors are on by default; a Setting in the deployment repository changes them (<a href="../Operations/#start-the-sensors">Operations</a>).</li>
+<li><strong>Secret:</strong> <code>mise run flux deployment secret set &lt;name&gt; key=value ...</code>.</li>
 </ul>
-<p><code>flux reconcile kustomization fn-site -n flux-system --with-source</code> skips the wait for the next look. While Flux owns the release, <code>mise run deploy</code> and <code>mise run teardown</code> refuse.</p>
+<p><code>flux reconcile kustomization fn-deployment -n flux-system --with-source</code> skips the wait for the next look. While Flux owns the release, <code>mise run deploy</code> and <code>mise run teardown</code> refuse.</p>
 <h2 id="clean-up">Clean up<a class="headerlink" href="#clean-up" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2219,7 +2219,7 @@ mise<span class="w"> </span>run<span class="w"> </span>demo-deck<span class="w">
 </thead>
 <tbody>
 <tr>
-<td>Remove Flux and what the site applied, keep the site repository</td>
+<td>Remove Flux and what the deployment applied, keep the deployment repository</td>
 <td><code>mise run flux down</code></td>
 </tr>
 <tr>
@@ -2236,7 +2236,7 @@ mise<span class="w"> </span>run<span class="w"> </span>demo-deck<span class="w">
 </tr>
 </tbody>
 </table>
-<p><code>flux down</code> has Flux remove what the site applied. <code>flux purge</code> goes on to delete every node config resource left in the cluster (providers, repositories, projects), so the next site starts clean. The Docker Gitea keeps the repositories, <code>.local/gitea/</code> and <code>bootstrap/sops/</code> stay, so a rerun reuses them. Delete <code>.local/gitea/</code> for an empty Gitea.</p>
+<p><code>flux down</code> has Flux remove what the deployment applied. <code>flux purge</code> goes on to delete every node config resource left in the cluster (providers, repositories, projects), so the next deployment starts clean. The Docker Gitea keeps the repositories, <code>.local/gitea/</code> and <code>bootstrap/sops/</code> stay, so a rerun reuses them. Delete <code>.local/gitea/</code> for an empty Gitea.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2247,12 +2247,12 @@ mise<span class="w"> </span>run<span class="w"> </span>demo-deck<span class="w">
 </thead>
 <tbody>
 <tr>
-<td><code>flux site create</code>: <code>run mise run build first</code></td>
+<td><code>flux deployment create</code>: <code>run mise run build first</code></td>
 <td><code>mise run build</code> writes the chart version it needs</td>
 </tr>
 <tr>
-<td><code>flux site create</code>: <code>... already exists</code></td>
-<td>The site repository is there: <code>mise run flux site use &lt;URL&gt;</code>, or pick another name</td>
+<td><code>flux deployment create</code>: <code>... already exists</code></td>
+<td>The deployment repository is there: <code>mise run flux deployment use &lt;URL&gt;</code>, or pick another name</td>
 </tr>
 <tr>
 <td>Pods in <code>ImagePullBackOff</code></td>
@@ -2284,7 +2284,7 @@ mise<span class="w"> </span>run<span class="w"> </span>demo-deck<span class="w">
 </tr>
 <tr>
 <td>A second install shows an old project's resources</td>
-<td><code>mise run flux purge</code> removes the earlier site's node config, not only <code>flux down</code></td>
+<td><code>mise run flux purge</code> removes the earlier deployment's node config, not only <code>flux down</code></td>
 </tr>
 </tbody>
 </table>

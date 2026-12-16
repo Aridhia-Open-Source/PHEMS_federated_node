@@ -758,10 +758,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#where-does-the-site-repository-live" class="md-nav__link">
+  <a href="#where-does-the-deployment-repository-live" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Where does the site repository live?
+        Where does the deployment repository live?
       
     </span>
   </a>
@@ -769,15 +769,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#set-up-a-site" class="md-nav__link">
+  <a href="#set-up-a-deployment" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Set up a site
+        Set up a deployment
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Set up a site">
+    <nav class="md-nav" aria-label="Set up a deployment">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1938,10 +1938,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#where-does-the-site-repository-live" class="md-nav__link">
+  <a href="#where-does-the-deployment-repository-live" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Where does the site repository live?
+        Where does the deployment repository live?
       
     </span>
   </a>
@@ -1949,15 +1949,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#set-up-a-site" class="md-nav__link">
+  <a href="#set-up-a-deployment" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Set up a site
+        Set up a deployment
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Set up a site">
+    <nav class="md-nav" aria-label="Set up a deployment">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2054,22 +2054,22 @@
 <h1 id="deploy-with-flux">Deploy with Flux<a class="headerlink" href="#deploy-with-flux" title="Permanent link">&para;</a></h1>
 <p>A site's node is installed, upgraded, reverted and configured from a git repository by Flux, running in the node's own cluster. Why, and what was weighed against it: <a href="https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/project/decisions/0031-gitops-deployment-with-flux.md">ADR 0031</a>.</p>
 <ul>
-<li>The <strong>site repository</strong> holds what the site owns: a <code>HelmRepository</code> (where the chart comes from), a <code>HelmRelease</code> that pins the chart version, the site's <code>values.yaml</code>, and its Secrets, SOPS-encrypted. The <a href="https://github.com/Aridhia-Open-Source/phems-deployment-template">site template</a> is the base for it.</li>
-<li><strong>Flux</strong> pulls the site repository and upgrades the node to whatever it pins. Nothing reaches into the cluster.</li>
-<li>The site repository lives on a git host the site chooses (GitHub or any other host Flux can reach, or a Gitea of its own). Flux polls it outbound.</li>
+<li>The <strong>deployment repository</strong> holds what the site owns: a <code>HelmRepository</code> (where the chart comes from), a <code>HelmRelease</code> that pins the chart version, the deployment's <code>values.yaml</code>, and its Secrets, SOPS-encrypted. The <a href="https://github.com/Aridhia-Open-Source/phems-deployment-template">deployment template</a> is the base for it.</li>
+<li><strong>Flux</strong> pulls the deployment repository and upgrades the node to whatever it pins. Nothing reaches into the cluster.</li>
+<li>The deployment repository lives on a git host the site chooses (GitHub or any other host Flux can reach, or a Gitea of its own). Flux polls it outbound.</li>
 <li>The chart and images come from <code>ghcr.io/aridhia-open-source</code>, published by CI (<a href="#which-chart-version">Which chart version</a>).</li>
 </ul>
-<h2 id="where-does-the-site-repository-live">Where does the site repository live?<a class="headerlink" href="#where-does-the-site-repository-live" title="Permanent link">&para;</a></h2>
+<h2 id="where-does-the-deployment-repository-live">Where does the deployment repository live?<a class="headerlink" href="#where-does-the-deployment-repository-live" title="Permanent link">&para;</a></h2>
 <p>The steps below are the same wherever it lives. Only where the repository is, and how Flux reaches it, differ:</p>
 <ul>
 <li><strong>On GitHub (or another host Flux can reach):</strong> <a href="../Flux-With-GitHub/">Flux with GitHub</a>. The real-site path. Flux polls the repository outbound, and the node needs no inbound route.</li>
-<li><strong>In a Gitea in Docker on your own machine:</strong> <a href="../Flux-With-Local-Gitea/">Flux with a local Gitea</a>. The same install on a local kind cluster, from nothing to a demo task, with the <code>mise run flux</code> tasks. <code>site-example/kind/</code> is that cluster's overlay, not a template for a real site.</li>
+<li><strong>In a Gitea in Docker on your own machine:</strong> <a href="../Flux-With-Local-Gitea/">Flux with a local Gitea</a>. The same install on a local kind cluster, from nothing to a demo task, with the <code>mise run flux</code> tasks. <code>deployment-example/kind/</code> is that cluster's overlay, not a template for a real site.</li>
 </ul>
-<h2 id="set-up-a-site">Set up a site<a class="headerlink" href="#set-up-a-site" title="Permanent link">&para;</a></h2>
-<p>The site starts from the public template, <a href="https://github.com/Aridhia-Open-Source/phems-deployment-template">phems-deployment-template</a>. Its <code>kustomization.yaml</code> lists only the namespaces and the chart source, so Flux can be connected before anything is installed. The install is a pull request that switches the rest on.</p>
+<h2 id="set-up-a-deployment">Set up a deployment<a class="headerlink" href="#set-up-a-deployment" title="Permanent link">&para;</a></h2>
+<p>The deployment starts from the public template, <a href="https://github.com/Aridhia-Open-Source/phems-deployment-template">phems-deployment-template</a>. Its <code>kustomization.yaml</code> lists only the namespaces and the chart source, so Flux can be connected before anything is installed. The install is a pull request that switches the rest on.</p>
 <ol>
-<li>Make the site repository from the template: "Use this template" on GitHub, or import it into the site's own git host (in Gitea, New Migration). On the local Gitea, <code>mise run flux site create</code> makes it for you (<a href="../Flux-With-Local-Gitea/#2-site">Flux with a local Gitea</a>).</li>
-<li>Make the site's age key, and keep its private half safe (<a href="../Flux-Secrets/">Flux secrets</a>). Put the public key into <code>.sops.yaml</code> as <code>AGE_PUBLIC_KEY</code>. A site that keeps its Secrets in a vault follows <a href="../Flux-Secrets/">Flux secrets</a> instead.</li>
+<li>Make the deployment repository from the template: "Use this template" on GitHub, or import it into the site's own git host (in Gitea, New Migration). On the local Gitea, <code>mise run flux deployment create</code> makes it for you (<a href="../Flux-With-Local-Gitea/#2-site">Flux with a local Gitea</a>).</li>
+<li>Make the deployment's age key, and keep its private half safe (<a href="../Flux-Secrets/">Flux secrets</a>). Put the public key into <code>.sops.yaml</code> as <code>AGE_PUBLIC_KEY</code>. A site that keeps its Secrets in a vault follows <a href="../Flux-Secrets/">Flux secrets</a> instead.</li>
 <li>Fill in what the template marks <code>REPLACE_ME</code>:</li>
 <li><code>helmrelease.yaml</code>: <code>version</code>, the chart version to run (<a href="#which-chart-version">Which chart version</a>).</li>
 <li><code>values.yaml</code>:<ul>
@@ -2082,10 +2082,10 @@
 <li>In <code>kustomization.yaml</code>, uncomment <code>helmrelease.yaml</code> and <code>secrets/sops</code>. Commit on a branch, open a pull request and merge it. The <a href="#pull-request-checks">pull request checks</a> run on it.</li>
 <li>Point Flux at the repository and install it. With a checkout of the Federated Node repository, <code>mise run setup</code> done and kubectl pointing at the node's cluster, give Flux a read token for the repository:</li>
 </ol>
-<div class="highlight"><pre><span></span><code><span class="nv">SITE_REPO_TOKEN</span><span class="o">=</span>&lt;<span class="nb">read</span><span class="w"> </span>token&gt;<span class="w"> </span>mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </span>up<span class="w"> </span>&lt;site<span class="w"> </span>repository<span class="w"> </span>URL&gt;
+<div class="highlight"><pre><span></span><code><span class="nv">DEPLOYMENT_REPO_TOKEN</span><span class="o">=</span>&lt;<span class="nb">read</span><span class="w"> </span>token&gt;<span class="w"> </span>mise<span class="w"> </span>run<span class="w"> </span>flux<span class="w"> </span>up<span class="w"> </span>&lt;deployment<span class="w"> </span>repository<span class="w"> </span>URL&gt;
 </code></pre></div>
-<p><code>flux up</code> installs Flux, loads the site's age key (<code>bootstrap/sops/&lt;site name&gt;.agekey</code>), points Flux at <code>main</code> of the repository (polled every minute), and waits for the node. A site without a checkout does the same with the Flux CLI: <code>flux install</code>, a Secret <code>flux-system/sops-age</code> holding the age key, then <code>flux create secret git</code>, <code>flux create source git</code> and <code>flux create kustomization</code> with <code>--decryption-provider=sops --decryption-secret=sops-age</code>.</p>
-<p>Secret values never go in <code>values.yaml</code>. Add one later with <code>mise run flux site secret set &lt;name&gt; key=value ...</code>, which commits an encrypted Secret to the site (on the local Gitea; elsewhere <code>sops -e -i</code> a file in <code>secrets/sops</code>).</p>
+<p><code>flux up</code> installs Flux, loads the deployment's age key (<code>bootstrap/sops/&lt;deployment name&gt;.agekey</code>), points Flux at <code>main</code> of the repository (polled every minute), and waits for the node. A site without a checkout does the same with the Flux CLI: <code>flux install</code>, a Secret <code>flux-system/sops-age</code> holding the age key, then <code>flux create secret git</code>, <code>flux create source git</code> and <code>flux create kustomization</code> with <code>--decryption-provider=sops --decryption-secret=sops-age</code>.</p>
+<p>Secret values never go in <code>values.yaml</code>. Add one later with <code>mise run flux deployment secret set &lt;name&gt; key=value ...</code>, which commits an encrypted Secret to the deployment repository (on the local Gitea; elsewhere <code>sops -e -i</code> a file in <code>secrets/sops</code>).</p>
 <h3 id="which-chart-version">Which chart version<a class="headerlink" href="#which-chart-version" title="Permanent link">&para;</a></h3>
 <p>Latest for this documentation's branch: <code>2.0.0-dagster-snapshot.194</code>.</p>
 <p>CI publishes the chart and the images to <code>ghcr.io/aridhia-open-source</code> on every push, as <code>&lt;Chart.yaml version&gt;-&lt;channel&gt;.&lt;N&gt;</code>; <a href="../Deploy-Core/#chart-versions">Chart versions</a> lists the channel of each branch. A release (the Create Release workflow) publishes a plain version. Pin one exact version in <code>helmrelease.yaml</code>. The versions are listed on the <a href="https://github.com/orgs/Aridhia-Open-Source/packages/container/package/charts%2Ffederated-node">chart's package page</a>.</p>
@@ -2097,8 +2097,8 @@
 </ul>
 <p>Then check the node itself as <a href="../Run-Locally/#5-cluster-and-deploy">Run locally</a> does: the pods, the jobs, and a login. For a site, reach it at its <code>host</code>. On the local cluster, <code>mise run portfwd</code> takes the place of the host (<a href="../Flux-With-Local-Gitea/#2-site">Flux with a local Gitea</a>).</p>
 <h2 id="add-a-project">Add a project<a class="headerlink" href="#add-a-project" title="Permanent link">&para;</a></h2>
-<p>A project is a self-contained folder in a git repository (<code>projects/demo/</code> is the demo: <code>build/</code>, <code>config/</code>, <code>database/</code>, <code>examples/specs/</code>). It names its trigger and results repositories; the site owns the git providers, the Repository entries and the settings (the site's <code>global/</code> folder). The site applies a project with a Flux source and Kustomization of the project's folder (<code>projects/&lt;name&gt;/source.yaml</code>).</p>
-<p>On the local Docker Gitea, <code>mise run flux project add &lt;name&gt; &lt;source&gt;</code> does all of it, and waits for the operator (<a href="../Flux-With-Local-Gitea/#3-project">Flux with a local Gitea</a>). On a site on GitHub, the repositories and their tokens are the site's own (<a href="../Set-Up-A-Project/">Set up a project</a>); commit the Repository entries, their NodeSecrets and the project's <code>source.yaml</code> to the site repository in a pull request.</p>
+<p>A project is a self-contained folder in a git repository (<code>projects/demo/</code> is the demo: <code>build/</code>, <code>config/</code>, <code>database/</code>, <code>examples/specs/</code>). It names its trigger and results repositories; the site owns the git providers, the Repository entries and the settings (the deployment's <code>global/</code> folder). The site applies a project with a Flux source and Kustomization of the project's folder (<code>projects/&lt;name&gt;/source.yaml</code>).</p>
+<p>On the local Docker Gitea, <code>mise run flux project add &lt;name&gt; &lt;source&gt;</code> does all of it, and waits for the operator (<a href="../Flux-With-Local-Gitea/#3-project">Flux with a local Gitea</a>). On a site on GitHub, the repositories and their tokens are the site's own (<a href="../Set-Up-A-Project/">Set up a project</a>); commit the Repository entries, their NodeSecrets and the project's <code>source.yaml</code> to the deployment repository in a pull request.</p>
 <p>Run a task through it: <code>mise run login</code>, then <code>mise run project run &lt;project&gt; &lt;spec&gt;</code>, where the spec is a local path or an <code>http(s)</code> address (<a href="../Using-fncli/#trigger-a-task">Using fncli</a>).</p>
 <h2 id="run-it">Run it<a class="headerlink" href="#run-it" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2107,20 +2107,20 @@
 <li><strong>Config:</strong> edit <code>values.yaml</code> and merge. The values ConfigMap's name carries a hash of its content, so every values change upgrades the release.</li>
 <li><strong>Check:</strong> <code>flux get helmreleases -n &lt;namespace&gt;</code> and <code>helm history &lt;release&gt; -n &lt;namespace&gt;</code>.</li>
 <li><strong>Status on the merge commit (optional):</strong> add <code>notifications</code> to <code>resources</code> in <code>kustomization.yaml</code>, set the repository URL in <code>notifications/provider.yaml</code>, and SOPS-encrypt the token in <code>notifications/git-token-secret.yaml</code> (a token that may write commit statuses). Flux's notification controller then sets a commit status on the merge commit when the <code>HelmRelease</code> upgrade succeeds or fails. It only calls out to the git host, so it works with outbound access alone. It reports after the merge; the pull request check above is what blocks a bad one. Sites that skip it delete <code>notifications/</code>.</li>
-<li><strong>Recover:</strong> an upgrade that breaks Gitea also stops Flux pulling the fix. By hand: <code>flux suspend helmrelease fn -n &lt;namespace&gt;</code>, <code>helm rollback &lt;release&gt; &lt;last good revision&gt; -n &lt;namespace&gt;</code>, push the fix to the site repository, <code>flux resume helmrelease fn -n &lt;namespace&gt;</code>.</li>
+<li><strong>Recover:</strong> an upgrade that breaks Gitea also stops Flux pulling the fix. By hand: <code>flux suspend helmrelease fn -n &lt;namespace&gt;</code>, <code>helm rollback &lt;release&gt; &lt;last good revision&gt; -n &lt;namespace&gt;</code>, push the fix to the deployment repository, <code>flux resume helmrelease fn -n &lt;namespace&gt;</code>.</li>
 </ul>
 <h2 id="pull-request-checks">Pull request checks<a class="headerlink" href="#pull-request-checks" title="Permanent link">&para;</a></h2>
-<p>The site template carries one check for the site repository's pull requests, with a pipeline for each CI system: <code>.github/workflows/validate.yml</code> (GitHub Actions), <code>azure-pipelines.yml</code> (Azure DevOps) and <code>.gitea/workflows/validate.yml</code> (Gitea Actions). Keep the one for the site's CI system and delete the others. All three run <code>ci/install-tools.sh</code> (pinned helm, kustomize and yq, fetched with curl) and then <code>ci/validate.sh</code>, which fails the pull request when:</p>
+<p>The deployment template carries one check for the deployment repository's pull requests, with a pipeline for each CI system: <code>.github/workflows/validate.yml</code> (GitHub Actions), <code>azure-pipelines.yml</code> (Azure DevOps) and <code>.gitea/workflows/validate.yml</code> (Gitea Actions). Keep the one for the site's CI system and delete the others. All three run <code>ci/install-tools.sh</code> (pinned helm, kustomize and yq, fetched with curl) and then <code>ci/validate.sh</code>, which fails the pull request when:</p>
 <ul>
 <li><code>kustomize build</code> fails;</li>
-<li>the chart version the <code>HelmRelease</code> pins does not render with the site's values (<code>helm template</code>, which also checks them against the chart's values schema);</li>
+<li>the chart version the <code>HelmRelease</code> pins does not render with the deployment's values (<code>helm template</code>, which also checks them against the chart's values schema);</li>
 <li>a file <code>.sops.yaml</code> says to encrypt is in plain text.</li>
 </ul>
 <p>It needs no cluster, keys or cloud credentials. On Azure DevOps with an Azure Repos repository, add the pipeline as a build validation branch policy on <code>main</code>.</p>
 <p><code>renovate.json</code> makes Renovate open a pull request for each new chart version. Run Renovate as the site's CI system allows (the GitHub app, or self-hosted on Azure DevOps or Gitea); the client merging the pull request is their sign-off.</p>
 <h2 id="known-gaps">Known gaps<a class="headerlink" href="#known-gaps" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Gitea needs direct outbound access to the site repository's host when it mirrors one: it does not use the chart's <code>proxy</code> or <code>customCA</code> yet.</li>
+<li>Gitea needs direct outbound access to the deployment repository's host when it mirrors one: it does not use the chart's <code>proxy</code> or <code>customCA</code> yet.</li>
 <li>No nexus UI image is published yet: keep <code>nexus.ui.enabled: false</code> (the default).</li>
 </ul>
 

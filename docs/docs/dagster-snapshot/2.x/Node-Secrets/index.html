@@ -1974,7 +1974,7 @@
 <li>Never the release namespace. The operator has no access to it, so a NodeSecret cannot copy the node's own credentials (Keycloak, the database) into nexus-api.</li>
 <li>Values never appear in a resource's status, its events or the operator's log.</li>
 </ul>
-<p>Fill the Secret however the site manages secrets: External Secrets from a vault, SOPS-encrypted files in the site repository, or by hand:</p>
+<p>Fill the Secret however the site manages secrets: External Secrets from a vault, SOPS-encrypted files in the deployment repository, or by hand:</p>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>analysis-github-app<span class="w"> </span>-n<span class="w"> </span>fn-operator<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--from-literal<span class="o">=</span><span class="nv">APP_ID</span><span class="o">=</span>&lt;app<span class="w"> </span>id&gt;<span class="w"> </span>--from-literal<span class="o">=</span><span class="nv">INSTALLATION_ID</span><span class="o">=</span>&lt;installation<span class="w"> </span>id&gt;<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--from-file<span class="o">=</span><span class="nv">PRIVATE_KEY</span><span class="o">=</span>&lt;app&gt;.private-key.pem

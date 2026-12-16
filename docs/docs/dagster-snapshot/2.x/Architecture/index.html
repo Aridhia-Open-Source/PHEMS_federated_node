@@ -2547,7 +2547,7 @@
 <tr>
 <td><strong>Gitea</strong></td>
 <td>release namespace</td>
-<td>Optional (<code>gitea.enabled</code>). A git host for development, or for a Flux site repository kept inside the cluster.</td>
+<td>Optional (<code>gitea.enabled</code>). A git host for development, or for a Flux deployment repository kept inside the cluster.</td>
 </tr>
 <tr>
 <td><strong>Task pods</strong></td>
@@ -2746,9 +2746,9 @@
 </ul>
 <h2 id="how-deployment-works">How deployment works<a class="headerlink" href="#how-deployment-works" title="Permanent link">&para;</a></h2>
 <p>A site's node is installed and configured from a git repository the site owns. Flux, running in the node's own cluster, pulls that repository and upgrades the release to what it pins, and the nexus operator turns the node config in the values into records in nexus-api. A change is a reviewed merge, and a <code>git revert</code> undoes the release and the config together (<a href="../Design-Decisions/#node-configuration-and-deployment">Design decisions: node configuration and deployment</a>).</p>
-<p>How a change in the site repository reaches nexus-api:</p>
+<p>How a change in the deployment repository reaches nexus-api:</p>
 <pre class="mermaid"><code>flowchart LR
-    ADM([Site admin]) --&gt;|merges a change to| SR[Site repository]
+    ADM([Site admin]) --&gt;|merges a change to| SR[Deployment repository]
     FX[Flux] --&gt;|pulls| SR
     FX --&gt;|fetches chart and images from| OCI[ghcr.io]
     FX --&gt;|upgrades| REL[Node release]

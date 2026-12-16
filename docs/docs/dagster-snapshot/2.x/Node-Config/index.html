@@ -2079,7 +2079,7 @@
 </code></pre></div>
 <p>Then <code>helm upgrade</code> as usual. The image tag follows the chart's. The CRDs ship in the chart, and a pre-upgrade hook keeps them current.</p>
 <h2 id="write-the-config">Write the config<a class="headerlink" href="#write-the-config" title="Permanent link">&para;</a></h2>
-<p>Put <code>nodeConfig</code> in the site's values. No secret values go here: a secret names the Kubernetes Secret its values are in.</p>
+<p>Put <code>nodeConfig</code> in the deployment's values. No secret values go here: a secret names the Kubernetes Secret its values are in.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">nodeConfig</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">providers</span><span class="p">:</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">github</span>

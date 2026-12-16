@@ -2140,7 +2140,7 @@
 
 
 <h1 id="using-fncli">Using fncli<a class="headerlink" href="#using-fncli" title="Permanent link">&para;</a></h1>
-<p><code>fncli</code> is the command-line tool of the Federated Node repository. It makes the Gitea repositories and credentials a development node needs, asks the node to run a task, and checks what happened. The node's own configuration is Kubernetes resources, applied by <code>kubectl</code> or by Flux from a site repository. Most of what you do has a <code>mise run</code> task: <code>login</code>, <code>project run</code> and <code>user add</code>. This page explains the files and the commands.</p>
+<p><code>fncli</code> is the command-line tool of the Federated Node repository. It makes the Gitea repositories and credentials a development node needs, asks the node to run a task, and checks what happened. The node's own configuration is Kubernetes resources, applied by <code>kubectl</code> or by Flux from a deployment repository. Most of what you do has a <code>mise run</code> task: <code>login</code>, <code>project run</code> and <code>user add</code>. This page explains the files and the commands.</p>
 <p><strong>It is a development and demo tool.</strong> Its setup commands assume the local development cluster, with Gitea as the git host and Tilt's port-forwards. On a real node, set the git provider, repositories and secrets up with the API (<a href="../Set-Up-A-Project/">Set up a project</a>) or the chart values. <code>kubectl apply</code> or <code>delete</code> of the dev files in <code>config/</code> on a node you care about deletes its project, dataset, repositories and secrets: do not.</p>
 <p>To install it and run the demo from nothing, see <a href="../Flux-With-Local-Gitea/">Flux with a local Gitea</a>, or <a href="../Run-Locally/">Run locally</a> for the Tilt loop.</p>
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
@@ -2287,7 +2287,7 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 <li>It reads the project's Project resource. If the operator has not synced it, it stops with exit 1 and shows the operator's message. Nothing is applied for you.</li>
 <li>Then it checks the dataset and the git host, walks a pull request into the trigger repository, the task it becomes and the results pull request, then checks the whole project. Before each step it says what the step does, shows the equivalent fncli command, and asks (<strong>Enter</strong> runs it, <strong>s</strong> skips it, <strong>q</strong> quits).</li>
 </ol>
-<p>The local Flux path does the setup and cleanup for you: <code>mise run flux project add</code>, and a delete from the site repository (<a href="../Flux-With-Local-Gitea/#3-project">Flux with a local Gitea</a>). The Tilt dev loop uses <code>fncli gitea setup</code>, <code>kubectl apply</code> of the named files in <code>config/</code> and of the project (<code>kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -</code>), then the run as often as you like, then the same with <code>kubectl delete</code>. <a href="../Run-Locally/#7-the-gitea-demo">Run locally</a> walks it.</p>
+<p>The local Flux path does the setup and cleanup for you: <code>mise run flux project add</code>, and a delete from the deployment repository (<a href="../Flux-With-Local-Gitea/#3-project">Flux with a local Gitea</a>). The Tilt dev loop uses <code>fncli gitea setup</code>, <code>kubectl apply</code> of the named files in <code>config/</code> and of the project (<code>kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -</code>), then the run as often as you like, then the same with <code>kubectl delete</code>. <a href="../Run-Locally/#7-the-gitea-demo">Run locally</a> walks it.</p>
 <h2 id="sensors-and-checks">Sensors and checks<a class="headerlink" href="#sensors-and-checks" title="Permanent link">&para;</a></h2>
 <p>These act on the project in your context's defaults (or <code>--project NAME</code>), and talk only to nexus-api and Dagster. They are written for the development cluster.</p>
 <table>
@@ -2300,7 +2300,7 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 <tbody>
 <tr>
 <td><code>start-sensor</code> / <code>stop-sensor</code> (<code>--group G</code> or <code>--name N</code>)</td>
-<td>Starts or stops Dagster sensors (on by default, so only if <code>sensor-status</code> shows one stopped), by editing the node's Setting resources for <code>sensor.&lt;name&gt;</code> (refused for one Flux manages: change the site repo's settings instead) and waiting for the <code>settings_sync</code> sensor to apply them. Groups: <code>ingest</code>, <code>evaluate</code>, <code>launcher</code>, <code>status</code>, <code>delivery</code>, <code>all</code>. A group stops in reverse order</td>
+<td>Starts or stops Dagster sensors (on by default, so only if <code>sensor-status</code> shows one stopped), by editing the node's Setting resources for <code>sensor.&lt;name&gt;</code> (refused for one Flux manages: change the deployment repo's settings instead) and waiting for the <code>settings_sync</code> sensor to apply them. Groups: <code>ingest</code>, <code>evaluate</code>, <code>launcher</code>, <code>status</code>, <code>delivery</code>, <code>all</code>. A group stops in reverse order</td>
 </tr>
 <tr>
 <td><code>sensor-status</code></td>
@@ -2332,7 +2332,7 @@ fncli<span class="w"> </span>hello-world<span class="w">        </span><span cla
 </tr>
 </tbody>
 </table>
-<p><code>KIND</code> is <code>trigger</code>, <code>results</code>, <code>dataset</code> or <code>secret</code>. The <code>--revoked</code> options need a login with <code>write</code> on the record, such as a <code>NodeAdmin</code> (<code>FN_USERNAME</code>). <code>start-sensor</code> and <code>stop-sensor</code> need kubectl access to the node's cluster, not a login. On a node Flux manages they refuse: change the Setting in the site repository.</p>
+<p><code>KIND</code> is <code>trigger</code>, <code>results</code>, <code>dataset</code> or <code>secret</code>. The <code>--revoked</code> options need a login with <code>write</code> on the record, such as a <code>NodeAdmin</code> (<code>FN_USERNAME</code>). <code>start-sensor</code> and <code>stop-sensor</code> need kubectl access to the node's cluster, not a login. On a node Flux manages they refuse: change the Setting in the deployment repository.</p>
 <h2 id="projects">Projects<a class="headerlink" href="#projects" title="Permanent link">&para;</a></h2>
 <p><code>fncli project</code> runs a real project image against the development node: see <a href="../Projects/">Projects</a>.</p>
 <h2 id="more-detail">More detail<a class="headerlink" href="#more-detail" title="Permanent link">&para;</a></h2>
