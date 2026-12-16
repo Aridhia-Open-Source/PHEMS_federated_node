@@ -39,20 +39,20 @@ engine/.venv/bin/python -m pytest fednode --e2e failure -v -x -p no:cacheprovide
 engine/.venv/bin/python -m pytest fednode --e2e failure_long -v -x -p no:cacheprovider
 ```
 
-The sensors start on their own after a deploy (`fncli sensor-status` shows them); the suites do not start them. `--e2e` alone runs all three in that order: `success`, `failure`, then `failure_long`. The project is cleared at the start of each run and left in place afterwards for inspection; `E2E_TEARDOWN=1` tears it down at the end. `E2E_FAST_SENSORS=1` sets the default sensor interval to 1 s for the run (it patches `SENSORS_CONFIG` in the Dagster config and restarts the code server; under Flux it is a merged site PR to the site values instead, about 2 minutes each way). `E2E_TASK_TIMEOUT` (default 600 s) bounds a task that has to start. Wrap a run in `timeout 3600` if `pytest-timeout` is not installed.
+The sensors start on their own after a deploy (`fncli sensor-status` shows them); the suites do not start them. `--e2e` alone runs all three in that order: `success`, `failure`, then `failure_long`. The project is cleared at the start of each run and left in place afterwards for inspection; `E2E_TEARDOWN=1` tears it down at the end. `E2E_FAST_SENSORS=1` sets the default sensor interval to 1 s for the run (it patches `SENSORS_CONFIG` in the Dagster config and restarts the code server; under Flux it is a merged deployment PR to the deployment values instead, about 2 minutes each way). `E2E_TASK_TIMEOUT` (default 600 s) bounds a task that has to start. Wrap a run in `timeout 3600` if `pytest-timeout` is not installed.
 
 The `failing task` scenario needs the run image to honour `DEMO_FORCE_EXIT_CODE`, which the rebuilt `demo-fn` does.
 
 ## Deployed through Flux
 
-`E2E_DEPLOY=flux` runs a suite against a node deployed the way a site deploys it (ADR 0031): Docker Gitea holds the site repository `gitea_admin/fn-site`, Flux installs the chart from it, and the node config is committed to it, under `node-config/e2e`, through merged pull requests. The trigger and results repositories are on that Docker Gitea too (its container name and port 3000 in the cluster, `localhost:4000` on the host).
+`E2E_DEPLOY=flux` runs a suite against a node deployed the way a site deploys it (ADR 0031): Docker Gitea holds the deployment repository `gitea_admin/fn-deployment`, Flux installs the chart from it, and the node config is committed to it, under `node-config/e2e`, through merged pull requests. The trigger and results repositories are on that Docker Gitea too (its container name and port 3000 in the cluster, `localhost:4000` on the host).
 
 ```bash
 mise run build                        # Flux pulls the dev images (localhost:5001/*:latest)
 E2E_DEPLOY=flux engine/.venv/bin/python -m pytest fednode --e2e success -v -x -p no:cacheprovider
 ```
 
-The session fixture runs `scripts/e2e_flux.sh deploy` (Docker Gitea, `mise run build` and `flux up` for a site made with `flux site create`, which a later change wires in, the installation PR merged, `fncli project deploy` and `seed demo`) unless the HelmRelease is already Ready, and starts the port-forwards it needs. Setup and teardown run `scripts/e2e_flux.sh node-config FILE...` instead of `kubectl apply` and `kubectl delete`; the files are copies of `config/gitea.yaml` and `config/e2e/` with the Docker Gitea URIs, in `.local/e2e-config/`. A project patch (`patch_project`) is a merged site PR too (about 7 s with the reconcile); the second projects are kubectl-applied, which Flux leaves alone. `success`, `failure` and `failure_long` run under Flux.
+The session fixture runs `scripts/e2e_flux.sh deploy` (Docker Gitea, `mise run build` and `flux up` for a deployment made with `flux deployment create`, which a later change wires in, the installation PR merged, `fncli project deploy` and `seed demo`) unless the HelmRelease is already Ready, and starts the port-forwards it needs. Setup and teardown run `scripts/e2e_flux.sh node-config FILE...` instead of `kubectl apply` and `kubectl delete`; the files are copies of `config/gitea.yaml` and `config/e2e/` with the Docker Gitea URIs, in `.local/e2e-config/`. A project patch (`patch_project`) is a merged deployment PR too (about 7 s with the reconcile); the second projects are kubectl-applied, which Flux leaves alone. `success`, `failure` and `failure_long` run under Flux.
 
 ## Removed for now
 

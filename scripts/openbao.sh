@@ -22,9 +22,9 @@ ESO_VERSION=2.15.0
 OPENBAO_VERSION=0.30.7
 ESO_NS=external-secrets
 BAO_NS=openbao
-SITE_TEMPLATE_DIR=.local/site-template
-SITE_TEMPLATE_URL=https://github.com/Aridhia-Open-Source/phems-deployment-template
-VAULT_DIR=$SITE_TEMPLATE_DIR/secrets/vault
+DEPLOYMENT_TEMPLATE_DIR=.local/deployment-template
+DEPLOYMENT_TEMPLATE_URL=https://github.com/Aridhia-Open-Source/phems-deployment-template
+VAULT_DIR=$DEPLOYMENT_TEMPLATE_DIR/secrets/vault
 KEYCLOAK_NAMESPACE="${KEYCLOAK_NAMESPACE:-keycloak}"
 # The ServiceAccount in serviceaccount.yaml, and the OpenBao role in store-openbao.yaml
 ESO_SA=fn-external-secrets
@@ -35,7 +35,7 @@ bao() {
 
 # The vault files with the OpenBao store in place of Azure's, in the dev namespaces
 vault_files() {
-  ./scripts/site_template.sh "$SITE_TEMPLATE_URL" "$SITE_TEMPLATE_DIR" site-example/kind
+  ./scripts/deployment_template.sh "$DEPLOYMENT_TEMPLATE_URL" "$DEPLOYMENT_TEMPLATE_DIR" deployment-example/kind
   sed -e "s/namespace: fn$/namespace: $NAMESPACE/" -e "s/namespace: keycloak$/namespace: $KEYCLOAK_NAMESPACE/" \
     "$VAULT_DIR/serviceaccount.yaml" <(echo ---) \
     "$VAULT_DIR/store-openbao.yaml" <(echo ---) \

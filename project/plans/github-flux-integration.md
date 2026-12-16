@@ -2,8 +2,8 @@
 
 Status: implemented.
 
-- Use an external Gitea site repository and Actions runner so the GitOps
-  boundary is visible: a merged site pull request changes `main`, Flux
+- Use an external Gitea deployment repository and Actions runner so the GitOps
+  boundary is visible: a merged deployment pull request changes `main`, Flux
   reconciles it, and the Federated Node is installed from the resulting
   revision.
 - Keep Flux responsible for the application release. `mise run flux up`

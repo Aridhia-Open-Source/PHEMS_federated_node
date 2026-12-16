@@ -1,4 +1,4 @@
-"""The steps of the run: reset to "no site, no node", the setup commands, the node's
+"""The steps of the run: reset to "no deployment, no node", the setup commands, the node's
 port-forwards, and the waits. Everything calls the repo's own scripts (mise run ...)."""
 import json
 import os
@@ -17,7 +17,7 @@ FORWARDS = [
     ("fn", "nexus-ui", "8088:80"),
 ]
 CREDS_SECRETS = [f"demo-{kind}-creds" for kind in ("trigger", "results")]
-GITEA_REPOS = [config.SITE_REPO, config.TRIGGER_REPO, config.RESULTS_REPO]
+GITEA_REPOS = [config.DEPLOYMENT_REPO, config.TRIGGER_REPO, config.RESULTS_REPO]
 
 
 def run(*cmd, **options):
@@ -43,7 +43,7 @@ def remove_node_config():
     in kept namespaces), and the next install would sync the old project back into the new node."""
     if subprocess.run(["kubectl", "get", "namespace", "flux-system"], capture_output=True).returncode != 0:
         return
-    run("flux", "suspend", "kustomization", config.SITE_REPO, "-n", "flux-system")
+    run("flux", "suspend", "kustomization", config.DEPLOYMENT_REPO, "-n", "flux-system")
     kinds = subprocess.run(
         ["kubectl", "api-resources", "--api-group=fn.aridhia.com", "-o", "name"], check=True, capture_output=True, text=True
     ).stdout.split()
@@ -52,7 +52,7 @@ def remove_node_config():
 
 def reset(rec):
     """Back to "the cluster, the images and the Docker Gitea only": port-forwards stopped, Flux and the releases removed
-    with their data, and the site and the project's repositories deleted (flux site create refuses an existing site)."""
+    with their data, and the deployment and the project's repositories deleted (flux deployment create refuses an existing deployment)."""
     for port in (3000, 5000, 8088):
         stop_port_forwards(port)
     remove_node_config()
@@ -60,7 +60,7 @@ def reset(rec):
     # purge leaves the Secrets that fncli wrote in fn-operator: they hold tokens of repositories that are gone
     run("kubectl", "delete", "secret", "-n", "fn-operator", *CREDS_SECRETS, "--ignore-not-found")
     for repo in GITEA_REPOS:
-        response = requests.delete(f"{config.GITEA}/api/v1/repos/{config.GITEA_ADMIN}/{repo}", auth=config.site_auth())
+        response = requests.delete(f"{config.GITEA}/api/v1/repos/{config.GITEA_ADMIN}/{repo}", auth=config.deployment_auth())
         if response.status_code != 404:
             response.raise_for_status()
     config.FIRST_USER_PASSWORD_FILE.unlink(missing_ok=True)
@@ -75,12 +75,12 @@ def gitea_up(rec):
 
 
 def keep_first_user_password(rec) -> bool:
-    """The first user's password, which flux site create generates and prints once, read back from the site repository
-    (the Secret is encrypted for the site's age key, as flux up --login reads it) into the state folder (the repo's
+    """The first user's password, which flux deployment create generates and prints once, read back from the deployment repository
+    (the Secret is encrypted for the deployment's age key, as flux up --login reads it) into the state folder (the repo's
     .local, gitignored) for the sign-ins of the recording."""
     encrypted = requests.get(
-        f"{config.GITEA}/api/v1/repos/{config.GITEA_ADMIN}/{config.SITE_REPO}/raw/secrets/sops/first-user-secret.yaml",
-        auth=config.site_auth(),
+        f"{config.GITEA}/api/v1/repos/{config.GITEA_ADMIN}/{config.DEPLOYMENT_REPO}/raw/secrets/sops/first-user-secret.yaml",
+        auth=config.deployment_auth(),
     )
     if encrypted.status_code == 404:  # Gitea serves the new repository's files a moment after the push
         return False
@@ -95,8 +95,8 @@ def keep_first_user_password(rec) -> bool:
     return True
 
 
-def site_create(rec):
-    run("mise", "run", "flux", "site", "create", config.SITE_URL, config.TEMPLATE_URL, "--overlay", config.SITE_OVERLAY,
+def deployment_create(rec):
+    run("mise", "run", "flux", "deployment", "create", config.DEPLOYMENT_URL, config.TEMPLATE_URL, "--overlay", config.DEPLOYMENT_OVERLAY,
         "--admin-email", config.ADMIN_EMAIL)
 
 

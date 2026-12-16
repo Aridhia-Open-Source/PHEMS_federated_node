@@ -5,8 +5,8 @@ The node is bootstrap/examples/context.yaml, the project fn-dev of config/e2e/fn
 bootstrap/context.yaml says. Its node config is applied with kubectl and synced by the nexus operator (ADR 0032).
 
 With E2E_DEPLOY=flux the node is deployed the way a site deploys it (ADR 0031): `scripts/e2e_flux.sh deploy` starts
-Docker Gitea, installs Flux and merges the installation PR of the site repository (unless the HelmRelease is already
-Ready) and deploys the projects database; the node config is committed to the site repository (node-config/e2e) instead of applied with kubectl, with the
+Docker Gitea, installs Flux and merges the installation PR of the deployment repository (unless the HelmRelease is already
+Ready) and deploys the projects database; the node config is committed to the deployment repository (node-config/e2e) instead of applied with kubectl, with the
 repository URIs on Docker Gitea (gitea-bootstrap). Build the images first (`mise run build`):
 
     E2E_DEPLOY=flux pytest fednode --e2e success -v
@@ -86,7 +86,7 @@ def reached(order: list[str], value: str, minimum: str) -> bool:
 REPO_ROOT = Path(__file__).parents[3]
 CONTEXT_FILE = REPO_ROOT / "bootstrap" / "examples" / "context.yaml"
 SOURCE_CONFIG = REPO_ROOT / "config"
-# E2E_DEPLOY=flux: the node is installed by Flux from the site repository, and the node config is committed there
+# E2E_DEPLOY=flux: the node is installed by Flux from the deployment repository, and the node config is committed there
 FLUX = os.environ.get("E2E_DEPLOY") == "flux"
 # Under Flux the repositories are on Docker Gitea, which the node reaches as gitea-bootstrap: the suites use a copy of
 # config/ with those URIs (render_flux_config), generated and gitignored
@@ -113,7 +113,7 @@ def project_resources() -> list[dict]:
 
 def apply_node(fncli):
     """`fncli gitea setup` of the dev project (Gitea repositories, OAuth-app Secrets), then its node config with the
-    provider and the stand-in dataset (kubectl apply, or under Flux a merged site PR), and a wait until the operator has
+    provider and the stand-in dataset (kubectl apply, or under Flux a merged deployment PR), and a wait until the operator has
     synced them all."""
     fncli.run("gitea", "setup", "-f", str(GITEA_FILE), "-f", str(PROJECT_FILE), "--context", str(CONTEXT_FILE))
     files = [GITEA_FILE, DATASET_FILE, PROJECT_FILE]
@@ -126,7 +126,7 @@ def apply_node(fncli):
 
 def delete_node(fncli):
     """kubectl delete of the dev project's node config and its stand-in dataset. The Gitea provider stays: the
-    demos are on it too. Under Flux, a merged site PR removes all of it (Flux prunes it), the provider too, and the wait
+    demos are on it too. Under Flux, a merged deployment PR removes all of it (Flux prunes it), the provider too, and the wait
     is until it is gone: the operator deletes the provider only once its repositories are gone (a 409 retried each
     minute), and a setup that re-applies it before then leaves it stuck in deletion."""
     if FLUX:
@@ -139,7 +139,7 @@ def delete_node(fncli):
 
 
 SETTING_FILE = CONFIG / "e2e" / "launcher-off.yaml"
-FLUX_SITE_KUSTOMIZATION = ["fn-site", "-n", "flux-system"]  # scripts/flux_site_lib.sh SITE_REPO, FLUX_NS
+FLUX_DEPLOYMENT_KUSTOMIZATION = ["fn-deployment", "-n", "flux-system"]  # scripts/flux_deployment_lib.sh DEPLOYMENT_REPO, FLUX_NS
 OPERATOR_DEPLOYMENT = "nexus-operator"
 
 
@@ -162,13 +162,13 @@ def restart_operator():
     node_config.kubectl("rollout", "status", f"deployment/{OPERATOR_DEPLOYMENT}", "-n", namespace, "--timeout=180s")
 
 
-def flux_reconcile_site():
-    """Under Flux: the site repository applied again now, instead of at its next interval"""
-    subprocess.run(["flux", "reconcile", "kustomization", *FLUX_SITE_KUSTOMIZATION, "--with-source"], check=True)
+def flux_reconcile_deployment():
+    """Under Flux: the deployment repository applied again now, instead of at its next interval"""
+    subprocess.run(["flux", "reconcile", "kustomization", *FLUX_DEPLOYMENT_KUSTOMIZATION, "--with-source"], check=True)
 
 
 def apply_setting(present: bool):
-    """The launcher-off Setting of SETTING_FILE applied and synced, or deleted and gone. Under Flux a merged site PR
+    """The launcher-off Setting of SETTING_FILE applied and synced, or deleted and gone. Under Flux a merged deployment PR
     holds the dev project's node config, with the Setting or without it (Flux prunes it)."""
     if FLUX:
         files = [GITEA_FILE, DATASET_FILE, PROJECT_FILE, *([SETTING_FILE] if present else [])]
@@ -327,8 +327,8 @@ def set_sensor_interval(seconds: int, retry_seconds: int) -> tuple[str, str]:
     return previous, previous_retry
 
 
-def set_site_sensor_interval(seconds: int, retry_seconds: int):
-    """Under Flux: a merged site PR with the sensor intervals, a wait until the release has them, and a code server
+def set_deployment_sensor_interval(seconds: int, retry_seconds: int):
+    """Under Flux: a merged deployment PR with the sensor intervals, a wait until the release has them, and a code server
     restart so they take effect"""
     namespace = NamespaceConfig().namespace
     started = time.monotonic()
@@ -345,7 +345,7 @@ def set_site_sensor_interval(seconds: int, retry_seconds: int):
     node_config.kubectl("rollout", "status", "deployment/nexus-api", "-n", namespace, "--timeout=300s")
     stop_port_forwards()
     start_port_forwards()
-    logger.info(f"Sensor interval {seconds}s through the site values in {time.monotonic() - started:.0f}s")
+    logger.info(f"Sensor interval {seconds}s through the deployment values in {time.monotonic() - started:.0f}s")
 
 
 def restore_sensor_config(sensors_json: str, retry_seconds: str):
@@ -378,13 +378,13 @@ def fast_sensors(request):
         yield
         return
     if FLUX:
-        # Flux puts the Helm-owned configmap back: the intervals go through the site values instead
+        # Flux puts the Helm-owned configmap back: the intervals go through the deployment values instead
         load_dotenv(find_dotenv(".dev.env", usecwd=True))
         namespace = NamespaceConfig().namespace
         previous = json.loads(get_configmap_value(ENV_CONFIGMAP, namespace, SENSORS_KEY))["defaults"]["minIntervalSeconds"]
         previous_retry = get_configmap_value(ENV_CONFIGMAP, namespace, RETRY_INTERVAL_KEY)
-        set_site_sensor_interval(SENSOR_INTERVAL, RETRY_INTERVAL)
-        request.addfinalizer(lambda: set_site_sensor_interval(int(previous), int(previous_retry)))
+        set_deployment_sensor_interval(SENSOR_INTERVAL, RETRY_INTERVAL)
+        request.addfinalizer(lambda: set_deployment_sensor_interval(int(previous), int(previous_retry)))
         yield
         return
     previous, previous_retry = set_sensor_interval(SENSOR_INTERVAL, RETRY_INTERVAL)
@@ -514,7 +514,7 @@ def patch_project(*operations: dict):
     project = node_config.of_kind(project_resources(), "Project")[0]
     name, namespace = project["metadata"]["name"], project["metadata"]["namespace"]
     if FLUX:
-        generation = patch_site_project(list(operations), name, namespace)
+        generation = patch_deployment_project(list(operations), name, namespace)
     else:
         generation = patch_node_config("projects", namespace, name, list(operations))["metadata"]["generation"]
 
@@ -525,9 +525,9 @@ def patch_project(*operations: dict):
     wait_for(synced, SYNC_TIMEOUT, f"Project {name} generation {generation} synced")
 
 
-def patch_site_project(operations: list[dict], name: str, namespace: str) -> int:
+def patch_deployment_project(operations: list[dict], name: str, namespace: str) -> int:
     """Under Flux, the JSON patch applied to the dev project in the rendered PROJECT_FILE (so a later patch or apply_node
-    keeps it), committed to the site repository as a merged PR and reconciled. Returns the Project's new generation."""
+    keeps it), committed to the deployment repository as a merged PR and reconciled. Returns the Project's new generation."""
     resources = [doc for doc in yaml.safe_load_all(PROJECT_FILE.read_text(encoding="utf-8")) if doc]
     project = node_config.of_kind(resources, "Project")[0]
     for operation in operations:
@@ -544,7 +544,7 @@ def patch_site_project(operations: list[dict], name: str, namespace: str) -> int
     started = time.monotonic()
     subprocess.run([str(E2E_FLUX), "node-config", *map(str, [GITEA_FILE, DATASET_FILE, PROJECT_FILE])], cwd=REPO_ROOT, check=True)
     generation = get_node_config("projects", namespace, name)["metadata"]["generation"]
-    logger.info(f"Site PR for the Project patch {operations} merged and reconciled in {time.monotonic() - started:.0f}s")
+    logger.info(f"Deployment PR for the Project patch {operations} merged and reconciled in {time.monotonic() - started:.0f}s")
     return generation
 
 

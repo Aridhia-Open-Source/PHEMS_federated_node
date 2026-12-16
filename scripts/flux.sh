@@ -2,58 +2,58 @@
 set -euo pipefail
 
 ###############################################################################
-# Flux in the dev cluster, delivering the node from a site repository (ADR 0031).
+# Flux in the dev cluster, delivering the node from a deployment repository (ADR 0031).
 # Start Docker Gitea with `mise run gitea up`, push the images and chart with `mise run build`.
 #
 # Usage (from `mise run flux ...`):
-#   site create <URL> <template> --admin-email <email> [--overlay <dir>] [--superuser <username>]
-#                                # a new site repository in Docker Gitea from <template> (a git URL or a folder), with
-#                                # <dir> laid over it: the chart version, the site's age key and its encrypted first-user
-#                                # Secret, installed on main; makes it the current site
-#   site use <URL>               # make <URL> the current site (FN_SITE in .generated.env)
-#   site secret set <name> key=value ... [-n <namespace>]
-#                                # an encrypted Secret in the current site repository, committed to main
+#   deployment create <URL> <template> --admin-email <email> [--overlay <dir>] [--superuser <username>]
+#                                # a new deployment repository in Docker Gitea from <template> (a git URL or a folder), with
+#                                # <dir> laid over it: the chart version, the deployment's age key and its encrypted first-user
+#                                # Secret, installed on main; makes it the current deployment
+#   deployment use <URL>               # make <URL> the current deployment (FN_DEPLOYMENT in .generated.env)
+#   deployment secret set <name> key=value ... [-n <namespace>]
+#                                # an encrypted Secret in the current deployment repository, committed to main
 #   project add <name> <source> [--path <dir>] [--ref <branch|tag>] [--trigger-repo <n>] [--results-repo <n>]
-#                                # a project from a git repository <source> (its folder <dir>, default ./projects/<name>), in the current site on
+#                                # a project from a git repository <source> (its folder <dir>, default ./projects/<name>), in the current deployment on
 #                                # the Docker Gitea: its trigger and results repositories (default <name>-trigger / <name>-results) are made
-#                                # there with their tokens (fncli gitea setup), the site gets their Repository resources and encrypted token
+#                                # there with their tokens (fncli gitea setup), the deployment gets their Repository resources and encrypted token
 #                                # Secrets (global/) and a Flux GitRepository and Kustomization of the project (projects/<name>/); waits until
 #                                # the node has synced it and its database is Ready
-#   up [URL] [--login]           # Flux in the cluster, reading main of URL (else the current site); waits for the node;
-#                                # --login then signs fncli in as the site's first user (password decrypted from the site repository)
+#   up [URL] [--login]           # Flux in the cluster, reading main of URL (else the current deployment); waits for the node;
+#                                # --login then signs fncli in as the deployment's first user (password decrypted from the deployment repository)
 #   status                       # Flux objects, and the release's helm history
-#   down                         # Flux prunes what the site applied (the node, its Secrets and config), then Flux is removed; the site repository stays
+#   down                         # Flux prunes what the deployment applied (the node, its Secrets and config), then Flux is removed; the deployment repository stays
 #   purge                        # down, then remove the releases (node and projects), their data and PVCs (teardown.sh)
 #   check                        # fail if Flux manages the release (deploy.sh and teardown.sh call it)
 #
-# A site on another host (GitHub, GitLab, ...) is made by hand from the template; `up` reads it with SITE_REPO_TOKEN
-# (a read token; SITE_REPO_USER, SITE_REPO_PATH in .flux.env) and needs its age key in bootstrap/sops/<site name>.agekey.
+# A deployment on another host (GitHub, GitLab, ...) is made by hand from the template; `up` reads it with DEPLOYMENT_REPO_TOKEN
+# (a read token; DEPLOYMENT_REPO_USER, DEPLOYMENT_REPO_PATH in .flux.env) and needs its age key in bootstrap/sops/<deployment name>.agekey.
 # The loop (bump, revert, config edit) is in docs/versions/2.x/docs/Flux-With-Local-Gitea.md.
 ###############################################################################
 
 COMMAND="${1:-}"
 
 source scripts/load_env.sh
-# Optional: SITE_REPO_USER, SITE_REPO_TOKEN and SITE_REPO_PATH for a site repository on another host (gitignored via *.env)
+# Optional: DEPLOYMENT_REPO_USER, DEPLOYMENT_REPO_TOKEN and DEPLOYMENT_REPO_PATH for a deployment repository on another host (gitignored via *.env)
 # shellcheck disable=SC1091
 [ ! -f .flux.env ] || source .flux.env
 source scripts/gitea_lib.sh
 
-# Flux's object name for the site (one site per cluster, so a new site replaces the last one's objects)
-SITE_REPO=fn-site
-LOCAL_SITES_DIR=.local/site
-LOCAL_SITE_URL="${GITEA_LOCAL_URL:-http://localhost:4000}"
+# Flux's object name for the deployment (one deployment per cluster, so a new deployment replaces the last one's objects)
+DEPLOYMENT_REPO=fn-deployment
+LOCAL_DEPLOYMENTS_DIR=.local/deployment
+LOCAL_DEPLOYMENT_URL="${GITEA_LOCAL_URL:-http://localhost:4000}"
 HR_NAME=fn
-# Flux's own objects (the site repository and its Kustomization) live with Flux
+# Flux's own objects (the deployment repository and its Kustomization) live with Flux
 FLUX_NS=flux-system
-# SOPS: the age key Flux decrypts the site repository's encrypted files with. Its private half stays out of
+# SOPS: the age key Flux decrypts the deployment repository's encrypted files with. Its private half stays out of
 # git (bootstrap/ is gitignored) and in the cluster as this Secret.
 SOPS_SECRET=sops-age
 # Docker-backed Gitea joins the kind network as gitea-bootstrap
-GITEA_IN_CLUSTER_URL="${GITEA_SITE_URL:-http://gitea-bootstrap:3000}"
+GITEA_IN_CLUSTER_URL="${GITEA_DEPLOYMENT_URL:-http://gitea-bootstrap:3000}"
 # The folder Flux applies. A repository holding several clusters (clusters/sandbox, clusters/qa) points at one of them.
-SITE_REPO_PATH="${SITE_REPO_PATH:-./}"
-SITE_REPO_USER="${SITE_REPO_USER:-flux}"
+DEPLOYMENT_REPO_PATH="${DEPLOYMENT_REPO_PATH:-./}"
+DEPLOYMENT_REPO_USER="${DEPLOYMENT_REPO_USER:-flux}"
 
 die() {
   echo "$*" >&2
@@ -72,32 +72,32 @@ set_generated_env() {
   mv .generated.env.tmp .generated.env
 }
 
-# site_name URL: the repository's name, which names the site's age key
-site_name() {
+# deployment_name URL: the repository's name, which names the deployment's age key
+deployment_name() {
   local name="${1%/}"
   name="${name##*/}"
   echo "${name%.git}"
 }
 
-# A site on the Docker Gitea: its URL is under LOCAL_SITE_URL, as <owner>/<name>
+# A deployment on the Docker Gitea: its URL is under LOCAL_DEPLOYMENT_URL, as <owner>/<name>
 is_docker_gitea() {
-  [[ "${1%/}" == "$LOCAL_SITE_URL/"* ]]
+  [[ "${1%/}" == "$LOCAL_DEPLOYMENT_URL/"* ]]
 }
 
-# site_owner URL: the <owner> of a Docker Gitea site URL
-site_owner() {
+# deployment_owner URL: the <owner> of a Docker Gitea deployment URL
+deployment_owner() {
   local path="${1%/}"
-  path="${path#"$LOCAL_SITE_URL"/}"
+  path="${path#"$LOCAL_DEPLOYMENT_URL"/}"
   path="${path%.git}"
   echo "${path%%/*}"
 }
 
-# One age key per site, so a site never loads (or shares) another's private key
+# One age key per deployment, so a deployment never loads (or shares) another's private key
 age_key_file() {
-  echo "bootstrap/sops/$(site_name "$1").agekey"
+  echo "bootstrap/sops/$(deployment_name "$1").agekey"
 }
 
-# Make the site's age key if there is none
+# Make the deployment's age key if there is none
 ensure_age_key() {
   local key_file
   key_file="$(age_key_file "$1")"
@@ -107,11 +107,11 @@ ensure_age_key() {
   fi
 }
 
-# Load the site's age key (a private half) as the Secret Flux decrypts with
+# Load the deployment's age key (a private half) as the Secret Flux decrypts with
 load_sops_key() {
   local key_file
   key_file="$(age_key_file "$1")"
-  [ -f "$key_file" ] || die "No age key $key_file for $1: it is made by mise run flux site create"
+  [ -f "$key_file" ] || die "No age key $key_file for $1: it is made by mise run flux deployment create"
   kubectl create secret generic "$SOPS_SECRET" -n "$FLUX_NS" \
     --from-file=age.agekey="$key_file" \
     --dry-run=client -o yaml | kubectl apply -f -
@@ -137,22 +137,22 @@ set_secret_values() {
   done
 }
 
-# site_git URL ARGS...: git against a site repository with its credentials
-site_git() {
+# deployment_git URL ARGS...: git against a deployment repository with its credentials
+deployment_git() {
   local url="$1"
   shift
   if is_docker_gitea "$url"; then
     gitea_connect
     gitea_git "$@"
   else
-    git -c "http.extraHeader=Authorization: Basic $(printf '%s:%s' "$SITE_REPO_USER" "${SITE_REPO_TOKEN:?set SITE_REPO_TOKEN to a token for $url}" | base64 -w0)" "$@"
+    git -c "http.extraHeader=Authorization: Basic $(printf '%s:%s' "$DEPLOYMENT_REPO_USER" "${DEPLOYMENT_REPO_TOKEN:?set DEPLOYMENT_REPO_TOKEN to a token for $url}" | base64 -w0)" "$@"
   fi
 }
 
-# site_create URL TEMPLATE --admin-email EMAIL [--superuser NAME]
-site_create() {
+# deployment_create URL TEMPLATE --admin-email EMAIL [--superuser NAME]
+deployment_create() {
   local url="${1:-}" template="${2:-}" email="" superuser="" overlay=""
-  [ -n "$url" ] && [ -n "$template" ] || die "usage: flux site create <URL> <template> --admin-email <email> [--overlay <dir>] [--superuser <username>]"
+  [ -n "$url" ] && [ -n "$template" ] || die "usage: flux deployment create <URL> <template> --admin-email <email> [--overlay <dir>] [--superuser <username>]"
   shift 2
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -165,21 +165,21 @@ site_create() {
   [ -n "$email" ] || die "--admin-email is required"
   [ -z "$overlay" ] || [ -d "$overlay" ] || die "Overlay $overlay is not a folder"
   url="${url%/}"
-  is_docker_gitea "$url" || die "flux site create only makes repositories in the Docker Gitea ($LOCAL_SITE_URL/<owner>/<name>); for $url make the repo yourself from the template"
+  is_docker_gitea "$url" || die "flux deployment create only makes repositories in the Docker Gitea ($LOCAL_DEPLOYMENT_URL/<owner>/<name>); for $url make the repo yourself from the template"
   : "${FN_CHART_VERSION:?run mise run build first}"
   local name owner dir key_file public_key
-  name="$(site_name "$url")"
-  owner="$(site_owner "$url")"
-  [ "$owner" = "$GITEA_ADMIN_USER" ] || die "The Docker Gitea site belongs to $GITEA_ADMIN_USER, not $owner"
-  dir="$LOCAL_SITES_DIR/$name"
+  name="$(deployment_name "$url")"
+  owner="$(deployment_owner "$url")"
+  [ "$owner" = "$GITEA_ADMIN_USER" ] || die "The Docker Gitea deployment belongs to $GITEA_ADMIN_USER, not $owner"
+  dir="$LOCAL_DEPLOYMENTS_DIR/$name"
 
   gitea_connect
   if gitea_api GET "/repos/$owner/$name" >/dev/null 2>&1; then
     die "$url already exists"
   fi
 
-  mkdir -p "$LOCAL_SITES_DIR"
-  ./scripts/site_template.sh "$template" "$dir" "$overlay"
+  mkdir -p "$LOCAL_DEPLOYMENTS_DIR"
+  ./scripts/deployment_template.sh "$template" "$dir" "$overlay"
   ensure_age_key "$url"
   key_file="$(age_key_file "$url")"
   public_key="$(age-keygen -y "$key_file")"
@@ -204,36 +204,36 @@ site_create() {
   git -C "$dir" init -q -b main
   git -C "$dir" remote add origin "$url.git"
   git -C "$dir" add .
-  git -C "$dir" -c user.name=fn-dev -c user.email=fn-dev@example.org commit -q -m "Site: $name from $template"
+  git -C "$dir" -c user.name=fn-dev -c user.email=fn-dev@example.org commit -q -m "Deployment: $name from $template"
   gitea_ensure_repo "$name" >/dev/null
   gitea_git -C "$dir" push -q origin main
-  set_generated_env FN_SITE "$url"
+  set_generated_env FN_DEPLOYMENT "$url"
 
-  echo "Site $url created (checkout $dir, age key $key_file); it is now the current site (FN_SITE)."
+  echo "Deployment $url created (checkout $dir, age key $key_file); it is now the current deployment (FN_DEPLOYMENT)."
   echo "First user: $email  password: $password   (shown once)"
   [ -z "$superuser" ] || echo "Superuser: $superuser  password: $superuser_password   (shown once)"
 }
 
-# site_checkout URL DIR: a fresh clone of the site repository in DIR
-site_checkout() {
+# deployment_checkout URL DIR: a fresh clone of the deployment repository in DIR
+deployment_checkout() {
   rm -rf "$2"
-  mkdir -p "$LOCAL_SITES_DIR"
-  site_git "$1" clone -q "$1.git" "$2"
+  mkdir -p "$LOCAL_DEPLOYMENTS_DIR"
+  deployment_git "$1" clone -q "$1.git" "$2"
 }
 
-# site_commit_push URL DIR MESSAGE: everything in DIR committed to main of the site repository
-site_commit_push() {
+# deployment_commit_push URL DIR MESSAGE: everything in DIR committed to main of the deployment repository
+deployment_commit_push() {
   git -C "$2" add .
   if git -C "$2" diff --cached --quiet; then
-    echo "Nothing to commit: the site repository already has this."
+    echo "Nothing to commit: the deployment repository already has this."
     return
   fi
   git -C "$2" -c user.name=fn-dev -c user.email=fn-dev@example.org commit -q -m "$3"
-  site_git "$1" -C "$2" push -q origin main
+  deployment_git "$1" -C "$2" push -q origin main
 }
 
-# site_add_secret DIR FILE: the Secret in FILE encrypted into DIR's secrets/sops, listed in its kustomization
-site_add_secret() {
+# deployment_add_secret DIR FILE: the Secret in FILE encrypted into DIR's secrets/sops, listed in its kustomization
+deployment_add_secret() {
   local dir="$1" file="$2" target
   target="secrets/sops/$(basename "$file")"
   cp "$file" "$dir/$target"
@@ -241,10 +241,10 @@ site_add_secret() {
   FILE="$(basename "$file")" yq -i '.resources = ((.resources // []) + [strenv(FILE)] | unique)' "$dir/secrets/sops/kustomization.yaml"
 }
 
-# site_secret_set NAME key=value ... [-n NAMESPACE]: an encrypted Secret in the current site repository
-site_secret_set() {
-  local name="${1:-}" namespace=fn-operator pairs=() url="${FN_SITE:-}"
-  [ -n "$name" ] || die "usage: flux site secret set <name> key=value ... [-n <namespace>]"
+# deployment_secret_set NAME key=value ... [-n NAMESPACE]: an encrypted Secret in the current deployment repository
+deployment_secret_set() {
+  local name="${1:-}" namespace=fn-operator pairs=() url="${FN_DEPLOYMENT:-}"
+  [ -n "$name" ] || die "usage: flux deployment secret set <name> key=value ... [-n <namespace>]"
   shift
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -253,19 +253,19 @@ site_secret_set() {
     esac
   done
   [ "${#pairs[@]}" -gt 0 ] || die "give at least one key=value"
-  [ -n "$url" ] || die "No current site: mise run flux site use <URL>"
-  local site dir file
-  site="$(site_name "$url")"
-  dir="$LOCAL_SITES_DIR/$site-work"
+  [ -n "$url" ] || die "No current deployment: mise run flux deployment use <URL>"
+  local deployment dir file
+  deployment="$(deployment_name "$url")"
+  dir="$LOCAL_DEPLOYMENTS_DIR/$deployment-work"
   [ -f "$(age_key_file "$url")" ] || die "No age key $(age_key_file "$url") for $url"
-  site_checkout "$url" "$dir"
+  deployment_checkout "$url" "$dir"
   file="secrets/sops/$name-secret.yaml"
   mkdir -p "$dir/secrets/sops"
   NAME="$name" NAMESPACE_="$namespace" yq -n '.apiVersion = "v1" | .kind = "Secret" | .metadata.name = strenv(NAME) | .metadata.namespace = strenv(NAMESPACE_) | .type = "Opaque"' > "$dir/$file"
   set_secret_values "$dir/$file" "${pairs[@]}"
   sops --config "$dir/.sops.yaml" encrypt -i "$dir/$file"
   FILE="$(basename "$file")" yq -i '.resources = ((.resources // []) + [strenv(FILE)] | unique)' "$dir/secrets/sops/kustomization.yaml"
-  site_commit_push "$url" "$dir" "feat(secrets): encrypted Secret $name in $namespace"
+  deployment_commit_push "$url" "$dir" "feat(secrets): encrypted Secret $name in $namespace"
   echo "Secret $namespace/$name committed to main of $url"
 }
 
@@ -277,7 +277,7 @@ list_in_kustomization() {
 
 # project_add NAME SOURCE [--path DIR] [--ref REF] [--trigger-repo NAME] [--results-repo NAME]
 project_add() {
-  local name="${1:-}" source="${2:-}" path="" ref=main trigger="" results="" url="${FN_SITE:-}"
+  local name="${1:-}" source="${2:-}" path="" ref=main trigger="" results="" url="${FN_DEPLOYMENT:-}"
   [ -n "$name" ] && [ -n "$source" ] || die "usage: flux project add <name> <source> [--path <dir>] [--ref <branch|tag>] [--trigger-repo <name>] [--results-repo <name>]"
   shift 2
   while [ "$#" -gt 0 ]; do
@@ -290,23 +290,23 @@ project_add() {
     esac
   done
   path="${path:-./projects/$name}"
-  [ -n "$url" ] || die "No current site: mise run flux site use <URL>"
+  [ -n "$url" ] || die "No current deployment: mise run flux deployment use <URL>"
   is_docker_gitea "$url" || die "flux project add makes the project's repositories in the Docker Gitea; $url is not on it"
   [ -f "$(age_key_file "$url")" ] || die "No age key $(age_key_file "$url") for $url"
   local trigger_name="${trigger:-$name-trigger}" results_name="${results:-$name-results}"
   local dir kind work
-  dir="$LOCAL_SITES_DIR/$(site_name "$url")-work"
-  work="$LOCAL_SITES_DIR/$name-secrets"
+  dir="$LOCAL_DEPLOYMENTS_DIR/$(deployment_name "$url")-work"
+  work="$LOCAL_DEPLOYMENTS_DIR/$name-secrets"
   rm -rf "$work"
   mkdir -p "$work"
   trap 'rm -rf "$work"' RETURN
   gitea_connect
   # fncli reads the Gitea admin password from this Secret
   kubectl create secret generic gitea-admin -n "$NAMESPACE" --from-literal=password="$GITEA_ADMIN_PASSWORD" --dry-run=client -o yaml | kubectl apply -f -
-  site_checkout "$url" "$dir"
+  deployment_checkout "$url" "$dir"
   prepare_kind_storage "$name"
 
-  # global/: the Docker Gitea as a git provider (once per site), and the project's two repositories with their NodeSecrets
+  # global/: the Docker Gitea as a git provider (once per deployment), and the project's two repositories with their NodeSecrets
   mkdir -p "$dir/global"
   if ! grep -rqs 'kind: GitProvider' "$dir/global"; then
     GITEA_URI="$GITEA_IN_CLUSTER_URL" yq -n '
@@ -330,12 +330,12 @@ project_add() {
   list_in_kustomization "$dir/global" "$name-repositories.yaml"
   list_in_kustomization "$dir" global
 
-  # the repositories and their tokens in the Docker Gitea; the Secrets come out as files, which the site encrypts
-  GITEA_LOCAL_URL="$LOCAL_SITE_URL" fncli gitea setup -f "$dir/global/gitea.yaml" -f "$dir/global/$name-repositories.yaml" --secrets-dir "$work"
+  # the repositories and their tokens in the Docker Gitea; the Secrets come out as files, which the deployment encrypts
+  GITEA_LOCAL_URL="$LOCAL_DEPLOYMENT_URL" fncli gitea setup -f "$dir/global/gitea.yaml" -f "$dir/global/$name-repositories.yaml" --secrets-dir "$work"
   local secret
   for secret in "$work"/*-secret.yaml; do
     [ -e "$secret" ] || continue
-    site_add_secret "$dir" "$secret"
+    deployment_add_secret "$dir" "$secret"
   done
 
   # projects/<name>/: the Flux source of the project and the Kustomization that applies it
@@ -360,12 +360,12 @@ project_add() {
     .spec.postBuild.substitute.TRIGGER_REPO = strenv(TRIGGER_REPO) | .spec.postBuild.substitute.RESULTS_REPO = strenv(RESULTS_REPO)' >> "$dir/projects/$name/source.yaml"
   list_in_kustomization "$dir" "projects/$name/source.yaml"
 
-  site_commit_push "$url" "$dir" "feat(projects): project $name from $source ($ref)"
+  deployment_commit_push "$url" "$dir" "feat(projects): project $name from $source ($ref)"
   echo "Project $name committed to main of $url"
 
   echo "=== Waiting for Flux and the node (up to 15m) ============================"
-  kubectl wait "kustomization/$SITE_REPO" -n "$FLUX_NS" --for=condition=Ready --timeout=5m
-  flux reconcile kustomization "$SITE_REPO" -n "$FLUX_NS" --with-source >/dev/null
+  kubectl wait "kustomization/$DEPLOYMENT_REPO" -n "$FLUX_NS" --for=condition=Ready --timeout=5m
+  flux reconcile kustomization "$DEPLOYMENT_REPO" -n "$FLUX_NS" --with-source >/dev/null
   until kubectl get "kustomization/$name" -n "$FLUX_NS" >/dev/null 2>&1; do sleep 2; done
   flux reconcile kustomization "$name" -n "$FLUX_NS" --with-source >/dev/null
   kubectl wait "kustomization/$name" -n "$FLUX_NS" --for=condition=Ready --timeout=10m
@@ -383,26 +383,26 @@ project_add() {
 
 case "$COMMAND" in
   ###############################################################################
-  # SITE
+  # DEPLOYMENT
   ###############################################################################
-  site)
+  deployment)
     case "${2:-}" in
       create)
         shift 2
-        site_create "$@"
+        deployment_create "$@"
         ;;
       use)
-        [ -n "${3:-}" ] || die "usage: flux site use <URL>"
-        set_generated_env FN_SITE "${3%/}"
-        echo "Current site: ${3%/} (FN_SITE in .generated.env)"
+        [ -n "${3:-}" ] || die "usage: flux deployment use <URL>"
+        set_generated_env FN_DEPLOYMENT "${3%/}"
+        echo "Current deployment: ${3%/} (FN_DEPLOYMENT in .generated.env)"
         ;;
       secret)
-        [ "${3:-}" = set ] || die "usage: flux site secret set <name> key=value ... [-n <namespace>]"
+        [ "${3:-}" = set ] || die "usage: flux deployment secret set <name> key=value ... [-n <namespace>]"
         shift 3
-        site_secret_set "$@"
+        deployment_secret_set "$@"
         ;;
       *)
-        die "usage: $0 site create|use|secret ..."
+        die "usage: $0 deployment create|use|secret ..."
         ;;
     esac
     ;;
@@ -426,21 +426,21 @@ case "$COMMAND" in
       if [ "$arg" = --login ]; then LOGIN=1; else ARGS+=("$arg"); fi
     done
     if [ -n "${ARGS[0]:-}" ]; then
-      SITE_URL="${ARGS[0]%/}"
-      echo "Site: $SITE_URL (the argument)"
-    elif [ -n "${FN_SITE:-}" ]; then
-      SITE_URL="$FN_SITE"
-      echo "Site: $SITE_URL (FN_SITE, the current site)"
+      DEPLOYMENT_URL="${ARGS[0]%/}"
+      echo "Deployment: $DEPLOYMENT_URL (the argument)"
+    elif [ -n "${FN_DEPLOYMENT:-}" ]; then
+      DEPLOYMENT_URL="$FN_DEPLOYMENT"
+      echo "Deployment: $DEPLOYMENT_URL (FN_DEPLOYMENT, the current deployment)"
     else
-      die "No site: give a URL (flux up <URL>) or make one current (flux site create, flux site use <URL>)"
+      die "No deployment: give a URL (flux up <URL>) or make one current (flux deployment create, flux deployment use <URL>)"
     fi
-    [ -f "$(age_key_file "$SITE_URL")" ] || die "No age key $(age_key_file "$SITE_URL") for $SITE_URL: mise run flux site create makes it, or put the site's private key there"
+    [ -f "$(age_key_file "$DEPLOYMENT_URL")" ] || die "No age key $(age_key_file "$DEPLOYMENT_URL") for $DEPLOYMENT_URL: mise run flux deployment create makes it, or put the deployment's private key there"
 
     ./scripts/deploy_owner.sh claim
 
     prepare_kind_storage
     kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
-    # projects: the operator's Role there (site-example operator.watchNamespaces) needs the namespace to exist
+    # projects: the operator's Role there (deployment-example operator.watchNamespaces) needs the namespace to exist
     for namespace in keycloak fn-operator tasks projects; do
       kubectl create namespace "$namespace" --dry-run=client -o yaml | kubectl apply -f -
     done
@@ -449,35 +449,35 @@ case "$COMMAND" in
     echo "=== Installing Flux ======================================================"
     flux check --pre
     flux install
-    load_sops_key "$SITE_URL"
+    load_sops_key "$DEPLOYMENT_URL"
 
     echo
-    echo "=== Pointing Flux at the site repository ================================"
-    if is_docker_gitea "$SITE_URL"; then
+    echo "=== Pointing Flux at the deployment repository ================================"
+    if is_docker_gitea "$DEPLOYMENT_URL"; then
       gitea_connect
-      FLUX_SITE_URL="$GITEA_IN_CLUSTER_URL/${SITE_URL#"$LOCAL_SITE_URL"/}"
-      FLUX_SITE_URL="${FLUX_SITE_URL%.git}.git"
-      FLUX_SITE_USER=$GITEA_ADMIN_USER
-      FLUX_SITE_PASSWORD=$GITEA_ADMIN_PASSWORD
-      FLUX_SITE_INTERVAL=5s
+      FLUX_DEPLOYMENT_URL="$GITEA_IN_CLUSTER_URL/${DEPLOYMENT_URL#"$LOCAL_DEPLOYMENT_URL"/}"
+      FLUX_DEPLOYMENT_URL="${FLUX_DEPLOYMENT_URL%.git}.git"
+      FLUX_DEPLOYMENT_USER=$GITEA_ADMIN_USER
+      FLUX_DEPLOYMENT_PASSWORD=$GITEA_ADMIN_PASSWORD
+      FLUX_DEPLOYMENT_INTERVAL=5s
     else
-      FLUX_SITE_URL=$SITE_URL
-      FLUX_SITE_USER=$SITE_REPO_USER
-      FLUX_SITE_PASSWORD=${SITE_REPO_TOKEN:?set SITE_REPO_TOKEN to a read token for $SITE_URL}
-      FLUX_SITE_INTERVAL=1m
+      FLUX_DEPLOYMENT_URL=$DEPLOYMENT_URL
+      FLUX_DEPLOYMENT_USER=$DEPLOYMENT_REPO_USER
+      FLUX_DEPLOYMENT_PASSWORD=${DEPLOYMENT_REPO_TOKEN:?set DEPLOYMENT_REPO_TOKEN to a read token for $DEPLOYMENT_URL}
+      FLUX_DEPLOYMENT_INTERVAL=1m
     fi
-    flux create secret git "$SITE_REPO-auth" -n "$FLUX_NS" \
-      --url="$FLUX_SITE_URL" \
-      --username="$FLUX_SITE_USER" \
-      --password="$FLUX_SITE_PASSWORD"
-    flux create source git "$SITE_REPO" -n "$FLUX_NS" \
-      --url="$FLUX_SITE_URL" \
+    flux create secret git "$DEPLOYMENT_REPO-auth" -n "$FLUX_NS" \
+      --url="$FLUX_DEPLOYMENT_URL" \
+      --username="$FLUX_DEPLOYMENT_USER" \
+      --password="$FLUX_DEPLOYMENT_PASSWORD"
+    flux create source git "$DEPLOYMENT_REPO" -n "$FLUX_NS" \
+      --url="$FLUX_DEPLOYMENT_URL" \
       --branch=main \
-      --secret-ref="$SITE_REPO-auth" \
-      --interval="$FLUX_SITE_INTERVAL"
-    flux create kustomization "$SITE_REPO" -n "$FLUX_NS" \
-      --source="GitRepository/$SITE_REPO" \
-      --path="$SITE_REPO_PATH" \
+      --secret-ref="$DEPLOYMENT_REPO-auth" \
+      --interval="$FLUX_DEPLOYMENT_INTERVAL"
+    flux create kustomization "$DEPLOYMENT_REPO" -n "$FLUX_NS" \
+      --source="GitRepository/$DEPLOYMENT_REPO" \
+      --path="$DEPLOYMENT_REPO_PATH" \
       --prune=true \
       --decryption-provider=sops \
       --decryption-secret="$SOPS_SECRET" \
@@ -485,22 +485,22 @@ case "$COMMAND" in
 
     echo
     echo "=== Waiting for Flux source and the node (up to 30m) ====================="
-    kubectl wait "gitrepository/$SITE_REPO" -n "$FLUX_NS" --for=condition=Ready --timeout=5m
-    kubectl wait "kustomization/$SITE_REPO" -n "$FLUX_NS" --for=condition=Ready --timeout=5m
+    kubectl wait "gitrepository/$DEPLOYMENT_REPO" -n "$FLUX_NS" --for=condition=Ready --timeout=5m
+    kubectl wait "kustomization/$DEPLOYMENT_REPO" -n "$FLUX_NS" --for=condition=Ready --timeout=5m
     kubectl wait "helmrelease/$HR_NAME" -n "$NAMESPACE" --for=condition=Ready --timeout=30m
 
     echo
     echo "=== Flux Ready ==========================================================="
-    echo "Flux is watching main of $SITE_URL; the node $HR_NAME is installed. Commit to main to change it."
+    echo "Flux is watching main of $DEPLOYMENT_URL; the node $HR_NAME is installed. Commit to main to change it."
     echo "The loop: docs/versions/2.x/docs/Flux-With-Local-Gitea.md"
     if [ "$LOGIN" = 1 ]; then
       LOGIN_DIR="$(mktemp -d)"
-      site_git "$SITE_URL" clone -q --depth 1 "$SITE_URL.git" "$LOGIN_DIR"
+      deployment_git "$DEPLOYMENT_URL" clone -q --depth 1 "$DEPLOYMENT_URL.git" "$LOGIN_DIR"
       # decrypted in memory only; the clone holds the encrypted file
-      SITE_SECRET="$(SOPS_AGE_KEY_FILE="$(age_key_file "$SITE_URL")" sops decrypt "$LOGIN_DIR/secrets/sops/first-user-secret.yaml")"
+      DEPLOYMENT_SECRET="$(SOPS_AGE_KEY_FILE="$(age_key_file "$DEPLOYMENT_URL")" sops decrypt "$LOGIN_DIR/secrets/sops/first-user-secret.yaml")"
       rm -rf "$LOGIN_DIR"
-      LOGIN_USER="$(printf '%s' "$SITE_SECRET" | yq 'select(.metadata.namespace == "keycloak") | .stringData.EMAIL')"
-      LOGIN_PASSWORD="$(printf '%s' "$SITE_SECRET" | yq 'select(.metadata.namespace == "keycloak") | .stringData.PASSWORD')"
+      LOGIN_USER="$(printf '%s' "$DEPLOYMENT_SECRET" | yq 'select(.metadata.namespace == "keycloak") | .stringData.EMAIL')"
+      LOGIN_PASSWORD="$(printf '%s' "$DEPLOYMENT_SECRET" | yq 'select(.metadata.namespace == "keycloak") | .stringData.PASSWORD')"
       # the node answers on localhost:5000 through a port-forward of our own; Keycloak may still be starting
       kubectl wait -n "$NAMESPACE" --for=condition=Available deployment/nexus-api --timeout=10m
       kubectl port-forward -n "$NAMESPACE" svc/nexus-api 5000:5000 >/dev/null 2>&1 &
@@ -542,12 +542,12 @@ case "$COMMAND" in
     ./scripts/deploy_owner.sh check
 
     echo "=== Removing Flux ========================================================"
-    # flux uninstall drops the finalizers before it deletes the Flux objects, so what the site applied would stay.
-    # Deleting the site's Kustomization first makes Flux prune its inventory (the node's HelmRelease, the Secrets,
+    # flux uninstall drops the finalizers before it deletes the Flux objects, so what the deployment applied would stay.
+    # Deleting the deployment's Kustomization first makes Flux prune its inventory (the node's HelmRelease, the Secrets,
     # the node config); wait until it is gone, then remove Flux.
     # Without Flux's CRDs (a node already removed) there is no Kustomization type to delete.
     if kubectl get crd kustomizations.kustomize.toolkit.fluxcd.io >/dev/null 2>&1; then
-      kubectl delete kustomization "$SITE_REPO" -n "$FLUX_NS" --ignore-not-found --timeout=10m
+      kubectl delete kustomization "$DEPLOYMENT_REPO" -n "$FLUX_NS" --ignore-not-found --timeout=10m
     fi
     flux uninstall --silent
     ;;
@@ -559,7 +559,7 @@ case "$COMMAND" in
     "$0" down
     echo
     echo "=== Removing the node config (custom resources) =========================="
-    # What is left of it (the next site would pick it up). Flux's prune took the operator with the HelmRelease, so
+    # What is left of it (the next deployment would pick it up). Flux's prune took the operator with the HelmRelease, so
     # no one removes the finalizer of a resource it had not finished with; teardown drops the database they sync to.
     fn_kinds="$(kubectl api-resources --categories fn -o name | paste -sd, -)"
     if [[ -n "$fn_kinds" ]]; then
@@ -591,7 +591,7 @@ case "$COMMAND" in
     ;;
 
   *)
-    echo "usage: $0 site|project|up|status|down|purge|check" >&2
+    echo "usage: $0 deployment|project|up|status|down|purge|check" >&2
     exit 2
     ;;
 esac

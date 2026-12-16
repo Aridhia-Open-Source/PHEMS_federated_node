@@ -40,7 +40,7 @@ SANDBOX_TEMPLATE_FILES = (
     "projects/kustomization.yaml",
 )
 # Repository-level files, written once whatever the environments: the pull request check and the scripts it
-# runs. The scripts are copies of the public site template's ci/ (files/repo/ci).
+# runs. The scripts are copies of the public deployment template's ci/ (files/repo/ci).
 REPOSITORY_FILES = (
     (".github/workflows/validate.yml", ROOT / "files" / "repo" / "validate.yml"),
     ("ci/validate.sh", ROOT / "files" / "repo" / "ci" / "validate.sh"),

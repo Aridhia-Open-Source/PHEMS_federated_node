@@ -2,7 +2,7 @@
 Commands to turn the Dagster sensors on and off, and to see what they are doing. Turning one on or off sets the "enabled"
 flag of the node's Setting resource for sensor.<name> (made when there is none), keeping its value; the nexus operator
 syncs it to nexus-api and Dagster's settings_sync sensor applies it on its next tick, which the command waits for. Needs
-the Dagster webserver port-forwarded. A Setting that Flux manages is changed in the site repository instead.
+the Dagster webserver port-forwarded. A Setting that Flux manages is changed in the deployment repository instead.
 """
 
 import logging
@@ -90,7 +90,7 @@ def switch_sensors(namespace: str, sensors: list[str], enabled: bool):
     for sensor in sensors:
         resource = resources.get(sensor_setting(sensor))
         if resource and FLUX_LABEL in resource["metadata"].get("labels", {}):
-            raise click.ClickException("Settings are managed by Flux: change the site repo's settings instead")
+            raise click.ClickException("Settings are managed by Flux: change the deployment repo's settings instead")
     for sensor in sensors:
         name = sensor_setting(sensor)
         if name in resources:

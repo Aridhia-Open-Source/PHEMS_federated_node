@@ -2,11 +2,11 @@
 set -euo pipefail
 
 ###############################################################################
-# A site repository's files: a site template (a git URL or a local folder) with an optional overlay folder laid on top.
+# A deployment repository's files: a deployment template (a git URL or a local folder) with an optional overlay folder laid on top.
 # The template's install lines (helmrelease.yaml and the Secrets in kustomization.yaml) are switched on, as the
 # template's install pull request would.
 #
-# Usage: ./scripts/site_template.sh <template> DEST [OVERLAY]   # DEST is replaced; it has no .git
+# Usage: ./scripts/deployment_template.sh <template> DEST [OVERLAY]   # DEST is replaced; it has no .git
 ###############################################################################
 
 TEMPLATE="${1:?usage: $0 <template: git URL or folder> DEST [OVERLAY]}"

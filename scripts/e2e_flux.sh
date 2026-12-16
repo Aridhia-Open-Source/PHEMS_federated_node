@@ -2,18 +2,17 @@
 set -euo pipefail
 
 ###############################################################################
-# The e2e suites' node, deployed the way a site deploys it (ADR 0031, ADR 0032): Docker Gitea holds the site
-# repository, Flux installs the chart from it, and the node's operator resources are committed to it.
+# The e2e suites' node, deployed the way a site deploys it (ADR 0031, ADR 0032): Docker Gitea holds the deployment repository, Flux installs the chart from it, and the node's operator resources are committed to it.
 # Used by fednode/tests/e2e with E2E_DEPLOY=flux; runnable on its own.
 #
 #   scripts/e2e_flux.sh deploy               # Gitea, Flux, the installation PR merged (unless the HelmRelease is Ready),
 #                                            # the projects database. Safe to rerun.
-#   scripts/e2e_flux.sh upgrade              # a new build of this checkout (scripts/build.sh), and a merged site PR pinning its chart version
-#   scripts/e2e_flux.sh node-config FILE...  # a merged site PR that makes node-config/e2e hold exactly FILE...
-#   scripts/e2e_flux.sh node-config          # a merged site PR that removes node-config/e2e
-#   scripts/e2e_flux.sh sensor-interval SECONDS RETRY_SECONDS  # a merged site PR setting the Dagster sensor intervals
+#   scripts/e2e_flux.sh upgrade              # a new build of this checkout (scripts/build.sh), and a merged deployment PR pinning its chart version
+#   scripts/e2e_flux.sh node-config FILE...  # a merged deployment PR that makes node-config/e2e hold exactly FILE...
+#   scripts/e2e_flux.sh node-config          # a merged deployment PR that removes node-config/e2e
+#   scripts/e2e_flux.sh sensor-interval SECONDS RETRY_SECONDS  # a merged deployment PR setting the Dagster sensor intervals
 #
-# Images: the site values pin the dev images (localhost:5001/*:latest, pullPolicy Always); `deploy` and `upgrade` run
+# Images: the deployment values pin the dev images (localhost:5001/*:latest, pullPolicy Always); `deploy` and `upgrade` run
 # scripts/build.sh, which builds them and pushes this checkout's chart as FN_CHART_VERSION (in .generated.env).
 ###############################################################################
 
@@ -26,8 +25,8 @@ NODE_CONFIG_DIR=node-config/e2e
 
 source scripts/load_env.sh
 source scripts/gitea_lib.sh
-source scripts/flux_site_lib.sh
-trap site_cleanup EXIT
+source scripts/flux_deployment_lib.sh
+trap deployment_cleanup EXIT
 
 if [ -x "$ROOT/.venv/bin/fncli" ]; then
   FNCLI="$ROOT/.venv/bin/fncli"
@@ -48,8 +47,8 @@ case "$COMMAND" in
       ./scripts/build.sh
       set -a; . ./.generated.env; set +a
       ./scripts/flux.sh up
-      echo "== Installing the node through the site repository"
-      site_install 1
+      echo "== Installing the node through the deployment repository"
+      deployment_install 1
     fi
     kubectl create secret generic gitea-admin -n "$NAMESPACE" \
       --from-literal=password="$GITEA_ADMIN_PASSWORD" \
@@ -62,19 +61,19 @@ case "$COMMAND" in
     gitea_connect
     ./scripts/build.sh
     set -a; . ./.generated.env; set +a
-    site_upgrade "$FN_CHART_VERSION" 1
+    deployment_upgrade "$FN_CHART_VERSION" 1
     ;;
   node-config)
     gitea_connect
     if [ "$#" -gt 0 ]; then
-      site_node_config_change e2e-node-config "Site: e2e node resources" "$NODE_CONFIG_DIR" 1 "$@"
+      deployment_node_config_change e2e-node-config "Deployment: e2e node resources" "$NODE_CONFIG_DIR" 1 "$@"
     else
-      site_node_config_change e2e-node-config-remove "Site: remove the e2e node resources" "$NODE_CONFIG_DIR" 1
+      deployment_node_config_change e2e-node-config-remove "Deployment: remove the e2e node resources" "$NODE_CONFIG_DIR" 1
     fi
     ;;
   sensor-interval)
     gitea_connect
-    site_sensor_interval "${1:?usage: $0 sensor-interval SECONDS RETRY_SECONDS}" "${2:?usage: $0 sensor-interval SECONDS RETRY_SECONDS}" 1
+    deployment_sensor_interval "${1:?usage: $0 sensor-interval SECONDS RETRY_SECONDS}" "${2:?usage: $0 sensor-interval SECONDS RETRY_SECONDS}" 1
     ;;
   *)
     echo "usage: $0 deploy|upgrade VERSION|node-config [FILE...]|sensor-interval SECONDS RETRY_SECONDS" >&2

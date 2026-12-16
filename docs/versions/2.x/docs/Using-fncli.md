@@ -1,6 +1,6 @@
 # Using fncli
 
-`fncli` is the command-line tool of the Federated Node repository. It makes the Gitea repositories and credentials a development node needs, asks the node to run a task, and checks what happened. The node's own configuration is Kubernetes resources, applied by `kubectl` or by Flux from a site repository. Most of what you do has a `mise run` task: `login`, `project run` and `user add`. This page explains the files and the commands.
+`fncli` is the command-line tool of the Federated Node repository. It makes the Gitea repositories and credentials a development node needs, asks the node to run a task, and checks what happened. The node's own configuration is Kubernetes resources, applied by `kubectl` or by Flux from a deployment repository. Most of what you do has a `mise run` task: `login`, `project run` and `user add`. This page explains the files and the commands.
 
 **It is a development and demo tool.** Its setup commands assume the local development cluster, with Gitea as the git host and Tilt's port-forwards. On a real node, set the git provider, repositories and secrets up with the API ([Set up a project](./Set-Up-A-Project)) or the chart values. `kubectl apply` or `delete` of the dev files in `config/` on a node you care about deletes its project, dataset, repositories and secrets: do not.
 
@@ -136,7 +136,7 @@ The project and the way default to the context's `defaults`. `--api` is reserved
 1. It reads the project's Project resource. If the operator has not synced it, it stops with exit 1 and shows the operator's message. Nothing is applied for you.
 2. Then it checks the dataset and the git host, walks a pull request into the trigger repository, the task it becomes and the results pull request, then checks the whole project. Before each step it says what the step does, shows the equivalent fncli command, and asks (**Enter** runs it, **s** skips it, **q** quits).
 
-The local Flux path does the setup and cleanup for you: `mise run flux project add`, and a delete from the site repository ([Flux with a local Gitea](./Flux-With-Local-Gitea#3-project)). The Tilt dev loop uses `fncli gitea setup`, `kubectl apply` of the named files in `config/` and of the project (`kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`), then the run as often as you like, then the same with `kubectl delete`. [Run locally](./Run-Locally#7-the-gitea-demo) walks it.
+The local Flux path does the setup and cleanup for you: `mise run flux project add`, and a delete from the deployment repository ([Flux with a local Gitea](./Flux-With-Local-Gitea#3-project)). The Tilt dev loop uses `fncli gitea setup`, `kubectl apply` of the named files in `config/` and of the project (`kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`), then the run as often as you like, then the same with `kubectl delete`. [Run locally](./Run-Locally#7-the-gitea-demo) walks it.
 
 
 ## Sensors and checks
@@ -145,7 +145,7 @@ These act on the project in your context's defaults (or `--project NAME`), and t
 
 | Command | What it does |
 |---|---|
-| `start-sensor` / `stop-sensor` (`--group G` or `--name N`) | Starts or stops Dagster sensors (on by default, so only if `sensor-status` shows one stopped), by editing the node's Setting resources for `sensor.<name>` (refused for one Flux manages: change the site repo's settings instead) and waiting for the `settings_sync` sensor to apply them. Groups: `ingest`, `evaluate`, `launcher`, `status`, `delivery`, `all`. A group stops in reverse order |
+| `start-sensor` / `stop-sensor` (`--group G` or `--name N`) | Starts or stops Dagster sensors (on by default, so only if `sensor-status` shows one stopped), by editing the node's Setting resources for `sensor.<name>` (refused for one Flux manages: change the deployment repo's settings instead) and waiting for the `settings_sync` sensor to apply them. Groups: `ingest`, `evaluate`, `launcher`, `status`, `delivery`, `all`. A group stops in reverse order |
 | `sensor-status` | Every sensor's status and last three ticks |
 | `project-show` | JSON of the project's resources, pull requests, tasks and results |
 | `project-set --enabled/--revoked true\|false [--backfill]` | Enables, disables, revokes or restores a project |
@@ -154,7 +154,7 @@ These act on the project in your context's defaults (or `--project NAME`), and t
 | `verify-git-secret [--entity trigger\|results]` | Asks nexus-api for a git token for the repository and checks the git host accepts it |
 | `merge-results-pr --number N` | Merges a results pull request, so the sync sensor records it as merged |
 
-`KIND` is `trigger`, `results`, `dataset` or `secret`. The `--revoked` options need a login with `write` on the record, such as a `NodeAdmin` (`FN_USERNAME`). `start-sensor` and `stop-sensor` need kubectl access to the node's cluster, not a login. On a node Flux manages they refuse: change the Setting in the site repository.
+`KIND` is `trigger`, `results`, `dataset` or `secret`. The `--revoked` options need a login with `write` on the record, such as a `NodeAdmin` (`FN_USERNAME`). `start-sensor` and `stop-sensor` need kubectl access to the node's cluster, not a login. On a node Flux manages they refuse: change the Setting in the deployment repository.
 
 
 ## Projects

@@ -10,7 +10,7 @@ spec:
   ref:
     branch: stack/verify
   secretRef:
-    name: fn-site-auth
+    name: fn-deployment-auth
   ignore: |
     /*
     !/projects/chart

@@ -10,7 +10,7 @@ The sensors are on by default (the chart's defaults), so there is nothing to sta
 Two ways to write a setting:
 
 - **A `Setting` resource** (`config/settings.yaml`) puts it in git. The operator writes its `spec.value` and `spec.enabled` (each optional, applied when set) when the resource changes or the operator restarts, and its next apply wins over a change made through the API. A new setting needs a `value`, so give `value: {}` with `enabled: false` to switch a sensor off. Deleting the resource deletes the setting, and the sensor follows the chart default again.
-- **The site repository**, on a node Flux manages: put the `Setting` in the site's node config and merge. `fncli start-sensor` refuses there.
+- **The deployment repository**, on a node Flux manages: put the `Setting` in the deployment's node config and merge. `fncli start-sensor` refuses there.
 - **The API**, as a NodeAdmin (or an account with an `operate` grant on the `sensor` setting group), below.
 
 **With the API** (NodeAdmin):

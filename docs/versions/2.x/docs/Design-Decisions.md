@@ -119,7 +119,7 @@ Node config is what a node needs before it can run a task: git providers, secret
 ### Read more
 
 - [Node config](./Node-Config): writing, changing and checking node config with the operator.
-- [Deploy with Flux](./Deploy-With-Flux): setting up a site repository and running Flux.
+- [Deploy with Flux](./Deploy-With-Flux): setting up a deployment repository and running Flux.
 - [Flows and components](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/dagster-develop/docs/architecture/flows.md#components-and-network): the components and the network paths between them.
 - [Using fncli](./Using-fncli): the context file and the development config files.
 

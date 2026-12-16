@@ -15,7 +15,7 @@ Status: Proposed, 2026-11-11.
 - **Releases.** GitHub Actions builds, tests and publishes the chart and the images as versioned OCI artifacts.
 - **Delivery is by Flux, running in each site's cluster.** Flux pulls, so nothing needs inbound access. Flux was chosen over Argo CD because it runs real Helm releases (`helm history` and `helm rollback` still work), it is light, it fits one cluster per site, and it has no web UI to expose. Argo CD suits one central server managing many clusters, which we will not run.
 - **No assumptions about the site beyond Kubernetes and outbound HTTPS.** Flux is a few controllers inside the site's own cluster, wherever that is: managed Kubernetes, OpenShift, a self-hosted cluster, or microk8s on a VM. It pulls releases out; nothing reaches into the site's network. Where a site cannot or will not run Flux, the same versioned release is applied by hand (see the fallback below).
-- **A site-owned repository** holds the Flux setup, a `HelmRelease` that pins the chart version, the site's values, and the OpenTofu code if used. We have read-only access or none.
+- **A deployment repository, owned by the site,** holds the Flux setup, a `HelmRelease` that pins the chart version, the deployment's values, and the OpenTofu code if used. We have read-only access or none.
   - Secrets are never in plain text: they are SOPS-encrypted, or pulled from Key Vault by External Secrets.
   - Renovate opens version-bump pull requests. The client merging one is their sign-off.
 - **Rollback.**
@@ -23,10 +23,10 @@ Status: Proposed, 2026-11-11.
   - A bad change that succeeded is reverted with `git revert`, and Flux upgrades back.
   - In an emergency: `flux suspend hr`, `helm rollback`, fix git, `flux resume`.
   - Reverting the chart does not undo database migrations. Migrations must stay backward compatible, or ship a down-migration.
-- **Fallback for sites that cannot run Flux.** A release bundle per version: the chart, the image list or image tarballs, and an `upgrade.sh` that runs `helm upgrade --install --atomic` with the site's values. Sites whose outbound access is blocked can mirror our registry and git internally and point Flux at the mirror.
+- **Fallback for sites that cannot run Flux.** A release bundle per version: the chart, the image list or image tarballs, and an `upgrade.sh` that runs `helm upgrade --install --atomic` with the deployment's values. Sites whose outbound access is blocked can mirror our registry and git internally and point Flux at the mirror.
 - **Node config** (git providers, repositories, projects, datasets) rides in the same Helm values. How it reaches nexus-api is decided in [0032](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/700).
 
-An example of what the site repository pins:
+An example of what the deployment repository pins:
 
 ```yaml
 apiVersion: helm.toolkit.fluxcd.io/v2

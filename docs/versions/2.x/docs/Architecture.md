@@ -57,7 +57,7 @@ flowchart LR
 | **PostgreSQL** | release namespace | Only if you let the chart run one (development). In production you bring your own server. |
 | **Traefik** | release namespace | Optional subchart. Reverse proxy and ingress for nexus-api and Keycloak, using Gateway API routes. |
 | **cert-manager** | `fn-certmanager` | Optional subchart. Renews TLS certificates. |
-| **Gitea** | release namespace | Optional (`gitea.enabled`). A git host for development, or for a Flux site repository kept inside the cluster. |
+| **Gitea** | release namespace | Optional (`gitea.enabled`). A git host for development, or for a Flux deployment repository kept inside the cluster. |
 | **Task pods** | `tasks` | One per task, created by Dagster. They run the researcher's image. |
 | **Secrets** | `fn-secrets` | Holds project secrets: dataset logins and git credentials. Only nexus-api and Dagster can read it. The release namespace holds none. |
 | **Quarantine** | `fn-quarantine` | Holds the value of a secret that has been switched off. |
@@ -247,11 +247,11 @@ Every person and program signs in through Keycloak and holds exactly one of six 
 
 A site's node is installed and configured from a git repository the site owns. Flux, running in the node's own cluster, pulls that repository and upgrades the release to what it pins, and the nexus operator turns the node config in the values into records in nexus-api. A change is a reviewed merge, and a `git revert` undoes the release and the config together ([Design decisions: node configuration and deployment](./Design-Decisions#node-configuration-and-deployment)).
 
-How a change in the site repository reaches nexus-api:
+How a change in the deployment repository reaches nexus-api:
 
 ```mermaid
 flowchart LR
-    ADM([Site admin]) -->|merges a change to| SR[Site repository]
+    ADM([Site admin]) -->|merges a change to| SR[Deployment repository]
     FX[Flux] -->|pulls| SR
     FX -->|fetches chart and images from| OCI[ghcr.io]
     FX -->|upgrades| REL[Node release]

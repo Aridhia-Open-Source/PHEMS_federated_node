@@ -179,7 +179,7 @@ Normal users get at most `read`, `execute` and `operate` on a project; `write` a
 - **Callers are a `User`** in `Role::"<node role>"`, in a `Group::"<path>"` for each group in the token's groups claim, and in a `Permission::"<name>"` for each permission `roles.yaml` gives its role. Grants name users and groups; rules name permissions.
 - **Checked at startup:** every permission in `roles.yaml` must be the `@id` of a rule, and every role must be a node role from [0036](0036-keycloak-authentication-roles-and-system-accounts.md); otherwise nexus-api refuses to start.
 - **SuperUser bypasses grants, not the rules** ([0036](0036-keycloak-authentication-roles-and-system-accounts.md)): the `permit` for `SuperUser` skips grants, and every `forbid` still applies to it.
-- **Sites add rules later** as extra `.cedar` files through chart values, versioned in the site's repo ([0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/701)). They add to the standard rules and cannot remove them. A new action needs code, since a route has to ask for it.
+- **Sites add rules later** as extra `.cedar` files through chart values, versioned in the deployment's repo ([0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/701)). They add to the standard rules and cannot remove them. A new action needs code, since a route has to ask for it.
 
 ### The check
 
@@ -229,9 +229,9 @@ Normal users get at most `read`, `execute` and `operate` on a project; `write` a
 
 ### With Flux and the operator
 
-The site's git repository already drives the node: Flux deploys the chart ([0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/701)) and the operator applies node config through nexus-api ([0032](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/700)). Access fits the same flow:
+The deployment's git repository already drives the node: Flux deploys the chart ([0031](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/701)) and the operator applies node config through nexus-api ([0032](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/700)). Access fits the same flow:
 
-- **Config managed by the operator.** The operator calls nexus-api with its client credentials, so every record it applies has `manage` for `/roles/operator`. Admins can still read and assign those records, but a UI edit by an admin is a 409: the records cannot drift from git. Changing one means a PR to the site repository, or the superuser changing it in an emergency, after which the operator reports drift.
+- **Config managed by the operator.** The operator calls nexus-api with its client credentials, so every record it applies has `manage` for `/roles/operator`. Admins can still read and assign those records, but a UI edit by an admin is a 409: the records cannot drift from git. Changing one means a PR to the deployment repository, or the superuser changing it in an emergency, after which the operator reports drift.
 - **Policies from git.** A site's extra `.cedar` files are chart values in its Flux repository, changed by PR. Flux rolls them out; nexus-api validates them at startup, so a bad policy fails the rollout and the previous pods keep serving.
 - **Standing access from git.** An operator resource can declare who may use it, for example a Project with `access: [{group: uc1-team, relation: read}]`. The operator reconciles that list through the `/grants` routes, which it may call because `/roles/operator` manages the record; removing a line from git removes the grant. Other users get `read` or `assign` on operator records this way.
 - **Groups, not users, in git.** Git names groups (`uc1-team`); membership stays in Keycloak or the hospital's directory, so no Keycloak user ids are committed.

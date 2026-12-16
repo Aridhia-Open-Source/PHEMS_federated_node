@@ -1,4 +1,4 @@
-# The whole demo project, for one Flux Kustomization at ./projects/demo (the site makes it, and the GitRepository `demo`).
+# The whole demo project, for one Flux Kustomization at ./projects/demo (the deployment makes it, and the GitRepository `demo`).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

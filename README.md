@@ -76,12 +76,12 @@ A node's config (git providers, secrets, repositories, datasets, projects) can l
 
 Pages: [Node config](docs/versions/2.x/docs/Node-Config.md), [Node secrets](docs/versions/2.x/docs/Node-Secrets.md). Design: [ADR 0032](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/716).
 
-## Deploying a site with Flux
+## Deploying a node with Flux
 
-A site's node is upgraded, reverted and configured by merging to a site-owned git repository. Flux, inside the node's cluster, pulls that repository from the node's own Gitea and upgrades the Helm release to the chart version it pins; Secrets are committed SOPS-encrypted. Nothing has to reach into the site. Why: [ADR 0031](project/decisions/0031-gitops-deployment-with-flux.md).
+A site's node is upgraded, reverted and configured by merging to a deployment repository the site owns. Flux, inside the node's cluster, pulls that repository from the node's own Gitea and upgrades the Helm release to the chart version it pins; Secrets are committed SOPS-encrypted. Nothing has to reach into the site. Why: [ADR 0031](project/decisions/0031-gitops-deployment-with-flux.md).
 
-- Setting up a site: [Deploy with Flux](docs/versions/2.x/docs/Deploy-With-Flux.md), then [Flux secrets](docs/versions/2.x/docs/Flux-Secrets.md).
-- Trying it on the dev cluster: [Flux with a local Gitea](docs/versions/2.x/docs/Flux-With-Local-Gitea.md) (`mise run build`, `mise run flux site create`, `flux up`, `status`, `down`).
+- Setting up a deployment: [Deploy with Flux](docs/versions/2.x/docs/Deploy-With-Flux.md), then [Flux secrets](docs/versions/2.x/docs/Flux-Secrets.md).
+- Trying it on the dev cluster: [Flux with a local Gitea](docs/versions/2.x/docs/Flux-With-Local-Gitea.md) (`mise run build`, `mise run flux deployment create`, `flux up`, `status`, `down`).
 
 ## Where to go next
 

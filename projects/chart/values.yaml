@@ -2,7 +2,7 @@
 # (~/.fn/data) there as /data, and fncli project deploy creates the host side.
 storagePath: /data/projects/datasets
 
-# Each database's Dataset and NodeSecret (templates/node-config.yaml). false when a site repository defines them.
+# Each database's Dataset and NodeSecret (templates/node-config.yaml). false when a deployment repository defines them.
 nodeConfig: true
 
 postgres:

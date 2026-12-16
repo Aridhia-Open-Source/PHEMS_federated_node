@@ -13,10 +13,10 @@ helm = "3.22.1"
 tilt = "0.37.8"
 # Flux CLI for `mise run flux` (ADR 0031)
 flux2 = "2.9.6"
-# SOPS-encrypted secrets in the site repository (`mise run flux site create`, GitOps-Delivery.md)
+# SOPS-encrypted secrets in the deployment repository (`mise run flux deployment create`, GitOps-Delivery.md)
 sops = "3.13.3"
 age = "1.3.2"
-# YAML edits in scripts/flux.sh and the site template's ci/validate.sh
+# YAML edits in scripts/flux.sh and the deployment template's ci/validate.sh
 yq = "4.54.3"
 # scripts and the docs' examples
 jq = "1.8.2"
@@ -126,7 +126,7 @@ usage = '''
 arg "<action>" help="lint, template, tests or deps" {
   choices "lint" "template" "tests" "deps"
 }
-flag "--values <file>" default="k8s/federated-node/dev.example.values.yml" help="lint, template: values file, e.g. site-example/kind/values.yaml"
+flag "--values <file>" default="k8s/federated-node/dev.example.values.yml" help="lint, template: values file, e.g. deployment-example/kind/values.yaml"
 '''
 run = '''
 deps() { (cd k8s/federated-node && { helm dependency build || helm dependency update; }); }
@@ -139,11 +139,11 @@ case "$usage_action" in
 esac
 '''
 
-# mise run flux site create <URL> <template> --admin-email <email> [--overlay <dir>] [--superuser <name>] [--login]
-# mise run flux site use <URL> | site secret set <name> key=value ... | up [URL] | status | down | purge
-# Flux delivering the dev node from a site repository in Docker Gitea (scripts/flux.sh, Flux-With-Local-Gitea.md)
+# mise run flux deployment create <URL> <template> --admin-email <email> [--overlay <dir>] [--superuser <name>] [--login]
+# mise run flux deployment use <URL> | deployment secret set <name> key=value ... | up [URL] | status | down | purge
+# Flux delivering the dev node from a deployment repository in Docker Gitea (scripts/flux.sh, Flux-With-Local-Gitea.md)
 [tasks.flux]
-description = "Flux in the dev cluster: site create|use|secret set (the site repository), up [URL], status, down or purge; arguments go to scripts/flux.sh"
+description = "Flux in the dev cluster: deployment create|use|secret set (the deployment repository), up [URL], status, down or purge; arguments go to scripts/flux.sh"
 quiet = true
 run = './scripts/flux.sh'
 
@@ -371,7 +371,7 @@ esac
 remote="https://$owner.github.io/$repo/docs/$slug/"
 if [ -n "${usage_version:-}" ]; then
   v="$usage_version"
-  # A local config that inherits the version's own, so only site_url (the served path) changes
+  # A local config that inherits the version's own, so only deployment_url (the served path) changes
   local_cfg="docs/versions/$v/.mkdocs.local.yml"
   printf 'INHERIT: mkdocs.yml\nsite_url: http://localhost:%s%s/%s/\n' "$usage_port" "$base" "$v" > "$local_cfg"
   echo "local:  http://localhost:$usage_port$base/$v/"

@@ -7,7 +7,7 @@ from scripts.demo import config
 
 def gitea_session() -> requests.Session:
     session = requests.Session()
-    session.auth = config.site_auth()
+    session.auth = config.deployment_auth()
     return session
 
 

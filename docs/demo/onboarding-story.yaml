@@ -1,4 +1,4 @@
-# The onboarding story: set up the infrastructure, create the site, add a project, run a task. One shot per slide picture.
+# The onboarding story: set up the infrastructure, create the deployment, add a project, run a task. One shot per slide picture.
 #
 # Read by:
 #   scripts/demo/deck.py         - builds the deck (mise run demo-deck)
@@ -17,7 +17,7 @@
 #   highlight  what the viewer clicks (a Playwright selector): boxed on the picture, before the click happens
 # Slide fields: title, say (the speaker's line, goes in the notes), shots (one or two).
 #
-# Git host: the Docker Gitea (localhost:4000, mise run gitea up) holds the site repository (fn-site) and the project's
+# Git host: the Docker Gitea (localhost:4000, mise run gitea up) holds the deployment repository (fn-deployment) and the project's
 # trigger and results repositories (demo-trigger, demo-results).
 
 chapters:
@@ -25,7 +25,7 @@ chapters:
     who: the site admin
     slides:
       - title: A cluster and a git host
-        say: Three commands prepare the ground - a cluster, the images and chart, and a git host for the site. Nothing is installed yet.
+        say: Three commands prepare the ground - a cluster, the images and chart, and a git host for the deployment. Nothing is installed yet.
         shots:
           - id: infra-cluster
             source: terminal
@@ -38,20 +38,20 @@ chapters:
             url: http://localhost:4000/
             after: gitea-up
             what: the Docker Gitea's home page, signed in
-            caption: A git host for the site
-      - title: Create the site
-        say: One command makes the site repository from the public template and installs the node in it. The first user's password is printed once.
+            caption: A git host for the deployment
+      - title: Create the deployment
+        say: One command makes the deployment repository from the public template and installs the node in it. The first user's password is printed once.
         shots:
-          - id: site-repo
+          - id: deployment-repo
             source: gitea
-            url: http://localhost:4000/gitea_admin/fn-site
-            after: site-create
-            what: the fn-site repository, the template's files and the overlay on main
-            caption: "The site repository: the whole node, in git"
-          - id: site-secret
+            url: http://localhost:4000/gitea_admin/fn-deployment
+            after: deployment-create
+            what: the fn-deployment repository, the template's files and the overlay on main
+            caption: "The deployment repository: the whole node, in git"
+          - id: deployment-secret
             source: gitea
-            url: http://localhost:4000/gitea_admin/fn-site/src/branch/main/secrets/sops/first-user-secret.yaml
-            after: site-create
+            url: http://localhost:4000/gitea_admin/fn-deployment/src/branch/main/secrets/sops/first-user-secret.yaml
+            after: deployment-create
             what: the first-user Secret file, values shown as ENC[...]
             caption: Secrets are in git, but only encrypted
       - title: Flux brings the node up
@@ -82,19 +82,19 @@ chapters:
     who: the node admin
     slides:
       - title: One command adds the project
-        say: The project comes from a git repository. The command makes its trigger and results repositories, and writes everything to the site repository.
+        say: The project comes from a git repository. The command makes its trigger and results repositories, and writes everything to the deployment repository.
         shots:
           - id: project-source
             source: gitea
-            url: http://localhost:4000/gitea_admin/fn-site/src/branch/main/projects/demo/source.yaml
+            url: http://localhost:4000/gitea_admin/fn-deployment/src/branch/main/projects/demo/source.yaml
             after: project-add
-            what: "projects/demo/source.yaml in the site repository: a Flux GitRepository and Kustomization of the project"
+            what: "projects/demo/source.yaml in the deployment repository: a Flux GitRepository and Kustomization of the project"
             caption: The project's source, as config in git
           - id: project-global
             source: gitea
-            url: http://localhost:4000/gitea_admin/fn-site/src/branch/main/global
+            url: http://localhost:4000/gitea_admin/fn-deployment/src/branch/main/global
             after: project-add
-            what: "the site's global folder: the git provider, the Repository entries and their encrypted tokens"
+            what: "the deployment's global folder: the git provider, the Repository entries and their encrypted tokens"
             caption: The repositories the node watches and delivers to
           - id: project-repos
             source: gitea

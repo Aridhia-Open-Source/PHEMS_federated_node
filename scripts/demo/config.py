@@ -8,24 +8,24 @@ ROOT = Path(__file__).resolve().parents[2]
 HOME = ROOT / ".local" / "demo"
 STATE = HOME / "state"
 STORAGE_STATE = STATE / "browser.json"
-SITE_STORAGE_STATE = STATE / "site-browser.json"
+DEPLOYMENT_STORAGE_STATE = STATE / "deployment-browser.json"
 
 WIDTH = 1920
 HEIGHT = 1080
 
-# Localhost:4000 is the Docker Gitea (mise run gitea up): the site repository, and every project's trigger and results
+# Localhost:4000 is the Docker Gitea (mise run gitea up): the deployment repository, and every project's trigger and results
 # repositories, are in it. The port-forwards of the node's services are made by prep.port_forwards.
 GITEA = "http://localhost:4000"
-SITE_GITEA = GITEA
-SITE_REPO = "fn-site"
-SITE_URL = f"{SITE_GITEA}/gitea_admin/{SITE_REPO}"
-# The public site template, its overlay for the kind cluster, and the project the demo adds (a git repository and the
+DEPLOYMENT_GITEA = GITEA
+DEPLOYMENT_REPO = "fn-deployment"
+DEPLOYMENT_URL = f"{DEPLOYMENT_GITEA}/gitea_admin/{DEPLOYMENT_REPO}"
+# The public deployment template, its overlay for the kind cluster, and the project the demo adds (a git repository and the
 # branch of it that has projects/demo)
 TEMPLATE_URL = "https://github.com/Aridhia-Open-Source/phems-deployment-template"
-SITE_OVERLAY = "site-example/kind"
+DEPLOYMENT_OVERLAY = "deployment-example/kind"
 ADMIN_EMAIL = "admin@fn.local"
 FIRST_USER_PASSWORD_FILE = STATE / "first-user-password"
-AGE_KEY_FILE = ROOT / "bootstrap" / "sops" / f"{SITE_REPO}.agekey"  # made by flux site create
+AGE_KEY_FILE = ROOT / "bootstrap" / "sops" / f"{DEPLOYMENT_REPO}.agekey"  # made by flux deployment create
 PROJECT_SOURCE = os.environ.get("FN_DEMO_PROJECT_SOURCE", "https://github.com/Aridhia-Open-Source/PHEMS_federated_node")
 PROJECT_REF = os.environ.get("FN_DEMO_PROJECT_REF", "dagster-snapshot")
 PROJECT_SPEC = "projects/demo/examples/specs/demo.json"
@@ -39,13 +39,13 @@ TRIGGER_REPO = "demo-trigger"
 RESULTS_REPO = "demo-results"
 
 
-def site_password() -> str:
+def deployment_password() -> str:
     """The Docker Gitea admin's password (scripts/gitea_bootstrap.sh)."""
     return (ROOT / ".local" / "gitea" / "admin-password").read_text().strip()
 
 
-def site_auth() -> tuple:
-    return (GITEA_ADMIN, site_password())
+def deployment_auth() -> tuple:
+    return (GITEA_ADMIN, deployment_password())
 
 
 def first_user_email() -> str:
@@ -53,7 +53,7 @@ def first_user_email() -> str:
 
 
 def first_user_password() -> str:
-    """The password flux site create generated for the first user (it prints it once; prep.keep_first_user_password keeps it)."""
+    """The password flux deployment create generated for the first user (it prints it once; prep.keep_first_user_password keeps it)."""
     return FIRST_USER_PASSWORD_FILE.read_text().strip()
 
 

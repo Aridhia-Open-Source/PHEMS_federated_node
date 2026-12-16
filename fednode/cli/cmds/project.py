@@ -155,7 +155,7 @@ def run(command: list[str], **kwargs) -> subprocess.CompletedProcess:
 
 def install_release(config: ReleaseConfig, node_config: bool = True):
     """Install or upgrade the projects release, with the database of every project; NODE_CONFIG false leaves out the
-    Dataset and NodeSecret resources, for a site repository that defines them (the demo)."""
+    Dataset and NodeSecret resources, for a deployment repository that defines them (the demo)."""
     if not config.fn_data_dir.is_dir():
         raise click.ClickException(f"{config.fn_data_dir} does not exist - run ./scripts/cluster.sh up first")
     host_dir = config.fn_data_dir / "projects" / "datasets"
@@ -200,7 +200,7 @@ def project_group():
 
 
 @project_group.command("deploy")
-@click.option("--no-node-config", is_flag=True, help="Databases only: no Dataset or NodeSecret (a site repository has them).")
+@click.option("--no-node-config", is_flag=True, help="Databases only: no Dataset or NodeSecret (a deployment repository has them).")
 def deploy_command(no_node_config: bool):
     """Install or upgrade the projects release: Postgres with every project's database. Safe to rerun."""
     install_release(ReleaseConfig(), node_config=not no_node_config)

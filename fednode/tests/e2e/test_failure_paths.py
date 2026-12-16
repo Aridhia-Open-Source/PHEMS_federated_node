@@ -82,7 +82,7 @@ from fednode.tests.e2e.conftest import (
     create_branch,
     create_pr,
     delete_second_projects,
-    flux_reconcile_site,
+    flux_reconcile_deployment,
     logger,
     merge_pr,
     merge_watched_pr,
@@ -595,15 +595,15 @@ def test_access_pipeline_routes_refuse_node_admin(fncli):
         assert_status(api_call(fncli, method, path, token, json=body), 409)
 
 
-# --- under Flux, a kubectl edit of a resource Flux applied lasts until Flux applies the site again ------------------
+# --- under Flux, a kubectl edit of a resource Flux applied lasts until Flux applies the deployment again ------------------
 
 
-FLUX_ONLY = pytest.mark.skipif(not FLUX, reason="only a Flux site has a site repository to put the resource back")
+FLUX_ONLY = pytest.mark.skipif(not FLUX, reason="only a Flux deployment has a deployment repository to put the resource back")
 
 
 @FLUX_ONLY
 def test_flux_drift_kubectl_edit(fncli, flow):
-    """The edit is accepted (a new generation). Flux applies the site every few seconds, so the operator may not see it."""
+    """The edit is accepted (a new generation). Flux applies the deployment every few seconds, so the operator may not see it."""
     project = node_config.of_kind(project_resources(), "Project")[0]["metadata"]
     patched = patch_node_config("projects", project["namespace"], project["name"], [
         {"op": "replace", "path": "/spec/repositories/triggers/0/enabled", "value": False},
@@ -614,9 +614,9 @@ def test_flux_drift_kubectl_edit(fncli, flow):
 
 @FLUX_ONLY
 def test_flux_drift_put_back_by_flux(fncli, flow):
-    """Flux applies the site again (a newer generation with the site's value), the operator syncs it, and the trigger
+    """Flux applies the deployment again (a newer generation with the deployment's value), the operator syncs it, and the trigger
     resource is active."""
-    flux_reconcile_site()
+    flux_reconcile_deployment()
     project = node_config.of_kind(project_resources(), "Project")[0]["metadata"]
 
     def restored():
@@ -625,7 +625,7 @@ def test_flux_drift_put_back_by_flux(fncli, flow):
         return (resource["spec"]["repositories"]["triggers"][0]["enabled"] is True and generation > flow["drift_generation"]
                 and status.get("synced") and status.get("observedGeneration", 0) >= generation)
 
-    wait_for(restored, SYNC_TIMEOUT, f"Project {project['name']} back to the site's spec and synced")
+    wait_for(restored, SYNC_TIMEOUT, f"Project {project['name']} back to the deployment's spec and synced")
     fncli.wait_for_state("the trigger resource active", STEP_TIMEOUT, lambda s: trigger_resource(s)["active"] is True)
 
 
@@ -663,7 +663,7 @@ def test_settings_new_setting_needs_a_value(fncli):
 
 
 def test_settings_setting_resource_stops_the_launcher(fncli):
-    """A Setting resource (under Flux, a site PR) creates the row switched off, and the launcher stops."""
+    """A Setting resource (under Flux, a deployment PR) creates the row switched off, and the launcher stops."""
     apply_setting(present=True)
     assert admin_api(fncli).get_setting(LAUNCHER_SETTING)["enabled"] is False
     wait_for_sensor(LAUNCHER, "STOPPED")
@@ -685,7 +685,7 @@ def test_settings_operator_next_apply_wins(fncli):
 
 
 def test_settings_removing_the_setting_restores_the_default(fncli):
-    """Removing the Setting (under Flux, a site PR) deletes the row; the launcher runs again from the chart default."""
+    """Removing the Setting (under Flux, a deployment PR) deletes the row; the launcher runs again from the chart default."""
     apply_setting(present=False)
     wait_for(lambda: admin_api(fncli).get_setting(LAUNCHER_SETTING) is None, SYNC_TIMEOUT, f"{LAUNCHER_SETTING} deleted")
     wait_for_sensor(LAUNCHER, "RUNNING")

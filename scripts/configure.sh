@@ -262,8 +262,8 @@ has_docker_service() {
   [ -d /run/systemd/system ] && systemctl cat docker.service >/dev/null 2>&1
 }
 
-# The keys other scripts keep in .generated.env (FN_CHART_VERSION from mise run build, FN_SITE from mise run
-# flux site use): every line that is not a comment and not an `export` of ours.
+# The keys other scripts keep in .generated.env (FN_CHART_VERSION from mise run build, FN_DEPLOYMENT from mise run
+# flux deployment use): every line that is not a comment and not an `export` of ours.
 kept_env_lines() {
   [ ! -f "$GENERATED_ENV" ] || grep -v -E '^(#|export |$)' "$GENERATED_ENV" || true
 }

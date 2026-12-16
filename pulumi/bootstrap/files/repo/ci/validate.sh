@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Validates a site repository (ADR 0031) before its pull request merges. Run from the repository root.
+# Validates a deployment repository (ADR 0031) before its pull request merges. Run from the repository root.
 #   1. kustomize build: what Flux applies builds, and so does each secrets/ option (sops, vault) and notifications/, listed or not.
-#   2. helm template: the pinned chart renders with the site's values, which also checks them against the
+#   2. helm template: the pinned chart renders with the deployment's values, which also checks them against the
 #      chart's values schema. The chart comes from the HelmRepository url and the HelmRelease version.
 #   3. SOPS: every file .sops.yaml says to encrypt is encrypted, and its data/stringData values are too; and so
 #      is every Secret the kustomize build outputs, whatever its file is called.
@@ -9,7 +9,7 @@
 #
 # Overrides:
 #   CHART_PATH=<dir>  render a local chart directory instead of pulling the pinned one
-#   SKIP_SOPS=1       skip step 3 (the FN repository's own check of site-example, whose secret is a placeholder)
+#   SKIP_SOPS=1       skip step 3 (the FN repository's own check of deployment-example, whose secret is a placeholder)
 set -euo pipefail
 
 HELMRELEASE="${HELMRELEASE:-helmrelease.yaml}"

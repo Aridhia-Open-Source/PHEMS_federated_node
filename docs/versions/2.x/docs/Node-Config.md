@@ -27,7 +27,7 @@ Then `helm upgrade` as usual. The image tag follows the chart's. The CRDs ship i
 
 ## Write the config
 
-Put `nodeConfig` in the site's values. No secret values go here: a secret names the Kubernetes Secret its values are in.
+Put `nodeConfig` in the deployment's values. No secret values go here: a secret names the Kubernetes Secret its values are in.
 
 ```yaml
 nodeConfig:

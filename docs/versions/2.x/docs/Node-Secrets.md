@@ -37,7 +37,7 @@ The keys nexus-api expects:
 - Never the release namespace. The operator has no access to it, so a NodeSecret cannot copy the node's own credentials (Keycloak, the database) into nexus-api.
 - Values never appear in a resource's status, its events or the operator's log.
 
-Fill the Secret however the site manages secrets: External Secrets from a vault, SOPS-encrypted files in the site repository, or by hand:
+Fill the Secret however the site manages secrets: External Secrets from a vault, SOPS-encrypted files in the deployment repository, or by hand:
 
 ```sh
 kubectl create secret generic analysis-github-app -n fn-operator \

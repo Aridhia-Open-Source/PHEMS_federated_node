@@ -22,7 +22,7 @@ This lands before the operator ([0032](https://github.com/Aridhia-Open-Source/PH
 
 - **The operator needs an identity.** It signs in as a Keycloak client in the `Operator` role group ([0036](0036-keycloak-authentication-roles-and-system-accounts.md)) and manages its records through a grant to that group ([0037](0037-cedar-authorization-grants-and-policies.md)); without them it ships on `ownerGroups` and `admin`, which 0037 removes.
 - **The baseline closes at first rollout.** Grants change the schema, so they belong in the baseline, not in a later data migration on live hospital databases.
-- **Flux fixes config in site repositories.** Values like `ownerGroups` end up in every site's repository; dropping them later is a rollout to each site, not one PR.
+- **Flux fixes config in deployment repositories.** Values like `ownerGroups` end up in every deployment's repository; dropping them later is a rollout to each site, not one PR.
 - **Sites ask first.** "Who can see this dataset, and can you revoke it?" Grants answer with instant revoke and an audit trail.
 
 ## Decision

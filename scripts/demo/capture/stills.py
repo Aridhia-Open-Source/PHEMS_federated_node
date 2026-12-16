@@ -50,7 +50,7 @@ def fill_url(url: str, rec) -> str:
 def storage_state(shot: dict):
     """The saved browser state the shot's page needs: the Docker Gitea has its own (cookies do not tell ports apart)."""
     if shot["source"] == "gitea":
-        return str(config.SITE_STORAGE_STATE)
+        return str(config.DEPLOYMENT_STORAGE_STATE)
     if shot["source"] == "dagster" or (shot["source"] == "nexus-ui" and shot.get("signed_in", True)):
         return str(config.STORAGE_STATE)
     return None
@@ -58,9 +58,9 @@ def storage_state(shot: dict):
 
 def log_in(shots: list):
     """Sign in once per run, to what these shots need (before a browser is open: login has its own)."""
-    if "site" not in logged_in and any(s["source"] == "gitea" for s in shots):
-        browser_capture.login_site()
-        logged_in.add("site")
+    if "deployment" not in logged_in and any(s["source"] == "gitea" for s in shots):
+        browser_capture.login_deployment()
+        logged_in.add("deployment")
     if "node" not in logged_in and any(storage_state(s) == str(config.STORAGE_STATE) for s in shots):
         browser_capture.login()
         logged_in.add("node")

@@ -312,13 +312,13 @@ jobs:
       - name: Create artifacts directory
         run: mkdir -p artifacts
 
-      # The public site template with site-example/kind laid over it (as `flux site create` builds the dev site repository),
+      # The public deployment template with deployment-example/kind laid over it (as `flux deployment create` builds the dev deployment repository),
       # checked by the template's own ci/validate.sh against this chart. Its secret is a placeholder until a
       # site encrypts it, so the SOPS step is skipped here.
-      - name: Validate the site template with the kind overlay
+      - name: Validate the deployment template with the kind overlay
         run: |
-          scripts/site_template.sh https://github.com/Aridhia-Open-Source/phems-deployment-template "$RUNNER_TEMP/site" site-example/kind
-          cd "$RUNNER_TEMP/site"
+          scripts/deployment_template.sh https://github.com/Aridhia-Open-Source/phems-deployment-template "$RUNNER_TEMP/deployment" deployment-example/kind
+          cd "$RUNNER_TEMP/deployment"
           export PATH="$(ci/install-tools.sh):$PATH"
           CHART_PATH="$GITHUB_WORKSPACE/k8s/federated-node" SKIP_SOPS=1 ci/validate.sh
 

@@ -1,8 +1,8 @@
-# The site's values, for the dev cluster: k8s/federated-node/dev.example.values.yml with the nginx UI
+# The deployment's values, for the dev cluster: k8s/federated-node/dev.example.values.yml with the nginx UI
 # instead of the Vite dev server. No secret values: the dev Secrets already exist in the cluster.
 #
 # Images: the dev builds in the kind registry, pinned to latest, so a chart bump changes only the chart.
-# A site drops the image and tag lines: the chart defaults to the ghcr.io images at its appVersion,
+# A deployment drops the image and tag lines: the chart defaults to the ghcr.io images at its appVersion,
 # so bumping the chart version in helmrelease.yaml moves the images with it.
 
 local_development: true

@@ -60,7 +60,7 @@ of the trigger file. A project can use it for a quick dev run (see its README). 
 ## Post-install hook (seed)
 
 `seed` can run by itself as a Helm hook of the chart, for a site that installs the `projects` release without `fncli`
-(a Flux site, say). Per database with `dbs.NAME.bootstrap.enabled: true` and a `bootstrap.seedSql`, the chart renders
+(a Flux deployment, say). Per database with `dbs.NAME.bootstrap.enabled: true` and a `bootstrap.seedSql`, the chart renders
 `bootstrap-seed-NAME`, a `post-install,post-upgrade` hook (weight 5) that runs after the `RELEASE-db-init` Job: it waits
 for Postgres, then loads `seedSql` as the project's role, in one transaction with a marker table
 `public.fn_project_seed`. A database with the marker is left alone, so an upgrade never wipes the data
@@ -77,7 +77,7 @@ entry, so its database is `projects-db`.
 
 ## A self-contained project (the demo)
 
-`projects/demo/` holds everything the demo needs but the site's globals (git providers, Repository resources and their
+`projects/demo/` holds everything the demo needs but the deployment's globals (git providers, Repository resources and their
 NodeSecrets, settings), so it can be shared as a git repo and deployed by Flux with one Kustomization at `./projects/demo`:
 
 | Path | What |
@@ -87,7 +87,7 @@ NodeSecrets, settings), so it can be shared as a git repo and deployed by Flux w
 | `database/` | the `HelmRelease` of `projects/chart` (from the Flux GitRepository `demo` in `flux-system`), `values.yaml` (with the seed SQL), `seed.sh` |
 | `examples/specs/` | trigger files for the demo |
 
-The dev site's globals are in `config/` (`gitea.yaml`, `repositories.yaml`). Without Flux, apply the project with
+The dev deployment's globals are in `config/` (`gitea.yaml`, `repositories.yaml`). Without Flux, apply the project with
 `kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -`.
 
 ## Add a project

@@ -272,7 +272,7 @@ def test_up_installs_the_release_with_every_projects_database(repo, commands):
     ]
 
 
-def test_deploy_with_no_node_config_leaves_the_datasets_to_a_site_repository(repo, commands):
+def test_deploy_with_no_node_config_leaves_the_datasets_to_a_deployment_repository(repo, commands):
     invoke("deploy", "--no-node-config")
 
     assert "--set nodeConfig=false" in commands.lines[0]

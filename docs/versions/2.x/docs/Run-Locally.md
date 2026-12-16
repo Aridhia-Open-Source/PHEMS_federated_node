@@ -2,7 +2,7 @@
 
 This guide is for developing the Federated Node: a local cluster that Tilt keeps in step with your code. It takes a Linux or WSL2 machine with nothing installed to a working node, and walks a pull request through it to a results pull request, once against a Gitea inside the cluster and once against a GitHub repository and GitHub App of your own.
 
-**To just try the node**, the way a site installs it (Flux, from a site repository in a Docker Gitea), use [Flux with a local Gitea](./Flux-With-Local-Gitea): four steps from nothing to a demo run. For a real cluster, use [Prerequisites](./Prerequisites) and [Deploy: Core](./Deploy-Core). Behind a proxy that re-signs HTTPS, start with [Behind a proxy](./Behind-A-Proxy).
+**To just try the node**, the way a site installs it (Flux, from a deployment repository in a Docker Gitea), use [Flux with a local Gitea](./Flux-With-Local-Gitea): four steps from nothing to a demo run. For a real cluster, use [Prerequisites](./Prerequisites) and [Deploy: Core](./Deploy-Core). Behind a proxy that re-signs HTTPS, start with [Behind a proxy](./Behind-A-Proxy).
 
 
 ## What you end up with

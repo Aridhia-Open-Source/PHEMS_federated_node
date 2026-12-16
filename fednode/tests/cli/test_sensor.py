@@ -137,7 +137,7 @@ def test_switching_a_sensor_changes_only_enabled_of_its_resource_and_makes_one_w
 
 
 def test_a_setting_that_flux_manages_is_refused_before_anything_changes():
-    node = Node(labels={"kustomize.toolkit.fluxcd.io/name": "site"})
-    with pytest.raises(click.ClickException, match="Settings are managed by Flux: change the site repo's settings instead"):
+    node = Node(labels={"kustomize.toolkit.fluxcd.io/name": "fn-deployment"})
+    with pytest.raises(click.ClickException, match="Settings are managed by Flux: change the deployment repo's settings instead"):
         run_command(stop_sensor_command, group="all", node=node)
     assert node.calls == []

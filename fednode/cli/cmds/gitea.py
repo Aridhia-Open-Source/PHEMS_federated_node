@@ -103,7 +103,7 @@ def gitea_group():
 @context_option
 @click.option(
     "--secrets-dir", type=click.Path(exists=True, file_okay=False, path_type=Path),
-    help="Write each new Secret as <name>-secret.yaml in this directory instead of to the cluster (a site repository "
+    help="Write each new Secret as <name>-secret.yaml in this directory instead of to the cluster (a deployment repository "
     "encrypts them: mise run flux project add). A Secret that exists on the cluster is still kept.",
 )
 @click.option(

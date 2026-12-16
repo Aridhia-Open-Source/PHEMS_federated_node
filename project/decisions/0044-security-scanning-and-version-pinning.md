@@ -9,7 +9,7 @@ Status: Accepted, 2026-12-15.
 - **What needs scanning:**
   - container images: `nexus-api-fn`, `dagster-fn`, `nexus-ui-fn`, `nexus-operator-fn`, `keycloak-fn`, `kc-init-fn`, `alpine-fn`, and the `demo-fn` task image (names from `docker-bake.hcl`);
   - Python dependencies (`requirements*.txt`) and UI npm dependencies (`nexus/ui/package-lock.json`);
-  - the Helm chart, Kubernetes manifests, Dockerfiles and the Flux configuration (`k8s/`, `build/`, the site repository files);
+  - the Helm chart, Kubernetes manifests, Dockerfiles and the Flux configuration (`k8s/`, `build/`, the deployment repository files);
   - Pulumi programs (`pulumi/`, ADR 0034, [PR #773](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/pull/773));
   - secrets in files and in git history;
   - our own Python code;

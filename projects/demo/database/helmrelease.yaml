@@ -1,5 +1,5 @@
 # Installs the projects chart for the demo: its own release, so its database (demo-db) lives beside other
-# projects' in the namespace. The chart comes from the Flux GitRepository `demo`, which the site creates.
+# projects' in the namespace. The chart comes from the Flux GitRepository `demo`, which the deployment creates.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:

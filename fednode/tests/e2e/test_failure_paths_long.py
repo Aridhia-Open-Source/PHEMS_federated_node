@@ -562,7 +562,7 @@ def test_held_launch_target_dir_merge_pr(fncli, flow):
 
 
 def test_held_launch_target_dir_change():
-    """Through the Project custom resource (under Flux a site PR): the task is pinned to the old target_dir (ADR 0024)."""
+    """Through the Project custom resource (under Flux a deployment PR): the task is pinned to the old target_dir (ADR 0024)."""
     patch_project(set_spec("repositories/results/targetDir", "results-moved/"))
 
 

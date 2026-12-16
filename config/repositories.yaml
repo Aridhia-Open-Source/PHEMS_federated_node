@@ -1,4 +1,4 @@
-# The dev site's repositories for the Gitea demo (DEMO.md): the Repository resources `demo-trigger` and `demo-results`, which
+# The dev deployment's repositories for the Gitea demo (DEMO.md): the Repository resources `demo-trigger` and `demo-results`, which
 # the demo project (projects/demo/config) names, and the NodeSecrets with their credentials. The provider is gitea.yaml.
 #   fncli gitea setup -f config/gitea.yaml -f config/repositories.yaml   # the Gitea repositories, and the OAuth apps' Secrets
 #   kubectl apply -f config/                                             # gitea.yaml and this file

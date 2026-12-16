@@ -1,4 +1,4 @@
-"""Take the demo screenshots on a cluster: reset, then the four steps (infrastructure, site, project, run) the way a
+"""Take the demo screenshots on a cluster: reset, then the four steps (infrastructure, deployment, project, run) the way a
 person does them with mise run, ending with the results pull request merged. Every step checks the real state and stops
 the run if it is wrong; once a step has passed, the screenshots of docs/demo/onboarding-story.yaml that wait for it are
 taken into .local/demo/shots/.
@@ -21,7 +21,7 @@ STEPS = [
     action("gitea-up", prep.gitea_up),  # first: reset signs in to it, and a fresh worktree has no admin password yet
     action("reset", prep.reset),
     action("build", prep.build),
-    action("site-create", prep.site_create),
+    action("deployment-create", prep.deployment_create),
     wait_until("first-user-password", prep.keep_first_user_password, timeout=120),
     action("flux-up", prep.flux_up),
     wait_until("node-up", prep.node_up, timeout=1800),

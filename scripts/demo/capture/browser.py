@@ -9,7 +9,7 @@ from scripts.demo import config
 # The page zoom of each kind of site, in one place: every Gitea page and the Dagster runs list read the same.
 SITE_ZOOM = [
     ("https://github.com", 1.3),
-    (config.SITE_GITEA, 1.3),
+    (config.DEPLOYMENT_GITEA, 1.3),
     (config.DAGSTER, 1.3),
     (config.NEXUS_UI, 1.4),
 ]
@@ -69,20 +69,20 @@ def sign_in_nexus_ui(page):
     page.wait_for_url(f"{config.NEXUS_UI}/projects")
 
 
-def login_site():
-    """Sign in to the site's git host (the Docker Gitea); it has its own browser state, as cookies do not
+def login_deployment():
+    """Sign in to the deployment's git host (the Docker Gitea); it has its own browser state, as cookies do not
     tell ports apart."""
     config.STATE.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch()
         context = browser.new_context(viewport={"width": config.WIDTH, "height": config.HEIGHT})
         page = context.new_page()
-        page.goto(f"{config.SITE_GITEA}/user/login")
+        page.goto(f"{config.DEPLOYMENT_GITEA}/user/login")
         page.fill("#user_name", config.GITEA_ADMIN)
-        page.fill("#password", config.site_password())
+        page.fill("#password", config.deployment_password())
         page.click("form button.primary, form .ui.primary.button")
         page.wait_for_url(lambda url: "/user/login" not in url)
-        context.storage_state(path=str(config.SITE_STORAGE_STATE))
+        context.storage_state(path=str(config.DEPLOYMENT_STORAGE_STATE))
         browser.close()
 
 
@@ -96,7 +96,7 @@ def login(gitea: bool = True):
         if gitea:
             page.goto(f"{config.GITEA}/user/login")
             page.fill("#user_name", config.GITEA_ADMIN)
-            page.fill("#password", config.site_password())
+            page.fill("#password", config.deployment_password())
             page.click("form button.primary, form .ui.primary.button")
             page.wait_for_url(lambda url: "/user/login" not in url)
         sign_in_nexus_ui(page)

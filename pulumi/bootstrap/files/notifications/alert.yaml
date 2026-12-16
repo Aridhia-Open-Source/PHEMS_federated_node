@@ -3,11 +3,11 @@
 apiVersion: notification.toolkit.fluxcd.io/v1beta3
 kind: Alert
 metadata:
-  name: site-repository
+  name: deployment-repository
   namespace: flux-system
 spec:
   providerRef:
-    name: site-repository
+    name: deployment-repository
   eventSeverity: info
   eventSources:
     - kind: HelmRelease
