@@ -10,7 +10,7 @@ Projects can now keep saved queries. Anyone with access to a project can see its
 ### Before you start
 
 - Needs an admin and a plain user with no admin role, both with access to one project, and a second plain user with no access to it.
-- Use the [Postman collection](https://aridhia-open-source.github.io/PHEMS_federated_node/docs/beta/develop/2.x/api/). To act as a user in Postman, set the environment's `username` and `password` to theirs.
+- Use the [Postman collection](https://aridhia-open-source.github.io/PHEMS_federated_node/docs/dagster-snapshot/2.x/api/). To act as a user in Postman, set the environment's `username` and `password` to theirs.
 
 ### Checks
 
