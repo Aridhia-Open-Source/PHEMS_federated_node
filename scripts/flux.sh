@@ -118,9 +118,11 @@ load_sops_key() {
   echo "Age key $key_file loaded as $FLUX_NS/$SOPS_SECRET, public key $(age-keygen -y "$key_file")"
 }
 
+# prepare_kind_storage [PROJECT]: with a PROJECT, also its database's own directory (a project's values.yaml sets storagePath to
+# /data/projects/PROJECT-datasets; a local volume's directory has to exist)
 prepare_kind_storage() {
   while IFS= read -r node; do
-    docker exec "$node" sh -c 'mkdir -p /data/db /data/dagster/artifacts /data/gitea /data/projects/datasets && chmod 777 /data/gitea'
+    docker exec "$node" sh -c 'mkdir -p /data/db /data/dagster/artifacts /data/gitea /data/projects/datasets /data/projects/"$1"-datasets && chmod 777 /data/gitea /data/projects/"$1"-datasets' _ "${1:-none}"
   done < <(kind get nodes --name fn)
 }
 
@@ -302,6 +304,7 @@ project_add() {
   # fncli reads the Gitea admin password from this Secret
   kubectl create secret generic gitea-admin -n "$NAMESPACE" --from-literal=password="$GITEA_ADMIN_PASSWORD" --dry-run=client -o yaml | kubectl apply -f -
   site_checkout "$url" "$dir"
+  prepare_kind_storage "$name"
 
   # global/: the Docker Gitea as a git provider (once per site), and the project's two repositories with their NodeSecrets
   mkdir -p "$dir/global"
