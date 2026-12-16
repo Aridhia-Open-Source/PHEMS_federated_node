@@ -35,9 +35,9 @@ chapters:
             caption: A local cluster
           - id: infra-gitea
             source: gitea
-            url: http://localhost:4000/
-            after: gitea-up
-            what: the Docker Gitea's home page, signed in
+            url: http://localhost:4000/gitea_admin/fn-deployment
+            after: deployment-create
+            what: the fn-deployment repository in the Docker Gitea after flux deployment create, its file tree
             caption: A git host for the deployment
       - title: Create the deployment
         say: One command makes the deployment repository from the public template and installs the node in it. The first user's password is printed once.
@@ -91,17 +91,29 @@ chapters:
             what: "projects/demo/source.yaml in the deployment repository: a Flux GitRepository and Kustomization of the project"
             caption: The project's source, as config in git
           - id: project-global
-            source: gitea
-            url: http://localhost:4000/gitea_admin/fn-deployment/src/branch/main/global
-            after: project-add
-            what: "the deployment's global folder: the git provider, the Repository entries and their encrypted tokens"
-            caption: The repositories the node watches and delivers to
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/global/secrets
+            after: project-visible
+            what: the node's global Secrets page in nexus-ui, names only
+            caption: The secrets the node holds
           - id: project-repos
-            source: gitea
-            url: http://localhost:4000/gitea_admin/demo-trigger
-            after: project-add
-            what: the demo-trigger repository
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/global/repositories/triggers
+            after: project-visible
+            what: the trigger repositories page in nexus-ui, the demo trigger repository
             caption: Where researchers ask for analyses
+          - id: ui-git-provider
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/global/providers
+            after: project-visible
+            what: the Git providers page in nexus-ui
+            caption: The git provider the node uses
+          - id: ui-dataset
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/global/datasets
+            after: project-visible
+            what: the Datasets page in nexus-ui, the demo dataset
+            caption: The dataset
       - title: The node has it
         say: Flux applies the files; a moment later the project is in the node's UI with its repositories and dataset.
         shots:

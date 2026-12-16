@@ -39,11 +39,11 @@ def stop_port_forwards(port: int):
 
 
 def remove_node_config():
-    """Every node config resource deleted while the operator still runs. purge keeps them (they are custom resources
+    """Every node config resource deleted while the operator still runs (Flux suspended, or it applies them again). purge keeps them (they are custom resources
     in kept namespaces), and the next install would sync the old project back into the new node."""
     if subprocess.run(["kubectl", "get", "namespace", "flux-system"], capture_output=True).returncode != 0:
         return
-    run("flux", "suspend", "kustomization", config.DEPLOYMENT_REPO, "-n", "flux-system")
+    run("flux", "suspend", "kustomization", "--all", "-n", "flux-system")  # the deployment's and every project's: they apply the config back
     kinds = subprocess.run(
         ["kubectl", "api-resources", "--api-group=fn.aridhia.com", "-o", "name"], check=True, capture_output=True, text=True
     ).stdout.split()
