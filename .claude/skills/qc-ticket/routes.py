@@ -23,9 +23,17 @@ def show(ref: str, path: str) -> str | None:
 
 
 def registered_modules(init: str) -> list[str]:
-    match = re.search(r"from app import \(([^)]*)\)", init, re.S)
-    names = re.findall(r"\b(\w+)\b", match[1]) if match else []
-    return [name for name in names if name.endswith("_api") or name == "main"]
+    """Router modules imported in __init__.py, as paths under the app package (any layout:
+    `from app import x_api`, `from app.routers import x_api`, `from app.routers.globals import (a, b)`)."""
+    modules = []
+    imports = re.findall(r"^from (app(?:\.\w+)*) import \(([^)]*)\)", init, re.M)
+    imports += re.findall(r"^from (app(?:\.\w+)*) import ([^(\n]+)$", init, re.M)
+    for package, names in imports:
+        folder = package.replace("app", "", 1).lstrip(".").replace(".", "/")
+        for name in re.findall(r"\b(\w+)\b", names):
+            if name.endswith("_api") or name == "main":
+                modules.append(f"{folder}/{name}" if folder else name)
+    return list(dict.fromkeys(modules))
 
 
 def access_of(block: str) -> str:
@@ -54,7 +62,7 @@ def routes(ref: str, module: str, open_routers: str) -> list[tuple[str, str, str
         end = source.find(":\n", end) if end != -1 else match.end() + 400
         block = source[match.start():end]
         prefix = prefixes.get(router, "<factory prefix>" if router == "router" and "def _" in source[:match.start()] else "")
-        is_open = f"{module}.{router}" in open_routers
+        is_open = f"{module.split('/')[-1]}.{router}" in open_routers
         rows.append((method.upper(), f"{prefix}{path}" or "/", "open (no token)" if is_open else access_of(block)))
     if factory:
         rows.append(("", f"<factory prefix> is each of: {', '.join(factory)}", ""))
