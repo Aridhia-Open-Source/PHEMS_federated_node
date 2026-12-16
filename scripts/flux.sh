@@ -570,7 +570,10 @@ case "$COMMAND" in
     echo "=== Removing the Flux-installed releases ================================="
     # whatever is left; the HelmRelease name differs from RELEASE_NAME, which teardown.sh removes
     helm uninstall "$HR_NAME" -n "$NAMESPACE" --ignore-not-found || true
-    helm uninstall projects -n projects --ignore-not-found || true
+    # the projects' releases are named after the project (demo), in any state: a stuck "uninstalling" one blocks the next install
+    for release in $(helm list -n projects --all -q); do
+      helm uninstall "$release" -n projects --ignore-not-found || true
+    done
     ./scripts/teardown.sh
     ;;
 
