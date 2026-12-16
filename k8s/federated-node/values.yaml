@@ -1,0 +1,656 @@
+# Default values for federated-node.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+# Tag for every image this chart publishes. Unset tracks the chart's appVersion,
+# which is how the images are tagged when built. Set it only to pin an older build.
+# default_image_tag:
+dagsterHome: /opt/dagster/home
+
+# nexus-api (nexus/api): the Federated Node API. Its db-migrations init container owns the schema.
+# nexus.ui: its admin UI (nexus/ui), proxying /nexus-ui/api to nexus-api.
+nexus:
+  api:
+    image: ghcr.io/aridhia-open-source/nexus_api
+    tag:
+    port: 5000
+    replicas: 1
+    # In-cluster URL Dagster, fncli and the smoke tests use to reach the API. Leave empty to
+    # derive it from the release namespace (http://nexus-api.<namespace>.svc:<nexus.api.port>).
+    url:
+    # Comma-separated Keycloak client ids whose access tokens nexus-api accepts. Defaults to global.
+    allowedClients:
+      - global
+    db:
+      name: fn_nexus
+      user: fn_nexus
+      secret:
+        name: nexus-db
+        key: password
+  ui:
+    enabled: false
+    # true runs the Vite dev server (hot reload, image built with --target dev) instead
+    # of nginx. Dev only: set it with the nexus-ui-dev-fn image in dev.values.yaml.
+    devServer: false
+    image: ghcr.io/aridhia-open-source/federated_node_nexus_ui
+    tag:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 250m
+        memory: 128Mi
+
+keycloak:
+  image: ghcr.io/aridhia-open-source/federated_keycloak
+  replicas: 1
+  tag:
+  db:
+    name: keycloak_db
+    user: keycloak_admin
+    secret:
+      name: keycloak-db-secret
+      key: password
+  # Bump this integer to deliberately rotate the platform-managed Keycloak credentials
+  # Credentials are otherwise stable across upgrades. Safe to leave committed: rotation happens
+  # only when this value differs from the one recorded in the kc-secrets Secret.
+  credentialGeneration: 1
+  # Escape hatch. Normally an upgrade with no existing kc-secrets is an error, because it means
+  # `lookup` is unavailable and credentials would be silently regenerated on every sync. Set this
+  # true for a single upgrade if you deleted the secret on purpose.
+  recreateMissingSecrets: false
+  # By default Keycloak's pods may reach cluster DNS, pods in the cluster and the private address
+  # ranges (taskNetworkPolicy.privateEgress), and nothing on a public address. Set true to leave
+  # its egress alone, e.g. for an external identity provider or a database on a public address.
+  # Has no effect when taskNetworkPolicy.enabled is false.
+  allowExternalEgress: false
+  # Set false to hand realm management entirely to the operator. keycloak-realm-init still manages
+  # credentials, but applies neither the realms.json partial import nor any realm migration.
+  manageRealm: true
+  # The realm the node's users, roles and clients live in. Keycloak, keycloak-realm-init and nexus-api
+  # all read it from here. Changing it on an existing node starts a new, empty realm.
+  realm: FederatedNode
+
+  # Automatic rotation of the platform-managed credentials.
+  credentialRotation:
+    enabled: false
+    # Cron cannot express "every 30 days"; monthly on the 1st is the closest sensible equivalent.
+    schedule: "0 3 1 * *"
+    rotate:
+      # The only one with a true grace period: Keycloak keeps the previous secret valid for
+      # rotatedExpirationPeriod, so this is genuinely zero-downtime.
+      clientSecret: true
+      # No dual-password support in Keycloak, so these have a brief cutover that consumers ride out
+      # by retrying. Set false to limit rotation to the client secret alone.
+      servicePassword: true
+      dagsterPassword: true
+      operatorPassword: true
+
+alpine:
+  image: ghcr.io/aridhia-open-source/alpine
+  tag:
+
+autoscaling:
+  enabled: false
+
+global:
+  # Create the keycloak, tasks and cert-manager namespaces. Turn off when they come from
+  # outside (deploy.sh in dev, Flux on a site), so that the Secrets read there (the first
+  # user, customCA.secretName, the cert-manager credentials) can be put in before install.
+  createNamespaces: true
+  namespaces:
+    keycloak: keycloak
+    tasks: tasks
+    # Where nexus-api keeps the value of a disabled secret, moved out of its own namespace
+    quarantine: fn-quarantine
+    # Where the backend keeps project secrets (dataset credentials, git tokens). Dagster reads
+    # them here and nowhere else in the node; the release namespace holds none.
+    secrets: fn-secrets
+    # The nexus operator's own namespace (operator.enabled): its Deployment, the node config custom resources,
+    # their NodeSecret source Secrets and its Keycloak login. It has no access to the release namespace.
+    operator: fn-operator
+
+token:
+  # 8 hours. Was 2592000 (30 days), the same order as the rotation period -- which meant sessions
+  # could outlive a rotation and keep depending on refresh flows that present the client secret.
+  # A shorter lifetime also bounds how long a leaked KEYCLOAK_SECRET remains useful.
+  life: 28800
+
+# Local Development-related options
+local_development: false
+create_db_deployment: false
+
+db:
+  port: 5432
+  # Create and maintain each component's database, role and grants with the *-db-init
+  # hooks. Set false when a DBA has already created them and you have no admin login:
+  # the chart then needs no superuser, generates no passwords, and each role password
+  # becomes a secret you supply. A db-check hook verifies them before install.
+  manageRolesAndDatabases: true
+  # Admin login the *-db-init jobs connect as. Azure Flexible Server has no role
+  # called "postgres". Unused when manageRolesAndDatabases is false.
+  superuser: postgres
+  # Generated when create_db_deployment is true; yours when Postgres is external;
+  # unused when manageRolesAndDatabases is false.
+  secret:
+    name: postgres-superuser
+    key: password
+  # Create the per-role password Secrets. Set false when something else owns them -
+  # External Secrets, SealedSecrets, Vault, or a one-off kubectl - and the chart will
+  # expect them to exist instead. It never needs their value at render time: db-init
+  # reads them through secretKeyRef at runtime.
+  #
+  # This is also the answer for ArgoCD and `helm diff`, which render without cluster
+  # access: the chart cannot reuse an existing password there, so left to generate one
+  # it would emit a new Secret on every sync.
+  createPasswordSecrets: true
+  # Fixed passwords instead of generated ones. For tests and throwaway clusters via
+  # --set; do not put real passwords in a values file, since they end up in git, in
+  # `helm get values` and in the release Secret. Use createPasswordSecrets: false and
+  # a secret manager instead.
+  passwords: {}
+    # superuser:
+    # nexus:
+    # keycloak:
+    # dagster:
+
+# Task pods run partner images that hold a dataset's credentials. On by default, the tasks
+# namespace (global.namespaces.tasks) denies all ingress and blocks the public internet: egress
+# goes only to cluster DNS, the private address ranges below and the datasetEgress rules.
+# A database on a public address must be listed in datasetEgress. Set `enabled: false` to manage
+# policies on the tasks namespace yourself (e.g. Azure SQL redirect mode, or private endpoints
+# whose IPs change). DNS lookups still go through cluster DNS, so low-bandwidth DNS tunnelling
+# remains possible. Only enforced by a CNI that enforces NetworkPolicy.
+# The same switch also shuts the node's own services to the tasks namespace
+# (templates/internal-ingress-policy.yaml) and keeps Postgres, nexus-ui, Traefik and Keycloak off
+# the public internet (templates/internal-egress-policy.yaml, see keycloak.allowExternalEgress).
+# Add a public Kubernetes API server address to privateEgress, or Traefik cannot read its routes.
+# See templates/task-network-policy.yaml.
+taskNetworkPolicy:
+  enabled: true
+  # Private address ranges task pods may reach on any port, as CIDRs. Pod and Service IPs fall in
+  # these on most clusters, so in-cluster and private-network databases work without listing.
+  # Narrow it to your own ranges, or set `[]` to allow DNS and datasetEgress only.
+  privateEgress:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+  # Where DNS lookups may go (UDP and TCP 53). The default is the cluster DNS of most
+  # distributions; change it for another one (a NodeLocal DNSCache is an ipBlock).
+  dns:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+  # Databases on public addresses (e.g. an Azure SQL public endpoint), which the private ranges
+  # above do not cover. Empty by default. One NetworkPolicy egress rule per database, each
+  # with both `to` and `ports`; a policy matches addresses, pods and namespaces, never DNS names.
+  # An external database, by address:
+  #   - to:
+  #       - ipBlock:
+  #           cidr: 203.0.113.0/28
+  #     ports:
+  #       - protocol: TCP
+  #         port: 1433
+  # An in-cluster one, by namespace and pod label:
+  #   - to:
+  #       - namespaceSelector:
+  #           matchLabels:
+  #             kubernetes.io/metadata.name: projects
+  #         podSelector:
+  #           matchLabels:
+  #             app: projects-postgres
+  #     ports:
+  #       - protocol: TCP
+  #         port: 5432
+  datasetEgress: []
+
+# The CPU and memory of task pods, in the task namespace's LimitRange. A container that asks for nothing gets `default`,
+# and none can ask for more than `max`. A spec file's compute is checked against the same values: nothing over `max`,
+# and a request without a limit of its own can't be over `default.limits`.
+taskCompute:
+  default:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: "2"
+      memory: 4Gi
+  max:
+    cpu: "4"
+    memory: 16Gi
+
+# The first user's Secret. It has to exist in the Keycloak namespace, where it is read.
+# firstUserSecret:
+  # name:
+  # passKey:
+  # firstName:
+  # lastName:
+  # email:
+
+# The break-glass superuser (ADR 0036): holds SuperUser through /roles/superuser. Created on install
+# and upgrade when set, never changed after; its username and password are read from the Secret.
+# superuserSecret:
+  # name:
+  # userKey:
+  # passKey:
+
+federatedNode:
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+storage:
+  capacity: 10Gi
+  # azure:
+    # secretName:
+    # shareName:
+    # provisioner:
+  # aws:
+    # fileSystemId:
+    # accessPointId:
+  # nfs:
+    # provisioner:
+    # url:
+    # path:
+  # local: {}
+    # Local storage that will be shared with nexus-api
+    # path: /data/results
+    # Local storage that will be shared with the db
+    # dbpath: /data/db
+
+
+pullPolicy: Always
+
+# If using a reverse proxy, or ssl certificates, this will set the hostname
+host: &host
+
+# Required. Names this node (hospital) in the results it delivers: run.json's node.id. Set it once and
+# keep it, results already delivered carry the old one.
+nodeId: ""
+
+# The node's config, rendered as custom resources (GitProvider, NodeSecret, Repository, Dataset, Project) in the
+# operator namespace (global.namespaces.operator) for the operator to sync (ADR 0032). No secret values here: a
+# secret names the Kubernetes Secret, in the operator namespace, its values are in. Example:
+#   providers:
+#     - name: github
+#       type: github
+#       uri: https://github.com
+#   secrets:
+#     analysis-repo-creds:
+#       fromSecret: {name: analysis-github-app}   # or values: {KEY: {secretKeyRef: {name, key}}}
+#   repositories:                                 # named by the slug of the uri unless given a name; projects use the name
+#     triggers:
+#       - name: analysis-requests
+#         uri: https://github.com/example-org/analysis-requests
+#         secret: analysis-repo-creds
+#     results:
+#       - name: analysis-results
+#         uri: https://github.com/example-org/analysis-results
+#         secret: analysis-repo-creds
+#   datasets:
+#     - name: omop-cdm
+#       type: postgres
+#       host: omop-db.example.org
+#       port: 5432
+#       secret: omop-db-creds
+#   projects:
+#     - name: cohort-study
+#       datasets: [omop-cdm]
+#       repositories:
+#         triggers:
+#           - repository: analysis-requests
+#             watchDir: specs/
+#             baseBranch: main
+#         results:
+#           repository: analysis-results
+#           targetDir: results/
+#           baseBranch: main
+nodeConfig: {}
+
+tls:
+  secretName: &tls tls
+
+# An extra CA for outbound TLS, added to each image's system CAs. Off unless secretName or
+# pem is set. Not tls.secretName, which is the certificate the node serves. See "Custom CA"
+# in the README.
+customCA:
+  # An existing Secret holding the PEM, in both the release namespace and the Keycloak
+  # namespace. Not together with pem.
+  secretName: ""
+  # The key in that Secret holding the PEM.
+  key: ca.crt
+  # Or the PEM itself; the chart renders a Secret called fn-custom-ca from it.
+  pem: ""
+
+# An explicit proxy for OUTBOUND calls (nexus-api, the Dagster code server and its run pods,
+# Keycloak). Sets HTTP_PROXY, HTTPS_PROXY and NO_PROXY, upper and lower case. Off unless
+# httpProxy or httpsProxy is set. Calls between the node's own services always skip it. Goes
+# with customCA when the proxy intercepts TLS. See "Proxy" in the README.
+proxy:
+  # e.g. http://proxy.example.org:3128
+  httpProxy: ""
+  httpsProxy: ""
+  # More hosts and domains that skip the proxy, comma separated.
+  noProxy: ""
+
+# Running on azure?
+on_aks: false
+# Running on AWS?
+on_eks: false
+
+# Set the domains that are allowed to send requests
+# to the federated node, in case there is a web UI that tries to
+# ping the FN
+integrations:
+  domains:
+    - self
+
+certs:
+  rotationPolicy: Never
+  azure:
+    # secretName:  # in the cert-manager namespace, where the issuer reads it
+    # configmap:
+  aws: ""
+
+# Enables full smoketests when running `helm test`.
+# This will actively try to add new database and keycloak entries
+# and then remove them as part of the cleanup process. Basic tests will be carried anyway.
+# If not comfortable with these smoketests, do no overwrite this value.
+smoketests: false
+
+##SUBCHARTS
+### Cert manager
+cert-manager:
+  enabled: false
+  namespace: fn-certmanager
+  installCRDs: true
+
+### Ingress
+traefik:
+  gateway:
+    enabled: false
+    name: traefik-fn-gateway
+  gatewayClass:
+    name: traefik-fn-gateway-class
+  providers:
+    kubernetesCRD:
+      enabled: true
+    kubernetesGateway:
+      enabled: true
+    kubernetesIngress:
+      enabled: false
+  enabled: false
+  api:
+    dashboard: false
+  # service:
+  #   spec:
+  ## in case you want to preserve the previous external ips
+  #     externalIPs:
+  #       -
+  ## For AKS only
+  #     externalTrafficPolicy: Local
+
+### Dagster Internal Config
+# Node settings (nexus-api /global/settings): named JSON values for the whole node, named by
+# area. nexus-api inserts each seed entry that is missing after its migrations, and never
+# overwrites one, so a change made since (an admin's PUT, or a Setting resource) stays.
+settings:
+  # A sensor has a row (sensor.<name>) only when overridden; with none it uses fnDagster.sensors.
+  seed: {}
+
+fnDagster:
+  image: ghcr.io/aridhia-open-source/dagster_fn
+  tag:
+  artifactMountPath: /mnt/dagster/artifacts
+  artifactsPvcName: artifacts-pvc
+  taskPod:
+    # Seconds a task pod may run before Kubernetes kills it, so a hung task fails instead of staying
+    # RUNNING. Keep dagster.dagsterDaemon.runMonitoring.maxRuntimeSeconds above it.
+    activeDeadlineSeconds: 21600
+  # Task results are delivered to the project's results repository as a zip. Over this size
+  # (bytes of the zip) the delivery fails.
+  results:
+    maxZipBytes: 10485760
+  createDB: false
+  sensors:
+    # Status every Dagster sensor starts in: RUNNING or STOPPED. Only applies to a sensor
+    # Dagster has not seen before, until the settings_sync sensor sets each one from its node
+    # setting sensor.<name>.
+    initialStatus: RUNNING
+    # Fixed when the code location loads; nothing is read from nexus-api for them.
+    # Each sensor takes `defaults` unless `sensors` names it, e.g.
+    #   task_reconcile_sensor: {minIntervalSeconds: 120, enabled: false}
+    # `enabled` is the default for a sensor with no setting row;
+    # a row (sensor.<name>) overrides it and its enabled switches the sensor (PUT /global/settings/<name>, fncli start-sensor / stop-sensor).
+    # Dev values use a minIntervalSeconds of 10.
+    defaults:
+      enabled: true
+      minIntervalSeconds: 30
+    sensors: {}
+    # Seconds a failed sensor run waits before its next try, when nothing it acts on changed.
+    retryIntervalSeconds: 60
+    # Failed delivery runs of one result after which the retry sensor gives up. It then stays
+    # FAILED until relaunched by hand.
+    deliveryMaxAttempts: 5
+  webserver:
+    # In-cluster URL the settings_sync sensor uses to reach the Dagster webserver's GraphQL
+    # API. Leave empty to derive it from the release name and namespace
+    # (http://<release>-dagster-webserver.<namespace>.svc:80).
+    uri:
+  # The code location (gRPC) server, owned by this chart rather than the
+  # dagster-user-deployments subchart. `name` is the gRPC host in the workspace file.
+  codeServer:
+    name: dagster-fn
+    port: 3030
+    replicas: 1
+    module: codelocs.core
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+  # Permissions on the artifacts volume that analytical (pipes) pods write results to.
+  # See the dagsterArtifactsMountOptions helper.
+  artifacts:
+    # Azure Files only. 0777 keeps the volume writable by an image running as any uid.
+    fileMode: "0777"
+    dirMode: "0777"
+    # If set, replaces ALL computed mount options for this volume.
+    mountOptions: []
+    # Pod securityContext for pipes task pods. Task containers must run non-root
+    # (runAsNonRoot), and a partner image with no USER of its own would not start, so
+    # the pod runs as this uid and gid, overriding the image's USER. It can write its
+    # results with no help: the run pod pre-creates <mount>/<run_id> 0777, and that
+    # folder is all the task pod mounts. fsGroup does nothing except on storage.local.
+    securityContext:
+      runAsUser: 1001
+      runAsGroup: 1001
+      # fsGroup: 1001
+      # supplementalGroups: [1001]
+  # No db block here: Dagster's database name and user come from
+  # dagster.postgresql.*, its host from db.host, and its password secret from
+  # global.postgresqlSecretName. See templates/_db.tpl.
+
+### Dagster Subchart Config
+dagster:
+  enabled: false
+
+  # NB: there used to be a second, earlier `dagster:` block here holding `systemUser`. YAML
+  # last-key-wins silently discarded it, so `dagster.systemUser.password` could never be read.
+  # Merged into this block, and now actually honoured by keycloak-secrets.yaml.
+  systemUser:
+    # Leave blank for an auto-generated password (recommended). Set it to pin a specific one,
+    # in which case it is used verbatim and credential rotation does not apply to it.
+    password:
+
+  # Namespace the dagster-keycloak-creds secret is copied into, for the Dagster deployment to
+  # consume. Defaults to the release namespace.
+  # namespace:
+
+  generatePostgresqlPasswordSecret: false
+
+  # DAGSTER_HOME must agree with the one baked into the dagster image and published
+  # in the dagster-env-config ConfigMap, otherwise the daemon/webserver look for the
+  # instance config in a different directory to the user-code server.
+  global:
+    dagsterHome: /opt/dagster/home
+    # Fixed resource names (dagster-webserver, dagster-daemon, ServiceAccount dagster), whatever the release is
+    # called. dagsterWebserverUri and the scripts rely on it. The subchart reads global.fullnameOverride, not
+    # its top-level fullnameOverride.
+    fullnameOverride: dagster
+
+  # The single source of truth for Dagster's database: the subchart reads these keys
+  # itself, and this chart reads them back.
+  postgresql:
+    enabled: false
+    # Must equal db.host, and has to be written twice because Helm cannot template a
+    # subchart value. The chart fails at render time if they disagree. Use an anchor:
+    #   db: {host: &dbHost db.fn.svc}
+    #   dagster: {postgresql: {postgresqlHost: *dbHost}}
+    # postgresqlHost:
+    postgresqlDatabase: dagster
+    postgresqlUsername: dagster_admin
+    # The database always requires TLS.
+    postgresqlParams:
+      sslmode: require
+    # service:
+    #   port: 5432
+
+  runLauncher:
+    type: K8sRunLauncher
+    config:
+      k8sRunLauncher:
+        # Change with caution! If you're using a fixed tag for pipeline run images, changing the
+        # image pull policy to anything other than "Always" will use a cached/stale image, which is
+        # almost certainly not what you want.
+        imagePullPolicy: "Always"
+        # No `image` on purpose: without it Dagster uses the code location's image,
+        # published as DAGSTER_CURRENT_IMAGE from fnDagster.image/tag, so no tag has
+        # to be hand-written into a subchart value.
+
+        envConfigMaps:
+          - name: dagster-env-config
+
+        # The Keycloak password is a mounted file read at every login (SERVICES_NEXUS_PASSWORD_FILE in
+        # dagster-env-config), so a credential rotation reaches a running run. Mount the whole
+        # secret as a directory: a subPath mount never refreshes. Only the user comes in as env.
+        volumes:
+          - name: dagster-keycloak-creds
+            secret:
+              secretName: dagster-keycloak-creds
+        volumeMounts:
+          - name: dagster-keycloak-creds
+            mountPath: /etc/secrets/dagster
+            readOnly: true
+        runK8sConfig:
+          containerConfig:
+            env:
+              - name: SERVICES_NEXUS_USER
+                valueFrom:
+                  secretKeyRef:
+                    name: dagster-keycloak-creds
+                    key: DAGSTER_KC_USER
+
+        # No artifacts volume here on purpose: it would reach every run, and a run tag
+        # only adds to it. The sensors tag the runs that need the artifacts volume
+        # (artifacts_volume_tags), from fnDagster.artifactsPvcName and artifactMountPath: a task's run
+        # gets the whole volume, a delivery run only its task run's folder, read-only.
+
+  dagsterDaemon:
+    runMonitoring:
+      # Fails a run still RUNNING after this long, which bounds every run, not only a task's.
+      # Helm cannot template a subchart value, so keep it above fnDagster.taskPod.activeDeadlineSeconds
+      # plus the task pod's 300 s grace period: the pod's deadline is what ends a hung task, this only
+      # backstops a run pod that hangs.
+      maxRuntimeSeconds: 25200
+
+  # No wait-for-db init containers: the subchart's own checkDbReadyInitContainer
+  # already runs pg_isready for the daemon and webserver, and the db-init hooks
+  # create the databases before any of this starts.
+
+  dagsterWebserver:
+    # The code location list comes from a ConfigMap this chart writes
+    # (templates/dagster-code-server.yaml). `servers` is required by the subchart's
+    # schema even when externalConfigmap is set.
+    workspace:
+      enabled: true
+      servers: []
+      externalConfigmap: dagster-workspace
+
+  dagster-user-deployments:
+    # Keep the workspace file, but not the subchart's Deployment/Service/SA/RBAC -
+    # this chart provides the code server. `deployments` is not read in this mode.
+    enabled: true
+    enableSubchart: false
+
+# The Kopf operator (nexus/operator): applies the fn.aridhia.com custom resources to nexus-api (ADR 0032).
+# operator.enabled turns it on (off by default).
+operator:
+  enabled: false
+  image: ghcr.io/aridhia-open-source/nexus_operator
+  tag:
+  # Namespaces watched besides its own (global.namespaces.operator; dev adds projects). The operator
+  # reads a NodeSecret's source Secret only in the NodeSecret's own namespace. Never list the release namespace.
+  watchNamespaces: []
+  # The Kubernetes Secrets NodeSecrets may read (made by SOPS, External Secrets or by hand). Empty: any Secret
+  # in a watched namespace. Set it in production: only these names, plus the ones nodeConfig.secrets names, so
+  # a NodeSecret cannot copy another Secret (such as the operator's own login) into nexus-api.
+  sourceSecrets: []
+  # How often every NodeSecret is synced again, to see a rotated source Secret
+  syncIntervalSeconds: 60
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+### Gitea Git Server (Custom, uses shared Postgres)
+gitea:
+  enabled: false
+  replicaCount: 1
+  image:
+    repository: gitea/gitea
+    tag: 28.1.0
+    pullPolicy: IfNotPresent
+
+  service:
+    http:
+      type: ClusterIP
+      port: 4000
+    ssh:
+      port: 22
+
+  persistence:
+    storageClass: local-path
+    size: 10Gi
+
+  # Uses shared Postgres database (db.host, db.port, db.secret)
+  # Gitea role/database created by gitea-db-init Job
+  db:
+    name: gitea
+    user: gitea
+    secret:
+      name: gitea-db
+      key: password
+
+  # OAuth2 provider settings, set through GITEA__oauth2__* so they also reach an app.ini that
+  # already exists on the volume. The node mints one-hour git tokens from Gitea's refresh
+  # token (ADR 0023), so a used refresh token must stay valid: invalidateRefreshTokens must
+  # stay false, or the second of two concurrent refreshes fails.
+  oauth2:
+    enabled: true
+    accessTokenExpirationTime: 3600
+    invalidateRefreshTokens: false

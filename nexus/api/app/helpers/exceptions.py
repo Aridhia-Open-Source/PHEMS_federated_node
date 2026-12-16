@@ -1,0 +1,42 @@
+import traceback
+
+
+class LogAndException(Exception):
+    """Turned into {"error": description, "details"?: extra_fields} with its code by app/errors.py."""
+    code = 500
+    description = None
+    extra_fields = None
+
+    def __init__(self, message:str = "", code=None, description: str | None = None) -> None:
+        traceback.print_exc()
+        self.description = message or getattr(self, "description") or description
+        if code:
+            self.code = code
+        super().__init__(self.description)
+
+class InvalidDBEntry(LogAndException):
+    code = 400
+
+class DBError(LogAndException):
+    code = 400
+
+class DBRecordNotFoundError(LogAndException):
+    code = 404
+
+class InvalidRequest(LogAndException):
+    code = 400
+
+class AuthenticationError(LogAndException):
+    code = 401
+    description = "Unauthenticated"
+
+class UnauthorizedError(LogAndException):
+    code = 403
+    description = "Unauthorized"
+
+class TaskImageException(LogAndException):
+    code = 403
+
+class NotImplementedException(LogAndException):
+    code = 501
+    description = "Not implemented"

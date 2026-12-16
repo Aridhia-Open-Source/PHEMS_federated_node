@@ -1,0 +1,65 @@
+.venv
+.vscode
+artifacts/**
+!.keep
+
+*.pyc
+*.egg-info
+*.gists
+*.venv
+__pycache__/
+
+.env
+*.env
+.envrc
+k8s/*/*.values.yaml
+k8s/*/*.values.yml
+*.crt
+*.key
+
+# Ingore helm charts archives
+
+**/.coverage
+**/coverage.xml
+k8s/federated-node/Chart.lock
+k8s/federated-node/charts
+k8s/federated-node/.debug
+debug.yaml
+
+# ... except the tracked example, which the ignore above would otherwise catch
+!k8s/*/dev.example.values.yml
+
+# AI
+.claude/**
+
+# Ignore local model files
+.models/
+
+# Local project sources and `run --local` results (projects/README.md)
+projects/sources/
+projects/results/
+# Committed: holds no secrets, the passwords come from the chart
+!projects/*/project.env
+
+# worktree include files
+.worktreeinclude
+mise.local.toml
+.local/
+
+# MkDocs build output
+site/
+.venv-docs/
+docs/versions/*/.mkdocs.local.yml
+# fncli context files (bootstrap, which node fncli talks to) and trigger files (triggers): your own stay local
+/bootstrap/*
+!/bootstrap/examples/
+/triggers/*
+
+# the proxy CA for the dev container image, written by scripts/configure.sh --devcontainer
+.devcontainer/proxy-ca.crt
+# written by scripts/configure.sh --proxy / --ca-cert: env vars for the tooling, and the chart's proxy and customCA values
+.generated.env
+k8s/federated-node/generated.values.yaml
+
+# mise lock state for pipx/uv tools (machine-local)
+.mise/locks/

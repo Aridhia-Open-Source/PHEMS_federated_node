@@ -1,0 +1,21 @@
+# The demo project. Its repositories are the deployment's Repository resources, by name: set TRIGGER_REPO and RESULTS_REPO in
+# the Flux Kustomization's postBuild.substitute to use others. The dataset demo-db is made by ../database (the projects chart).
+#   kubectl kustomize projects/demo/config | flux envsubst | kubectl apply -f -      # the dev flow (DEMO.md)
+apiVersion: fn.aridhia.com/v1alpha1
+kind: Project
+metadata:
+  name: demo
+  namespace: fn-operator
+spec:
+  datasets: [demo-db]                              # the projects chart's, in namespace projects
+  access:                                          # the operator manages it; admins (fncli, the UI) read it
+    - {group: /roles/admins, relation: read}
+  repositories:
+    triggers:
+      - repository: ${TRIGGER_REPO:=demo-trigger}
+        watchDir: specs/
+        baseBranch: main
+    results:
+      repository: ${RESULTS_REPO:=demo-results}
+      targetDir: results/
+      baseBranch: main

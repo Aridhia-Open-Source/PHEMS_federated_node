@@ -1,0 +1,1383 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema",
+    "type": "object",
+    "required": [
+        "db"
+    ],
+    "definitions": {
+        "tag": {
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "capacity": {
+            "type": "string",
+            "description": "How much to reserve for tasks, defaults to 10Gi. Other possible units are Mi, Ti, Ki",
+            "pattern": "^\\d+(M|G|K)i{0,1}$"
+        },
+        "host": {
+            "type": "string",
+            "description": "Hostname where the FN can be reached at. Optional, also used to name the results files"
+        },
+        "iplist": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "ips": {
+                        "$ref": "#/definitions/ip_address"
+                    }
+                }
+            }
+        },
+        "namespaces": {
+            "type": "object",
+            "properties": {
+                "keycloak": {
+                    "type": "string",
+                    "default": "keycloak"
+                },
+                "tasks": {
+                    "type": "string",
+                    "default": "tasks"
+                },
+                "quarantine": {
+                    "type": "string",
+                    "default": "fn-quarantine"
+                },
+                "secrets": {
+                    "type": "string",
+                    "default": "fn-secrets"
+                },
+                "operator": {
+                    "type": "string",
+                    "default": "fn-operator",
+                    "description": "The nexus operator's namespace: its Deployment, the node config custom resources and their source Secrets"
+                }
+            }
+        },
+        "ip_address": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "pattern": "^[0-9]{1,3}/.[0-9]{1,3}/.[0-9]{1,3}/.[0-9]{1,3}(//[0-9]{1,3}){0,1}$"
+            }
+        },
+        "cpuQuantity": {
+            "type": "string",
+            "description": "CPU in cores or millicores, e.g. 2, 0.5 or 500m",
+            "pattern": "^(\\d+m|\\d+(\\.\\d+)?)$"
+        },
+        "memoryQuantity": {
+            "type": "string",
+            "description": "Memory as a whole number with an optional unit, e.g. 512Mi, 4Gi or 2e9",
+            "pattern": "^\\d+(e\\d+|[EPTGM]i?|Ki|k|m)?$"
+        },
+        "computeQuantities": {
+            "type": "object",
+            "required": [
+                "cpu",
+                "memory"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "cpu": {
+                    "$ref": "#/definitions/cpuQuantity"
+                },
+                "memory": {
+                    "$ref": "#/definitions/memoryQuantity"
+                }
+            }
+        },
+        "access": {
+            "type": "array",
+            "description": "Keycloak groups and what each may do with the record (ADR 0037); the operator reconciles them into group grants",
+            "items": {
+                "type": "object",
+                "required": [
+                    "group",
+                    "relation"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                    "group": {
+                        "type": "string",
+                        "pattern": "^/",
+                        "description": "The group's full Keycloak path, e.g. /studies/uc1"
+                    },
+                    "relation": {
+                        "enum": [
+                            "read",
+                            "assign",
+                            "execute",
+                            "operate",
+                            "write"
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    "properties": {
+        "nexus": {
+            "type": "object",
+            "properties": {
+                "api": {
+                    "type": "object",
+                    "properties": {
+                        "port": {
+                            "type": "integer",
+                            "default": 5000
+                        },
+                        "replicas": {
+                            "type": "integer",
+                            "default": 1
+                        },
+                        "tag": {
+                            "$ref": "#/definitions/tag"
+                        },
+                        "ownerGroups": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "^[^,]+$"
+                            },
+                            "default": [
+                                "service-account"
+                            ]
+                        }
+                    }
+                },
+                "ui": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean",
+                            "default": false
+                        },
+                        "devServer": {
+                            "type": "boolean",
+                            "default": false
+                        },
+                        "replicas": {
+                            "type": "integer",
+                            "default": 1
+                        },
+                        "tag": {
+                            "$ref": "#/definitions/tag"
+                        }
+                    }
+                }
+            }
+        },
+        "keycloak": {
+            "type": "object",
+            "properties": {
+                "image": {
+                    "type": "string",
+                    "default": "ghcr.io/aridhia-open-source/federated_keycloak",
+                    "description": "Keycloak server image repository. Must be built from build/keycloak in this repo: features, --db and --health-enabled are baked in at build time, so an unrelated Keycloak image falls back to H2 and exposes no management port."
+                },
+                "replicas": {
+                    "type": "integer",
+                    "default": 2
+                },
+                "tag": {
+                    "$ref": "#/definitions/tag"
+                },
+                "credentialGeneration": {
+                    "type": "integer",
+                    "default": 1,
+                    "description": "Increment to deliberately rotate the platform-managed Keycloak credentials. Credentials are otherwise stable across upgrades. Safe to leave committed: rotation only happens when this differs from the generation recorded in kc-secrets."
+                },
+                "credentialRotation": {
+                    "type": "object",
+                    "description": "Automatic rotation of platform-managed Keycloak credentials. Requires volume-mounted credentials; never rotates the operator-owned admin password.",
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean",
+                            "default": false
+                        },
+                        "schedule": {
+                            "type": "string",
+                            "default": "0 3 1 * *",
+                            "description": "Cron schedule. Cron cannot express exactly 30 days; monthly is the closest equivalent."
+                        },
+                        "rotate": {
+                            "type": "object",
+                            "properties": {
+                                "clientSecret": {
+                                    "type": "boolean",
+                                    "default": true
+                                },
+                                "servicePassword": {
+                                    "type": "boolean",
+                                    "default": true
+                                },
+                                "dagsterPassword": {
+                                    "type": "boolean",
+                                    "default": true
+                                },
+                                "operatorPassword": {
+                                    "type": "boolean",
+                                    "default": true
+                                }
+                            }
+                        }
+                    }
+                },
+                "allowExternalEgress": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Leave Keycloak's egress unrestricted. By default (with taskNetworkPolicy.enabled) its pods reach only cluster DNS, pods in the cluster and taskNetworkPolicy.privateEgress, so set true for an external identity provider or a database on a public address."
+                },
+                "manageRealm": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Whether keycloak-realm-init applies the realms.json partial import and realm migrations. Set false to hand realm management entirely to the operator."
+                },
+                "realm": {
+                    "type": "string",
+                    "minLength": 1,
+                    "default": "FederatedNode",
+                    "description": "The Keycloak realm the node's users, roles and clients live in. Keycloak, keycloak-realm-init and nexus-api all read it from here. Changing it on an existing node starts a new, empty realm."
+                },
+                "recreateMissingSecrets": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Allow an upgrade to regenerate kc-secrets when it is absent. Normally that is a hard error, since it usually means Helm's lookup cannot reach the cluster and credentials would be silently regenerated on every sync."
+                },
+                "db": {
+                    "type": "object",
+                    "properties": {
+                        "name": {
+                            "type": "string",
+                            "default": "keycloak_db",
+                            "description": "Keycloak's database name"
+                        }
+                    }
+                },
+                "initializer": {
+                    "type": "object",
+                    "description": "Overrides the image/tag for the keycloak-realm-init controller",
+                    "properties": {
+                        "image": {
+                            "type": "string"
+                        },
+                        "tag": {
+                            "$ref": "#/definitions/tag"
+                        }
+                    }
+                }
+            }
+        },
+        "autoscaling": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "default": false
+                }
+            }
+        },
+        "global": {
+            "type": "object",
+            "description": "Shared values across all charts",
+            "properties": {
+                "namespaces": {
+                    "$ref": "#/definitions/namespaces",
+                    "description": "Namespaces this chart uses"
+                },
+                "createNamespaces": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Create the keycloak, tasks and cert-manager namespaces. Off when they come from outside (deploy.sh in dev, Flux with the SOPS Secrets on a site), so the Secrets read there can exist before install."
+                },
+                "postgresqlSecretName": {
+                    "type": "string",
+                    "description": "Name of the secret holding Dagster's database password. Read by the dagster subchart and by this chart's db-init job; the key is always postgresql-password",
+                    "default": "dagster-postgresql-secret"
+                }
+            }
+        },
+        "token": {
+            "type": "object",
+            "properties": {
+                "life": {
+                    "type": "integer",
+                    "default": 2592000,
+                    "description": "Duration in seconds for tokens"
+                }
+            }
+        },
+        "local_development": {
+            "type": "boolean",
+            "description": "Toggle for local development. Mostly to ignore SSL",
+            "default": false
+        },
+        "create_db_deployment": {
+            "type": "boolean",
+            "description": "Only for development purposes. Instable for production usage",
+            "default": false
+        },
+        "db": {
+            "type": "object",
+            "required": [
+                "host"
+            ],
+            "properties": {
+                "port": {
+                    "type": "integer",
+                    "default": 5432
+                },
+                "host": {
+                    "type": "string"
+                },
+                "superuser": {
+                    "type": "string",
+                    "default": "postgres",
+                    "description": "Superuser/admin login the *-db-init jobs connect as. Azure Database for PostgreSQL Flexible Server has no 'postgres' role, use the server's admin user"
+                },
+                "secret": {
+                    "type": "object",
+                    "properties": {
+                        "name": {
+                            "type": "string",
+                            "description": "Secret for DB superuser credentials"
+                        },
+                        "key": {
+                            "type": "string",
+                            "description": "Secret key where the superuser password is stored"
+                        }
+                    },
+                    "description": "Where the Postgres superuser password lives. Generated by the chart when create_db_deployment is true; supplied by you when Postgres is external and db.manageRolesAndDatabases is true; not needed at all when that is false"
+                },
+                "passwords": {
+                    "type": "object",
+                    "description": "Fixed passwords instead of generated ones, for tests and throwaway clusters via --set. Do not put real passwords in a values file - they end up in git, in `helm get values` and in the release Secret. Use createPasswordSecrets: false and a secret manager instead",
+                    "properties": {
+                        "superuser": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "nexus": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "keycloak": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "dagster": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                },
+                "manageRolesAndDatabases": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Create and maintain each component's database, role and grants with the *-db-init hooks. False means they already exist: the chart then needs no superuser, generates no passwords, requires one secret per role, and renders a db-check hook that verifies those credentials before anything is installed"
+                },
+                "createPasswordSecrets": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Create the per-role password Secrets. False when something else owns them (External Secrets, SealedSecrets, Vault): the chart expects them to exist and never needs their value at render time, which is what makes it safe under ArgoCD"
+                }
+            }
+        },
+        "taskNetworkPolicy": {
+            "type": "object",
+            "description": "Network access of task pods. On by default: the tasks namespace denies all ingress, and all egress except DNS, privateEgress and datasetEgress, so task pods cannot reach the public internet",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Create the NetworkPolicy in the tasks namespace, and the policies that shut the node's own services (Postgres, Gitea, Dagster and, behind the chart's Traefik, nexus-api, nexus-ui and Keycloak) to the tasks namespace and keep Postgres, nexus-ui, Traefik and Keycloak off the public internet. On by default. Set false to manage policies yourself (e.g. Azure SQL redirect mode, or private endpoints whose IPs change). A database on a public address must be listed in datasetEgress"
+                },
+                "privateEgress": {
+                    "type": "array",
+                    "description": "Private address ranges (CIDRs) task pods may reach on any port. Defaults to 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16, which cover in-cluster pod and Service IPs on most clusters. Narrow it, or set [] to allow DNS and datasetEgress only",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "dns": {
+                    "type": "array",
+                    "description": "NetworkPolicy peers task pods may send DNS lookups to (UDP and TCP 53). Defaults to kube-dns in kube-system"
+                },
+                "datasetEgress": {
+                    "type": "array",
+                    "description": "NetworkPolicy egress rules for dataset databases on public addresses, which privateEgress does not cover. Every rule needs both `to` and `ports`. Empty by default",
+                    "items": {
+                        "type": "object"
+                    }
+                }
+            }
+        },
+        "firstUserSecret": {
+            "type": "object",
+            "required": [
+                "name",
+                "email",
+                "passKey"
+            ],
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "The Secret, in the Keycloak namespace, holding the first user's password"
+                },
+                "passKey": {
+                    "type": "string",
+                    "description": "The key holding the password"
+                },
+                "firstName": {
+                    "type": "string",
+                    "description": "User's last name"
+                },
+                "lastName": {
+                    "type": "string",
+                    "description": "User's last name"
+                },
+                "email": {
+                    "type": "string",
+                    "description": "User's email address, this will also be the username"
+                }
+            }
+        },
+        "superuserSecret": {
+            "type": "object",
+            "description": "The break-glass SuperUser account (ADR 0036), created by kc-init in /roles/superuser",
+            "required": [
+                "name",
+                "userKey",
+                "passKey"
+            ],
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "The secret name that holds the superuser's username and password"
+                },
+                "userKey": {
+                    "type": "string",
+                    "description": "The key holding the username"
+                },
+                "passKey": {
+                    "type": "string",
+                    "description": "The key holding the password"
+                }
+            }
+        },
+        "federatedNode": {
+            "type": "object"
+        },
+        "storage": {
+            "type": "object",
+            "properties": {
+                "capacity": {
+                    "$ref": "#/definitions/capacity"
+                },
+                "azure": {
+                    "type": "object",
+                    "required": [
+                        "secretName",
+                        "shareName"
+                    ],
+                    "description": "If running a cluster on azure, or using an Azure Storage Class, this will be the suggested config",
+                    "properties": {
+                        "secretName": {
+                            "type": "string",
+                            "description": "Secret name where the credentials for the azure storage are saved"
+                        },
+                        "shareName": {
+                            "type": "string",
+                            "description": "Share name within the azure storage account"
+                        },
+                        "provisioner": {
+                            "type": "string",
+                            "description": "Optional provisioner for the azure storage. Defaults to file.csi.azure.com for the Dagster artifacts volume, which needs ReadWriteMany"
+                        },
+                        "skuName": {
+                            "type": "string",
+                            "default": "Premium_LRS",
+                            "description": "Azure Files SKU for the generated StorageClass"
+                        },
+                        "resourceGroup": {
+                            "type": "string",
+                            "description": "Resource group holding the storage account, when it differs from the AKS node resource group"
+                        }
+                    }
+                },
+                "aws": {
+                    "type": "object",
+                    "required": [
+                        "fileSystemId",
+                        "accessPointId"
+                    ],
+                    "description": "If running a cluster on AWS this will be the suggested config",
+                    "properties": {
+                        "fileSystemId": {
+                            "type": "string",
+                            "description": "EFS system id, e.g. fs-xxxxxxxxx"
+                        },
+                        "accessPointId": {
+                            "type": "string",
+                            "description": "Optional, access point id for better permission and isolation management in the EFS"
+                        }
+                    }
+                },
+                "nfs": {
+                    "type": "object",
+                    "description": "If running a cluster off the cloud, this will be the suggested config",
+                    "properties": {
+                        "provisioner": {
+                            "type": "string"
+                        },
+                        "path": {
+                            "type": "string"
+                        },
+                        "url": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "local": {
+                    "type": "object",
+                    "properties": {
+                        "dbpath": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "oneOf": [
+                {
+                    "required": [
+                        "azure"
+                    ]
+                },
+                {
+                    "required": [
+                        "aws"
+                    ]
+                },
+                {
+                    "required": [
+                        "local"
+                    ]
+                },
+                {
+                    "required": [
+                        "nfs"
+                    ]
+                }
+            ]
+        },
+        "pullPolicy": {
+            "type": "string",
+            "enum": [
+                "Always",
+                "IfNotPresent"
+            ]
+        },
+        "host": {
+            "$ref": "#/definitions/host"
+        },
+        "tls": {
+            "type": "object",
+            "properties": {
+                "secretName": {
+                    "type": "string",
+                    "description": "Secret name where the SSL certificate is. Defaults to tls if the tls section is set"
+                }
+            }
+        },
+        "customCA": {
+            "type": "object",
+            "description": "Extra certificate authority for outbound TLS, added to each image's system CAs. Off unless secretName or pem is set.",
+            "additionalProperties": false,
+            "properties": {
+                "secretName": {
+                    "type": "string",
+                    "description": "An existing Secret holding the PEM, in the release namespace and the Keycloak namespace. Mutually exclusive with pem."
+                },
+                "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The key in the Secret holding the PEM bundle. Defaults to ca.crt."
+                },
+                "pem": {
+                    "type": "string",
+                    "description": "The PEM itself; the chart renders a Secret called fn-custom-ca from it. Mutually exclusive with secretName."
+                }
+            }
+        },
+        "proxy": {
+            "type": "object",
+            "description": "An explicit proxy for outbound calls, set as HTTP_PROXY, HTTPS_PROXY and NO_PROXY on nexus-api, the Dagster code server and its run pods, and Keycloak. Off unless httpProxy or httpsProxy is set.",
+            "additionalProperties": false,
+            "properties": {
+                "httpProxy": {
+                    "type": "string",
+                    "description": "Proxy for http:// calls, e.g. http://proxy.example.org:3128."
+                },
+                "httpsProxy": {
+                    "type": "string",
+                    "description": "Proxy for https:// calls, e.g. http://proxy.example.org:3128."
+                },
+                "noProxy": {
+                    "type": "string",
+                    "description": "More hosts and domains that skip the proxy, comma separated. Added after the in-cluster addresses, which always skip it."
+                }
+            }
+        },
+        "on_aks": {
+            "type": "boolean",
+            "description": "Deploying on Azure?",
+            "default": false
+        },
+        "on_eks": {
+            "type": "boolean",
+            "description": "Deploying on AWS?",
+            "default": false
+        },
+        "integrations": {
+            "type": "object",
+            "properties": {
+                "domains": {
+                    "type": "array",
+                    "description": "The list of third party host that can reach the Federated Node. Otherwise these will be blocked by CSP policies. This will not affect direct user API usage.",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "certs": {
+            "type": "object",
+            "properties": {
+                "rotationPolicy": {
+                    "type": "string",
+                    "enum": [
+                        "Never"
+                    ]
+                },
+                "azure": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "required": [
+                        "secretName",
+                        "configmap"
+                    ],
+                    "properties": {
+                        "secretName": {
+                            "type": "string"
+                        },
+                        "configmap": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "aws": {
+                    "type": "string",
+                    "description": "Secret that holds all of the AWS related info for SSL certificate management"
+                }
+            }
+        },
+        "smoketests": {
+            "type": "boolean",
+            "description": "Enables simple smoketests on the helm charts",
+            "default": false
+        },
+        "cert-manager": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "namespace": {
+                    "type": "string",
+                    "default": "fn-certmanager"
+                },
+                "installCRDs": {
+                    "type": "boolean",
+                    "default": true
+                }
+            }
+        },
+        "traefik": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "gateway": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "name": {
+                            "type": "string",
+                            "default": "traefik-fn-gateway"
+                        }
+                    }
+                },
+                "gatewayClass": {
+                    "type": "object",
+                    "properties": {
+                        "ingressClassResource": {
+                            "type": "object",
+                            "properties": {
+                                "name": {
+                                    "type": "string",
+                                    "default": "traefik-fn-gateway-class"
+                                }
+                            }
+                        }
+                    }
+                },
+                "service": {
+                    "type": "object",
+                    "properties": {
+                        "spec": {
+                            "type": "object",
+                            "properties": {
+                                "externalIPs": {
+                                    "$ref": "#/definitions/iplist"
+                                },
+                                "externalTrafficPolicy": {
+                                    "type": "string",
+                                    "description": "For AKS deployment only",
+                                    "default": "Local",
+                                    "enum": [
+                                        "Local",
+                                        "Cluster"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "providers": {
+                    "type": "object",
+                    "properties": {
+                        "kubernetesCRD": {
+                            "type": "object",
+                            "properties": {
+                                "enabled": {
+                                    "type": "boolean",
+                                    "default": true
+                                }
+                            }
+                        },
+                        "kubernetesGateway": {
+                            "type": "object",
+                            "properties": {
+                                "enabled": {
+                                    "type": "boolean",
+                                    "default": true
+                                }
+                            }
+                        },
+                        "kubernetesIngress": {
+                            "type": "object",
+                            "properties": {
+                                "enabled": {
+                                    "type": "boolean",
+                                    "default": false
+                                }
+                            }
+                        }
+                    }
+                },
+                "api": {
+                    "type": "object",
+                    "properties": {
+                        "dashboard": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                }
+            }
+        },
+        "fnDagster": {
+            "type": "object",
+            "description": "Federated Node specific Dagster configuration, as opposed to the upstream dagster subchart values",
+            "properties": {
+                "artifactMountPath": {
+                    "type": "string",
+                    "default": "/mnt/dagster/artifacts"
+                },
+                "artifactsPvcName": {
+                    "type": "string",
+                    "default": "artifacts-pvc"
+                },
+                "taskPod": {
+                    "type": "object",
+                    "description": "Limits on every task pod",
+                    "properties": {
+                        "activeDeadlineSeconds": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 21600,
+                            "description": "Seconds a task pod may run before Kubernetes kills it. Keep dagster.dagsterDaemon.runMonitoring.maxRuntimeSeconds above it"
+                        }
+                    }
+                },
+                "artifacts": {
+                    "type": "object",
+                    "description": "Permissions on the artifacts volume that analytical (pipes) pods write results to",
+                    "properties": {
+                        "fileMode": {
+                            "type": "string",
+                            "default": "0777",
+                            "pattern": "^0[0-7]{3}$",
+                            "description": "Azure Files only. Must be a quoted octal string, e.g. \"0777\""
+                        },
+                        "dirMode": {
+                            "type": "string",
+                            "default": "0777",
+                            "pattern": "^0[0-7]{3}$",
+                            "description": "Azure Files only. Must be a quoted octal string, e.g. \"0777\""
+                        },
+                        "mountOptions": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "default": [],
+                            "description": "If set, replaces ALL computed mount options for the artifacts volume"
+                        },
+                        "securityContext": {
+                            "type": "object",
+                            "description": "Pod securityContext for pipes task pods. fsGroup only takes effect on storage.local",
+                            "properties": {
+                                "fsGroup": {
+                                    "type": "integer"
+                                },
+                                "runAsUser": {
+                                    "type": "integer"
+                                },
+                                "runAsGroup": {
+                                    "type": "integer"
+                                },
+                                "supplementalGroups": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "integer"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "sensors": {
+                    "type": "object",
+                    "properties": {
+                        "initialStatus": {
+                            "type": "string",
+                            "enum": [
+                                "STOPPED",
+                                "RUNNING"
+                            ],
+                            "default": "RUNNING",
+                            "description": "Status every Dagster sensor starts in. Only applies to a sensor Dagster has not seen before"
+                        },
+                        "defaults": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "description": "What every Dagster sensor uses unless sensors names it. Fixed when the code location loads",
+                            "properties": {
+                                "enabled": {
+                                    "type": "boolean",
+                                    "default": true,
+                                    "description": "Whether the sensor runs when it has no setting row"
+                                },
+                                "minIntervalSeconds": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "default": 30,
+                                    "description": "Minimum seconds between ticks of the sensor"
+                                }
+                            }
+                        },
+                        "sensors": {
+                            "type": "object",
+                            "description": "Per sensor name, what it changes from defaults; a sensor left out uses defaults",
+                            "additionalProperties": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "enabled": {
+                                        "type": "boolean"
+                                    },
+                                    "minIntervalSeconds": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                }
+                            }
+                        },
+                        "retryIntervalSeconds": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 60,
+                            "description": "Seconds a failed sensor run waits before its next try, when nothing it acts on changed"
+                        },
+                        "deliveryMaxAttempts": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 5,
+                            "description": "Failed delivery attempts of one result after which the retry sensor gives up"
+                        }
+                    }
+                },
+                "webserver": {
+                    "type": "object",
+                    "properties": {
+                        "uri": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "In-cluster URL of the Dagster webserver, used by the settings_sync sensor to start and stop the other sensors. Empty derives it from the release name and namespace"
+                        }
+                    }
+                },
+                "createDB": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Run the dagster-db-init job to create the dagster database and role. Needs a reachable superuser login, see db.superuser"
+                },
+                "image": {
+                    "type": "string",
+                    "default": "ghcr.io/aridhia-open-source/dagster_fn",
+                    "description": "Dagster code image. Its tag follows default_image_tag/appVersion - see fnDagster.tag"
+                },
+                "tag": {
+                    "$ref": "#/definitions/tag"
+                },
+                "codeServer": {
+                    "type": "object",
+                    "description": "The Dagster code location (gRPC) server, owned by this chart rather than the dagster-user-deployments subchart so its image tag can follow appVersion",
+                    "properties": {
+                        "name": {
+                            "type": "string",
+                            "default": "dagster-fn",
+                            "description": "Service name, and the gRPC host in the workspace file"
+                        },
+                        "port": {
+                            "type": "integer",
+                            "default": 3030
+                        },
+                        "replicas": {
+                            "type": "integer",
+                            "default": 1
+                        },
+                        "module": {
+                            "type": "string",
+                            "default": "codelocs.core",
+                            "description": "Python module passed to `dagster code-server start -m`"
+                        },
+                        "resources": {
+                            "type": "object"
+                        }
+                    }
+                }
+            }
+        },
+        "dagster": {
+            "type": "object",
+            "description": "Values passed through to the upstream dagster subchart. Only the keys the Federated Node depends on are validated here",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "default": false
+                }
+            }
+        },
+        "default_image_tag": {
+            "$ref": "#/definitions/tag",
+            "description": "Tag for every image this chart publishes. Unset means the chart's appVersion"
+        },
+        "taskCompute": {
+            "type": "object",
+            "description": "The CPU and memory of task pods: the task namespace's LimitRange defaults and max, which a spec file's compute is checked against too",
+            "required": [
+                "default",
+                "max"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "default": {
+                    "type": "object",
+                    "description": "What a container that asks for nothing gets. The default limits can't be over max, nor the default requests over the default limits",
+                    "required": [
+                        "requests",
+                        "limits"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                        "requests": {
+                            "$ref": "#/definitions/computeQuantities"
+                        },
+                        "limits": {
+                            "$ref": "#/definitions/computeQuantities"
+                        }
+                    }
+                },
+                "max": {
+                    "$ref": "#/definitions/computeQuantities"
+                }
+            }
+        },
+        "nodeId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identifies this node (hospital) in the results delivered to the results repository (run.json, node.id). Required"
+        },
+        "operator": {
+            "type": "object",
+            "description": "The Kopf operator that applies the fn.aridhia.com custom resources to nexus-api (ADR 0032).",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "image": {
+                    "type": "string"
+                },
+                "tag": {
+                    "$ref": "#/definitions/tag"
+                },
+                "watchNamespaces": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Namespaces watched besides the operator's own (global.namespaces.operator). Never the release namespace."
+                },
+                "sourceSecrets": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "description": "The Kubernetes Secrets NodeSecrets may read, plus those nodeConfig.secrets names. Empty: any Secret in a watched namespace."
+                },
+                "syncIntervalSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 60
+                },
+                "resources": {
+                    "type": "object"
+                }
+            }
+        },
+        "settings": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "seed": {
+                    "type": "object",
+                    "description": "Node settings (nexus-api /global/settings), name -> any JSON value, inserted after the migrations when missing and never overwritten. A sensor has a row (sensor.<name>) only when overridden; with none it uses fnDagster.sensors"
+                }
+            }
+        },
+        "nodeConfig": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "The node's config, rendered as fn.aridhia.com custom resources in the operator namespace (global.namespaces.operator) (ADR 0032). No secret values: secrets name the Kubernetes Secret that holds them",
+            "properties": {
+                "providers": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "name",
+                            "type",
+                            "uri"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "type": {
+                                "enum": [
+                                    "gitea",
+                                    "github"
+                                ]
+                            },
+                            "uri": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "apiUri": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "access": {
+                                "$ref": "#/definitions/access"
+                            }
+                        }
+                    }
+                },
+                "secrets": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "oneOf": [
+                            {
+                                "required": [
+                                    "fromSecret"
+                                ]
+                            },
+                            {
+                                "required": [
+                                    "values"
+                                ]
+                            }
+                        ],
+                        "properties": {
+                            "fromSecret": {
+                                "type": "object",
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    }
+                                }
+                            },
+                            "values": {
+                                "type": "object",
+                                "minProperties": 1,
+                                "additionalProperties": {
+                                    "type": "object",
+                                    "required": [
+                                        "secretKeyRef"
+                                    ],
+                                    "properties": {
+                                        "secretKeyRef": {
+                                            "type": "object",
+                                            "required": [
+                                                "name",
+                                                "key"
+                                            ],
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                },
+                                                "key": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "access": {
+                                "$ref": "#/definitions/access"
+                            }
+                        }
+                    }
+                },
+                "repositories": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "triggers": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "required": [
+                                    "uri",
+                                    "secret"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "description": "The resource's name; defaults to the slug of the uri"
+                                    },
+                                    "uri": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    "secret": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    "access": {
+                                        "$ref": "#/definitions/access"
+                                    }
+                                }
+                            }
+                        },
+                        "results": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "required": [
+                                    "uri",
+                                    "secret"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "description": "The resource's name; defaults to the slug of the uri"
+                                    },
+                                    "uri": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    "secret": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    "access": {
+                                        "$ref": "#/definitions/access"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "datasets": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "name",
+                            "type",
+                            "host",
+                            "port",
+                            "secret"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "type": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "host": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "port": {
+                                "type": "integer"
+                            },
+                            "readSchema": {
+                                "type": "string"
+                            },
+                            "writeSchema": {
+                                "type": "string"
+                            },
+                            "secret": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "access": {
+                                "$ref": "#/definitions/access"
+                            }
+                        }
+                    }
+                },
+                "projects": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "name",
+                            "repositories"
+                        ],
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "enabled": {
+                                "type": "boolean"
+                            },
+                            "backfill": {
+                                "type": "boolean"
+                            },
+                            "datasets": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "repositories": {
+                                "type": "object",
+                                "required": [
+                                    "results"
+                                ],
+                                "properties": {
+                                    "triggers": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "repository",
+                                                "watchDir",
+                                                "baseBranch"
+                                            ]
+                                        }
+                                    },
+                                    "results": {
+                                        "type": "object",
+                                        "required": [
+                                            "repository",
+                                            "targetDir",
+                                            "baseBranch"
+                                        ]
+                                    }
+                                }
+                            },
+                            "access": {
+                                "$ref": "#/definitions/access"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

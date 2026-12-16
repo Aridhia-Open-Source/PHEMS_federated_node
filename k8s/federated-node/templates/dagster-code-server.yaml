@@ -1,0 +1,184 @@
+{{/*
+The Dagster code location (gRPC) server and the workspace file pointing at it. Owned
+here rather than by the dagster-user-deployments subchart (disabled) so the image tag
+follows appVersion - a subchart value cannot be templated. Run pods inherit it via
+DAGSTER_CURRENT_IMAGE, so the run launcher sets no job_image.
+
+It logs in to nexus-api as dagster, from dagster-keycloak-creds (keycloak-secrets.yaml). The password
+is a mounted file read at every login (SERVICES_NEXUS_PASSWORD_FILE in dagster-env-config), not env, so the
+credential rotation reaches it without a restart (a directory mount: a subPath one never refreshes).
+Run pods mount it the same way (dagster.runLauncher in values.yaml).
+
+No nonRootSC: the dagster image declares no USER, so runAsNonRoot would stop the pod
+starting. See _prepare_artifact_dir in engine/lib/pipes.py.
+*/}}
+{{- if .Values.dagster.enabled }}
+{{- $image := include "dagster-fn-image" . | trim }}
+{{- $name := include "dagsterCodeServerName" . }}
+{{- $port := include "dagsterCodeServerPort" . }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "dagsterCodeServerServiceAccount" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "federated-node.labels" . | nindent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "dagsterWorkspaceConfigMap" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "federated-node.labels" . | nindent 4 }}
+data:
+  workspace.yaml: |
+    load_from:
+      - grpc_server:
+          host: {{ $name }}
+          port: {{ $port }}
+          location_name: {{ $name }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  # The gRPC host in workspace.yaml above, so not release-prefixed.
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "federated-node.labels" . | nindent 4 }}
+    component: dagster-code-server
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ $port }}
+      protocol: TCP
+      name: grpc
+  selector:
+    {{- include "federated-node.selectorLabels" . | nindent 4 }}
+    component: dagster-code-server
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "federated-node.labels" . | nindent 4 }}
+    component: dagster-code-server
+spec:
+  replicas: {{ ((.Values.fnDagster).codeServer).replicas | default 1 }}
+  selector:
+    matchLabels:
+      {{- include "federated-node.selectorLabels" . | nindent 6 }}
+      component: dagster-code-server
+  template:
+    metadata:
+      labels:
+        {{- include "federated-node.selectorLabels" . | nindent 8 }}
+        component: dagster-code-server
+      annotations:
+        checksum/image: {{ $image | sha256sum | trunc 8 }}
+        {{- if include "fn.customCA.enabled" . }}
+        {{- include "fn.customCA.annotations" (dict "ctx" . "namespace" .Release.Namespace) | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "dagsterCodeServerServiceAccount" . }}
+      automountServiceAccountToken: true
+      initContainers:
+        {{- include "pgRoleWaitContainer" (dict
+              "ctx" .
+              "host" (include "dagsterDbHost" .)
+              "port" (((.Values.dagster.postgresql).service).port | default (include "dbPort" .))
+              "user" (include "dagsterDbUser" .)
+              "dbname" (include "dagsterDbName" .)
+              "secret" (dict "name" (include "dagsterDbSecretName" .) "key" (include "dagsterDbSecretKey" .))) | nindent 8 }}
+        {{- if include "fn.customCA.enabled" . }}
+        {{- include "fn.customCA.initContainer" (dict "ctx" . "image" $image) | nindent 8 }}
+        {{- end }}
+      containers:
+        - name: dagster-code-server
+          image: {{ $image | quote }}
+          imagePullPolicy: {{ .Values.pullPolicy }}
+          {{- /* code-server start, not api grpc: it loads the definitions in a subprocess it can restart, so the
+                 a reload of the code location (Tilt's dagster_reload) loads the definitions again without a pod
+                 restart. */}}
+          args:
+            - dagster
+            - code-server
+            - start
+            - -h
+            - "0.0.0.0"
+            - -p
+            - {{ $port | quote }}
+            - -m
+            - {{ ((.Values.fnDagster).codeServer).module | default "codelocs.core" | quote }}
+          ports:
+            - name: grpc
+              containerPort: {{ $port }}
+          env:
+            # Dagster uses this as the image for run pods launched from here.
+            - name: DAGSTER_CURRENT_IMAGE
+              value: {{ $image | quote }}
+            - name: DAGSTER_PG_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "dagsterDbSecretName" . }}
+                  key: {{ include "dagsterDbSecretKey" . }}
+            - name: SERVICES_NEXUS_USER
+              valueFrom:
+                secretKeyRef:
+                  name: dagster-keycloak-creds
+                  key: DAGSTER_KC_USER
+            {{- if include "fn.customCA.enabled" . }}
+            {{- include "fn.customCA.env" . | nindent 12 }}
+            {{- end }}
+            {{- if include "fn.proxy.enabled" . }}
+            {{- include "fn.proxy.env" . | nindent 12 }}
+            {{- end }}
+            {{- if or (include "fn.customCA.enabled" .) (include "fn.proxy.enabled" .) }}
+            {{- /* What the K8sRunLauncher applies to every run pod launched from this
+                   code location. DAGSTER_CLI_API_GRPC_CONTAINER_CONTEXT is how the
+                   dagster-user-deployments chart sets `dagster api grpc --container-context`;
+                   newer dagster reads DAGSTER_CONTAINER_CONTEXT. */}}
+            - name: DAGSTER_CLI_API_GRPC_CONTAINER_CONTEXT
+              value: {{ include "fn.runContainerContext" (dict "ctx" . "image" $image) | quote }}
+            - name: DAGSTER_CONTAINER_CONTEXT
+              value: {{ include "fn.runContainerContext" (dict "ctx" . "image" $image) | quote }}
+            {{- end }}
+          envFrom:
+            - configMapRef:
+                name: dagster-env-config
+          volumeMounts:
+            - name: dagster-keycloak-creds
+              mountPath: /etc/secrets/dagster
+              readOnly: true
+            {{- if include "fn.customCA.enabled" . }}
+            {{- include "fn.customCA.volumeMounts" . | nindent 12 }}
+            {{- end }}
+          {{- with ((.Values.fnDagster).codeServer).resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          livenessProbe:
+            exec:
+              command: ["dagster", "api", "grpc-health-check", "-p", {{ $port | quote }}]
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          readinessProbe:
+            exec:
+              command: ["dagster", "api", "grpc-health-check", "-p", {{ $port | quote }}]
+            periodSeconds: 20
+            timeoutSeconds: 10
+            successThreshold: 1
+            failureThreshold: 15
+      volumes:
+        - name: dagster-keycloak-creds
+          secret:
+            secretName: dagster-keycloak-creds
+        {{- if include "fn.customCA.enabled" . }}
+        {{- include "fn.customCA.volumes" . | nindent 8 }}
+        {{- end }}
+{{- end }}

@@ -1,0 +1,67 @@
+"""
+user-related endpoints:
+- GET /global/users
+- POST /global/users
+- PUT /global/users/reset-password, see auth_api.py
+"""
+# pylint: disable=no-member
+
+from http import HTTPStatus
+
+from fastapi import APIRouter, Depends
+from app.clients.keycloak import get_keycloak
+from app.settings import SettingsDep, settings
+from app.dtos.user import NewUserDTO, NewUserRequest, UserDTO
+from app.helpers.exceptions import InvalidRequest
+from app.rules.authz import GLOBAL, Access, Action, Global, require
+from app.helpers.wrappers import Caller, get_caller
+from app.models.node_role import NodeRole
+
+router = APIRouter(prefix='/global/users', tags=["users"])
+
+
+@router.post(
+    '', status_code=HTTPStatus.CREATED, response_model=NewUserDTO,
+    dependencies=[Depends(Access(model=Global, action=Action.ENROL))],
+)
+def create_user(body: NewUserRequest, settings_dep: SettingsDep, caller: Caller = Depends(get_caller)):
+    """
+    POST /global/users endpoint. Creates a KC user, and sets a temp
+        password for them. The role is Users (default) or Administrator, which needs manage on Global (only the
+        SuperUser holds it).
+    """
+    if body.role == NodeRole.ADMINISTRATOR:
+        require(caller, Action.MANAGE, GLOBAL)
+    data = body.model_dump(exclude_none=True) | {"username": body.username or body.email, "role": str(body.role)}
+
+    kc = get_keycloak()
+    if kc.get_user_by_email(email=data["email"]):
+        raise InvalidRequest("User already exists")
+    user_info = kc.create_user(set_temp_pass=True, **data)
+
+    return {
+        "email": data["email"],
+        "username": user_info["username"],
+        "tempPassword": user_info["password"],
+        "info": "The user should change the temp password at "
+        f"https://{settings_dep.node.hostname}/global/users/reset-password"
+    }
+
+
+@router.get('', response_model=list[UserDTO], dependencies=[Depends(Access(model=Global, action=Action.READ))])
+def get_users_list():
+    """
+    GET /global/users/ endpoint. This is a simplified version
+    of what keycloak returns as a user list.
+    """
+    kc = get_keycloak()
+    ls_users = kc.list_users()
+    return [{
+            "username": user["username"],
+            "email": user["email"],
+            "firstName": user.get("firstName", ''),
+            "lastName": user.get("lastName", ''),
+            "role": kc.get_user_role(user["id"]),
+            "needs_to_reset_password": user.get("requiredActions", []) != []
+        } for user in ls_users if user["username"] not in (settings.services.keycloak.admin, settings.services.keycloak.service_user)
+    ]

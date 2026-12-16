@@ -1,0 +1,78 @@
+suite: project seed hook
+templates:
+  - templates/bootstrap.yaml
+release:
+  name: projects
+  namespace: projects
+set:
+  dbs:
+    demo:
+      name: demo-db
+      user: demo_user
+      secret: {name: db-datasets-demo, key: password}
+      readSchema: cdm
+      writeSchema: results
+tests:
+  - it: renders nothing unless a database has bootstrap.enabled
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders nothing when bootstrap is switched off
+    set:
+      dbs.demo.bootstrap: {enabled: false, seedSql: "SELECT 1;"}
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders nothing without a seed
+    set:
+      dbs.demo.bootstrap: {enabled: true}
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: seeds once, as a post-install and post-upgrade hook after the init Job (weight 0)
+    set:
+      dbs.demo.bootstrap: {enabled: true, seedSql: "CREATE SCHEMA cdm;"}
+    documentSelector:
+      path: metadata.name
+      value: bootstrap-seed-demo
+    asserts:
+      - equal:
+          path: kind
+          value: Job
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: post-install,post-upgrade
+      - equal:
+          path: metadata.annotations["helm.sh/hook-weight"]
+          value: "5"
+      - equal:
+          path: metadata.annotations["helm.sh/hook-delete-policy"]
+          value: before-hook-creation
+      - equal:
+          path: spec.activeDeadlineSeconds
+          value: 1200
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: pg_isready -h projects-db
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: fn_project_seed
+      - equal:
+          path: spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef.name
+          value: db-datasets-demo
+
+  - it: puts the seed in a ConfigMap and renders only the ConfigMap and the Job
+    set:
+      dbs.demo.bootstrap: {enabled: true, seedSql: "CREATE SCHEMA cdm;"}
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: data["seed.sql"]
+          value: "CREATE SCHEMA cdm;\n"
+        documentSelector:
+          path: kind
+          value: ConfigMap

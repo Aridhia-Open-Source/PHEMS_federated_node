@@ -1,0 +1,54 @@
+{{- if (.Values.keycloak.credentialRotation).enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: keycloak-credential-rotator
+  namespace: {{ include "kc_namespace" . }}
+  labels:
+    {{ include "defaultLabels" . }}
+{{- /*
+  The rotation job only patches the credential Secrets, in the namespaces that hold a copy
+  (the same lists as KC_SECRET_NAMESPACES, DAGSTER_SECRET_NAMESPACES and OPERATOR_SECRET_NAMESPACES in the CronJob). So a Role
+  in each of those, limited to the names that namespace holds and to patch.
+*/}}
+{{- $kcNs := include "kc_namespace" . }}
+{{- $names := dict }}
+{{- range (list .Release.Namespace $kcNs | uniq) }}
+{{- $_ := set $names . (list "kc-secrets") }}
+{{- if $.Values.dagster.enabled }}
+{{- $_ := set $names . (append (get $names .) "dagster-keycloak-creds") }}
+{{- end }}
+{{- end }}
+{{- if (.Values.operator).enabled }}
+{{- range (list $kcNs (include "operator_namespace" .) | uniq) }}
+{{- $_ := set $names . (append ((get $names .) | default list) "operator-keycloak-creds") }}
+{{- end }}
+{{- end }}
+{{- range $ns, $secrets := $names }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $.Release.Name }}-keycloak-credential-rotator
+  namespace: {{ $ns }}
+rules:
+- apiGroups: [""]
+  resources: ["secrets"]
+  resourceNames: {{ $secrets | toJson }}
+  verbs: ["patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $.Release.Name }}-keycloak-credential-rotator
+  namespace: {{ $ns }}
+subjects:
+  - kind: ServiceAccount
+    name: keycloak-credential-rotator
+    namespace: {{ include "kc_namespace" $ }}
+roleRef:
+  kind: Role
+  name: {{ $.Release.Name }}-keycloak-credential-rotator
+  apiGroup: rbac.authorization.k8s.io
+{{- end }}
+{{- end }}

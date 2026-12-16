@@ -1,0 +1,25 @@
+name: dagster_tests
+services:
+  base:
+    image: dagster_fn_base
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # The shared nexus-api client, as docker-bake.hcl passes it
+      additional_contexts:
+        fednode: ../fednode
+  app:
+    image: dagster_app_test
+    build:
+      context: .
+      dockerfile: build/test.Dockerfile
+    volumes:
+      # test_enum_drift.py parses the nexus-api enums, which live outside this build context
+      - ../nexus/api/app/models:/opt/dagster/nexus/api/app/models:ro
+      # The client's tests (testpaths ../fednode/tests); the image installs the client editable here
+      - ../fednode:/opt/dagster/fednode
+      # fncli's tests check the committed project, bootstrap and trigger files at the repo root
+      - ../projects:/opt/dagster/projects:ro
+      - ../bootstrap:/opt/dagster/bootstrap:ro
+      - ../config:/opt/dagster/config:ro
+      - ../triggers:/opt/dagster/triggers:ro

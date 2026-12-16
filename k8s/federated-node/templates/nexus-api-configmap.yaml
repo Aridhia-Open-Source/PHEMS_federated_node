@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nexus-api-configmap
+  namespace: {{ .Release.Namespace }}
+data:
+  NEXUS_ROLE: api
+  DATABASE_HOST: {{ .Values.db.host | quote }}
+  DATABASE_PORT: {{ .Values.db.port | quote }}
+  DATABASE_NAME: {{ .Values.nexus.api.db.name | quote }}
+  DATABASE_USER: {{ .Values.nexus.api.db.user | quote }}
+  SERVICES_KEYCLOAK_URL: "http://keycloak.{{ include "kc_namespace" . }}.svc.cluster.local"
+  SERVICES_KEYCLOAK_ADMIN: admin
+  SERVICES_KEYCLOAK_SERVICE_USER: fn-service
+  SERVICES_KEYCLOAK_ALLOWED_CLIENTS: {{ .Values.nexus.api.allowedClients | join "," | quote }}
+  DEFAULT_NAMESPACE: {{ .Release.Namespace }}
+  KEYCLOAK_NAMESPACE: {{ include "kc_namespace" . }}
+  {{- /* nexus-api verifies tokens itself: the issuer is on the node's host, the keys are fetched in-cluster (ADR 0035) */}}
+  SERVICES_KEYCLOAK_ISSUER: {{ include "keycloakIssuer" . | quote }}
+  {{- /*
+    Where kc-secrets is mounted. nexus-api reads credentials from these files rather than from its
+    environment, so a rotation reaches it without a restart.
+  */}}
+  SERVICES_KEYCLOAK_SECRETS_PATH: {{ include "kcSecretsMountPath" . }}
+  NAMESPACES_TASKS: {{ include "tasks_namespace" . }}
+  NAMESPACES_QUARANTINE: {{ include "quarantine_namespace" . }}
+  NAMESPACES_SECRETS: {{ include "secrets_namespace" . }}
+  NODE_HOSTNAME: {{ .Values.host | default "" | quote }}
+  TASKS_LIMITS_MAX_CPU: {{ .Values.taskCompute.max.cpu | quote }}
+  TASKS_LIMITS_MAX_MEMORY: {{ .Values.taskCompute.max.memory | quote }}
+  TASKS_LIMITS_DEFAULT_LIMIT_CPU: {{ .Values.taskCompute.default.limits.cpu | quote }}
+  TASKS_LIMITS_DEFAULT_LIMIT_MEMORY: {{ .Values.taskCompute.default.limits.memory | quote }}

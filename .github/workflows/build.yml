@@ -1,0 +1,631 @@
+name: Build Docker Image
+run-name: Building images
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - '**'
+    branches:
+      - main
+      - develop
+      - dagster-main
+      - dagster-develop
+      - dagster-snapshot
+      # throwaway target for testing this workflow like a trunk branch; reset by reset-actions-sandbox.yml
+      - actions-sandbox
+    paths-ignore:
+      - '**/*.md'
+      - 'README'
+      - 'LICENSE'
+      - 'DEPLOYMENT'
+      - 'images/**'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/PULL_REQUEST_TEMPLATE/**'
+      - '.gitignore'
+      - 'sub-license/**'
+      - 'environment/*.md'
+      - 'paper/**'
+  pull_request:
+    # every base: stack-gate below runs CI only for PRs whose base chain ends at a watched branch
+    # No paths-ignore: the changes job below decides per area, so every PR gets a ci-ok result
+    branches:
+      - '**'
+  # The merge queue runs the tests once on the PR combined with the target branch; no image builds
+  merge_group:
+# a new run cancels the older one on the same PR or branch; tags and pushes to the watched branches (release work) are never cancelled
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name != 'merge_group' && github.ref_type == 'branch' && !contains(fromJSON('["refs/heads/main","refs/heads/develop","refs/heads/dagster-main","refs/heads/dagster-develop","refs/heads/dagster-snapshot","refs/heads/actions-sandbox"]'), github.ref)) }}
+env:
+  TAG: ''
+  OWNER_LC: ''
+  HELM_CHANNEL: stable
+  # mise run only uses the tools a job installs; the rest come from the runner
+  MISE_TASK_RUN_AUTO_INSTALL: 'false'
+  IS_TAG: ${{ github.ref_type == 'tag' }}
+
+# jobs that publish ask for write themselves
+permissions:
+  contents: read
+
+jobs:
+  stack-gate:
+    # A stacked PR's base is another PR's branch. Follow the open PRs down the chain and run CI only
+    # if it ends at a watched branch (the branches push builds). Other events always run.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.walk.outputs.run }}
+    steps:
+      - id: walk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          branch="$BASE"
+          for _ in $(seq 100); do
+            case "$branch" in
+              main|develop|dagster-main|dagster-develop|dagster-snapshot|actions-sandbox)
+                echo "Base chain ends at $branch"; echo "run=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            esac
+            next=$(gh pr list --repo "$REPO" --head "$branch" --state open --json baseRefName -q '.[0].baseRefName')
+            if [ -z "$next" ]; then break; fi
+            echo "$branch -> $next"; branch="$next"
+          done
+          echo "Base chain does not end at a watched branch (stopped at $branch); skipping CI"
+          echo "run=false" >> "$GITHUB_OUTPUT"
+
+  changes:
+    # Which areas this PR touches. Push, tag and manual runs build everything; the queue and PRs filter.
+    needs: stack-gate
+    if: needs.stack-gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      api: ${{ steps.filter.outcome == 'skipped' || steps.filter.outputs.api == 'true' || steps.filter.outputs.workflows == 'true' }}
+      # no UI job yet; the filter is here for when there is one
+      ui: ${{ steps.filter.outcome == 'skipped' || steps.filter.outputs.ui == 'true' || steps.filter.outputs.workflows == 'true' }}
+      dagster: ${{ steps.filter.outcome == 'skipped' || steps.filter.outputs.dagster == 'true' || steps.filter.outputs.workflows == 'true' }}
+      chart: ${{ steps.filter.outcome == 'skipped' || steps.filter.outputs.chart == 'true' || steps.filter.outputs.workflows == 'true' }}
+      build: ${{ steps.filter.outcome == 'skipped' || steps.filter.outputs.build == 'true' || steps.filter.outputs.workflows == 'true' }}
+      operator: ${{ steps.filter.outcome == 'skipped' || steps.filter.outputs.operator == 'true' || steps.filter.outputs.workflows == 'true' }}
+    steps:
+      # Use the complete history for both event types. For pull requests, forcing git mode makes
+      # paths-filter compare the branch tip with the merge-base instead of only the latest commit.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        id: filter
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        with:
+          # An empty token disables the pull_request API mode, which can miss files when a later
+          # synchronize commit is empty. Git mode compares the complete PR with its base.
+          token: ''
+          base: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
+          ref: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.event.pull_request.head.sha }}
+          filters: |
+            api:
+              - 'nexus/api/**'
+              # the shared fednode package is installed in the nexus-api image and its tests
+              - 'fednode/**'
+            ui:
+              - 'nexus/ui/**'
+            dagster:
+              - 'engine/**'
+              # the shared fednode package, whose tests run with Dagster's
+              - 'fednode/**'
+              # the Dagster tests mount these models from nexus-api
+              - 'nexus/api/app/models/**'
+            chart:
+              - 'k8s/**'
+            operator:
+              - 'nexus/operator/**'
+              - 'fednode/**'
+            build:
+              - 'build/**'
+              - '**/Dockerfile*'
+            workflows:
+              - '.github/**'
+              - 'mise.toml'
+              - 'scripts/**'
+
+  init:
+    needs: stack-gate
+    if: needs.stack-gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      # images, the chart and the summary are published only from pushes (trunk branches, tags) and manual runs
+      publish: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+      is_tag: ${{ steps.vars.outputs.IS_TAG }}
+      chart_version: ${{ steps.vars.outputs.CHART_VERSION }}
+      tag: ${{ steps.vars.outputs.TAG }}
+      rc_tag: ${{ steps.vars.outputs.RC_TAG }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # the version suffix counts merges
+      - name: Setting global values
+        id: vars
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          echo "IS_TAG=${{ env.IS_TAG }}" >> ${GITHUB_OUTPUT}
+
+          echo "Setting version according to the Chart.yaml"
+          cd k8s/federated-node
+
+          version=$(grep '^version:.*' Chart.yaml | sed 's/^.*: //')
+          echo "Chart version: ${version}"
+          appVersion=$(grep '^appVersion:.*' Chart.yaml | sed 's/^.*: \"//'| sed 's/\"//')
+          echo "Chart appVersion: ${appVersion}"
+
+          # N counts the merges since the chart version last changed, so it restarts at 1 after
+          # every version bump and the same commit always gets the same N.
+          base=$(git log -1 --first-parent --format=%H -G'^version:' -- Chart.yaml)
+          n=$(( $(git rev-list --count --first-parent "${base}..HEAD") + 1 ))
+          # "g" (as in git describe) stops an all-digit sha being an invalid semver part.
+          sha="${{ github.event.pull_request.head.sha || github.sha }}"
+          sha="g${sha::6}"
+
+          if [[ "${{ env.IS_TAG }}" == "true" ]]; then
+            # Releases reuse the images main built for the tagged commit (see the promote job)
+            suffix=""
+            echo "RC_TAG=${appVersion}-rc.${n}" >> ${GITHUB_OUTPUT}
+          elif [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            suffix="-pr.${{ github.event.pull_request.number }}.${sha}"
+          else
+            channel=$("$GITHUB_WORKSPACE/scripts/chart_channel.sh" "${{ github.ref_name }}")
+            if [ -n "${channel}" ]; then suffix="-${channel}.${n}"; else suffix="-branch.${sha}"; fi
+          fi
+          echo "CHART_VERSION=${version}${suffix}" >> ${GITHUB_OUTPUT}
+          echo "TAG=${appVersion}${suffix}" >> ${GITHUB_OUTPUT}
+      - name: set lower case owner name
+        run: |
+          echo "OWNER_LC=${OWNER,,}" >> ${GITHUB_ENV}
+        env:
+          OWNER: '${{ github.repository_owner }}'
+  linters:
+    needs:
+      - init
+      - changes
+    # actions-sandbox publishes without the linters and tests (a throwaway target for quick demo chart builds)
+    if: >-
+      needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' &&
+      (needs.changes.outputs.api == 'true' || needs.changes.outputs.dagster == 'true' || needs.changes.outputs.operator == 'true' || needs.changes.outputs.build == 'true')
+    defaults:
+      run:
+        shell: bash
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # The lint tasks run in docker, so no tool needs installing
+      - uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2.4.4
+        with:
+          # no tool cache: this workflow also runs on release pushes (zizmor cache-poisoning)
+          cache: false
+          install: false
+
+      # Both linters write their reports here.
+      - name: Create artifacts directory
+        run: mkdir -p artifacts
+
+      - name: Run pylint
+        if: needs.changes.outputs.api == 'true'
+        run: |
+          mise run pylint
+
+      # Runs even if the nexus-api lint fails, so both reports land in one run.
+      - name: Run pylint (engine)
+        if: ${{ !cancelled() && needs.changes.outputs.dagster == 'true' }}
+        run: |
+          mise run pylint engine
+
+      - name: Run pylint (operator)
+        if: ${{ !cancelled() && needs.changes.outputs.operator == 'true' }}
+        run: |
+          mise run pylint operator
+
+      - name: Run hadolint
+        if: needs.changes.outputs.build == 'true'
+        run: |
+          mise run hadolint
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: lint-reports
+          path: |
+            artifacts/pylint.txt
+            artifacts/pylint-engine.txt
+            artifacts/pylint-nexus-operator.txt
+            artifacts/hadolint.xml
+          if-no-files-found: ignore
+  # Each test job runs only when its area changed (always on push, tag and manual runs). `linters` is
+  # skipped when none of its areas changed, so the `!failure() && !cancelled()` form lets these jobs
+  # still run after a skipped linters job.
+  chart-tests:
+    needs:
+      - init
+      - changes
+      - linters
+    if: >-
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.chart == 'true'
+    defaults:
+      run:
+        shell: bash
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Only helm is needed here, the pinned one from mise.toml
+      - uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2.4.4
+        with:
+          # no tool cache: this workflow also runs on release pushes (zizmor cache-poisoning)
+          cache: false
+          install_args: helm
+
+      # `helm template` renders client-side, so every lookup returns nil. The chart
+      # keeps its cluster-state checks behind fn.clusterReachable so that it still
+      # renders for ArgoCD, `helm diff` and CI - this is what holds that.
+      - name: Lint and render the chart without a cluster
+        run: |
+          mise run helm lint
+          mise run helm template
+
+      - name: Run Helm unittests
+        run: |
+          mise run helm tests
+  api-tests:
+    needs:
+      - init
+      - changes
+      - linters
+    if: >-
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.api == 'true'
+    defaults:
+      run:
+        shell: bash
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # run_tests.sh copies coverage.xml out of the container into here.
+      - name: Create artifacts directory
+        run: mkdir -p artifacts
+
+      # The public deployment template with deployment-example/kind laid over it (as `flux deployment create` builds the dev deployment repository),
+      # checked by the template's own ci/validate.sh against this chart. Its secret is a placeholder until a
+      # site encrypts it, so the SOPS step is skipped here.
+      - name: Validate the deployment template with the kind overlay
+        run: |
+          scripts/deployment_template.sh https://github.com/Aridhia-Open-Source/phems-deployment-template "$RUNNER_TEMP/deployment" deployment-example/kind
+          cd "$RUNNER_TEMP/deployment"
+          export PATH="$(ci/install-tools.sh):$PATH"
+          CHART_PATH="$GITHUB_WORKSPACE/k8s/federated-node" SKIP_SOPS=1 ci/validate.sh
+
+      - name: Run Python Tests
+        working-directory: nexus/api
+        run: |
+          ./run_tests.sh ci
+
+      - name: Run Keycloak Integration Tests
+        working-directory: nexus/api
+        run: |
+          ./run_integration_tests.sh
+
+      - uses: irongut/CodeCoverageSummary@51cc3a756ddcd398d447c044c02cb6aa83fdae95 # v1.3.0
+        name: Code Coverage Summary Report
+        with:
+          filename: artifacts/coverage.xml
+          fail_below_min: true
+          thresholds: '60 80'
+  dagster-tests:
+    needs:
+      - init
+      - changes
+      - linters
+    if: >-
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.dagster == 'true'
+    defaults:
+      run:
+        shell: bash
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # The mise binary runs the task; the tests themselves run in docker
+      - uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2.4.4
+        with:
+          # no tool cache: this workflow also runs on release pushes (zizmor cache-poisoning)
+          cache: false
+          install: false
+
+      - name: Run Dagster Tests
+        run: |
+          mise run tests-dagster
+
+  operator-tests:
+    needs:
+      - init
+      - changes
+      - linters
+    if: >-
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && github.ref != 'refs/heads/actions-sandbox' && needs.changes.outputs.operator == 'true'
+    defaults:
+      run:
+        shell: bash
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # The mise binary runs the task; the tests themselves run in docker
+      - uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2.4.4
+        with:
+          # no tool cache: this workflow also runs on release pushes (zizmor cache-poisoning)
+          cache: false
+          install: false
+
+      - name: Run Operator Tests
+        run: |
+          mise run tests-operator
+
+  build-nexus-ui-image:
+    needs:
+      - init
+      - chart-tests
+      - api-tests
+      - dagster-tests
+    if: >-
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && needs.init.outputs.publish == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: Aridhia-Open-Source/pipelines/.github/workflows/build-docker.yml@main
+    with:
+      TAG: ${{ needs.init.outputs.tag }}
+      IMAGE: federated_node_nexus_ui
+      BUILD_PATH: nexus/ui
+      HASH_SUFFIX: false
+      DOCKER_ACR: ${{ vars.DOCKER_CR }}
+    secrets:
+      DOCKER_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  build-demo-image:
+    # The demo project's task image (projects/demo), so demos and guides can name a published image
+    needs:
+      - init
+      - chart-tests
+      - api-tests
+      - dagster-tests
+    if: >-
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' && needs.init.outputs.publish == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: Aridhia-Open-Source/pipelines/.github/workflows/build-docker.yml@main # zizmor: ignore[unpinned-uses]
+    with:
+      TAG: ${{ needs.init.outputs.tag }}
+      IMAGE: demo-fn
+      BUILD_PATH: projects/demo/build
+      HASH_SUFFIX: false
+      DOCKER_ACR: ${{ vars.DOCKER_CR }}
+    secrets:
+      DOCKER_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  # Every image is a docker-bake.hcl target (the release group), with its build contexts there.
+  # The GitHub Actions cache is used only off the release branches; main and dagster-main build without it.
+  build-images:
+    needs:
+      - init
+      - changes
+      - chart-tests
+      - api-tests
+      - dagster-tests
+      - operator-tests
+    # Pushes build and push every image (changes are all true there); PRs build only the images whose paths changed, without pushing
+    if: >-
+      !failure() && !cancelled() && needs.init.outputs.is_tag == 'false' &&
+      (needs.init.outputs.publish == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.dagster == 'true' ||
+      needs.changes.outputs.operator == 'true' || needs.changes.outputs.build == 'true')
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        if: needs.init.outputs.publish == 'true'
+        with:
+          registry: ${{ vars.DOCKER_CR }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set lower case owner name
+        run: |
+          echo "OWNER_LC=${OWNER,,}" >> "${GITHUB_ENV}"
+        env:
+          OWNER: '${{ github.repository_owner }}'
+      - name: Pick the bake targets
+        id: targets
+        env:
+          API: ${{ needs.changes.outputs.api }}
+          DAGSTER: ${{ needs.changes.outputs.dagster }}
+          OPERATOR: ${{ needs.changes.outputs.operator }}
+          BUILD: ${{ needs.changes.outputs.build }}
+        run: |
+          targets=()
+          [[ "${API}" == "true" ]] && targets+=(release-nexus-api)
+          [[ "${DAGSTER}" == "true" ]] && targets+=(release-dagster)
+          [[ "${OPERATOR}" == "true" ]] && targets+=(release-nexus-operator)
+          [[ "${BUILD}" == "true" ]] && targets+=(release-keycloak release-alpine release-kc-init)
+          echo "list=$(IFS=,; echo "${targets[*]}")" >> "${GITHUB_OUTPUT}"
+      - name: Build the images (and push them from trunk pushes)
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: docker-bake.hcl
+          targets: ${{ steps.targets.outputs.list }}
+          push: ${{ needs.init.outputs.publish == 'true' }}
+          vars: |
+            TAG=${{ needs.init.outputs.tag }}
+            RELEASE_REGISTRY=${{ vars.DOCKER_CR }}/${{ env.OWNER_LC }}
+            CACHE=${{ (github.ref_name != 'main' && github.ref_name != 'dagster-main') && 'gha' || '' }}
+  promote:
+    needs: init
+    if: needs.init.outputs.is_tag == 'true'
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ${{ vars.DOCKER_CR }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tag the release candidate images with the release version
+        env:
+          REGISTRY: ${{ vars.DOCKER_CR }}
+          OWNER: ${{ github.repository_owner }}
+          RC_TAG: ${{ needs.init.outputs.rc_tag }}
+          TAG: ${{ needs.init.outputs.tag }}
+        run: |
+          for image in nexus_api federated_node_nexus_ui federated_keycloak alpine keycloak_initializer dagster_fn nexus_operator; do
+            repo="${REGISTRY}/${OWNER,,}/${image}"
+            docker buildx imagetools create -t "${repo}:${TAG}" "${repo}:${RC_TAG}"
+          done
+  release:
+    if: always() && !failure() && !cancelled() && needs.init.result == 'success' && needs.init.outputs.publish == 'true'
+    needs:
+      - init
+      - promote
+      - build-images
+      - build-nexus-ui-image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build chart dependencies
+        working-directory: k8s/federated-node
+        run: |
+          helm dependency build || helm dependency update
+      - name: Package chart
+        working-directory: k8s/federated-node
+        run: |
+          helm package . -d ${{ github.workspace }}/artifacts --version "${CHART_VERSION}" --app-version "${APP_VERSION}"
+        env:
+          CHART_VERSION: ${{ needs.init.outputs.chart_version }}
+          APP_VERSION: ${{ needs.init.outputs.tag }}
+      - name: Push chart to GHCR
+        run: |
+          echo "${REGISTRY_TOKEN}" | helm registry login "${REGISTRY}" -u "${ACTOR}" --password-stdin
+          helm push "artifacts/federated-node-${CHART_VERSION}.tgz" "oci://${REGISTRY}/${OWNER,,}/charts"
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY: ${{ vars.DOCKER_CR }}
+          ACTOR: ${{ github.actor }}
+          OWNER: ${{ github.repository_owner }}
+          CHART_VERSION: ${{ needs.init.outputs.chart_version }}
+  # Branch pushes: publish the docs with the chart version just released
+  docs:
+    needs:
+      - init
+      - release
+    if: needs.release.result == 'success' && github.event_name == 'push' && github.ref_type == 'branch'
+    permissions:
+      actions: read
+      contents: write
+      deployments: write
+      packages: read
+      pull-requests: read
+    uses: ./.github/workflows/docs.yml
+    with:
+      chart_version: ${{ needs.init.outputs.chart_version }}
+  release-gh-pages:
+    needs:
+      - init
+      - release
+    if: needs.init.outputs.is_tag == 'true'
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    # the shared workflow publishes the chart to gh-pages
+    permissions:
+      contents: write
+    # our own org's shared workflow, tracked on main on purpose
+    uses: Aridhia-Open-Source/pipelines/.github/workflows/helm-build.yml@main # zizmor: ignore[unpinned-uses]
+    with:
+      VERSION: ${{ needs.init.outputs.chart_version }}
+      APP_VERSION: ${{ needs.init.outputs.tag }}
+      PATH_BUILD: k8s/federated-node
+      CHART_NAME: federated-node
+      IS_TAG: ${{ needs.init.outputs.is_tag }}
+      HAS_SUBCHART: true
+    secrets:
+      CHART_APP_SECRET: ${{ secrets.CHART_APP_SECRET }}
+  summary:
+    if: always() && !failure() && !cancelled() && needs.init.result == 'success' && needs.init.outputs.publish == 'true'
+    needs:
+      - init
+      - release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set summary
+        run: |
+          echo "# Docker Images Tags:" >> $GITHUB_STEP_SUMMARY
+          echo "- ${{ needs.init.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
+          echo "# Helm Chart:" >> $GITHUB_STEP_SUMMARY
+          echo "- oci://ghcr.io/aridhia-open-source/charts/federated-node --version ${{ needs.init.outputs.chart_version }}" >> $GITHUB_STEP_SUMMARY
+  ci-ok:
+    # The one required check. Skipped jobs are fine (a docs-only PR skips nearly everything); a failed or cancelled job is not.
+    if: always()
+    needs:
+      - stack-gate
+      - changes
+      - init
+      - linters
+      - chart-tests
+      - api-tests
+      - dagster-tests
+      - operator-tests
+      - build-images
+      - promote
+      - release
+      - release-gh-pages
+      - summary
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "A job failed or was cancelled"
+          exit 1
+      - name: All jobs passed or were skipped
+        run: echo "ok"

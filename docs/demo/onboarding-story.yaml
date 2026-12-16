@@ -1,0 +1,201 @@
+# The onboarding story: set up the infrastructure, create the deployment, add a project, run a task. One shot per slide picture.
+#
+# Read by:
+#   scripts/demo/deck.py         - builds the deck (mise run demo-deck)
+#   scripts/demo/capture/        - takes each shot into .local/demo/shots/<id>.png
+#   scripts/demo/record.py      - runs the path; each shot's `after` names the step whose check must pass first
+#
+# Shot fields:
+#   id       file name of the picture (.local/demo/shots/<id>.png)
+#   source   gitea (the Docker Gitea) | nexus-ui | dagster | terminal
+#   url      page to open (browser shots); {project_id}, {pr}, {task_id} are filled in at capture time
+#   run      commands (terminal shots)
+#   after    the record.py step that must have passed (its check is the assertion) before the shot
+#   what     what the picture shows
+#   caption  the line under the picture on the slide
+#   scroll_to  a Playwright selector scrolled to the top of the view before the shot
+#   highlight  what the viewer clicks (a Playwright selector): boxed on the picture, before the click happens
+# Slide fields: title, say (the speaker's line, goes in the notes), shots (one or two).
+#
+# Git host: the Docker Gitea (localhost:4000, mise run gitea up) holds the deployment repository (fn-deployment) and the project's
+# trigger and results repositories (demo-trigger, demo-results).
+
+chapters:
+  - title: Set up a node
+    who: the site admin
+    slides:
+      - title: A cluster and a git host
+        say: Three commands prepare the ground - a cluster, the images and chart, and a git host for the deployment. Nothing is installed yet.
+        shots:
+          - id: infra-cluster
+            source: terminal
+            run: [kubectl get nodes]
+            after: gitea-up
+            what: the cluster's node, Ready
+            caption: A local cluster
+          - id: infra-gitea
+            source: gitea
+            url: http://localhost:4000/gitea_admin/fn-deployment
+            after: deployment-create
+            what: the fn-deployment repository in the Docker Gitea after flux deployment create, its file tree
+            caption: A git host for the deployment
+      - title: Create the deployment
+        say: One command makes the deployment repository from the public template and installs the node in it. The first user's password is printed once.
+        shots:
+          - id: deployment-repo
+            source: gitea
+            url: http://localhost:4000/gitea_admin/fn-deployment
+            after: deployment-create
+            what: the fn-deployment repository, the template's files and the overlay on main
+            caption: "The deployment repository: the whole node, in git"
+          - id: deployment-secret
+            source: gitea
+            url: http://localhost:4000/gitea_admin/fn-deployment/src/branch/main/secrets/sops/first-user-secret.yaml
+            after: deployment-create
+            what: the first-user Secret file, values shown as ENC[...]
+            caption: Secrets are in git, but only encrypted
+      - title: Flux brings the node up
+        say: Flux runs in the cluster and applies whatever is on main. A few minutes later the release is ready and the first user can sign in.
+        shots:
+          - id: flux-ready
+            source: terminal
+            run: [mise run flux status]
+            after: node-up
+            what: flux status, the HelmRelease Ready
+            caption: Flux has installed the node
+          - id: ui-sign-in
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui
+            signed_in: false
+            highlight: "button:has-text('Log in')"
+            after: sign-in-works
+            what: the nexus-ui login form, Log in boxed
+            caption: Sign in as the first user
+          - id: ui-empty-projects
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/projects
+            after: sign-in-works
+            what: the Projects page, empty
+            caption: A new node, no projects yet
+
+  - title: Add a project
+    who: the node admin
+    slides:
+      - title: One command adds the project
+        say: The project comes from a git repository. The command makes its trigger and results repositories, and writes everything to the deployment repository.
+        shots:
+          - id: project-source
+            source: gitea
+            url: http://localhost:4000/gitea_admin/fn-deployment/src/branch/main/projects/demo/source.yaml
+            after: project-add
+            what: "projects/demo/source.yaml in the deployment repository: a Flux GitRepository and Kustomization of the project"
+            caption: The project's source, as config in git
+          - id: project-global
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/global/secrets
+            after: project-visible
+            what: the node's global Secrets page in nexus-ui, names only
+            caption: The secrets the node holds
+          - id: project-repos
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/global/repositories/triggers
+            after: project-visible
+            what: the trigger repositories page in nexus-ui, the demo trigger repository
+            caption: Where researchers ask for analyses
+          - id: ui-git-provider
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/global/providers
+            after: project-visible
+            what: the Git providers page in nexus-ui
+            caption: The git provider the node uses
+          - id: ui-dataset
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/global/datasets
+            after: project-visible
+            what: the Datasets page in nexus-ui, the demo dataset
+            caption: The dataset
+      - title: The node has it
+        say: Flux applies the files; a moment later the project is in the node's UI with its repositories and dataset.
+        shots:
+          - id: ui-project
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/projects
+            after: project-visible
+            what: the Projects page listing the demo project
+            caption: The project, on the node
+          - id: ui-project-resources
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/projects/{project_id}/resources
+            after: project-visible
+            what: "the project's Resources tab: trigger and results repositories, the dataset"
+            caption: Its repositories and dataset
+
+  - title: Run a task
+    who: the researcher and the data controller
+    slides:
+      - title: Ask by pull request
+        say: One command opens a pull request in the trigger repository and merges it. The merge is the approval to run.
+        shots:
+          - id: trigger-pr-files
+            source: gitea
+            url: http://localhost:4000/gitea_admin/demo-trigger/pulls/{pr:trigger}/files
+            after: results-pr-opened
+            what: Files changed - the trigger file with the task's image
+            caption: The analysis request
+          - id: trigger-merge
+            source: gitea
+            url: http://localhost:4000/gitea_admin/demo-trigger/pulls/{pr:trigger}
+            after: results-pr-opened
+            what: the trigger pull request, merged
+            caption: "Merged: the data controller's approval"
+      - title: The node runs it
+        say: Dagster picks up the merge, runs the task next to the data, and delivers the results.
+        shots:
+          - id: dagster-runs
+            source: dagster
+            url: http://localhost:3000/runs
+            after: results-pr-opened
+            what: Dagster runs - ingest, the task, its delivery, all succeeded
+            caption: Ingest, run, deliver
+          - id: ui-tasks-success
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/projects/{project_id}/tasks
+            after: results-pr-opened
+            what: Tasks tab, the task SUCCESS
+            caption: The task succeeded
+      - title: Results come back by pull request
+        say: The results land in the results repository as a pull request, with the spec and a record of the run. Merging releases them.
+        shots:
+          - id: results-pr-files
+            source: gitea
+            url: http://localhost:4000/gitea_admin/demo-results/pulls/{pr:results}/files
+            highlight: "text=Files changed"
+            after: results-pr-opened
+            what: Files changed - results/<branch>/ with run.json, spec.json and the outputs
+            caption: Outputs, the spec, and a record of the run
+          - id: results-merge
+            source: gitea
+            url: http://localhost:4000/gitea_admin/demo-results/pulls/{pr:results}
+            highlight: "button:has-text('Create merge commit')"
+            after: results-pr-opened
+            what: the results pull request, open, before the merge (the merge button boxed)
+            caption: Merge it to release the results
+
+  - title: After the first task
+    who: the node admin
+    slides:
+      - title: Look around
+        say: Everything the node knows is in the UI. Nothing in it is edited by hand; git is the record.
+        shots:
+          - id: ui-health
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/projects/{project_id}/health
+            after: merge-results-pr
+            what: the project's Health tab
+            caption: Is the project healthy?
+          - id: ui-results
+            source: nexus-ui
+            url: http://localhost:8088/nexus-ui/projects/{project_id}/results
+            after: merge-results-pr
+            what: the project's Results tab
+            caption: Every result, with its pull request

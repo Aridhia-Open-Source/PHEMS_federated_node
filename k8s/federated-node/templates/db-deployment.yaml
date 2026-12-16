@@ -1,0 +1,91 @@
+{{ if .Values.create_db_deployment }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: postgres
+spec:
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      initContainers:
+        # Postgres refuses a key that is not 0600 and owned by postgres (uid 70 in the alpine image).
+        - name: tls-key
+          image: postgres:17-alpine
+          command:
+            - sh
+            - -c
+            - cp /tls-src/tls.crt /tls-src/tls.key /tls/ && chown 70:70 /tls/tls.crt /tls/tls.key && chmod 600 /tls/tls.key
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: tls-src
+              mountPath: /tls-src
+            - name: tls
+              mountPath: /tls
+      containers:
+        - image: postgres:17-alpine
+          name: postgres
+          args:
+            - -c
+            - ssl=on
+            - -c
+            - ssl_cert_file=/tls/tls.crt
+            - -c
+            - ssl_key_file=/tls/tls.key
+          env:
+            - name: POSTGRES_DB
+              value: postgres
+            - name: POSTGRES_USER
+              value: {{ .Values.db.superuser }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  # initdb only reads this when the data directory is first created,
+                  # so this secret and storage.local.dbpath are a single unit.
+                  name: {{ .Values.db.secret.name }}
+                  key: {{ .Values.db.secret.key }}
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -d
+                - postgres
+                - -U
+                - {{ .Values.db.superuser }}
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 10
+          livenessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -d
+                - postgres
+                - -U
+                - {{ .Values.db.superuser }}
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 1
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: tls
+              mountPath: /tls
+      volumes:
+        - name: tls-src
+          secret:
+            secretName: db-internal-tls
+        - name: tls
+          emptyDir: {}
+        - name: data
+          persistentVolumeClaim:
+            claimName: db-volclaim
+{{ end }}

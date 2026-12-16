@@ -1,0 +1,80 @@
+suite: the database is named from the release
+templates:
+  - templates/postgres.yaml
+  - templates/db-tls.yaml
+  - templates/db-init-job.yaml
+  - templates/node-config.yaml
+release:
+  name: demo
+  namespace: projects
+set:
+  dbs:
+    demo:
+      name: demo-db
+      user: demo_user
+      secret: {name: db-datasets-demo, key: password}
+      readSchema: cdm
+      writeSchema: results
+tests:
+  - it: names the Deployment, Service and claim after the release, so releases can share a namespace
+    template: templates/postgres.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: demo-db
+        documentSelector: {path: kind, value: Deployment}
+      - equal:
+          path: metadata.name
+          value: demo-db
+        documentSelector: {path: kind, value: Service}
+      - equal:
+          path: metadata.name
+          value: demo-db-volclaim
+        documentSelector: {path: kind, value: PersistentVolumeClaim}
+      - equal:
+          path: spec.selector.matchLabels.app
+          value: demo-db
+        documentSelector: {path: kind, value: Deployment}
+      - equal:
+          path: spec.selector.app
+          value: demo-db
+        documentSelector: {path: kind, value: Service}
+      - equal:
+          path: spec.template.spec.volumes[1].secret.secretName
+          value: demo-db-tls
+        documentSelector: {path: kind, value: Deployment}
+
+  - it: names the TLS Secret after the release
+    template: templates/db-tls.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: demo-db-tls
+
+  - it: names the init Job after the release and waits for its database
+    template: templates/db-init-job.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: demo-db-init
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: pg_isready -h demo-db -p 5432
+
+  - it: points each Dataset at the release's database host
+    template: templates/node-config.yaml
+    documentSelector: {path: kind, value: Dataset}
+    asserts:
+      - equal:
+          path: spec.host
+          value: demo-db.projects.svc
+
+  - it: keeps one database per release when a release has several dbs
+    template: templates/node-config.yaml
+    set:
+      dbs.second: {name: second-db, user: second_user, secret: {name: db-datasets-second, key: password}, readSchema: cdm, writeSchema: results}
+    documentSelector: {path: kind, value: Dataset, matchMany: true}
+    asserts:
+      - equal:
+          path: spec.host
+          value: demo-db.projects.svc

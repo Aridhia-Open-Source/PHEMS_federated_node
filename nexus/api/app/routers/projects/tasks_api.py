@@ -1,0 +1,378 @@
+"""
+tasks-related endpoints, under the project that owns the tasks. A task of another project is a 404:
+- GET /tasks (the tasks of all projects; status, comma separated; project_enabled=true; page and size as below)
+- GET /projects/<project_id>/tasks (page and size, see fastapi-pagination)
+- POST /projects/<project_id>/tasks
+- POST /projects/<project_id>/tasks/validate
+- GET /projects/<project_id>/tasks/<task_id>
+- PATCH /projects/<project_id>/tasks/<task_id> (a finished task cannot change status: 409)
+- POST /projects/<project_id>/tasks/<task_id>/retry (not implemented)
+- POST /projects/<project_id>/tasks/<task_id>/cancel
+- GET /projects/<project_id>/tasks/<task_id>/results
+- POST /projects/<project_id>/tasks/<task_id>/results/approve
+- POST /projects/<project_id>/tasks/<task_id>/results/block
+- GET /projects/<project_id>/tasks/<task_id>/logs
+- GET /projects/<project_id>/tasks/<task_id>/trigger (the pull request that yielded the task, 404 if none)
+- GET /projects/<project_id>/tasks/<task_id>/config (whether the configuration the task was created under still holds)
+- POST /projects/<project_id>/tasks/<task_id>/launch (the launcher's one call: decides, fails the task or returns the run inputs; a task not PENDING: 409)
+- POST /projects/<project_id>/tasks/<task_id>/runs/<run_id>/resources (the run's Secret and ConfigMap in the tasks namespace, returns their names; they already exist: 409)
+"""
+from http import HTTPStatus
+
+from fastapi import APIRouter, Body, Depends, Request
+from fastapi_pagination import Page
+from fastapi.responses import PlainTextResponse
+from fednode.clients.kubernetes.names import validate_dns_label
+
+from app.database.base_model import db
+from app.helpers.const import TASK_CAUSE_MAX_LENGTH
+from app.helpers.exceptions import (
+    DBRecordNotFoundError, InvalidDBEntry, InvalidRequest, NotImplementedException, TaskImageException,
+    UnauthorizedError
+)
+from app.rules.project_state import require_accepts_tasks
+from app.rules.state_rules import transition
+from app.helpers.run_resources import RunResources
+from app.dtos.task_spec import TaskSpecRequest
+from app.rules.authz import Access, Action, Listing, Readable, require
+from app.helpers.wrappers import Caller, get_caller
+from app.dtos.dataset import DatasetDTO
+from app.dtos.base import page_of
+from app.dtos.task import (
+    NewTaskDTO, TaskConfigDTO, TaskCreatedDTO, TaskDTO, TaskLaunchDTO, TaskPatchRequest, TaskResourcesDTO
+)
+from app.dtos.trigger_repository import TaskTriggerDTO
+from app.dtos.result import PullRequestResultDTO, dump_result
+from app.models.api_request_trigger import ApiRequestTrigger
+from app.models.project import Project
+from app.models.pull_request_trigger import PullRequestTrigger
+from app.models.task import Task
+from app.models.task_status import TASK_MOVES, TaskStatus
+from app.models.trigger_state import TriggerState
+
+router = APIRouter(prefix='/projects/{project_id}/tasks', tags=["tasks"])
+all_router = APIRouter(prefix='/tasks', tags=["tasks"])
+# A task's read checks its project
+READ_PROJECT = Depends(Access(model=Project, action=Action.READ))
+SYSTEM_PROJECT = Depends(Access(model=Project, action=Action.SYSTEM))
+
+# What a task request that fails validation raises. Such a request is kept, as REJECTED.
+VALIDATION_ERRORS = (
+    InvalidRequest, InvalidDBEntry, DBRecordNotFoundError, TaskImageException, UnauthorizedError
+)
+
+
+def get_project_task(project_id: int, task_id: int) -> Task:
+    """The task, which is a 404 if it belongs to another project. The route's Access check loads the project."""
+    task = Task.get_by_id(task_id)
+    if task.project_id != project_id:
+        raise DBRecordNotFoundError(f"Task with id {task_id} does not exist in project {project_id}")
+    return task
+
+
+async def raw_body(request: Request) -> str:
+    """The request body as it was sent, which a task request keeps."""
+    return (await request.body()).decode()
+
+
+@router.get('', response_model=Page[TaskDTO], dependencies=[READ_PROJECT])
+def get_tasks(project_id: int, status: str | None = None):
+    """
+    GET /projects/<project_id>/tasks endpoint. Gets the project's tasks with pagination, ordered by id
+    Query params:
+        - page, size: see fastapi-pagination
+        - status: filter by task status (optional)
+    """
+    Project.get_by_id(project_id)
+    query = Task.query.filter(Task.project_id == project_id)
+    return task_page(query, parse_statuses(status))
+
+
+@all_router.get('', response_model=Page[TaskDTO])
+def get_all_tasks(
+    status: str | None = None, project_enabled: str | None = None, *,
+    listing: Listing = Depends(Readable(Project)),
+):
+    """
+    GET /tasks endpoint. Gets the tasks of all projects with pagination, ordered by id, in the shape of
+    GET /projects/<project_id>/tasks. Query params:
+        - page, size: as the project's list
+        - status: one or more task statuses, comma separated (optional)
+        - project_enabled: "true" keeps the tasks of enabled projects, as GET /projects?enabled=true
+          lists them. A revoked project is still enabled, so its tasks stay.
+    Only the tasks of the projects the caller may read.
+    """
+    query = Task.query.filter(Task.project_id.in_(listing.filter(Project.query).with_entities(Project.id)))
+    if project_enabled is not None:
+        if project_enabled not in ('true', 'false'):
+            raise InvalidRequest("project_enabled should be true or false")
+        if project_enabled == 'true':
+            query = query.filter(Task.project_id.in_(Project.query.filter(Project.enabled.is_(True)).with_entities(Project.id)))
+    return task_page(query, parse_statuses(status))
+
+
+def parse_statuses(raw: str | None) -> list[str] | None:
+    """The statuses of a comma separated `status` parameter, 400 listing the valid ones if one is not."""
+    if raw is None:
+        return None
+    valid = [s.value for s in TaskStatus]
+    statuses = [s.strip() for s in raw.split(',')]
+    for status in statuses:
+        if status not in valid:
+            raise InvalidRequest(f"Invalid status: {status}. Must be one of: {', '.join(valid)}")
+    return statuses
+
+
+def task_page(query, statuses: list[str] | None) -> Page[TaskDTO]:
+    """A page of the query's tasks, filtered by status and ordered by id."""
+    if statuses is not None:
+        query = query.filter(Task.status.in_(statuses))
+    return page_of(query.order_by(Task.id), TaskDTO)
+
+
+@router.get('/{task_id}', response_model=TaskDTO, dependencies=[READ_PROJECT])
+def get_task_id(project_id: int, task_id: int):
+    """
+    GET /projects/<project_id>/tasks/id endpoint. Gets a single task with status
+    """
+    Project.get_by_id(project_id)
+    task = Task.query.get(task_id)
+    if not task or task.project_id != project_id:
+        raise DBRecordNotFoundError("Task not found")
+
+
+    return TaskDTO.from_model(task)
+
+
+@router.patch(
+    '/{task_id}', response_model=TaskDTO,
+    dependencies=[SYSTEM_PROJECT]
+)
+def patch_task(project_id: int, task_id: int, req: TaskPatchRequest):
+    """
+    PATCH /projects/<project_id>/tasks/id endpoint. Records the progress of a task's run.
+    A move not in TASK_MOVES is a 409, e.g. out of SUCCESS, FAILED or CANCELED; setting the same
+    status again is allowed.
+    A task that reaches SUCCESS, FAILED or CANCELED has the Secret and ConfigMap of its run deleted (see
+    RunResources.delete): before the status is saved, so that a failed delete leaves the task as it was and
+    the next PATCH retries it.
+    """
+    task = get_project_task(project_id, task_id)
+
+    body = req.model_dump(exclude_unset=True)
+    if not body:
+        raise InvalidRequest("No fields provided to update")
+
+    if req.status is not None:
+        transition(TASK_MOVES, task.status, req.status.value)
+        task.status = req.status.value
+    for field in body.keys() - {'status'}:
+        setattr(task, field, body[field])
+
+    # A task that never ran has no run id and nothing to delete
+    if req.status is not None and not TASK_MOVES[task.status] and task.executor_run_id:
+        RunResources.delete(task.executor_run_id)
+
+    db.session.commit()
+    return TaskDTO.from_model(task)
+
+
+@router.post('/{task_id}/retry', dependencies=[Depends(Access(model=Project, action=Action.EXECUTE))])
+def retry_task(project_id: int, task_id: int):
+    """
+    POST /projects/<project_id>/tasks/id/retry endpoint. Not implemented: a retry waits until tasks keep a run history
+    """
+    raise NotImplementedException()
+
+
+@router.post('/{task_id}/cancel', dependencies=[Depends(Access(model=Project, action=Action.EXECUTE))])
+def cancel_tasks(project_id: int, task_id: int):
+    """
+    POST /projects/<project_id>/tasks/id/cancel endpoint. Cancels a task either scheduled or running one
+    """
+    raise NotImplementedException()
+
+
+
+@router.post('', status_code=HTTPStatus.CREATED, response_model=TaskCreatedDTO)
+def post_tasks(
+    project_id: int, raw: str = Depends(raw_body), req_body: dict = Body(default_factory=dict), *,
+    project: Project = Depends(Access(model=Project, action=Action.EXECUTE)), caller: Caller = Depends(get_caller),
+):
+    """
+    POST /projects/<project_id>/tasks endpoint. Creates a new task from API request. Needs `execute` on the project
+    and on the dataset the task runs on (ADR 0037); a dataset denied, or revoked, rejects the request.
+    """
+    require_accepts_tasks(project)
+
+    # The request is recorded before it is evaluated. A rejected one is kept, with
+    # the reason and the raw body: no task is created from it, so nothing can launch.
+    api_request = ApiRequestTrigger(project_id=project.id, user_id=caller.user_id)
+    api_request.add(commit=False)
+
+    session = db.session
+    try:
+        api_request.set_spec_raw(raw)
+        session.commit()
+        # Validate the task spec, and normalise it. The dataset it was validated
+        # against, if any, is the one the task runs on.
+        spec = TaskSpecRequest.from_api_body(req_body)
+        dataset = Task.validate(spec, project_id)
+        if dataset:
+            require(caller, Action.EXECUTE, dataset)
+        spec.dataset = dataset.name if dataset else None
+        new_task = NewTaskDTO.from_spec(spec, api_request)
+    except VALIDATION_ERRORS as error:
+        api_request.set_state(TriggerState.REJECTED.value, str(error.description)[:1024])
+        session.commit()
+        raise
+
+    # The state and the task are one transaction
+    api_request.set_state(TriggerState.YIELDED.value, None)
+    task = Task(**new_task.model_dump())
+    task.add(commit=False)
+    session.commit()
+
+    return {
+        "id": task.id,
+        "api_request_id": api_request.id,
+        "status": task.status,
+        "created_at": task.created_at.isoformat() if task.created_at else None
+    }
+
+
+@router.post(
+    '/validate', response_class=PlainTextResponse,
+    dependencies=[Depends(Access(model=Project, action=Action.EXECUTE))],
+)
+def post_tasks_validate(project_id: int, req_body: dict = Body(default_factory=dict)):
+    """
+    POST /projects/<project_id>/tasks/validate endpoint.
+        Allows task definition validation without creating the task. Needs `execute` on the project.
+    """
+    spec = TaskSpecRequest.from_api_body(req_body)
+    Task.validate(spec, project_id)
+    return "Ok"
+
+
+@router.get('/{task_id}/trigger', response_model=TaskTriggerDTO, dependencies=[READ_PROJECT])
+def get_task_trigger(project_id: int, task_id: int):
+    """
+    GET /projects/<project_id>/tasks/id/trigger endpoint. The pull request that yielded the task,
+    with its trigger repository. A task created by hand has none: 404
+    """
+    task = get_project_task(project_id, task_id)
+    if not isinstance(task.trigger, PullRequestTrigger):
+        raise DBRecordNotFoundError(f"Task with id {task_id} has no pull request trigger")
+    return TaskTriggerDTO.from_model(task.trigger)
+
+
+@router.get('/{task_id}/config', response_model=TaskConfigDTO, dependencies=[READ_PROJECT])
+def get_task_config(project_id: int, task_id: int):
+    """
+    GET /projects/<project_id>/tasks/id/config endpoint. Whether the configuration the task was created
+    under (its results repository and target_dir, its dataset) is still the current one. If not, the task
+    must not launch or publish, and changes lists what differs. A task without a stored snapshot is current.
+    config_snapshot is the pinned configuration itself: delivery takes its target_dir from it, as the project resource may be deleted by then.
+    revoked names what the task uses that is revoked or deleted (its project, trigger, dataset or results repository): such a
+    task must not launch either, and its results are never delivered.
+    outcome is the decision for a PENDING task, "launch" or "fail", and cause says why when it fails: see
+    Task.decide_launch for the rules and their order. Read-only, safe to call every tick.
+    """
+    task = get_project_task(project_id, task_id)
+    decision = task.decide_launch()
+    return {
+        "outcome": decision.outcome, "cause": decision.cause,
+        "current": not decision.changes, "changes": decision.changes, "config_hash": task.config_hash,
+        "config_snapshot": task.config_snapshot, "revoked": decision.revoked,
+    }
+
+
+@router.post(
+    '/{task_id}/launch', response_model=TaskLaunchDTO,
+    dependencies=[SYSTEM_PROJECT]
+)
+def launch_task(project_id: int, task_id: int):
+    """
+    POST /projects/<project_id>/tasks/id/launch endpoint. The launcher's one call per PENDING task. It decides
+    with Task.decide_launch, the same rules GET .../config reports, and answers:
+    - "fail": the task is moved to FAILED here, its state_cause the cause cut to TASK_CAUSE_MAX_LENGTH. Returns
+      outcome, cause (as stored) and the failed task.
+    - "launch": nothing is written. Returns outcome, the task (spec included) and its dataset, with the secret
+      reference, exactly what the run request needs; dataset is null for a task without one.
+    A task that is no longer PENDING is a 409 and nothing changes, so a repeated call is safe.
+    """
+    task = get_project_task(project_id, task_id)
+    if task.status != TaskStatus.PENDING.value:
+        raise InvalidRequest(f"Task {task_id} is {task.status}, not {TaskStatus.PENDING.value}", HTTPStatus.CONFLICT)
+
+    decision = task.decide_launch()
+    if decision.outcome == "fail":
+        transition(TASK_MOVES, task.status, TaskStatus.FAILED.value)
+        task.status = TaskStatus.FAILED.value
+        task.state_cause = (decision.cause or "failed by the backend")[:TASK_CAUSE_MAX_LENGTH]
+        db.session.commit()
+        return {"outcome": "fail", "cause": task.state_cause, "task": TaskDTO.from_model(task).dump(), "dataset": None}
+
+    dataset = task.spec.dataset if task.spec.dataset_id else None
+    return {
+        "outcome": "launch", "cause": None, "task": TaskDTO.from_model(task).dump(),
+        "dataset": DatasetDTO.from_model(dataset).dump() if dataset else None,
+    }
+
+
+@router.post(
+    '/{task_id}/runs/{run_id}/resources', status_code=HTTPStatus.CREATED, response_model=TaskResourcesDTO,
+    dependencies=[SYSTEM_PROJECT]
+)
+def post_run_resources(project_id: int, task_id: int, run_id: str):
+    """
+    POST /projects/<project_id>/tasks/id/runs/<run_id>/resources endpoint. Called by the run before it starts the
+    task pod. Creates, in the tasks namespace, the Secret of the task's dataset credentials (if it has a dataset)
+    and the ConfigMap of its config file (if it has a config), named task-<task id>-<run id> (the ConfigMap with
+    -config) and labelled fn/run_id and fn/task_id. Returns their names, null for one the task does not need.
+    Deleted when the task reaches SUCCESS, FAILED or CANCELED (see patch_task). They are never replaced: a name
+    that is taken is a 409. The credentials are read here and go to the Secret, not to the caller.
+    """
+    task = get_project_task(project_id, task_id)
+    # It becomes part of the objects' names and label values
+    validate_dns_label(run_id, "run_id")
+    return RunResources(task, run_id).create()
+
+
+@router.get('/{task_id}/results', response_model=list[PullRequestResultDTO], dependencies=[READ_PROJECT])
+def get_task_results(project_id: int, task_id: int):
+    """
+    GET /projects/<project_id>/tasks/id/results endpoint. Lists the delivery of the task's results
+    to each of its destinations
+    """
+    task = get_project_task(project_id, task_id)
+    return [dump_result(r) for r in task.results]
+
+
+@router.get('/{task_id}/logs', dependencies=[READ_PROJECT])
+def get_tasks_logs(project_id: int, task_id: int):
+    """
+    From a given task, return its logs
+    """
+    raise NotImplementedException()
+
+
+@router.post('/{task_id}/results/approve', dependencies=[Depends(Access(model=Project, action=Action.WRITE))])
+def approve_results(project_id: int, task_id: int):
+    """
+    POST /projects/<project_id>/tasks/id/results/approve endpoint.
+        Approves the release (automatic or manual) of
+        a task's results
+    """
+    raise NotImplementedException()
+
+
+@router.post('/{task_id}/results/block', dependencies=[Depends(Access(model=Project, action=Action.WRITE))])
+def block_results(project_id: int, task_id: int):
+    """
+    POST /projects/<project_id>/tasks/id/results/block endpoint.
+        Blocks the release (automatic or manual) of
+        a task's results
+    """
+    raise NotImplementedException()

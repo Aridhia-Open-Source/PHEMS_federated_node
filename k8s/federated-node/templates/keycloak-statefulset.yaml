@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: keycloak
+  namespace: {{ include "kc_namespace" . }}
+  labels:
+    app: keycloak
+spec:
+  serviceName: keycloak-headless
+  replicas: {{ .Values.keycloak.replicas | default 2 }}
+  selector:
+    matchLabels:
+      app: keycloak
+  template:
+    metadata:
+      annotations:
+        fn.aridhia.com/credential-generation: {{ .Values.keycloak.credentialGeneration | default 1 | quote }}
+        checksum/kc-config: {{ include (print $.Template.BasePath "/keycloak-configmap.yaml") . | sha256sum }}
+        {{- if include "fn.customCA.enabled" . }}
+        {{- include "fn.customCA.annotations" (dict "ctx" . "namespace" (include "kc_namespace" .)) | nindent 8 }}
+        {{- end }}
+      labels:
+        app: keycloak
+    spec:
+      {{- if .Values.create_db_deployment }}
+      initContainers:
+        {{- /* until Keycloak's role can log in: with an in-cluster Postgres its db-init job runs post-install */}}
+        {{- include "pgRoleWaitContainer" (dict
+              "ctx" .
+              "host" (include "dbKeycloakHost" . | trim)
+              "port" (include "dbPort" .)
+              "user" .Values.keycloak.db.user
+              "dbname" .Values.keycloak.db.name
+              "secret" .Values.keycloak.db.secret) | nindent 8 }}
+      {{- end }}
+      containers:
+        - image: {{ include "keycloak-image" . }}
+          args: [
+            "start",
+            "--import-realm",
+            "--http-enabled=true"
+          ]
+          name: keycloak
+          imagePullPolicy: {{ .Values.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9000
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          env:
+            - name: KC_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.keycloak.db.secret.name }}
+                  key: {{ .Values.keycloak.db.secret.key }}
+            {{- if include "fn.customCA.enabled" . }}
+            {{- /* A runtime option, read at start: Keycloak's truststore takes PEM files and
+                   keeps trusting the system CAs, so there is no bundle to build here. */}}
+            - name: KC_TRUSTSTORE_PATHS
+              value: /opt/keycloak/conf/custom-ca/ca.crt
+            {{- end }}
+            {{- if include "fn.proxy.enabled" . }}
+            {{- include "fn.proxy.env" . | nindent 12 }}
+            {{- end }}
+          envFrom:
+          - secretRef:
+              name: kc-secrets
+          - configMapRef:
+              name: keycloak-config
+          volumeMounts:
+            - name: config
+              mountPath: /opt/keycloak/data/import/
+            - name: quarkus
+              mountPath: /opt/keycloak/conf/quarkus.properties
+              subPath: quarkus.properties
+            {{- if include "fn.customCA.enabled" . }}
+            - name: custom-ca
+              mountPath: /opt/keycloak/conf/custom-ca
+              readOnly: true
+            {{- end }}
+          {{- include "nonRootSC" . | nindent 10 }}
+      volumes:
+        - name: config
+          configMap:
+            name: keycloak-start-config
+            items:
+            - key: config.json
+              path: config.json
+        - name: quarkus
+          configMap:
+            name: keycloak-start-config
+            items:
+            - key: quarkus.properties
+              path: quarkus.properties
+        {{- if include "fn.customCA.enabled" . }}
+        {{- include "fn.customCA.secretVolume" . | nindent 8 }}
+        {{- end }}

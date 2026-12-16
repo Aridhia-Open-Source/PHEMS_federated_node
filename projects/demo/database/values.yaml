@@ -1,0 +1,27 @@
+# The demo database in the projects chart: a tiny no-op dataset, no image. The name is also
+# the dataset's name in the node, whose secret label is <name>-dataset-creds - a DNS name, so
+# '-' rather than '_'.
+dbs:
+  demo:
+    name: demo-db
+    user: demo_user
+    secret:
+      name: db-datasets-demo
+      key: password
+    readSchema: cdm             # the dataset's schemas: what tasks read, and write to
+    writeSchema: results
+
+    # The chart seeds the database from seedSql (a Flux HelmRelease reads this file through valuesFrom), and
+    # `fncli project seed demo` runs seed.sh, which prints it.
+    bootstrap:
+      enabled: true
+      seedSql: |-
+        DROP SCHEMA IF EXISTS cdm CASCADE;
+        DROP SCHEMA IF EXISTS results CASCADE;
+        CREATE SCHEMA cdm;
+        CREATE SCHEMA results;
+        CREATE TABLE cdm.person (person_id integer PRIMARY KEY, year_of_birth integer);
+        INSERT INTO cdm.person VALUES (1, 1970), (2, 1985), (3, 2001);
+        GRANT USAGE ON SCHEMA cdm TO demo_user;
+        GRANT SELECT ON ALL TABLES IN SCHEMA cdm TO demo_user;
+        GRANT USAGE, CREATE ON SCHEMA results TO demo_user;

@@ -1,0 +1,94 @@
+{{/*
+Optional seed of a project's database, so a fresh install needs no manual `fncli project seed`. For each database in
+.Values.dbs with bootstrap.enabled and a bootstrap.seedSql, one hook that runs after <release>-db-init (weight 0):
+  weight 5   bootstrap-seed-<key>   loads seedSql into the database, once (a marker table records it)
+It is post-install,post-upgrade and safe to rerun. The release is installed without waiting, so the Job waits for
+Postgres and retries instead of failing on the first try. Repositories and their secrets are the site's, not this chart's.
+*/}}
+{{- $b := .Values.bootstrap }}
+{{- $seeding := dict }}
+{{- range $key, $db := .Values.dbs }}
+{{- if and $db.bootstrap $db.bootstrap.enabled }}
+{{- if $db.bootstrap.seedSql }}{{ $_ := set $seeding $key $db }}{{ end }}
+{{- end }}
+{{- end }}
+{{- range $key, $db := $seeding }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bootstrap-{{ $key }}
+  namespace: {{ $.Release.Namespace }}
+data:
+  seed.sql: |
+    {{- $db.bootstrap.seedSql | nindent 4 }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: bootstrap-seed-{{ $key }}
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "5"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: {{ $b.backoffLimit }}
+  activeDeadlineSeconds: {{ $b.activeDeadlineSeconds }}
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: seed
+          image: {{ $.Values.postgres.image }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            # The image's postgres user
+            runAsUser: 70
+            capabilities:
+              drop: [ "ALL" ]
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              psql_db() {
+                psql -v ON_ERROR_STOP=1 -q -h {{ include "projects.db" $ }} -p {{ $.Values.postgres.port }} \
+                  -U {{ $db.user | quote }} -d {{ $db.name | quote }} "$@"
+              }
+              until pg_isready -h {{ include "projects.db" $ }} -p {{ $.Values.postgres.port }}; do
+                echo "waiting for postgres..."
+                sleep 2
+              done
+              # The role and database come from {{ include "projects.db" $ }}-init, which has finished; its password may take a moment
+              tries=0
+              until psql_db -c 'SELECT 1' >/dev/null 2>&1; do
+                tries=$((tries + 1))
+                [ "$tries" -lt 60 ] || { echo "cannot log in to {{ $db.name }}"; exit 1; }
+                sleep 5
+              done
+              if [ "$(psql_db -tA -c "SELECT to_regclass('public.fn_project_seed') IS NOT NULL")" = "t" ]; then
+                echo "{{ $db.name }} is already seeded"
+                exit 0
+              fi
+              # One transaction: the seed and its marker both happen, or neither does
+              psql_db -1 -f /bootstrap/seed.sql \
+                -c "CREATE TABLE public.fn_project_seed (seeded_at timestamptz NOT NULL DEFAULT now())" \
+                -c "INSERT INTO public.fn_project_seed DEFAULT VALUES"
+              echo "{{ $db.name }} seeded"
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $db.secret.name }}
+                  key: {{ $db.secret.key }}
+          volumeMounts:
+            - name: bootstrap
+              mountPath: /bootstrap
+              readOnly: true
+      volumes:
+        - name: bootstrap
+          configMap:
+            name: bootstrap-{{ $key }}
+{{- end }}

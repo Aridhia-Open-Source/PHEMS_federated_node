@@ -1,0 +1,36 @@
+# Where the database files live inside the kind node. cluster.sh bind-mounts $FN_DATA_DIR
+# (~/.fn/data) there as /data, and fncli project deploy creates the host side.
+storagePath: /data/projects/datasets
+
+# Each database's Dataset and NodeSecret (templates/node-config.yaml). false when a deployment repository defines them.
+nodeConfig: true
+
+postgres:
+  image: postgres:17-alpine
+  port: 5432
+  superuser: postgres
+  secret:
+    name: db-datasets-superuser
+    key: password
+
+# The seed hook (templates/bootstrap.yaml) loads a database's bootstrap.seedSql once, as a post-install hook. The Jobs
+# wait for Postgres, which comes up after the hooks start (installs do not wait), so they retry: backoffLimit for the
+# pod, and a deadline. Helm waits for hooks, so the release timeout (Flux spec.timeout) must be longer than the Jobs need.
+bootstrap:
+  backoffLimit: 3
+  activeDeadlineSeconds: 1200
+
+# One entry per project, from projects/<name>/values.yaml:
+#   study:
+#     name: study-omop          database, and the dataset's name in the node
+#     user: study_omop_user
+#     secret:
+#       name: db-datasets-study
+#       key: password
+#     readSchema: cdm           the dataset's schemas
+#     writeSchema: results
+#     bootstrap:                optional, off unless enabled
+#       enabled: true
+#       seedSql: |              loaded once (a marker table, public.fn_project_seed, says it was); the project's seed
+#         CREATE SCHEMA ...
+dbs: {}

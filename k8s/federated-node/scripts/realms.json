@@ -1,0 +1,259 @@
+{
+  "realm": "${KEYCLOAK_REALM}",
+  "enabled": true,
+  "registrationEmailAsUsername": false,
+  "offlineSessionIdleTimeout": "${KEYCLOAK_TOKEN_LIFE}",
+  "ssoSessionIdleTimeout": "${KEYCLOAK_TOKEN_LIFE}",
+  "ssoSessionMaxLifespan": "${KEYCLOAK_TOKEN_LIFE}",
+  "accessTokenLifespan": 300,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "attributes": {
+    "userProfileEnabled": true
+  },
+  "groups": [
+    {
+      "name": "roles",
+      "path": "/roles",
+      "subGroups": [
+        {
+          "name": "superuser",
+          "path": "/roles/superuser",
+          "realmRoles": [
+            "SuperUser"
+          ]
+        },
+        {
+          "name": "admins",
+          "path": "/roles/admins",
+          "realmRoles": [
+            "Administrator"
+          ]
+        },
+        {
+          "name": "operator",
+          "path": "/roles/operator",
+          "realmRoles": [
+            "Operator"
+          ]
+        },
+        {
+          "name": "nodeadmin",
+          "path": "/roles/nodeadmin",
+          "realmRoles": [
+            "NodeAdmin"
+          ]
+        },
+        {
+          "name": "users",
+          "path": "/roles/users",
+          "realmRoles": [
+            "Users"
+          ]
+        },
+        {
+          "name": "system",
+          "path": "/roles/system",
+          "realmRoles": [
+            "System"
+          ]
+        }
+      ]
+    }
+  ],
+  "requiredCredentials": [
+    "password"
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "SuperUser",
+        "description": "Break-glass account with full realm administration",
+        "composite": true,
+        "composites": {
+          "client": {
+            "realm-management": [
+              "view-users",
+              "view-clients",
+              "manage-identity-providers",
+              "view-authorization",
+              "query-groups",
+              "query-users",
+              "view-realm",
+              "manage-authorization",
+              "query-clients",
+              "realm-admin",
+              "manage-users",
+              "manage-events",
+              "create-client",
+              "query-realms",
+              "view-identity-providers",
+              "impersonation",
+              "manage-realm",
+              "manage-clients",
+              "view-events"
+            ],
+            "broker": [
+              "read-token"
+            ],
+            "account": [
+              "manage-consent",
+              "delete-account",
+              "view-applications",
+              "view-consent",
+              "view-groups",
+              "manage-account",
+              "view-profile",
+              "manage-account-links"
+            ]
+          }
+        },
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "Administrator",
+        "description": "Administrators with limited, non-realm, related permissions",
+        "composite": true,
+        "composites": {
+          "client": {
+            "realm-management": [
+              "view-users",
+              "view-clients",
+              "view-authorization",
+              "query-groups",
+              "query-users",
+              "view-realm",
+              "query-clients",
+              "view-events"
+            ],
+            "account": [
+              "view-groups",
+              "delete-account",
+              "manage-account",
+              "view-applications",
+              "view-profile",
+              "view-consent"
+            ]
+          }
+        },
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "Operator",
+        "description": "The operator, applying node config through nexus-api",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "NodeAdmin",
+        "description": "Runs the node day to day: reads and operates projects and global records",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "Users",
+        "description": "Basic Users",
+        "composite": true,
+        "composites": {
+          "client": {
+            "account": [
+              "view-profile",
+              "manage-account"
+            ]
+          }
+        },
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "System",
+        "description": "Dagster, launching tasks and delivering results",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "global",
+      "name": "Global",
+      "description": "General access definition for endpoints",
+      "rootUrl": "",
+      "adminUrl": "",
+      "baseUrl": "/",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_SECRET}",
+      "redirectUris": [
+        "/*"
+      ],
+      "webOrigins": [
+        "http://keycloak.identities.svc.cluster.local",
+        "${KEYCLOAK_HOSTNAME}"
+      ],
+      "attributes": {
+        "client.session.idle.timeout": "${KEYCLOAK_TOKEN_LIFE}",
+        "standard.token.exchange.enabled": true
+      },
+      "notBefore": 0,
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "publicClient": false,
+      "frontchannelLogout": true,
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "web-origins",
+        "basic",
+        "acr",
+        "roles",
+        "profile",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "microprofile-jwt"
+      ]
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"annotations\":{},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"annotations\":{},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
+  }
+}

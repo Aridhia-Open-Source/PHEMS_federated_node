@@ -1,0 +1,31 @@
+suite: gitea deployment
+templates:
+  - templates/gitea-deployment.yaml
+values:
+  - values/values-local.yaml
+set:
+  gitea:
+    enabled: true
+    admin:
+      user: gitea_admin
+      email: admin@example.com
+      secret:
+        name: gitea-admin
+        key: password
+tests:
+  - it: replaces the pod on upgrade, so two pods never share the data volume's locks
+    asserts:
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+
+  - it: starts only once its database role can log in (its db-init job runs post-install)
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: wait-for-db-role
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: PGUSER
+            value: gitea

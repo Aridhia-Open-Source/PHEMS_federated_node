@@ -1,0 +1,83 @@
+name: Version bump
+run-name: Version bump
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'New version: the Helm chart version and the image tag (appVersion) move together'
+        required: true
+        type: string
+      dryRun:
+        description: 'Dry run, no changes committed. Shows the new Chart.yaml contents'
+        required: false
+        type: boolean
+        default: true
+      certManager:
+        description: 'CertManager sub-chart version'
+        required: false
+        type: string
+        default: null
+      traefik:
+        description: 'Traefik sub-chart version'
+        required: false
+        type: string
+        default: null
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate a token
+        id: generate-token
+        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1.12.0
+        with:
+          app-id: ${{ vars.BUMP_APP_ID }}
+          private-key: ${{ secrets.BUMP_APP_SECRET }}
+          # pushes the version bump commit
+          permission-contents: write
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 # zizmor: ignore[artipacked] (the commit step pushes with these credentials)
+        with:
+          ref: ${{ github.ref }}
+          token: ${{ steps.generate-token.outputs.token }}
+      - name: Update the chart and app version
+        working-directory: k8s/federated-node
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if grep -q "^version: ${VERSION}$" Chart.yaml; then
+            echo "Chart is already at ${VERSION}"
+            exit 0
+          fi
+          sed -i "s/^version: .*/version: ${VERSION}/" Chart.yaml
+          sed -i "s/^appVersion: .*/appVersion: \"${VERSION}\"/" Chart.yaml
+          sed -i "s/^version = .*/version = \"${VERSION}\"/" ../../nexus/api/pyproject.toml
+          cat Chart.yaml
+          grep '^version' ../../nexus/api/pyproject.toml
+      - name: Update SubCharts Version
+        env:
+          CERTMANAGER_VERSION: ${{ inputs.certManager }}
+          TRAEFIK_VERSION: ${{ inputs.traefik }}
+        run: |
+          if [[ -n "${CERTMANAGER_VERSION}" ]]; then
+            python scripts/upgrade_subchart.py -s cert-manager -v "${CERTMANAGER_VERSION}"
+          fi
+          if [[ -n "${TRAEFIK_VERSION}" ]]; then
+            python scripts/upgrade_subchart.py -s traefik -v "${TRAEFIK_VERSION}"
+          fi
+          cat k8s/federated-node/Chart.yaml
+      - name: Commit Changes
+        if: ${{ ! inputs.dryRun }}
+        working-directory: k8s/federated-node
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          git config user.email "phemsbot@phems.com"
+          git config user.name "PHEMS bot"
+
+          git add Chart.yaml ../../nexus/api/pyproject.toml
+          git commit -m "Version bump to ${VERSION}"
+          git push
