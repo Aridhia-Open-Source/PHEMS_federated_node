@@ -542,7 +542,10 @@ case "$COMMAND" in
     # flux uninstall drops the finalizers before it deletes the Flux objects, so what the site applied would stay.
     # Deleting the site's Kustomization first makes Flux prune its inventory (the node's HelmRelease, the Secrets,
     # the node config); wait until it is gone, then remove Flux.
-    kubectl delete kustomization "$SITE_REPO" -n "$FLUX_NS" --ignore-not-found --timeout=10m
+    # Without Flux's CRDs (a node already removed) there is no Kustomization type to delete.
+    if kubectl get crd kustomizations.kustomize.toolkit.fluxcd.io >/dev/null 2>&1; then
+      kubectl delete kustomization "$SITE_REPO" -n "$FLUX_NS" --ignore-not-found --timeout=10m
+    fi
     flux uninstall --silent
     ;;
 
