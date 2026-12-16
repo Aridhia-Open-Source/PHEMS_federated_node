@@ -109,7 +109,7 @@ def project_add(rec):
 
 
 def project_run(rec):
-    run("mise", "run", "project", "run", config.PROJECT, config.PROJECT_SPEC)
+    run("mise", "run", "project", "run", config.PROJECT, config.PROJECT_SPEC, "--to", "3")  # step 4 merges the results PR: the recording does that
 
 
 def port_forwards(rec):

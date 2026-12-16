@@ -330,8 +330,9 @@ def run_step(ctx: click.Context, demo: Demo, step: Step):
     "--from", "from_step", type=click.IntRange(min=1), default=1, show_default=True,
     help="Start at this step.",
 )
+@click.option("--to", "to_step", type=click.IntRange(min=1), default=len(STEPS), show_default=True, help="Stop after this step.")
 @click.pass_context
-def project_run_command(ctx, project, trigger_file, context, guided, from_step):
+def project_run_command(ctx, project, trigger_file, context, guided, from_step, to_step):
     """
     Run PROJECT's pull request process with the spec file SPEC (a local path or an http(s) URL of a raw file): checks
     that the node can reach the dataset's database and the git host, then a pull request into the trigger repository
@@ -377,7 +378,7 @@ def project_run_command(ctx, project, trigger_file, context, guided, from_step):
             "Dataset: {dataset}.".format_map(names)
         )
         for number, step in enumerate(STEPS, start=1):
-            if number < from_step:
+            if number < from_step or number > to_step:
                 continue
             click.echo(f"\n{SEPARATOR}")
             click.secho(f"Step {number}: {step.title}", bold=True)

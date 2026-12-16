@@ -186,7 +186,7 @@ flag "--password <password>" required=#true help="The nexus-api password"
 '''
 run = 'fncli login --username "$usage_username" --password "$usage_password"'
 
-# mise run project run PROJECT SPEC [--guided]
+# mise run project run PROJECT SPEC [--guided] [--to STEP]
 [tasks.project]
 description = "Run a project's pull request process with a spec file (a path or an http(s) URL): fncli project run"
 quiet = true
@@ -197,8 +197,9 @@ arg "<action>" help="run" {
 arg "<project>" help="The project's name on the node"
 arg "<spec>" help="The spec file: a local path or an http(s) URL of a raw file"
 flag "--guided" help="One step at a time: Enter runs a step, s skips it, q quits"
+flag "--to <step>" help="Stop after this step"
 '''
-run = 'fncli project "$usage_action" "$usage_project" "$usage_spec" ${usage_guided:+--guided}'
+run = 'fncli project "$usage_action" "$usage_project" "$usage_spec" ${usage_guided:+--guided} ${usage_to:+--to "$usage_to"}'
 
 # mise run user add EMAIL [--role administrator]
 [tasks.user]
