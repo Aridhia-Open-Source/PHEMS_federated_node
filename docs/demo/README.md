@@ -16,7 +16,7 @@ Record it again: `mise run demo-setup`, then `mise run demo-deck` (`--from-shots
 Add this to `~/.bash_aliases`, then `source ~/.bash_aliases`:
 
 ```bash
-powerpoint() { [ -f "$1" ] || { echo "no such file: $1"; return 1; }; powershell.exe -NoProfile -Command "Start-Process -FilePath '$(wslpath -w "$(realpath "$1")")'"; }
+pptx() { [ -f "$1" ] || { echo "no such file: $1"; return 1; }; powershell.exe -NoProfile -Command "Start-Process -FilePath '$(wslpath -w "$(realpath "$1")")'"; }
 ```
 
-Then `powerpoint docs/demo/deck.pptx` opens it in PowerPoint (or any file in its Windows default app).
+Then `pptx docs/demo/deck.pptx` opens it in PowerPoint (or any file in its Windows default app).
