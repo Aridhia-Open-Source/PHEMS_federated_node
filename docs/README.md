@@ -44,7 +44,7 @@ Each is in [project/decisions](../project/decisions/README.md). Add a row here w
 | [0035](../project/decisions/0035-api-authorization-oidc-authentication.md) | API authorization, OIDC authentication | An OIDC provider signs people in and supplies a user id, one node role and groups; nexus-api decides every access per record from its own database. |
 | [0037](../project/decisions/0037-cedar-authorization-grants-and-policies.md) | Cedar Authz Grants | A `grants` table per record (owner, read, write, execute, assign, optional expiry); Cedar policies say what each allows; every route declares an `Access` check. |
 | [0031](../project/decisions/0031-gitops-deployment-with-flux.md) | GitOps Flux Deployment | OpenTofu only for infrastructure we own; versioned OCI releases; Flux in each site's cluster reads a client-owned site repository; rollback by Flux or git revert. |
-| [0046](../project/decisions/0046-results-aggregation-through-an-aggregator-node.md) | Results aggregation | Each hospital node keeps approved results in its own repository; an aggregator node run by the project coordinator collects them into the project's aggregate repository, so hospitals never see each other's results. |
+| [0046](../project/decisions/0046-results-aggregation.md) | Results aggregation | Two open options for collecting approved results without hospitals seeing each other's: a central aggregator node, or sites pushing to the project's storage with DVC. Not decided. |
 
 
 ## Other docs by topic
