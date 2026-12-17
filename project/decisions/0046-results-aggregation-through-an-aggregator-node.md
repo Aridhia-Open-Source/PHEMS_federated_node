@@ -36,6 +36,12 @@ controller and must then be collected in one place for the researcher.
 - Hospital nodes push straight to the aggregate repository: on GitHub a push credential can also read, so every
   hospital could read every other hospital's results.
 - Keep the GitHub Actions workflow: works on GitHub only, and sits outside FN.
+- Sites push straight to the project's storage when DVC is on (ADR 0045): on approval, each node uploads the data to
+  the project's storage with a write-only credential (S3 and Azure Blob support put without read) and pushes only the
+  DVC pointer files to the aggregate repository. No aggregator and no cross-site reads; other sites see pointers
+  (hashes and file names) but cannot read the data. Approved data leaves the hospital into central storage, which the
+  partners must accept, and file names must not be sensitive. Plain git has no write-only credential, so this works
+  only for projects with DVC on; a good candidate for the DVC path.
 - A separate relay service that only accepts pushes: one more service to run and secure for the same result.
 
 ## Open questions
